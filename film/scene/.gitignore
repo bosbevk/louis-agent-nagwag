@@ -1,6 +1,5 @@
-# Rendered frames and the cut are made again from the scene.
-shot*/
-*.mp4
+# Rendered PNG frames are made again from the scene; only each shot's MP4 and one still are kept, in shots/.
+*/frames/
 # Blender's backup copies.
 *.blend1
 *.blend2

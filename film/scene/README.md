@@ -36,7 +36,10 @@ so pressing Space in Blender plays the whole cut.
 | 5 | 401 to 496 | Cam_Wide | The beam is on his face, the halo goes red (danger), and he turns and walks away. |
 | 6 | 501 to 596 | Cam_Close | A slow pull back from the unit; the halo goes back to violet and the yard is quiet. |
 
-The rendered frames are not kept in the repository; they are made again from this file.
+Each shot, once rendered, is in `shots/` as `shotN.mp4` (H.264, 24 frames a second) with one still from it,
+`shotN.png`, and the whole cut is `nagwag-3d-cut.mp4`. The PNG frames themselves are not kept; they are made again
+from this file. The textures the scene uses are in `textures/`, beside it, with relative paths, so the blend stays
+small.
 
 ## Assets and licences
 
@@ -48,5 +51,25 @@ Everything the scene borrows comes from [Poly Haven](https://polyhaven.com), sha
   and verge), *Asphalt 02* (road), *Rusty Metal 02* (the gate, darkened) and *Concrete Floor 01* (kerbs);
 - the models *Pachira Aquatica 01* (four plants) and *Potted Plant 01*.
 
-The man's body comes from MPFB, whose base mesh MakeHuman shares under CC0. The two Nagwag units, the gate, the
-walls and the kerbs were modelled in the scene itself.
+The man is made with MPFB from the MakeHuman community's asset packs, each fitted to his body and rigged by MPFB's
+own loaders. Two of the pieces are shared under Creative Commons Attribution, so the film's credits must name their
+authors:
+
+| Asset | Author | Licence |
+|---|---|---|
+| Knitted Sweater 02 (`mindfront_knitted_sweater_02`, pack Shirts 02), tinted charcoal | Mindfront | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Running Shoes 01 (`punkduck_running_shoes_01`, pack Shoes 02) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Cargo Pants (`cortu_cargo_pants`, pack Pants 01), tinted dark | Cortu Johnstone | CC0 |
+| The base body, the skin *young caucasian male*, the hair *short02* (darkened), *eyebrow001*, *eyelashes01* and the *high-poly* eyes with the brown iris | MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) | CC0 |
+
+None of the packs has a beanie, so his knit beanie was modelled in the scene by `make_beanie.py`: a dome wrapped
+onto his head just outside the hair. The two Nagwag units, the gate, the walls and the kerbs were modelled in the
+scene itself too.
+
+## The scripts
+
+The scripts in `scripts/` are how the man and the film were made, run in Blender through MCP for Blender:
+`build_human.py` (the body and rig), `dress_human.py` (the skin, eyes, hair and clothes; the dark tints, the matt cloth and the lowered
+eyelids were set by hand afterwards), `make_beanie.py`, `animate_human.py` (the walk and the look-up, keyed by hand on the
+rig), `render_gpu.py` (the GPU settings a background render uses) and `join_frames.py` (Blender's own video output
+joining the rendered frames into the cut).
