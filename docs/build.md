@@ -2,11 +2,11 @@
 
 Read on 2026-12-04. Every price was read on the shop's own page that day and includes VAT unless a line says otherwise. Nothing has been ordered.
 
-![The main unit with the spotlight unit above it, in its three states](../design/pictures/nagwag-clean-face-sensors-hidden.jpg)
+The main unit's form changed on 2026-12-04 from a ball on a dish to a flat dark disc (Louis's pick, "Flat disc, dark face"). The pictures in `design/pictures/` still show the ball and are redrawn next.
 
 ## What a Nagwag is
 
-A Nagwag is a night watcher for a gate or a wall. It is two units. The **main unit** is a dark dome on a silver dish, about 164 mm across, with a ring of light around the dome that shows what the AI is doing: violet while it thinks, amber when someone is there, red for danger. It sees with a wide night camera, hears and speaks, and wakes when two sensors agree that something moved. The **spotlight unit** is a small ball that sits above it, turns to wherever the AI points it and shines a 10 W light at whoever is there. The two talk over Wi-Fi, so no wire runs between them.
+A Nagwag is a night watcher for a gate or a wall. It is two units. The **main unit** is a flat dark disc, about 164 mm across, with the lens in its middle and a thin ring of light around its face that shows what the AI is doing: violet while it thinks, amber when someone is there, red for danger. It sees with a wide night camera, hears and speaks, and wakes when two sensors agree that something moved. The **spotlight unit** is a small ball that sits above it, turns to wherever the AI points it and shines a 10 W light at whoever is there. The two talk over Wi-Fi, so no wire runs between them.
 
 The rule the whole build keeps is Louis's: every part is printed at home or bought in South Africa.
 
@@ -22,7 +22,7 @@ The rule the whole build keeps is Louis's: every part is printed at home or boug
 | Once-off: printer and two rolls of filament | R5 099.93 |
 | **First set with the printer** | **R8 933.40** |
 
-Two things come on top. The two dark domes are either made at home (see *The dome, made at home*) or made by a plastics company on a quote (see *The dome, made for us*). And each shop adds its delivery in the cart: PiShop and Communica show it only there, and the 3D Printing Store says an order over R1 500 may ship free.
+Two things come on top. The dark face and the spotlight's small lens dome are cut or formed from tinted acrylic (see *What is made, not printed*). And each shop adds its delivery in the cart: PiShop and Communica show it only there, and the 3D Printing Store says an order over R1 500 may ship free.
 
 ## What is bought
 
@@ -84,11 +84,11 @@ All of it in PETG, since the unit lives outdoors, and all of it fits the Ender's
 
 | Printed piece | Unit | Filament | What it is |
 |---|---|---|---|
-| The dish | Main | Black, then sprayed silver | The 164 mm back plate, 26 mm deep. Everything screws to it and it screws to the wall |
-| The collar | Main | Black | The ring 26 mm deep that the dome sits in. It holds the camera and the radar |
-| The halo diffuser | Main | Transparent | The ring, 128 mm outside and 112 mm inside, that spreads the strip's light evenly |
-| The back light channel | Main | Transparent | A ring behind the dish that throws the glow onto the wall |
-| The sensor cup | Main | Black | The small cup under the dish that holds the heat sensor's 23 mm cap |
+| The body | Main | Black | The 164 mm round shell, 26 mm deep, with the thick rounded rim. Everything screws into it and it hooks onto the wall plate |
+| The face carrier | Main | Black | The plate under the dark face. It holds the camera in the middle with the lens level with its collar, the infrared LEDs spread around it, and the radar |
+| The halo diffuser | Main | Transparent | The thin ring just inside the rim that spreads the strip's light evenly |
+| The back light channel | Main | Transparent | A ring behind the body that throws the glow onto the wall |
+| The sensor cup | Main | Black | The small cup under the body that holds the heat sensor's 23 mm cap |
 | The wall plate | Main | Black | Goes on the wall first, and the dish hooks onto it |
 | The small dish | Spotlight | Black, sprayed silver | The 78 mm back plate with the thin light ring |
 | The ball's two halves | Spotlight | Black | The 58 mm ball that holds the LED, reflector and heat sink |
@@ -96,7 +96,10 @@ All of it in PETG, since the unit lives outdoors, and all of it fits the Ender's
 
 ## What is made, not printed
 
-Only the two dark domes: one 110 mm across for the main unit and one 58 mm across for the spotlight's lens. A printer cannot make a see-through dome that a camera looks through cleanly, so these are formed from acrylic sheet. There are two ways, and the first is the one that keeps the build at home.
+Two pieces of dark smoke tinted acrylic, 3 mm thick, since a printer cannot make a clean see-through part.
+
+- **The main unit's dark face**: a flat disc about 150 mm across with a hole in the middle for the lens. It is flat, so nothing is formed: [Plastic World](https://plasticworld.co.za/shop/perspex/) cuts Perspex to size on a quote, and a round disc can also be cut at home with a jigsaw and sanded.
+- **The spotlight's lens dome**, 58 mm across. This is the only blown part left, and the two sections below say how it is made at home or by a maker. The main unit no longer needs a dome, so read the 110 mm sizes below as history.
 
 ## The dome, made at home
 
@@ -147,19 +150,19 @@ The request to send: two blown acrylic half domes with a flat flange, dark smoke
 
 ![The measured layout of the main unit](../design/pictures/nagwag-main-unit-layout-0.2-measured.png)
 
-**Main unit, from the wall outwards.** The wall plate is screwed to the wall and the dish hooks onto it. Behind the dish's rim, facing the wall, runs the back light strip in its clear channel. Inside the dish, flat against its floor, the Pi stands on four standoffs with the microphone board plugged on top of it. The speaker lies beside it along the bottom, facing a row of slots on the underside. The power cable comes in through the gland at the lowest point, next to a small drain hole. Under the dish, in its cup, the heat sensor looks down and out at the ground in front of the wall. On the dish's face the halo strip runs in a circle under its clear diffuser. The collar stands on the dish inside the halo. It carries the camera in its middle, looking straight out through the dome, the six infrared LEDs in a ring around the camera with a printed wall between them and the lens so their light does not glare into it, and the radar flat against the collar's inside. The dark dome closes the collar, sealed with an O-ring.
+**Main unit, from the wall outwards.** (The layout picture above is the ball's, and is redrawn for the disc next. The parts inside are the same.) The wall plate is screwed to the wall and the body hooks onto it. Behind the body's rim, facing the wall, runs the back light strip in its clear channel. Inside the dish, flat against its floor, the Pi stands on four standoffs with the microphone board plugged on top of it. The speaker lies beside it along the bottom, facing a row of slots on the underside. The power cable comes in through the gland at the lowest point, next to a small drain hole. Under the dish, in its cup, the heat sensor looks down and out at the ground in front of the wall. Just inside the rim the halo strip runs in a circle under its clear diffuser. The face carrier closes the body. It carries the camera in its middle, with the front of the lens level with its collar so nothing clips the 120 degree view, the six infrared LEDs spread around the face away from the lens, and the radar flat behind the face. The dark acrylic face lies over the carrier, sealed with an O-ring, and hides everything but the lens.
 
 **Spotlight unit.** The small dish is screwed to the wall about 150 mm above the main unit. In it sit the controller, the switch module and the 5 V charger, with the thin light ring around the edge. The bracket stands out from the dish. The first servo turns the ball left and right, the second nods it up and down. In the ball, from back to front: the heat sink, the LED pasted onto it, the reflector, then the small dark dome as the lens.
 
 ## How to build one
 
 1. **Order the electronics first** and test them on a table: the Pi with its camera, the microphone board and the speaker, and the two sensors side by side at 6 m. This proves the parts before any plastic is printed.
-2. **Settle the dome.** Either blow one at home or get the maker's real size. The collar is drawn to the dome that exists, not the other way round.
-3. **Print the fit-test pieces**, thin slices that hold only the holes and posts: the Pi's four posts, the camera's seat, the dome's seat. They take minutes. Change the fit and print again until each part drops in.
+2. **Get the acrylic.** Order the dark face disc cut to size, and either blow the spotlight's small dome at home or get the maker's real size. The printed parts are drawn to the acrylic that exists, not the other way round.
+3. **Print the fit-test pieces**, thin slices that hold only the holes and posts: the Pi's four posts, the camera's seat, the face's seat. They take minutes. Change the fit and print again until each part drops in.
 4. **Print the real pieces**, spray the two dishes silver, and melt the brass inserts into their holes with the soldering iron.
 5. **Wire the main unit**: the camera cable to the Pi, the microphone board onto the Pi's pins, the speaker to that board's plug, the two sensors and the light strip to the Pi's pins, power to the Pi.
 6. **Wire the spotlight unit**: 12 V to the switch module and through the resistor to the LED, the charger's 5 V to the controller and both servos, the controller's pins to the switch module, the servos and the ring.
-7. **Close and mount**: O-ring, dome, screws, then the wall plate on the wall and the unit on the plate, cable from below.
+7. **Close and mount**: O-ring, face, screws, then the wall plate on the wall and the unit on the plate, cable from below.
 8. **Load the software**, join both units to the Wi-Fi, and aim the spotlight at the gate once so the main unit learns where it points.
 
 ## What to sell it for
@@ -188,8 +191,8 @@ The one number these plans depend on is what the AI costs us for one unit for on
 
 Each of these is settled by holding the parts, so they are the first week's tests, in this order.
 
-- Whether the radar sees through the printed collar and stays quiet when nothing moves, and whether it and the heat sensor agree at 6 m.
-- Whether the infrared LEDs behind the same dome glare into the camera.
+- Whether the radar sees through the acrylic face and stays quiet when nothing moves, and whether it and the heat sensor agree at 6 m.
+- Whether the dark face lets enough infrared through for the LEDs behind it. If not, the LEDs get six small holes in the face.
 - Whether the microphone board's 1 W speaker output is loud enough at a gate.
 - Whether the small servos carry the ball with its heat sink, and whether that heat sink keeps a 10 W LED cool inside a 58 mm ball.
 - Whether the reflector suits this rectangular LED.

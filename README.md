@@ -4,7 +4,7 @@ Nagwag is a night watcher for a gate or a wall: a camera that understands what i
 
 Every part is printed at home or bought in South Africa.
 
-![The main unit with the spotlight unit above it](design/pictures/nagwag-clean-face-sensors-hidden.jpg)
+The main unit is now a flat dark disc (picked 2026-12-04). The pictures in `design/pictures/` still show the earlier ball and are redrawn next.
 
 ## Where things are
 
