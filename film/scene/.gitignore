@@ -1,0 +1,6 @@
+# Rendered frames and the cut are made again from the scene.
+shot*/
+*.mp4
+# Blender's backup copies.
+*.blend1
+*.blend2
