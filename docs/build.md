@@ -2,7 +2,9 @@
 
 Read on 2026-12-04. Every price was read on the shop's own page that day and includes VAT unless a line says otherwise. Nothing has been ordered.
 
-The main unit's form changed on 2026-12-04 from a ball on a dish to a flat dark disc (Louis's pick, "Flat disc, dark face"). The pictures in `design/pictures/` still show the ball and are redrawn next.
+![The flat dark disc with the spotlight unit above it, thinking, someone there, danger](../design/pictures/nagwag-flat-disc-states.jpg)
+
+The main unit is the flat dark disc. The other pictures in `design/pictures/` show earlier forms and are kept as the record.
 
 ## What a Nagwag is
 

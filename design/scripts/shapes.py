@@ -146,6 +146,30 @@ elif which.startswith('M'):   # the ball on a dish: the ring of light is a halo 
         dy, dx, dz = -math.cos(t) * math.cos(p), -math.sin(p) * math.cos(t), math.sin(t)
         add('cyl', (34, 34, 4), (dx * 27.5, -44 + dy * 27.5, z + 12 + dz * 27.5), SP, 0, rot=(math.pi / 2 + t, 0, -p), seg=96)
         add('tor', (38, 38, 38, 2), (dx * 26.6, -44 + dy * 26.6, z + 12 + dz * 26.6), SILVER, rot=(math.pi / 2 + t, 0, -p))
+elif which.startswith('D'):   # the flat dark disc (Louis's pick, 2026-12-04): a dark face in a thick gloss rim, a thin halo, the lens level with its collar; the spotlight is its own unit above
+    st = which[1:].rstrip('+'); on = st in ('alert', 'danger')
+    GRAPH = mat('graph', hexc('#2b2d33'), 0.34, 0.9); SILVER = mat('silver', hexc('#d9dce1'), 0.25, 0.95); INK = mat('ink', hexc('#0c0d10'), 0.12)
+    FACE = mat('face', hexc('#0d0f1c'), 0.06); BG = mat('bglass', hexc('#050608'), 0.03)
+    col = hexc('#ffb648') if st == 'alert' else (1, 0.03, 0.03) if st == 'danger' else hexc('#6b4dff')
+    LINE = mat('line', col, 0.3, 0, col, 9 if st == 'danger' else 6 if st == 'alert' else 5)
+    SEG = mat('seg', hexc('#cfd0ff'), 0.3, 0, hexc('#cfd0ff'), 2.2); MARK = mat('mark', (1, 1, 1), 0.3, 0, (1, 1, 1), 2.5)
+    SP = mat('sp', hexc('#fff3dd') if on else hexc('#0b0d18'), 0.1, 0, hexc('#ffe2b0'), 40 if on else 0.0)
+    BL = mat('bl', hexc('#ffe9c8'), 0.3, 0, hexc('#ffe2b0'), 26 if on else 3)
+    add('cyl', (60, 60, 8), (0, -4, 0), GRAPH, 0, rot=X90); add('tor', (150, 150, 150, 7), (0, -8, 0), BL, rot=X90)      # the back light, onto the wall
+    add('cyl', (164, 164, 28), (0, -22, 0), INK, 12, rot=X90, seg=160)                                                  # the body with its thick gloss rim
+    add('cyl', (142, 142, 3), (0, -36.2, 0), FACE, 0.8, rot=X90, seg=160)                                               # the flat dark face
+    add('tor', (136, 136, 136, 1.8), (0, -37.6, 0), LINE, rot=X90)                                                     # the thin halo in the state colour
+    for i in range(34):                                                                                                # the arc of small lights along the top of the rim
+        a = math.radians(40 + i * 100 / 33); add('box', (3.2, 2.4, 3.6), (76 * math.cos(a), -33.5, 76 * math.sin(a)), SEG, 0.6, rot=(0, -a - math.pi / 2, 0))
+    add('box', (2.6, 1.2, 13), (0, -38, 42), MARK, 1.0); add('box', (5, 1.2, 2.6), (1.6, -38, 36.5), MARK, 1.0)            # the small l
+    add('cyl', (32, 32, 5), (0, -38.5, 0), GRAPH, 1.5, rot=X90, seg=64); add('sph', (22, 22, 10), (0, -40.5, 0), LENS)     # the lens, level with its collar
+    add('sph', (23, 23, 16), (0, -24, -84), mat('pircap', hexc('#16171b'), 0.4))                                          # the heat sensor's cap, hidden under the disc
+    z = 150; t = math.radians(-16); p = math.radians(20)                                                                # the spotlight unit, unchanged
+    add('cyl', (30, 30, 10), (0, -5, z + 12), GRAPH, 0, rot=X90); add('cyl', (78, 78, 16), (0, -18, z + 12), INK, 6, rot=X90, seg=128)
+    add('tor', (70, 70, 70, 2.4), (0, -26.5, z + 12), LINE, rot=X90); add('sph', (58, 58, 58), (0, -44, z + 12), BG)
+    dy, dx, dz = -math.cos(t) * math.cos(p), -math.sin(p) * math.cos(t), math.sin(t)
+    add('cyl', (34, 34, 4), (dx * 27.5, -44 + dy * 27.5, z + 12 + dz * 27.5), SP, 0, rot=(math.pi / 2 + t, 0, -p), seg=96)
+    add('tor', (38, 38, 38, 2), (dx * 26.6, -44 + dy * 26.6, z + 12 + dz * 26.6), SILVER, rot=(math.pi / 2 + t, 0, -p))
 elif which.startswith('S'):   # three forms with depth, graphite and black glass, one thin violet line of light
     GRAPH = mat('graph', hexc('#2b2d33'), 0.34, 0.9); SILVER = mat('silver', hexc('#d9dce1'), 0.25, 0.95); INK = mat('ink', hexc('#101114'), 0.3)
     BG = mat('bglass', hexc('#050608'), 0.03); V = hexc('#6b4dff'); LINE = mat('line', V, 0.3, 0, V, 5)
@@ -173,7 +197,7 @@ else:              # Capsule: a tall pill, dark strip down the front, light faci
     lens(0, 44, -70, 14); add('sph', (22, 22, 22), (0, -64, 4), DOME)
     add('box', (24, 6, 26), (0, -67, -44), WARM, 2)
 # warm pool of light on the wall below, the unit's own lamp
-l = bpy.data.lights.new('lamp', 'SPOT'); l.energy = (22 if which in ('Oalert', 'Ealert', 'Edanger', 'Nalert', 'Ndanger', 'Malert', 'Mdanger') else 0.0 if which[0] in 'OVESNM' else 6); l.color = (1, 0.82, 0.6); l.spot_size = math.radians(110); l.spot_blend = 0.6
+l = bpy.data.lights.new('lamp', 'SPOT'); l.energy = (22 if which in ('Oalert', 'Ealert', 'Edanger', 'Nalert', 'Ndanger', 'Malert', 'Mdanger') else 0.0 if which[0] in 'OVESNMD' else 6); l.color = (1, 0.82, 0.6); l.spot_size = math.radians(110); l.spot_blend = 0.6
 lo = bpy.data.objects.new('lamp', l); sc.collection.objects.link(lo); lo.location = (0, -0.09, -0.09); lo.rotation_euler = (math.radians(20), 0, 0)
 def area(loc, e, col, size):
     a = bpy.data.lights.new('a', 'AREA'); a.energy = e; a.color = col; a.size = size; o = bpy.data.objects.new('a', a); sc.collection.objects.link(o)
