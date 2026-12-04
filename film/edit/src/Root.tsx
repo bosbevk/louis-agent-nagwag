@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { Film } from "./Film";
 import { Panel, panelFrames } from "./Panel";
+import { Parts, partsFrames } from "./Parts";
 import { alarmFrames, holidayFrames, HolidaySummary, NameCard, nameFrames, PhoneAlarm, Problem, problemFrames } from "./Screens";
 import { fps, totalFrames } from "./timeline";
 
@@ -16,6 +17,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="Panel" component={Panel} durationInFrames={panelFrames} {...size} />
       <Composition id="PhoneAlarm" component={PhoneAlarm} durationInFrames={alarmFrames} {...size} />
       <Composition id="HolidaySummary" component={HolidaySummary} durationInFrames={holidayFrames} {...size} />
+      <Composition id="Parts" component={Parts} durationInFrames={partsFrames} {...size} />
     </>
   );
 };
