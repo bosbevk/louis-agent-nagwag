@@ -1,0 +1,295 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Nagwag film 3</title>
+<style>
+:root{--night:#0b1026;--deep:#141b3d;--cream:#f2efe6;--amber:#ffb648;--lav:#8b93c4}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Inter,'DejaVu Sans',sans-serif;color:var(--cream)}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,var(--deep),var(--night) 70%)}
+.scene.on{opacity:1}
+.drift{position:absolute;inset:0;transform:scale(1);transition:transform 16s linear}
+.on .drift{transform:scale(1.09)}
+svg{display:block}
+#cap{position:absolute;left:0;right:0;bottom:0;height:230px;z-index:50;display:flex;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(5,8,22,.92) 45%);padding:60px 160px 0;text-align:center}
+#capt{font-family:'Inter Display',Inter,sans-serif;font-weight:600;font-size:54px;line-height:1.22;letter-spacing:-.5px}
+#capt span{display:inline-block;opacity:0;transform:translateY(22px);transition:opacity .45s,transform .45s}
+#capt span.in{opacity:1;transform:none}
+#capt b{color:var(--amber);font-weight:700}
+#bug{position:absolute;left:56px;top:44px;z-index:60;display:flex;align-items:center;gap:16px;opacity:0;transition:opacity .8s}
+#bug svg{width:54px;height:54px}#bug div{font-weight:700;font-size:30px;letter-spacing:5px}
+#tag{position:absolute;right:56px;top:54px;z-index:60;font-family:'JetBrains Mono',monospace;font-size:20px;color:var(--lav);border:1.5px solid rgba(139,147,196,.5);border-radius:30px;padding:8px 20px;opacity:0;transition:opacity .8s}
+#step{position:absolute;left:56px;top:130px;z-index:60;font-family:'JetBrains Mono',monospace;font-size:24px;color:var(--amber);letter-spacing:3px;opacity:0;transition:opacity .6s}
+.mono{font-family:'JetBrains Mono',monospace}
+#bigclock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:300px;color:var(--amber);letter-spacing:10px;opacity:0;transition:opacity 1s,transform 5s ease-out;z-index:5;text-shadow:0 0 80px rgba(255,182,72,.5)}
+/* problem cards */
+.half{position:absolute;top:120px;width:800px;height:700px;border-radius:36px;background:rgba(20,27,61,.75);border:2px solid rgba(139,147,196,.3);opacity:0;transform:translateY(60px);transition:opacity .7s,transform .7s;overflow:hidden}
+.half.in{opacity:1;transform:none}
+.half h3{position:absolute;left:44px;bottom:36px;font-size:36px;font-weight:600}
+.half h3 small{display:block;font-family:'JetBrains Mono',monospace;font-size:22px;color:var(--lav);font-weight:400;margin-bottom:8px;letter-spacing:2px}
+@keyframes flash{0%,49%{opacity:1}50%,100%{opacity:.12}}
+.flash{animation:flash .5s infinite}
+/* panel */
+.panel{position:absolute;right:90px;top:150px;width:640px;border-radius:34px;background:#0d1330;border:3px solid #2a3368;box-shadow:0 40px 120px rgba(0,0,0,.6);padding:30px;transform:translateX(820px);transition:transform .9s cubic-bezier(.2,.9,.2,1);z-index:20}
+.panel.in{transform:none}
+.panel .bar{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:4px;font-size:22px;margin-bottom:22px}
+.panel .bar svg{width:34px;height:34px}.panel .bar i{margin-left:auto;font-style:normal;font-family:'JetBrains Mono',monospace;color:var(--lav);letter-spacing:1px}
+.thumb{height:220px;border-radius:20px;overflow:hidden;position:relative;margin-bottom:20px;border:2px solid #2a3368}
+.thumb em{position:absolute;left:14px;top:12px;font-family:'JetBrains Mono',monospace;font-style:normal;font-size:16px;color:#fff;background:rgba(0,0,0,.5);padding:3px 10px;border-radius:6px}
+.msg{font-size:27px;line-height:1.35;margin-bottom:22px;opacity:0;transform:translateY(14px);transition:all .5s}
+.msg.in{opacity:1;transform:none}.msg b{color:var(--amber)}
+.btns{display:flex;gap:16px;opacity:0;transition:opacity .5s}.btns.in{opacity:1}
+.btn{flex:1;text-align:center;font-size:24px;font-weight:600;padding:20px 10px;border-radius:18px;border:2px solid var(--lav);transition:all .25s}
+.btn.hit{background:var(--amber);color:var(--night);border-color:var(--amber);transform:scale(.96)}
+.finger{position:absolute;width:70px;height:70px;border-radius:50%;background:rgba(242,239,230,.35);border:3px solid var(--cream);opacity:0;transition:opacity .3s,transform .7s cubic-bezier(.3,.8,.3,1);z-index:30;pointer-events:none}
+.say{position:absolute;background:var(--cream);color:var(--night);font-size:30px;font-weight:600;padding:20px 28px;border-radius:26px 26px 26px 4px;max-width:520px;opacity:0;transform:scale(.7);transform-origin:0 100%;transition:all .45s cubic-bezier(.3,1.4,.5,1);z-index:15;line-height:1.25}
+.say.in{opacity:1;transform:none}
+.say small{display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:400;color:#5a628f;margin-bottom:6px;letter-spacing:2px}
+.logline{position:absolute;right:110px;top:380px;width:640px;font-family:'JetBrains Mono',monospace;font-size:26px;line-height:1.6;color:var(--lav);z-index:20}
+.logline div{opacity:0;transform:translateX(30px);transition:all .5s;padding:14px 22px;border-left:3px solid #2a3368;margin-bottom:10px;background:rgba(13,19,48,.8)}
+.logline div.in{opacity:1;transform:none}.logline b{color:var(--cream);font-weight:500}.logline .ok{border-color:var(--amber)}.logline .ok b{color:var(--amber)}
+/* title */
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bigmark{width:260px;height:260px;transform:scale(.4) rotate(-20deg);opacity:0;transition:all 1.1s cubic-bezier(.3,1.5,.5,1)}
+.on .bigmark{transform:none;opacity:1}
+.wordmark{font-family:'Inter Display',Inter;font-weight:800;font-size:150px;letter-spacing:26px;margin:30px 0 0 26px;opacity:0;transition:opacity 1s .5s,letter-spacing 2.5s .5s}
+.on .wordmark{opacity:1;letter-spacing:14px}
+.line{font-size:44px;color:var(--lav);margin-top:8px;opacity:0;transition:opacity 1s 1.4s}.on .line{opacity:1}
+.fine{font-family:'JetBrains Mono',monospace;font-size:22px;color:var(--lav);margin-top:46px;opacity:0;transition:opacity 1s 2.4s}.on .fine{opacity:1}
+.cta{margin-top:36px;font-size:34px;font-weight:600;color:var(--night);background:var(--amber);padding:18px 44px;border-radius:50px;opacity:0;transform:translateY(20px);transition:all .8s 2s}.on .cta{opacity:1;transform:none}
+/* assembly */
+.part{opacity:0;transform:translate(700px,0);transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .35s}
+.part.in{opacity:1;transform:none}
+.part.top{transform:translate(0,-420px)}.part.top.in{transform:none}
+.glow{filter:drop-shadow(0 0 22px #ffb648)}
+#plist{position:absolute;left:1180px;top:150px;width:660px;z-index:10}
+#plist h2{font-family:'Inter Display',Inter;font-size:50px;font-weight:700;margin-bottom:26px}
+#plist div{display:flex;align-items:center;gap:18px;font-size:31px;padding:9px 0;opacity:0;transform:translateX(40px);transition:all .45s;color:var(--lav)}
+#plist div.in{opacity:1;transform:none}#plist div.now{color:var(--cream);font-weight:600}
+#plist i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:22px;width:44px;height:44px;border-radius:50%;border:2px solid var(--lav);display:flex;align-items:center;justify-content:center;flex:none}
+#plist div.now i{background:var(--amber);border-color:var(--amber);color:var(--night);font-weight:700}
+#plist em{font-style:normal;font-size:21px;color:var(--lav);font-weight:400;margin-left:auto;font-family:'JetBrains Mono',monospace}
+#printwrap{position:absolute;left:0;top:60px;width:1920px;height:790px;overflow:hidden}
+#printwrap video{position:absolute;left:0;top:-215px;width:1920px}
+.head{position:absolute;left:0;right:0;top:120px;text-align:center;font-family:'Inter Display',Inter;font-weight:700;font-size:56px;z-index:10}
+.day #bug div{color:#0b1026}.day #step{color:#7a4a2b}.day #tag{color:#3b4270;border-color:#3b4270}
+#bug div,#step,#tag{transition:color .7s,opacity .8s}
+#flash{position:absolute;inset:0;background:#fff;z-index:99;display:none}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="mark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#141b3d"/><path d="M22 60 Q60 22 98 60 Q60 98 22 60 Z" fill="#f2efe6"/><circle cx="60" cy="60" r="19" fill="#0b1026"/><circle cx="68" cy="53" r="15" fill="#ffb648"/></symbol>
+ <!-- the unit on a wall, front view, about 180 by 140 -->
+ <symbol id="unit" viewBox="0 0 220 190" overflow="visible">
+  <rect x="0" y="6" width="220" height="14" rx="5" fill="#1b2350"/>
+  <rect x="10" y="20" width="200" height="160" rx="22" fill="#e9e5d8"/>
+  <rect x="10" y="20" width="200" height="160" rx="22" fill="none" stroke="#b9b4a2" stroke-width="3"/>
+  <circle cx="110" cy="72" r="30" fill="#0b1026"/><circle class="eye" cx="110" cy="72" r="15" fill="#3a3f5c"/>
+  <circle cx="60" cy="72" r="6" fill="#40222a"/><circle cx="160" cy="72" r="6" fill="#40222a"/>
+  <circle cx="110" cy="138" r="24" fill="#f7f5ee" stroke="#b9b4a2" stroke-width="3"/>
+  <rect class="lamp" x="34" y="126" width="34" height="24" rx="6" fill="#77745f"/>
+  <g fill="#77745f"><circle cx="160" cy="130" r="3"/><circle cx="172" cy="130" r="3"/><circle cx="160" cy="142" r="3"/><circle cx="172" cy="142" r="3"/><circle cx="166" cy="136" r="3"/></g>
+ </symbol>
+ <symbol id="cat" viewBox="0 0 200 110"><path d="M20 100 L26 62 Q28 44 48 42 L120 40 Q140 22 148 30 L150 14 L160 26 L172 14 L174 34 Q184 46 176 58 L160 62 L156 100 L144 100 L140 70 L70 72 L64 100 L52 100 L50 74 L36 100 Z M26 60 Q4 44 10 14 L16 14 Q14 40 32 52 Z" fill="#05081a"/></symbol>
+ <symbol id="man" viewBox="0 0 160 420"><path d="M80 6 Q112 6 114 44 Q116 74 100 86 Q140 96 146 150 L152 262 L128 264 L122 176 L118 268 L122 414 L90 414 L82 290 L74 414 L42 414 L46 268 L40 176 L32 264 L8 262 L14 150 Q20 96 60 86 Q44 74 46 44 Q48 6 80 6 Z" fill="#05081a"/></symbol>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060a1c"/><stop offset="1" stop-color="#1a2352"/></linearGradient>
+ <linearGradient id="daysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d6fb8"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
+ <linearGradient id="cone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3d0" stop-opacity=".95"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></linearGradient>
+ <!-- the yard at night -->
+ <symbol id="yard" viewBox="0 0 1920 1080" overflow="visible">
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g fill="#f2efe6"><circle cx="210" cy="120" r="2.5"/><circle cx="520" cy="70" r="2"/><circle cx="760" cy="190" r="2.5"/><circle cx="1010" cy="90" r="2"/><circle cx="1300" cy="150" r="2.5"/><circle cx="1720" cy="80" r="2"/><circle cx="1560" cy="230" r="2"/><circle cx="380" cy="250" r="1.8"/><circle cx="1130" cy="260" r="1.8"/></g>
+  <circle cx="1500" cy="190" r="70" fill="#f2efe6"/><circle cx="1530" cy="170" r="62" fill="#0c1230"/>
+  <path d="M0 560 L160 470 L330 560 Z M1500 560 L1690 440 L1920 540 L1920 600 L1500 600Z" fill="#0a0f29"/>
+  <path d="M260 600 Q300 380 360 600 Z M1380 600 Q1440 330 1500 600Z" fill="#080c22"/>
+  <rect x="0" y="560" width="1920" height="250" fill="#10173a"/>
+  <g stroke="#0a0f29" stroke-width="3"><path d="M0 620 H1920 M0 690 H1920 M0 760 H1920"/></g>
+  <rect x="0" y="545" width="1920" height="22" fill="#1b2350"/>
+  <!-- gate -->
+  <rect x="820" y="470" width="44" height="340" fill="#1b2350"/><rect x="1300" y="470" width="44" height="340" fill="#1b2350"/>
+  <rect x="864" y="520" width="436" height="290" fill="#070b20"/>
+  <g stroke="#2a3368" stroke-width="10"><path d="M864 520 H1300 M864 800 H1300 M900 520 V800 M960 520 V800 M1020 520 V800 M1082 520 V800 M1142 520 V800 M1202 520 V800 M1262 520 V800"/></g>
+  <rect x="0" y="810" width="1920" height="270" fill="#0a0e24"/>
+  <path d="M780 1080 L900 810 L1260 810 L1420 1080 Z" fill="#11183a"/>
+ </symbol>
+</defs></svg>
+
+<div id="flash"></div>
+<div id="bigclock">02:14</div>
+
+<!-- S1 the yard, something moves -->
+<div class="scene" id="s1"><div class="drift"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><use href="#yard"/>
+ <g id="s1man" style="transform:translate(1500px,405px);transition:transform 6s linear;opacity:.9"><use href="#man" width="150" height="400"/></g></svg></div></div>
+
+<!-- S2 the problem -->
+<div class="scene" id="s2">
+ <div class="half" id="h1" style="left:140px"><svg viewBox="0 0 800 700" width="800" height="700"><rect width="800" height="700" fill="url(#sky)"/><rect y="470" width="800" height="230" fill="#0a0e24"/>
+  <rect x="300" y="110" width="200" height="150" rx="16" fill="#e9e5d8"/><rect class="flash" x="330" y="140" width="140" height="40" rx="8" fill="#ff4b3e"/><text x="400" y="232" text-anchor="middle" font-family="JetBrains Mono" font-size="26" fill="#0b1026" font-weight="700">ALARM</text>
+  <g class="flash" stroke="#ff4b3e" stroke-width="7" fill="none" stroke-linecap="round"><path d="M260 130 Q220 185 260 240"/><path d="M220 100 Q160 185 220 270"/><path d="M540 130 Q580 185 540 240"/><path d="M580 100 Q640 185 580 270"/></g>
+  <use href="#cat" x="300" y="372" width="200" height="110"/></svg><h3><small>02:14 · AGAIN</small>It wakes you for a cat.</h3></div>
+ <div class="half" id="h2" style="left:980px"><svg viewBox="0 0 800 700" width="800" height="700"><rect width="800" height="700" fill="url(#daysky)" opacity=".85"/>
+  <rect x="270" y="60" width="260" height="470" rx="34" fill="#0b1026" stroke="#2a3368" stroke-width="5"/><rect x="290" y="100" width="220" height="390" rx="10" fill="#141b3d"/>
+  <text x="400" y="170" text-anchor="middle" font-family="JetBrains Mono" font-size="50" fill="#f2efe6" font-weight="700">07:00</text>
+  <rect x="306" y="210" width="188" height="110" rx="10" fill="#060a1c"/><use href="#man" x="372" y="226" width="36" height="92"/><circle cx="324" cy="228" r="6" fill="#ff4b3e"/>
+  <text x="400" y="360" text-anchor="middle" font-family="Inter" font-size="19" fill="#f2efe6">1 recording, 02:14</text><text x="400" y="392" text-anchor="middle" font-family="Inter" font-size="19" fill="#8b93c4">4 hours 46 minutes ago</text></svg><h3 style="color:#0b1026"><small style="color:#141b3d">07:00 · TOO LATE</small>It shows you in the morning.</h3></div>
+</div>
+
+<!-- S3 the unit wakes -->
+<div class="scene" id="s3"><div class="drift"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><rect width="1920" height="1080" fill="#0a0e24"/>
+ <g stroke="#10173a" stroke-width="4"><path d="M0 200 H1920 M0 400 H1920 M0 600 H1920 M0 800 H1920 M300 0 V200 M900 0 V200 M1500 0 V200 M600 200 V400 M1200 200 V400 M300 400 V600 M900 400 V600 M1500 400 V600 M600 600 V800 M1200 600 V800"/></g>
+ <circle id="s3glow" cx="960" cy="395" r="330" fill="#ffb648" opacity="0" style="transition:opacity 1.6s;filter:blur(90px)"/>
+ <use id="s3unit" href="#unit" x="630" y="150" width="660" height="570"/>
+ <circle id="s3eye" cx="960" cy="366" r="46" fill="#ffb648" style="transform-origin:960px 366px;transform:scaleY(0);transition:transform .9s cubic-bezier(.3,1.5,.5,1)"/><circle id="s3pup" cx="960" cy="366" r="18" fill="#0b1026" opacity="0" style="transition:opacity .5s .5s"/>
+</svg></div></div>
+
+<!-- S4 the name -->
+<div class="scene" id="s4"><div class="center"><svg class="bigmark"><use href="#mark"/></svg><div class="wordmark">NAGWAG</div><div class="line">A night watchman that thinks before it wakes you.</div></div></div>
+
+<!-- S5 the cat -->
+<div class="scene" id="s5"><div class="drift" style="transform-origin:30% 50%"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><use href="#yard"/>
+ <use href="#unit" x="250" y="330" width="200" height="172"/><circle id="s5eye" cx="350" cy="395" r="14" fill="#ffb648" opacity="0" style="transition:opacity .4s"/>
+ <g id="s5pir" fill="none" stroke="#ffb648" stroke-width="5" opacity="0" style="transition:opacity .3s"><circle cx="350" cy="455" r="40"><animate attributeName="r" values="24;150" dur="1.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.1s" repeatCount="indefinite"/></circle></g>
+ <path id="s5look" d="M350 395 L640 880 L940 880 Z" fill="#8b93c4" opacity="0" style="transition:opacity .6s"/>
+ <g id="s5cat" style="transform:translate(1000px,765px);transition:transform 7s linear"><use href="#cat" width="210" height="116"/></g></svg></div>
+ <div class="logline" id="log5"><div><b>02:14</b> motion sensor: movement</div><div><b>02:14</b> camera: looking</div><div class="ok"><b>02:14 A cat. Nothing to do.</b></div></div>
+</div>
+
+<!-- S6 the man -->
+<div class="scene" id="s6"><div class="drift" style="transform-origin:30% 50%"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><use href="#yard"/>
+ <path id="s6cone" d="M330 470 L520 1080 L1500 1080 L1240 600 Z" fill="url(#cone)" opacity="0" style="transition:opacity .25s"/>
+ <g id="s6man" style="transform:translate(1010px,420px);transition:transform 5s ease-out"><use href="#man" width="160" height="420"/></g>
+ <use href="#unit" x="250" y="330" width="200" height="172"/><circle cx="350" cy="395" r="14" fill="#ffb648"/>
+ <rect id="s6lamp" x="281" y="439" width="31" height="22" rx="5" fill="#fff8e0" opacity="0" style="filter:drop-shadow(0 0 30px #fff3d0)"/>
+ <g id="s6snd" fill="none" stroke="#f2efe6" stroke-width="5" stroke-linecap="round" opacity="0"><path d="M470 420 Q495 445 470 470"><animate attributeName="opacity" values="0;1;0" dur=".7s" repeatCount="indefinite"/></path><path d="M495 400 Q535 445 495 490"><animate attributeName="opacity" values="0;1;0" dur=".7s" begin=".15s" repeatCount="indefinite"/></path><path d="M520 380 Q575 445 520 510"><animate attributeName="opacity" values="0;1;0" dur=".7s" begin=".3s" repeatCount="indefinite"/></path></g></svg></div>
+ <div class="say" id="say6" style="left:480px;top:215px"><small>NAGWAG SAYS</small>You are on camera. Can I help you?</div>
+ <div class="panel" id="p6"><div class="bar"><svg><use href="#mark"/></svg>NAGWAG<i>02:16</i></div>
+  <div class="thumb"><svg viewBox="700 380 760 290" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><use href="#yard"/><path d="M330 470 L520 1080 L1500 1080 L1240 600 Z" fill="url(#cone)"/><use href="#man" x="1060" y="420" width="160" height="420"/></svg><em>GATE · LIVE</em></div>
+  <div class="msg" id="m6a"><b>A man is at your gate.</b> I switched on my light and spoke to him. What should I do?</div>
+  <div class="btns" id="b6"><div class="btn" id="b6a">Call armed response</div><div class="btn" id="b6b">Keep watching</div></div>
+  <div class="msg" id="m6b" style="margin:22px 0 0"><b>Watching.</b> He walked away at 02:17. Light off.</div></div>
+ <div class="finger" id="f6" style="right:160px;top:900px"></div>
+</div>
+
+<!-- S7 the door by day -->
+<div class="scene" id="s7"><div class="drift" style="transform-origin:35% 50%"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><rect width="1920" height="1080" fill="url(#daysky)"/>
+ <rect x="0" y="0" width="1920" height="900" fill="#e9dcc3"/><rect y="900" width="1920" height="180" fill="#b9a88a"/>
+ <rect x="560" y="170" width="440" height="730" fill="#7a4a2b"/><rect x="590" y="200" width="380" height="300" rx="8" fill="#8a5632"/><rect x="590" y="540" width="380" height="330" rx="8" fill="#8a5632"/><circle cx="950" cy="560" r="16" fill="#ffb648"/>
+ <rect x="540" y="150" width="480" height="24" fill="#5c3720"/>
+ <use href="#unit" x="250" y="250" width="200" height="172"/><circle cx="350" cy="315" r="14" fill="#ffb648"/>
+ <g id="s7man" style="transform:translate(1500px,440px);transition:transform 2.6s ease-out"><use href="#man" width="175" height="460"/><rect x="-30" y="170" width="140" height="110" rx="6" fill="#c98b4a" stroke="#8a5632" stroke-width="5"/><path d="M40 170 V280" stroke="#8a5632" stroke-width="5"/></g>
+ <g id="s7box" opacity="0" style="transition:opacity .6s"><rect x="1010" y="800" width="140" height="110" rx="6" fill="#c98b4a" stroke="#8a5632" stroke-width="5"/><path d="M1080 800 V910" stroke="#8a5632" stroke-width="5"/></g></svg></div>
+ <div class="say" id="say7a" style="left:480px;top:175px"><small>NAGWAG SAYS</small>Hello. One moment, I am asking the owner.</div>
+ <div class="say" id="say7b" style="left:480px;top:175px"><small>NAGWAG SAYS</small>Please leave it at the door. Thank you.</div>
+ <div class="panel" id="p7"><div class="bar"><svg><use href="#mark"/></svg>NAGWAG<i>14:05</i></div>
+  <div class="msg in"><b>A courier with a parcel</b> is at the front door. I greeted him.</div>
+  <div class="btns in"><div class="btn" id="b7a">Leave it there</div><div class="btn">I am coming</div></div></div>
+ <div class="finger" id="f7" style="right:160px;top:900px"></div>
+</div>
+
+<!-- S8 printed -->
+<div class="scene" id="s8" style="background:#0b1026"><div id="printwrap"><video id="pv" src="nagwag-print.webm" muted preload="auto"></video></div></div>
+
+<!-- S9 put together -->
+<div class="scene" id="s9">
+ <svg viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0">
+  <g transform="translate(170,30)">
+  <!-- 1 back plate -->
+  <g class="part" id="pt1"><rect x="330" y="60" width="26" height="800" rx="6" fill="#d9d5c6"/><g fill="#d9d5c6"><rect x="356" y="290" width="40" height="12"/><rect x="356" y="630" width="40" height="12"/></g><circle cx="343" cy="110" r="7" fill="#0b1026"/><circle cx="343" cy="810" r="7" fill="#0b1026"/></g>
+  <!-- 2 pi -->
+  <g class="part" id="pt2"><rect x="396" y="270" width="14" height="390" rx="3" fill="#3f8f5f"/><rect x="410" y="330" width="26" height="70" rx="3" fill="#20264a"/><rect x="410" y="430" width="16" height="40" fill="#b9b4a2"/><rect x="410" y="560" width="20" height="60" fill="#b9b4a2"/></g>
+  <!-- 3 camera -->
+  <g class="part" id="pt3"><path d="M436 300 C560 300 560 250 668 250" fill="none" stroke="#c9a15a" stroke-width="12"/><rect x="668" y="200" width="16" height="110" rx="3" fill="#3f8f5f"/><rect x="684" y="225" width="60" height="60" rx="8" fill="#20264a"/><circle cx="752" cy="255" r="20" fill="#0b1026" stroke="#8b93c4" stroke-width="5"/></g>
+  <!-- 4 IR -->
+  <g class="part" id="pt4"><rect x="690" y="330" width="50" height="16" rx="8" fill="#7a2f3a"/><circle cx="742" cy="338" r="11" fill="#c0455a"/><rect x="690" y="356" width="50" height="16" rx="8" fill="#7a2f3a"/><circle cx="742" cy="364" r="11" fill="#c0455a"/></g>
+  <!-- 7 light on heat sink -->
+  <g class="part" id="pt7"><g fill="#9aa0b8"><rect x="610" y="395" width="110" height="8"/><rect x="610" y="413" width="110" height="8"/><rect x="610" y="431" width="110" height="8"/><rect x="610" y="449" width="110" height="8"/><rect x="610" y="467" width="110" height="8"/><rect x="610" y="485" width="110" height="8"/><rect x="712" y="390" width="16" height="108"/></g><rect x="728" y="410" width="16" height="68" rx="4" fill="#ffb648"/></g>
+  <!-- 5 motion sensor -->
+  <g class="part" id="pt5"><rect x="690" y="530" width="14" height="130" rx="3" fill="#3f8f5f"/><rect x="704" y="555" width="40" height="80" fill="#f7f5ee"/><path d="M744 550 Q812 595 744 640 Z" fill="#f7f5ee" stroke="#b9b4a2" stroke-width="3"/></g>
+  <!-- 6 speaker -->
+  <g class="part" id="pt6"><path d="M470 700 L640 700 L620 748 L490 748 Z" fill="#20264a" stroke="#8b93c4" stroke-width="4"/><rect x="520" y="676" width="70" height="24" fill="#9aa0b8"/></g>
+  <!-- 8 converter -->
+  <g class="part" id="pt8"><rect x="396" y="680" width="52" height="74" rx="5" fill="#2a3368" stroke="#8b93c4" stroke-width="3"/><path d="M422 754 V800 Q422 830 460 830 H520" fill="none" stroke="#c0455a" stroke-width="7"/><path d="M448 700 C500 700 480 660 436 640" fill="none" stroke="#c0455a" stroke-width="5"/></g>
+  <!-- body -->
+  <g class="part" id="pt9"><path d="M356 180 H716 Q760 180 760 224 V716 Q760 760 716 760 H356" fill="rgba(242,239,230,.07)" stroke="#f2efe6" stroke-width="9" stroke-linejoin="round"/></g>
+  <!-- shade -->
+  <g class="part top" id="pt10"><path d="M330 148 H900 V170 H330 Z" fill="#f2efe6"/></g>
+  </g>
+ </svg>
+ <div id="plist"><h2>How it goes together</h2>
+  <div><i>1</i>Printed back plate<em>screws to the wall</em></div>
+  <div><i>2</i>Raspberry Pi Zero 2<em>the brain</em></div>
+  <div><i>3</i>Night camera<em>the eye</em></div>
+  <div><i>4</i>Infrared lights<em>sees in the dark</em></div>
+  <div><i>5</i>Motion sensor<em>wakes the AI</em></div>
+  <div><i>6</i>Speaker<em>its voice</em></div>
+  <div><i>7</i>10 watt light<em>on only when needed</em></div>
+  <div><i>8</i>Power converter<em>12 V in</em></div>
+  <div><i>+</i>Printed body and rain shade<em>closes it</em></div>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:20px;color:#8b93c4;margin-top:22px">Side view, cut open. A drawing of the design.</p>
+ </div>
+</div>
+
+<!-- S10 the call -->
+<div class="scene" id="s10"><div class="center"><svg class="bigmark" style="width:200px;height:200px"><use href="#mark"/></svg><div class="wordmark" style="font-size:96px">NAGWAG</div><div class="line" style="color:var(--cream);font-size:64px;font-weight:700;margin-top:18px">Awake while you sleep.</div><div class="cta">Follow the build at louis-agent.dev</div><div class="fine">A concept. Nothing in this film is built yet.</div></div></div>
+
+<div id="bug"><svg><use href="#mark"/></svg><div>NAGWAG</div></div>
+<div id="tag">CONCEPT · ILLUSTRATION</div>
+<div id="step"></div>
+<div id="cap"><div id="capt"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const on=id=>$(id).classList.add('on'), off=id=>$(id).classList.remove('on');
+const inn=id=>$(id).classList.add('in'), out=id=>$(id).classList.remove('in');
+let cur=null;
+function scene(id){ if(cur) off(cur); cur=id; on(id); }
+function cap(html){ const c=$('capt'); c.innerHTML=''; if(!html) return;
+  const tmp=document.createElement('div'); tmp.innerHTML=html; let i=0;
+  const walk=(node,bold)=>{ node.childNodes.forEach(n=>{ if(n.nodeType===3){ n.textContent.split(/(\s+)/).forEach(w=>{ if(!w) return; if(/^\s+$/.test(w)){ c.appendChild(document.createTextNode(' ')); return; }
+      const s=document.createElement('span'); if(bold){ const b=document.createElement('b'); b.textContent=w; s.appendChild(b);} else s.textContent=w; c.appendChild(s); const k=i++; setTimeout(()=>s.classList.add('in'),60+k*95); }); }
+    else if(n.nodeName==='BR'){ c.appendChild(document.createElement('br')); } else walk(n,true); }); };
+  walk(tmp,false); }
+function step(t){ const s=$('step'); if(!t){ s.style.opacity=0; return;} s.textContent=t; s.style.opacity=1; }
+function tap(f,btn,x,y){ const e=$(f); e.style.opacity=1; e.style.transform=`translate(${x}px,${y}px)`; setTimeout(()=>{ $(btn).classList.add('hit'); e.style.transform=`translate(${x}px,${y}px) scale(.7)`; },750); setTimeout(()=>{ e.style.opacity=0; },1300); }
+const T=[]; const at=(s,f)=>T.push([s*1000,f]);
+const parts=['pt1','pt2','pt3','pt4','pt5','pt6','pt7','pt8'];
+
+at(0,()=>{ $('bigclock').style.opacity=1; $('bigclock').style.transform='scale(1.12)'; });
+at(1.6,()=>{ scene('s1'); $('bigclock').style.opacity=0; cap('02:14. <b>Something moved</b> in your yard.'); $('tag').style.opacity=1; });
+at(2.0,()=>{ $('s1man').style.transform='translate(1090px,405px)'; });
+at(6.0,()=>{ scene('s2'); cap(''); });
+at(6.4,()=>{ inn('h1'); cap('An alarm can\'t tell <b>a cat from a man.</b>'); });
+at(10.0,()=>{ inn('h2'); cap('A camera only shows you <b>in the morning.</b>'); });
+at(14.0,()=>{ scene('s3'); cap('What if something was <b>awake,</b> and could <b>think?</b>'); });
+at(15.2,()=>{ $('s3eye').style.transform='scaleY(1)'; $('s3pup').style.opacity=1; $('s3glow').style.opacity=.35; });
+at(18.0,()=>{ scene('s4'); cap(''); $('cap').style.opacity=0; $('tag').style.opacity=0; });
+at(25.6,()=>{ $('cap').style.opacity=1; });
+at(26.0,()=>{ scene('s5'); $('bug').style.opacity=1; $('tag').style.opacity=1; step('01 · IT THINKS FIRST'); cap('Movement <b>wakes it.</b>'); $('s5cat').style.transform='translate(560px,765px)'; });
+at(27.0,()=>{ $('s5pir').style.opacity=1; inn2('log5',0); });
+at(29.3,()=>{ $('s5pir').style.opacity=0; $('s5eye').style.opacity=1; $('s5look').style.opacity=.16; inn2('log5',1); cap('Movement wakes it. <b>It looks.</b>'); });
+at(31.8,()=>{ inn2('log5',2); $('s5look').style.opacity=0; cap('A cat. <b>It lets you sleep.</b>'); });
+at(36.0,()=>{ scene('s6'); step('02 · IT ACTS, THEN ASKS'); cap('A man at the gate.'); $('s6man').style.transform='translate(1060px,420px)'; });
+at(38.6,()=>{ $('s6cone').style.opacity=1; $('s6lamp').style.opacity=1; cap('It switches on <b>its light,</b>'); });
+at(40.6,()=>{ $('s6snd').style.opacity=1; inn('say6'); cap('It switches on its light, <b>speaks to him,</b>'); });
+at(43.4,()=>{ inn('p6'); });
+at(44.2,()=>{ inn('m6a'); cap('and <b>asks you</b> what to do.'); });
+at(45.4,()=>{ inn('b6'); });
+at(47.2,()=>{ const r=$('b6b').getBoundingClientRect(); const f=$('f6').getBoundingClientRect(); tap('f6','b6b',r.left+r.width/2-f.left-35,r.top+r.height/2-f.top-35); });
+at(48.8,()=>{ inn('m6b'); out('say6'); $('s6snd').style.opacity=0; $('s6man').style.transition='transform 3s ease-in'; $('s6man').style.transform='translate(1700px,420px)'; });
+at(50.6,()=>{ $('s6cone').style.opacity=0; $('s6lamp').style.opacity=0; });
+at(52.0,()=>{ document.body.classList.add('day'); scene('s7'); step('03 · BY DAY, IT ANSWERS THE DOOR'); cap('By day it <b>answers the door.</b>'); $('s7man').style.transform='translate(1040px,440px)'; });
+at(54.4,()=>{ inn('say7a'); cap('It <b>greets,</b>'); });
+at(56.2,()=>{ inn('p7'); cap('It greets, then <b>asks you.</b>'); });
+at(58.0,()=>{ const r=$('b7a').getBoundingClientRect(); const f=$('f7').getBoundingClientRect(); tap('f7','b7a',r.left+r.width/2-f.left-35,r.top+r.height/2-f.top-35); });
+at(59.2,()=>{ out('say7a'); inn('say7b'); });
+at(60.2,()=>{ $('s7box').style.opacity=1; $('s7man').style.transition='transform 2.4s ease-in'; $('s7man').style.transform='translate(1960px,440px)'; });
+at(62.0,()=>{ document.body.classList.remove('day'); scene('s8'); step('04 · YOU CAN BUILD IT'); $('tag').textContent='RENDER OF THE REAL MODEL'; cap('<b>Print it.</b>'); const v=$('pv'); v.currentTime=0; v.playbackRate=1.05; v.play(); });
+at(70.6,()=>{ scene('s9'); $('tag').textContent='CONCEPT · DRAWING'; cap('Print it. <b>Build it.</b>'); });
+parts.forEach((p,i)=>{ at(71.2+i*1.55,()=>{ inn(p); $(p).classList.add('glow'); const rows=$('plist').querySelectorAll('div'); rows.forEach(r=>r.classList.remove('now')); rows[i].classList.add('in','now'); if(i>0) $(parts[i-1]).classList.remove('glow'); }); });
+at(78.0,()=>{ cap('Eight parts. <b>The AI controls each one.</b>'); });
+at(83.7,()=>{ $('pt8').classList.remove('glow'); inn('pt9'); const rows=$('plist').querySelectorAll('div'); rows.forEach(r=>r.classList.remove('now')); rows[8].classList.add('in','now'); });
+at(84.8,()=>{ inn('pt10'); });
+at(87.0,()=>{ scene('s10'); cap(''); $('cap').style.opacity=0; step(''); $('bug').style.opacity=0; $('tag').style.opacity=0; });
+at(95.5,()=>{ document.title='done'; });
+function inn2(id,i){ $(id).children[i].classList.add('in'); }
+window.start=()=>{ const fl=$('flash'); fl.style.display='block'; setTimeout(()=>{ fl.style.display='none'; },90); T.forEach(([t,f])=>setTimeout(f,t+400)); };
+if(location.hash==='#go') window.start();
+</script></body></html>
