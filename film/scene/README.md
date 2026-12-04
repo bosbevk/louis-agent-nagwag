@@ -73,3 +73,11 @@ The scripts in `scripts/` are how the man and the film were made, run in Blender
 eyelids were set by hand afterwards), `make_beanie.py`, `animate_human.py` (the walk and the look-up, keyed by hand on the
 rig), `render_gpu.py` (the GPU settings a background render uses) and `join_frames.py` (Blender's own video output
 joining the rendered frames into the cut).
+
+Two more shots were added for the edit. `shot7_climb.py` keys shot 7 (frames 601 to 696, camera `Cam_Climb`): the
+man climbs over the gate at night, the halo goes red and the spotlight snaps onto him, with a darker sky and a thin
+haze for this shot only. `shot8_explode.py` builds the scene `Explode`, separate from the yard: the main unit on a
+dark studio background turning and coming apart into eight layers (back plate, Raspberry Pi, camera, radar,
+infrared LEDs, speaker, halo ring, face), held apart from frame 72 to 120. The Pi, camera board, radar, LEDs and
+speaker are simple shapes of the right size, not detailed models. `render_one.ps1` renders one shot and pushes it;
+shot 8 is rendered with `-S Explode`.
