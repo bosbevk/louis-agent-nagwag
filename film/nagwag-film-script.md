@@ -23,7 +23,7 @@ marked *new* has no voice file yet and is my wording, for you to check.
 | 8 | 58 to 70 s | How it works 4 | He climbs over the gate. The halo goes red, the siren sounds, the phone and the panel ring. He runs | Klim hy oor, vra Nagwag nie meer nie. Sy sirene gaan af, en jou foon ook. (*new*) | 3D, a new climbing shot, then shot 5. The phone in Remotion | Shot 5 made. Climb and phone to make |
 | 9 | 70 to 82 s | The friendly side | A phone on holiday with one calm daily summary. Then a shop door after hours, and Nagwag greets a caller | Op vakansie kry jy een boodskap per dag: alles is reg. By 'n besigheid groet hy ná ure, en neem 'n boodskap. (*new*) | Remotion phone. The shop door is one new 3D shot, or drawn | To make |
 | 10 | 82 to 90 s | By day | Day at the door, a courier with a box. The panel shows "Los dit daar", tapped | Bedags antwoord hy die deur. Hy groet, en vra dan vir jou. | 3D, a new day shot. The panel in Remotion | To make |
-| 11 | 90 to 100 s | How it is put together | The disc comes apart in the air and each part is named: back, Raspberry Pi, camera, radar, infrared lights, speaker, light ring, dark face | Jy druk hom self. Elke onderdeel koop jy in Suid-Afrika. (*new*) | 3D, a new shot of the disc model | To make |
+| 11 | 90 to 100 s | How it is put together | The disc comes apart in the air and each part is named: back, Raspberry Pi, camera, radar, infrared lights, speaker, light ring, dark face | Ons bou hom self. Vervaardig en geprogrammeer hier in Suid-Afrika. | 3D, a new shot of the disc model | To make |
 | 12 | 100 to 108 s | The call | The slow pull back, then the name, the line, the address and the credits. Small: "'n Konsep. Nog nie gebou nie." | Nagwag. Wakker terwyl jy slaap. | 3D, shot 6, then the Remotion end card | Made, without an address |
 
 ## What that leaves to make
@@ -41,10 +41,9 @@ the panel's chime, a tap), which are yours to upload or to pick from a free sour
 
 ## Still to pick
 
-- The three *new* lines, and all the Afrikaans wording, which you have not checked yet.
+- The two *new* lines in beats 8 and 9, and the rest of the Afrikaans wording. Beat 11's line is yours.
 - Whether Nagwag asks you first even when a man climbs over. This draft has it act at once.
 - The closing line, "Wakker terwyl jy slaap.", still a working line.
 - The address on the end card. Nagwag has no page yet.
-- The voice. It is a free computer voice that sounds like a woman. The Azure voice you set up is a man's.
 - The length. One minute 45 is inside the one to two minutes a product video should run, and it can lose beat 9
   or 10 to come in nearer 90 seconds.
