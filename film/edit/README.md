@@ -34,4 +34,5 @@ npm run film
 Remotion is free for one person and for a company of up to three people, by
 [its own licence](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), read on 2026-12-04. A larger
 company needs a paid licence. The font is Inter, under the SIL Open Font License, and its licence sits beside
-it in `public/fonts`. The voice was made with Piper's Afrikaans voice.
+it in `public/fonts`. The voice is Azure Speech's Afrikaans voice af-ZA-WillemNeural, a man's, made from the lines in the script.
+The lines Nagwag speaks itself are the same voice, a little lower and slower.

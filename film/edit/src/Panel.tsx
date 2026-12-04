@@ -9,7 +9,7 @@ export const panelFrames = 216;
 const asks: Line = {
   file: "voice/n8.wav",
   from: 40,
-  durationInFrames: 70,
+  durationInFrames: 82,
   speaker: "narrator",
   caption: "Dan maak hy *jou wakker,* en vra wat om te doen.",
 };
