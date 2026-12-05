@@ -110,7 +110,7 @@ Two kinds of picture are not diagrams. A part drawn to scale is the picture Open
 
 *The way is taken from the investigation. Every record itself waits for your yes.*
 
-Nagwag keeps its own decisions in `docs/adr/`, numbered from 0001, in the framework's shape. The first, written with this work, says that Nagwag records its decisions there and follows the framework's by link. Every other one is written in the pull request of the part that builds it.
+Nagwag keeps its own decisions in `docs/adr/`, numbered from 0001, in the framework's shape. The first, by your pick of 5 December, holds Nagwag's three standing rules: all our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin. That Nagwag follows the framework's decisions by link is said in `docs/adr/README.md` and in `docs/CLAUDE.md`, not in a record. Every other one is written in the pull request of the part that builds it.
 
 About fifteen decisions will want a record, and the report lists them. They come from picks 3 to 7 and 13 to 24, and from three standing rules: all our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin. About 35 of the framework's decisions are kept by link and not copied, such as test first, arguments as data and records for values. Nagwag always writes "the framework's ADR" before such a number, so a number is never read as Nagwag's own.
 
@@ -177,6 +177,7 @@ These are not taken from the investigation, because they are yours alone.
 - **5 December 2026, on the card "Pick how Nagwag's skills and docs are held to their rules from day one": "Wait for part 2".** No test project, no test packages and no GitHub check until part 2. The checks are done by hand in each review until then.
 - **5 December 2026, on the card "Pick the date for less on the wall": "28 February, a bench demo".** One reviewed step a day stays the pace, so children N0.5 and N0.6 no longer run beside parts 2 and 3. They wait until Nagwag is up at your home, about mid April. Children N0.1 to N0.4 run from 7 December to about 10 January.
 - **5 December 2026, on the card "Pick the name of the folder that holds each device's models and print files": "hardware/".**
+- **5 December 2026, on the card "Pick what Nagwag's first decision record, 0001, says": "Nagwag's three standing rules".** It is written in child N0.1, and shown to you before it is committed.
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
 
 ## Sources
