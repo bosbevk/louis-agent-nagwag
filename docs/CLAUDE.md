@@ -149,10 +149,11 @@ of Claude's instructions are laid out here is in [.claude/README.md](../.claude/
 
 ## What is loaded with this file
 
-One rules file loads with this one in every session, because it has no `paths` header:
-[repo-map.md](../.claude/rules/repo-map.md), the map of Nagwag's repository, with every folder and project and the
-part that fills it. `design-rules.md`, the decisions every change keeps, joins it in step 2 of N0.2. The other rules
-files load only when Claude reads or edits a file of their kind, as [.claude/README.md](../.claude/README.md) says.
+Two rules files load with this one in every session, because neither has a `paths` header.
+[repo-map.md](../.claude/rules/repo-map.md) is the map of Nagwag's repository, with every folder and project and the
+part that fills it. [design-rules.md](../.claude/rules/design-rules.md) holds the decisions every change keeps: the
+framework's that Nagwag follows, and Nagwag's own. The other rules files load only when Claude reads or edits a file
+of their kind, as [.claude/README.md](../.claude/README.md) says.
 
 ## Skills
 

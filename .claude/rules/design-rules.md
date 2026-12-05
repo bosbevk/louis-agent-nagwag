@@ -1,0 +1,163 @@
+# The design rules Nagwag keeps
+
+Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's own
+design rules load beside this file, so this one never restates them: it names each framework decision Nagwag keeps,
+in a line of its own words, and links the decision for its reasons. Where Nagwag differs on purpose, the line says
+where the difference holds. Nagwag's own decisions follow, and the how of each kind of file loads with that file.
+
+The framework's web decisions ([ADR 0084][f0084], [0085][f0085], [0124][f0124], [0125][f0125] and [0132][f0132])
+join this list when Louis picks what the app and the wall display show.
+
+## The framework's decisions Nagwag keeps
+
+**The engine and its parts**
+
+- The model is reached through Microsoft's chat client at the Messages API tier, and the tool loop is the
+  framework's own: [the framework's ADR 0002][f0002].
+- A difference between model providers is a strategy picked once, never a check of the provider's name in the code:
+  [the framework's ADR 0003][f0003].
+- The engine knows no product; who the agent is lives in an identity and what it can do in a pack, and a pack leans
+  on no other pack. In this repository they are `Nagwag.Identities.Watcher` and `Nagwag.Packs.Watch`:
+  [the framework's ADR 0027][f0027].
+- A pack's tools could always be offered over MCP, and MCP hands out tools, never a model:
+  [the framework's ADR 0028][f0028].
+- Use what exists, the framework's parts and maintained open packages, before building anything new:
+  [the framework's ADR 0030][f0030].
+- Pick the plainest design that does what the step needs, and build nothing for a future that no plan asks for:
+  [the framework's ADR 0055][f0055].
+- A folder says what it ships. In this repository `src/` holds only Nagwag's own projects, and the framework stays
+  in louis-agent: [the framework's ADR 0074][f0074].
+- A program puts its agent together through the framework's one builder, and an agent arrives as one package:
+  [the framework's ADR 0137][f0137].
+
+**Safety and measurement**
+
+- A tool's arguments are data and never pass through a shell: [the framework's ADR 0004][f0004].
+- Context is guarded: a result too big is summarised, and a call that was cut off is never run:
+  [the framework's ADR 0005][f0005].
+- Every request to a model is counted and priced, and an unknown cost is unknown, never zero:
+  [the framework's ADR 0007][f0007].
+- What was said in a conversation is never edited afterwards, only added to: [the framework's ADR 0008][f0008].
+- Until something is sold, what our own parts save or pass to each other carries no backward compatibility: it is
+  deleted and made again instead: [the framework's ADR 0049][f0049].
+- An eval keeps its conversations together in a single file, each run is recorded so a replay is free, and a live
+  run needs Louis's go first: [the framework's ADR 0134][f0134].
+- A tool call that needs a person waits, and the answer counts only for that exact call:
+  [the framework's ADR 0138][f0138].
+
+**The code**
+
+- A message's text is never written inline in C#, and logs go through the logger: [the framework's ADR 0009][f0009].
+- Folders are split by concern, a namespace follows its folder, and a file holds at most 200 lines of code, a test
+  file 400. In this repository the limit is checked by hand in each review until part 2 brings the tests:
+  [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
+- A step's tests are written and seen failing before its code. In this repository a step is checked by hand until
+  part 2 brings the first tests: [the framework's ADR 0014][f0014].
+- While coding, run the tests of what was touched, and the whole suite once the work is built:
+  [the framework's ADR 0075][f0075].
+- A choice, and a name used more than once, is an enum, never a loose string: [the framework's ADR 0024][f0024] and
+  [ADR 0043][f0043].
+- A value is a record and a thing with a life of its own is a class: [the framework's ADR 0040][f0040].
+- JSON is read and written through records, and built by hand only when the bytes demand it:
+  [the framework's ADR 0041][f0041].
+- A time is kept, logged and sent in UTC, and only a screen turns it into the reader's time:
+  [the framework's ADR 0046][f0046].
+- Each class and each method carries a short summary a person could have written: [the framework's ADR 0050][f0050].
+- Conditions are not nested, and an endpoint is a method with a name: [the framework's ADR 0051][f0051].
+- Code changes only by editing it, layout only through the formatter, and Rider's own tools come first:
+  [the framework's ADR 0052][f0052].
+- Knowledge about a thing sits on a type named for it, and the code asks that type instead of working it out:
+  [the framework's ADR 0123][f0123].
+- A name shows its kind: a type is named for what it is, a method for what it does: [the framework's ADR 0126][f0126].
+- A project carries its namespace as its name. In this repository every project's name starts `Nagwag.`:
+  [the framework's ADR 0129][f0129].
+- A program's settings are options with their defaults in `appsettings.json`, and a secret is never in the
+  repository: [the framework's ADR 0139][f0139].
+
+**The docs**
+
+- Each doc is one kind of doc, true to the code, and decisions are kept as records. In this repository the docs are
+  in `docs/`, and the ids are N, NFX and NCL: [the framework's ADR 0013][f0013].
+- A picture in a doc is a JSON file the docs' tool draws. In this repository the framework's tool draws them until
+  N0.4 brings `Nagwag.DocDiagrams`: [the framework's ADR 0118][f0118].
+
+## Nagwag's own decisions
+
+- All our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend
+  twin built first: [record 0001][n0001].
+- Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
+- Our devices run one C# device service, and another maker's device sits behind a C# gateway of ours:
+  [record 0003][n0003].
+- A device enforces its own limits in its own code, whatever the model asks: [record 0004][n0004].
+- A filter in code runs before the agent judges, and with no model every event that passed wakes the house:
+  [record 0005][n0005].
+- The agent first only looks and gives a verdict code checks, and acts only in a second turn that the sensors must
+  back: [record 0006][n0006].
+- Every tool call to a device carries a short-lived token from the brain's token server: [record 0007][n0007].
+- A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
+  [record 0008][n0008].
+- An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again:
+  [record 0009][n0009].
+- The siren's board alone owns the armed state, area by area, and an unreadable state is a fault that acts as armed:
+  [record 0010][n0010].
+- Arming and disarming never need the main board: the keypad and the app reach the siren's board directly:
+  [record 0011][n0011].
+- The siren's board restarts itself in three layers, the service manager, its services' own reports and the chip's
+  timer: [record 0012][n0012].
+- No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
+- Only the siren's board switches the house siren; the agent sends a verdict, never a command:
+  [record 0014][n0014].
+
+[f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
+[f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
+[f0004]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md
+[f0005]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0005-guard-the-context.md
+[f0007]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0007-measure-every-request.md
+[f0008]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0008-history-is-append-only.md
+[f0009]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md
+[f0010]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0010-folders-by-concern.md
+[f0013]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0013-documentation-structure.md
+[f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
+[f0024]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md
+[f0027]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md
+[f0028]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md
+[f0030]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0030-build-or-adopt.md
+[f0040]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md
+[f0041]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md
+[f0043]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0043-repeated-names-are-enums.md
+[f0044]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0044-the-size-limit-counts-code.md
+[f0046]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0046-dates-are-utc.md
+[f0049]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0049-nothing-is-compatible-before-a-sale.md
+[f0050]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0050-summaries-like-a-person.md
+[f0051]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0051-flat-conditionals-and-named-endpoints.md
+[f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
+[f0055]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0055-keep-it-simple.md
+[f0074]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md
+[f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md
+[f0084]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0084-every-site-is-built-on-the-frameworks-web.md
+[f0085]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0085-styles-are-written-in-sass.md
+[f0118]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0118-a-diagram-is-data-our-renderer-draws.md
+[f0123]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md
+[f0124]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0124-a-sites-look-is-a-theme-and-a-style.md
+[f0125]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0125-a-site-is-configured-framework-components.md
+[f0126]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0126-a-name-says-what-it-is-by-its-kind.md
+[f0129]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0129-a-project-is-named-for-its-namespace.md
+[f0132]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0132-words-come-from-a-dictionary-factory.md
+[f0134]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0134-an-eval-is-one-file-of-conversations.md
+[f0137]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md
+[f0138]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0138-a-call-waits-for-a-person-bound-to-its-answer.md
+[f0139]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md
+[n0001]: ../../docs/adr/0001-three-standing-rules.md
+[n0002]: ../../docs/adr/0002-tools-over-mcp-events-over-mqtt.md
+[n0003]: ../../docs/adr/0003-other-makers-devices-behind-a-csharp-gateway.md
+[n0004]: ../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0005]: ../../docs/adr/0005-a-filter-in-code-then-the-agent-judges.md
+[n0006]: ../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0007]: ../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md
+[n0008]: ../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
+[n0009]: ../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
+[n0010]: ../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0011]: ../../docs/adr/0011-arming-never-needs-the-main-board.md
+[n0012]: ../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
+[n0013]: ../../docs/adr/0013-no-port-is-opened-on-a-farm.md
+[n0014]: ../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
