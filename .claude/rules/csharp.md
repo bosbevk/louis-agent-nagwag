@@ -70,7 +70,7 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   `[Description]` template, filled by name (the framework's `MessageText.Format`).
 - **Logs go through `ILogger` to stderr**, since stdout is a protocol for the ACP and MCP servers.
 - **A text the model reads holds no name and no date of who decided it**: a tool's `[Description]`, a tool's
-  message. The rule and its reason are in `prompts.md` (it comes in N0.2's step 7).
+  message. The rule and its reason are in `prompts.md`.
 - **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
   option, with a `//` line saying why.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
