@@ -29,9 +29,9 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
    written down (his answer of 5 December 2026).
 9. **Source of truth:** [the work log](work-log.md) (what's next and what's done), [plans/](plans/) (how we're
-   building it now), [fixes/](fixes/README.md) (what broke and
-   why), [projects/](projects/README.md) (how each project works), [architecture/](architecture/README.md) (how the
-   whole is laid out) and [adr/](adr/README.md) (why). Update them rather than duplicating them.
+   building it now), [fixes/](fixes/README.md) (what broke and why), [projects/](projects/README.md) (how each
+   project works), [architecture/](architecture/README.md) (how the whole is laid out) and [adr/](adr/README.md)
+   (why). Update them rather than duplicating them.
 10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
     written as asked, a part that doesn't fit), don't choose: put each finding to Louis on its own, with three
@@ -154,4 +154,4 @@ over from the framework, rewritten for Nagwag.
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
-[The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)
+[Docs index](README.md) · [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)

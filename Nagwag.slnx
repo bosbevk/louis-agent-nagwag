@@ -14,6 +14,7 @@
   <Folder Name="/docs/">
     <File Path="docs/build.md" />
     <File Path="docs/CLAUDE.md" />
+    <File Path="docs/README.md" />
     <File Path="docs/work-log.md" />
   </Folder>
   <Folder Name="/docs/adr/">
