@@ -49,8 +49,8 @@ once, or when getting it wrong costs a lot.
    - The skills already in `.claude/skills/`, for the shape this repository uses, the framework's in its
      `.claude/skills/`, and the way of working's table of skills still to come over. A job one of them covers is
      brought over or changed, never written again under a new name (stop 3).
-   - For a skill brought over, the framework's own copy on its `main` branch, and every path, test and skill it
-     names, so each is rewritten for Nagwag or taken out.
+   - For a skill brought over, the framework's own copy on `origin/main` after a fetch, naming its commit, never a
+     stale local `main`, and every path, test and skill it names, so each is rewritten for Nagwag or taken out.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
      skill's rules come from somewhere a reader can check.
 2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
@@ -87,6 +87,8 @@ once, or when getting it wrong costs a lot.
    is written there. Watch two things: does the skill load from its description alone, and does the work follow
    its steps? For a skill the framework also has, try one job in a thread with both repositories open, and check
    that Nagwag's copy is the one used for Nagwag's files. Each miss goes back into the file, then try again.
+   Where the session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use
+   it side by side"): it runs the test jobs as evals and tunes the description; this skill keeps Nagwag's rules.
 8. **Check it by hand.** Until part 2 brings the tests that hold the skills (Louis's pick, 5 December 2026), go
    through the list in [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
    and *Checks before it is shown* below, and say in the review that each holds.
@@ -145,7 +147,7 @@ The parts-over-time picture moved its demo to 28 February. Its JSON changed, it 
 
 ## References
 
-- The way of working, *Approved during the build*, 5 December 2026: how the pictures are drawn until child N0.4
+- [The way of working](../../../docs/plans/nagwag-way-of-working.md#approved-during-the-build): how the pictures are drawn until N0.4
 ````
 
 What makes it good, by Anthropic's guide:
@@ -154,8 +156,7 @@ What makes it good, by Anthropic's guide:
   for the job. A bad one is "Helps with pictures". It doesn't say which, or when to load it.
 - **The stops come first**, two of them, each with its reason.
 - **The steps are short and exact.** The command is written out in full, because it must run one way.
-- **Only what Claude doesn't know.** It doesn't explain what an SVG is. It holds our paths and the two traps.
-- **It is short.** Anthropic asks for a body under 500 lines. Ours are at most 200, and most under 100.
+- **Only what Claude doesn't know, and short.** No word on what an SVG is; our paths and the two traps. Under 200.
 
 ## The header's fields
 
@@ -193,7 +194,6 @@ committed on its own.
   the name and the description, three evaluations first, concise bodies, the examples pattern, the 500-line limit
 - Claude Code, [Skills](https://code.claude.com/docs/en/skills): the header's fields, how a skill loads, and the
   first 5,000 tokens kept after compaction
-- The framework's [write-a-skill](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/write-a-skill/SKILL.md),
-  which this skill is rewritten from
+- The framework's [write-a-skill](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/write-a-skill/SKILL.md), rewritten here
 - [The way of working](../../../docs/plans/nagwag-way-of-working.md): Nagwag's own copies of the skills, and the
   checks by hand until part 2

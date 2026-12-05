@@ -20,11 +20,11 @@ A rule that lives only in a conversation gets lost. So the three are written dow
 
 ## What it costs
 
-The first rule costs us boards that only run C or MicroPython, such as the ESP32, and some ready-made drivers. A sensor with no .NET driver needs one written. It buys one language to read, test and review, and the same device service on every device of ours.
+The rule on C# costs us boards that only run C or MicroPython, such as the ESP32, and some ready-made drivers. A sensor with no .NET driver needs one written. It buys one language to read, test and review, and the same device service on every device of ours.
 
-The second rule costs choice and sometimes money, since a local shop's range is smaller. It buys a product that can be built and repaired here, and a parts list a farmer could order from.
+The rule on parts costs choice and sometimes money, since a local shop's range is smaller. It buys a product that can be built and repaired here, and a parts list a farmer could order from.
 
-The third rule costs a second thing to build for every device. It buys tests that run in the pull request's checks with no hardware, and a night that can be replayed for free.
+The pretend twin costs a second thing to build for every device. It buys tests that run in the pull request's checks with no hardware, and a night that can be replayed for free.
 
 ## Links
 

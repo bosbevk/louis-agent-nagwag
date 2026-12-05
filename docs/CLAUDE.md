@@ -114,9 +114,9 @@ the commit, the push, the pull request and the merge. It never covers anything b
 change that can sound a siren, switch a relay or disarm, a new decision record, a new package, a paid run or a
 design choice. Each of those goes to him on a card, and the work that doesn't depend on it carries on.
 
-**The framework's frontend freeze.** No new screen, theme or component is started because it is interesting, and a
-new piece of work starts only for a need that was shown. Whether the freeze covers Nagwag's own app and wall
-display waits for Louis's word; until then it is treated as covering them. When a request would expand a screen,
+**The framework's frontend freeze covers Nagwag's app and wall display** (Louis's pick, 5 December 2026). No new
+screen, theme or component is started because it is interesting. A new piece of work starts only for a need that was
+shown, a defect, something that blocks a release or a learning goal he named. When a request would expand a screen,
 say so and ask before planning it.
 
 Five more ways of working, in his words:

@@ -21,8 +21,9 @@ A child (`N0.1`) counts as its own row. "Open" is the table below, one row per i
 
 ## Open (21)
 
-The parts are in the plan's order, and the phase says when each is built, by Louis's picks of 5 December 2026: one
-reviewed step a day, a bench demo on 28 February, and the seven nights at his home ending about 12 April. A part
+The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
+Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
+at his home ending about 12 April. A part
 that is the framework's own work keeps its row here and names its framework id, and its plan, branch and pull
 request live in louis-agent. An item's detail lives in its plan, never in its row. Part 15, the brain and the siren
 on the bench, is proposed and waits for Louis's yes, so it has no row yet.
@@ -30,7 +31,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | Id | What | Phase |
 |---|---|---|
 | N0 | The public repository says what the mail says, and the repository's way of working; six children | Now |
-| N0.1 | The foundation: `CLAUDE.md`, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, the hooks | Now, 7 December to about 10 January with N0.2 to N0.4 |
+| N0.1 | The foundation: `CLAUDE.md`, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, the hooks | Now, built from 5 December; N0.1 to N0.4 to about 10 January |
 | N0.2 | The rules: the eight rules files | Now, after N0.1 |
 | N0.3 | The build loop: eight skills, from planning a part to finishing it | Now, after N0.2 |
 | N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now, after N0.3 |
