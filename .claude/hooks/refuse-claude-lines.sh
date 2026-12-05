@@ -16,8 +16,8 @@
 # Claude Code hands the call over as JSON on standard input, and the command's own text is in it, so plain matching
 # on that text is enough. A refusal ends with code 2, and its message goes back to Claude to act on.
 # What it can't see: a message or a body read from a file (-F, --body-file, --input, $(cat …)). docs/CLAUDE.md holds
-# the rule for that, and for a cloud thread and Rider's own git window, where no hook runs. If the script itself
-# fails to run, Claude Code lets the call through, so docs/CLAUDE.md stays the real stop.
+# the rule for that, and for a cloud thread and Rider's own git window, where no hook runs, and for a git alias that
+# hides the verb. settings.json sets "onFailure": "block", so if this script fails to run the call is blocked.
 
 input="$(cat)"
 
@@ -39,14 +39,15 @@ louis="84603591+bosbevk@users.noreply.github.com"
 sq="'"
 
 # A command that writes a commit: git, any arguments within the same shell segment, then the verb. So `git -C path`,
-# `git -c key="a b"`, `git --no-pager` and `git -P` count, and so does a verb on a line of its own.
+# `git -c key="a b"`, `git --no-pager` and `git -P` count, and so does a verb on a line of its own. Git may be
+# `git.exe`, or a full path in quotes, as PowerShell runs it, and the verb may be quoted.
 commits=false
-has "(^|[^[:alnum:]_.-])git([[:space:]][^;&|]*)?[[:space:]](commit|merge|pull|cherry-pick|revert|rebase|am)([[:space:]\"${sq};&|)\\\\]|\$)" \
+has "(^|[^[:alnum:]_.-])git(\\.exe)?(\\\\\"|${sq})?([[:space:]][^;&|]*)?[[:space:]](\\\\\"|${sq})?(commit|merge|pull|cherry-pick|revert|rebase|am)([[:space:]\"${sq};&|)\\\\]|\$)" \
     && commits=true
 
 # A value set in the command after a key: quoted as \"…\" in the JSON, quoted as '…', or bare. One value a line,
 # without its key and its quotes.
-value_re="(\\\\\"[^\"\\\\]*\\\\\"|${sq}[^${sq}]*${sq}|[^[:space:]\"\\\\${sq};]+)"
+value_re="(\\\\\"[^\"\\\\]*\\\\\"|${sq}[^${sq}]*${sq}|[^[:space:]\"\\\\${sq};&|]+)"
 values_after() {
     printf '%s' "$input" | grep -oE -- "$1$value_re" \
         | sed -E "s/^$1//" | sed -E "s/^\\\\\"//; s/\\\\\"\$//; s/^${sq}//; s/${sq}\$//"
@@ -75,7 +76,7 @@ if $commits; then
     fi
     # An author or a committer set in the command itself must be exactly Louis's, name and email. The value each
     # setting gives is what is judged, never other text in the command.
-    config_key="config([[:space:]]+--[a-z]+)*[[:space:]]+user\\."
+    config_key="config([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+user\\."
     if ! sets_only '--author[=[:space:]]+' "Louis Marais <$louis>" @ \
         || ! sets_only 'GIT_(AUTHOR|COMMITTER)_NAME[[:space:]]*=[[:space:]]*' "Louis Marais" \
         || ! sets_only 'GIT_(AUTHOR|COMMITTER)_EMAIL[[:space:]]*=[[:space:]]*' "$louis" @ \
@@ -84,6 +85,14 @@ if $commits; then
         || ! sets_only "${config_key}name[[:space:]]+" "Louis Marais" \
         || ! sets_only "${config_key}email[[:space:]]+" "$louis" @; then
         refuse "Refused: the command sets an author or a committer that is not exactly Louis Marais <$louis>. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). Take the setting out, or set exactly that, and run the command again."
+    fi
+    # Configuration from the environment (GIT_CONFIG_COUNT with GIT_CONFIG_KEY_n and GIT_CONFIG_VALUE_n, or git's
+    # own GIT_CONFIG_PARAMETERS), an included file, or an environment variable set by .NET can each give another
+    # author while the config read above still says Louis. None is needed for a commit here, so each is refused,
+    # in the command and in the environment this hook inherits.
+    if has 'GIT_CONFIG_(COUNT|KEY_|VALUE_|PARAMETERS)|include(If)?[.][^[:space:]]*path|SetEnvironmentVariable' \
+        || [ -n "${GIT_CONFIG_COUNT:-}${GIT_CONFIG_PARAMETERS:-}${GIT_AUTHOR_NAME:-}${GIT_AUTHOR_EMAIL:-}${GIT_COMMITTER_NAME:-}${GIT_COMMITTER_EMAIL:-}" ]; then
+        refuse "Refused: the commit would take git configuration from the environment or an included file (GIT_CONFIG_COUNT, GIT_CONFIG_KEY_n, GIT_CONFIG_PARAMETERS, include.path, SetEnvironmentVariable, or an author set in the session's environment), which could give another author. Every commit here is authored as Louis Marais <$louis> (docs/CLAUDE.md, Hard stops). Commit without it."
     fi
 fi
 
