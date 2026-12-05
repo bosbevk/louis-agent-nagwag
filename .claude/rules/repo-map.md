@@ -1,0 +1,48 @@
+# Where things are in Nagwag's repository
+
+Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
+loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
+
+Every project in `src/` is named for its namespace and is empty today. Each is filled by the part of
+[the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
+with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
+project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+
+```
+CLAUDE.md                      # one line that brings in docs/CLAUDE.md
+Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
+Directory.Build.props          # the build defaults every project shares (.NET 11)
+src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2)
+src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2)
+src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
+src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
+src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
+src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
+src/Nagwag.SirenBoard          # program: the broker, the filter, the event record, the armed state, the
+                               # keypad and the siren (parts 4, 6, 13 and 15)
+src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
+                               # (parts 2, 7, 8 and 13)
+src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
+src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
+                               # offered as tools (part 14)
+src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
+tests/                         # one test project per project in src/; empty until part 2
+docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
+                               # architecture/, plans/, projects/, guides/, learning/, fixes/;
+                               # adr/, architecture/ and plans/ keep their pictures in diagrams/
+hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
+                               # first housing's files and the old Python, kept only as a record
+film/                          # the product film's script, its pages and the scripts that record and cut it
+.claude/                       # rules/ (this map), skills/, hooks/ and settings.json, README.md
+.githooks/                     # git's own commit-msg hook, which checks every commit's author and message
+```
+
+The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.
+
+Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagwag.SirenBoard`,
+`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and
+its secrets come in `hosts.md`, which N0.2 brings in its last step, and they load by those five folders' names, so a
+program missing from its list gets none of them and nothing says so. That is why a step that adds, removes or renames
+a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
+step whenever a host program is added, removed or renamed"), and its review checks that every program's folder is
+named there and every folder named there exists.
