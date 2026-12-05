@@ -41,8 +41,8 @@ The phone app's project is not made yet: it needs the MAUI workload, and it come
 
 Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagwag.SirenBoard`,
 `Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and
-its secrets come in `hosts.md`, which N0.2 brings in its last step, and they load by those five folders' names, so a
-program missing from its list gets none of them and nothing says so. That is why a step that adds, removes or renames
+its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
+none of them and nothing says so. That is why a step that adds, removes or renames
 a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
 step whenever a host program is added, removed or renamed"), and its review checks that every program's folder is
 named there and every folder named there exists.
