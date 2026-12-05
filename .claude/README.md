@@ -28,14 +28,14 @@ in `hooks/`, named in `settings.json`. They start from the framework's two, allo
 [decision record 0001](../docs/adr/0001-three-standing-rules.md), and Nagwag's were hardened on 5 December 2026
 after N0.1's two boundary reviews, so they no longer match the framework's byte for byte.
 
-- `set-the-author.sh` runs when a session starts. Where this repository's own git config has no author, or Claude,
-  or Louis's email under another name, it sets Louis there, name and email together. A global author is not
+- `set-the-author.sh` runs when a session starts. Where this repository's own git config holds anything but
+  Louis's exact name and noreply address, his personal address too, it sets Louis there, name and email together. A global author is not
   enough, since a personal address would then go into a public history. It acts only on the repository it sits in.
 - `refuse-claude-lines.sh` runs before every command of Claude Code's Bash and PowerShell tools, and before the
-  GitHub tools of an MCP server that open, change or merge a pull request or write or delete a file. A command
+  GitHub tools of an MCP server that open, change or merge a pull request, make a commit, or write or delete a file. A command
   writes a commit when git, any arguments, then `commit`, `merge`, `pull`, `cherry-pick`, `revert`, `rebase` or
-  `am` come in one shell segment. It refuses such a command while this repository's own author is unset or Claude,
-  or Louis's email under another name. It also refuses an author or a committer set in the command that is not
+  `am` come in one shell segment. It refuses such a command while this repository's own author is anything but Louis's
+  exact name and noreply address. It also refuses an author or a committer set in the command that is not
   exactly Louis's: `--author`, `-c user.…`, `git config user.…`, and `GIT_AUTHOR_…` or `GIT_COMMITTER_…`, PowerShell's
   `$env:` form too. It judges the value each setting gives; an option named in prose with no address passes.
 - It also refuses a commit, a pull request's body or its merge message whose text names Claude: a session trailer,
@@ -45,8 +45,8 @@ after N0.1's two boundary reviews, so they no longer match the framework's byte 
   only writes about these lines is refused too, so it goes in a file.
 
 They are extra safeguards and not where the rule lives. A hook does not run in a cloud thread, nor for a commit
-made in Rider's own git window, and it cannot see a message or a body read from a file. If a hook script fails to
-run, Claude Code lets the call through. Its scripts are Bash, so on Windows they need Git Bash. So `docs/CLAUDE.md`
+made in Rider's own git window, and it cannot see a message or a body read from a file. If the refuse hook fails to
+run, Claude Code blocks the call (`"onFailure": "block"`), so a broken hook stops work rather than letting it pass. Its scripts are Bash, so on Windows they need Git Bash. So `docs/CLAUDE.md`
 holds the rule, and stays the real stop.
 
 ## Beside the framework

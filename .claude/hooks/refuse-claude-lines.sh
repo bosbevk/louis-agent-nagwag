@@ -4,7 +4,7 @@
 #
 # Louis, 2026-11-17, of "Co-Authored-By: Claude": "make a rule to take this out of commits and PR's". A skill's
 # words only hold when the skill is loaded, so this holds the rule whether it is or not. It refuses two things:
-# a commit made while this repository's own author, name and email, is unset or is Claude, or with an author set in
+# a commit made while this repository's own author, name and email, is not exactly Louis's, or with an author set in
 # the command that is not exactly Louis's; and a commit or a pull request whose text names Claude. One line is let
 # through: a commit's "Co-Authored-By: Claude <noreply@anthropic.com>" trailer, which says Claude wrote it (his pick,
 # 2026-11-30).
@@ -65,18 +65,13 @@ sets_only() {
 }
 
 if $commits; then
-    # The author must be set in this repository's own config, name and email together, and not be Claude. A global
-    # one is not enough.
+    # The author must be set in this repository's own config, and be exactly Louis's, name and email (his pick,
+    # 5 December 2026: "Only the noreply address"). A global one is not enough.
     email="$(git -C "$repo" config --local user.email || true)"
     name="$(git -C "$repo" config --local user.name || true)"
     fix="Run: git config --local user.name \"Louis Marais\" && git config --local user.email \"$louis\", then run the command again."
-    case "$email" in
-        "" | *@anthropic.com)
-            refuse "Refused: this repository's own git author's email is '${email:-unset}'. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). $fix"
-            ;;
-    esac
-    if [ -z "$name" ] || printf '%s' "$name" | grep -qi 'claude' || { [ "$email" = "$louis" ] && [ "$name" != "Louis Marais" ]; }; then
-        refuse "Refused: this repository's own git author's name is '${name:-unset}' with the email '$email'. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). $fix"
+    if [ "$email" != "$louis" ] || [ "$name" != "Louis Marais" ]; then
+        refuse "Refused: this repository's own git author is '${name:-unset} <${email:-unset}>'. Every commit here is authored as exactly Louis Marais <$louis> (docs/CLAUDE.md, Hard stops). $fix"
     fi
     # An author or a committer set in the command itself must be exactly Louis's, name and email. The value each
     # setting gives is what is judged, never other text in the command.

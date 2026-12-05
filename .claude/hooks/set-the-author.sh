@@ -3,8 +3,8 @@
 #
 # Louis, 2026-10-19: "when you make a commit, commit as https://github.com/bosbevk". A fresh clone has no author of
 # its own, and a cloud thread's machine says the author is Claude. So where this repository's own config sets no
-# author, or Claude, or Louis's email under another name, this sets Louis in it. Anyone else's own local name and
-# email, set together, are left as they are.
+# author that is exactly Louis's, name and email, this sets Louis in it. Every commit here is his (Louis's pick,
+# 5 December 2026: "Only the noreply address"), so anyone else's, his own personal address too, is replaced.
 #
 # It starts from the framework's hook of the same name. Nagwag's copy was changed on 5 December 2026, on Louis's
 # "continue with all", after N0.1's boundary review: it reads the repository's own config, not the global one, since
@@ -26,14 +26,9 @@ git rev-parse --git-dir > /dev/null 2>&1 || exit 0
 louis="84603591+bosbevk@users.noreply.github.com"
 email="$(git config --local user.email || true)"
 name="$(git config --local user.name || true)"
-# Name and email are judged together: Louis's email with another name, or a name that is Claude, is not his.
-case "$email" in
-    "" | *@anthropic.com) set_louis=true ;;
-    *) set_louis=false ;;
-esac
-if [ -z "$name" ] || printf '%s' "$name" | grep -qi 'claude' || { [ "$email" = "$louis" ] && [ "$name" != "Louis Marais" ]; }; then
-    set_louis=true
-fi
+# Name and email are judged together, and only Louis's exact pair is kept.
+set_louis=false
+{ [ "$email" = "$louis" ] && [ "$name" = "Louis Marais" ]; } || set_louis=true
 if $set_louis; then
     git config --local user.name "Louis Marais"
     git config --local user.email "$louis"
