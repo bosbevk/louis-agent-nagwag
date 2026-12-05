@@ -29,7 +29,8 @@ src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from the
 tests/                         # one test project per project in src/; empty until part 2
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
-                               # adr/, architecture/ and plans/ keep their pictures in diagrams/
+                               # adr/, architecture/, plans/ and learning/ keep their pictures in
+                               # diagrams/
 hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
                                # first housing's files and the old Python, kept only as a record
 film/                          # the product film's script, its pages and the scripts that record and cut it

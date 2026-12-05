@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N0.2 at a glance",
+  "caption": "Nine rules files reach Claude at two times, and the trial showed a path rule loads once per session.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N0.2, the rules",
+            "look": "highlight",
+            "text": "Nine files in .claude/rules/, and when each reaches Claude. Skill 7."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "always",
+            "icon": "stack",
+            "title": "Always loaded",
+            "text": "repo-map.md and design-rules.md, from the start of every session."
+          },
+          {
+            "id": "kind",
+            "icon": "file",
+            "title": "With their kind of file",
+            "text": "Seven: the C# three, tests, docs, prompts and hosts."
+          },
+          {
+            "id": "trial",
+            "icon": "checks",
+            "title": "What the trial taught",
+            "text": "A path rule loads once per session, so each check needs a fresh one."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "cloud",
+            "icon": "cloud",
+            "title": "Not tried",
+            "text": "The trial in a project cloud thread was skipped."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "always" },
+      { "from": "top", "to": "kind" },
+      { "from": "top", "to": "trial" }
+    ]
+  }
+}
