@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Git's own commit-msg hook for Nagwag (core.hooksPath is .githooks, set by .claude/hooks/set-the-author.sh).
+#
+# Louis's rule (docs/CLAUDE.md, Hard stops): every commit here is authored as exactly Louis Marais
+# <84603591+bosbevk@users.noreply.github.com>, and no line in it names Claude but the one co-author line
+# "Co-Authored-By: Claude <noreply@anthropic.com>". Claude Code's own hook reads a command's text, and every way of
+# spelling an author or a message there was a new way past it. This hook runs inside git, after the command is
+# parsed, so it judges the author and the committer git will really write and the message it will really keep,
+# however they were given: --author, -c, the environment, GIT_CONFIG_COUNT, an included file. Louis's pick,
+# 5 December 2026: "Git's own hooks + a small guard".
+#
+# Git runs it for git commit (with --amend too), a merge that makes a merge commit, and git rebase, in a session
+# and in Rider's git window alike. It does not run for cherry-pick, revert, am or commit-tree, or with --no-verify;
+# Claude Code's hook refuses those. A non-zero exit stops the commit, and what it prints says why.
+
+louis="Louis Marais <84603591+bosbevk@users.noreply.github.com>"
+allowed="Co-Authored-By: Claude <noreply@anthropic.com>"
+
+fail() {
+    echo "commit-msg (.githooks): $1 (docs/CLAUDE.md, Hard stops)." >&2
+    exit 1
+}
+
+# An identity without its timestamp, as "Name <email>".
+ident() { git var "$1" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; }
+
+author="$(ident GIT_AUTHOR_IDENT)" || fail "git could not say who the author is"
+committer="$(ident GIT_COMMITTER_IDENT)" || fail "git could not say who the committer is"
+[ "$author" = "$louis" ] || fail "the author would be '$author', not exactly $louis"
+[ "$committer" = "$louis" ] || fail "the committer would be '$committer', not exactly $louis"
+
+# The message as git will keep it: comment lines go, as git strips them by default.
+message="$(grep -v '^#' "$1")"
+
+if printf '%s\n' "$message" | grep -Eiq 'claude-session[[:space:]]*[:=]|generated[[:space:]]+(with|by)[[:space:]]+\[?[[:space:]]*claude|claude\.ai/code/session'; then
+    fail "the message has a Claude session trailer, a 'Generated with Claude Code' line or a session link"
+fi
+while IFS= read -r line; do
+    line="${line%$'\r'}"
+    line="${line%"${line##*[![:space:]]}"}"
+    if printf '%s' "$line" | grep -Eiq 'claude|anthropic' && [ "$line" != "$allowed" ]; then
+        fail "the message has a co-author line other than '$allowed': '$line'"
+    fi
+done < <(printf '%s\n' "$message" | grep -Ei '^[[:space:]]*co-authored-by[[:space:]]*[:=]')
+
+exit 0

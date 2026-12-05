@@ -11,6 +11,8 @@
 # a global personal address had become the committer of commits on a public branch. And it acts only on the
 # repository it sits in, never a parent one.
 #
+# It also switches on git's own hook in .githooks, which judges each commit as git will write it.
+#
 # What it prints is added to what Claude reads at the start of the session.
 
 # A git setting inherited from the shell must not point this at another repository.
@@ -33,6 +35,10 @@ if $set_louis; then
     git config --local user.name "Louis Marais"
     git config --local user.email "$louis"
 fi
+
+# Git's own hook in .githooks checks every commit's author, committer and message (Louis's pick, 5 December 2026:
+# "Git's own hooks + a small guard"). It runs only while core.hooksPath points at it, so that is set here too.
+[ "$(git config --local core.hooksPath || true)" = ".githooks" ] || git config --local core.hooksPath .githooks
 
 echo "Commits in this repo are authored as $(git config user.name) <$(git config user.email)>." \
     "A commit Claude wrote ends with Co-Authored-By: Claude <noreply@anthropic.com>, and no other line in a" \

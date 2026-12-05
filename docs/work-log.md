@@ -31,7 +31,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | Id | What | Phase |
 |---|---|---|
 | N0 | The public repository says what the mail says, and the repository's way of working; six children | Now |
-| N0.1 | The foundation: `CLAUDE.md`, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, the hooks | Now, built from 5 December; N0.1 to N0.4 to about 10 January |
+| N0.1 | The foundation: `CLAUDE.md`, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, the hooks | Now, merged 5 December; still open: Louis's check in a thread with both repositories and in a project cloud thread, and its write-up. N0.1 to N0.4 to about 10 January |
 | N0.2 | The rules: the eight rules files | Now, after N0.1 |
 | N0.3 | The build loop: eight skills, from planning a part to finishing it | Now, after N0.2 |
 | N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now, after N0.3 |

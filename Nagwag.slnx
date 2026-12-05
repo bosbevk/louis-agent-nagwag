@@ -11,6 +11,9 @@
     <File Path=".claude/README.md" />
     <File Path=".claude/settings.json" />
   </Folder>
+  <Folder Name="/.githooks/">
+    <File Path=".githooks/commit-msg" />
+  </Folder>
   <Folder Name="/.claude/hooks/">
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
