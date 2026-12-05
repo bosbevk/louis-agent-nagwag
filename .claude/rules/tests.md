@@ -1,0 +1,53 @@
+---
+paths: ["tests/**"]
+---
+
+# Tests: the how of every rule
+
+Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
+`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. The C#
+rules in `csharp.md` apply to a test too.
+
+The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes, the table of golden files,
+and how a test project is added. This file holds the rules, and names the part of that guide for each.
+
+## What every test is
+
+- **Written first, and seen failing** ([the framework's ADR 0014][f0014]). The how is in
+  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+- **Offline.** No network, no model and no Docker. `FakeChatClient` plays the model and `StubHandler` answers HTTP.
+  They are the framework's shared fakes (*Use the shared fakes*); which framework package a test project takes is
+  settled in its part, on Louis's word.
+- **Platform-neutral.** Tests run on Linux too, in a cloud thread. Build a path with `Path.Combine` or forward
+  slashes, never a drive letter or a backslash. A test that needs a tool the machine may lack skips itself and says
+  why (*Keep tests platform-neutral*).
+- **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
+  lines (*Where a test goes*).
+- **In an integration project when it leaves its process.** A test that starts a process, opens Mongo or needs a
+  tool lives in the project's `.IntegrationTests` project, and its class is `[Category("Integration")]`. The
+  framework's `IntegrationTestsAreMarkedTests` and `IntegrationPlacementTests` hold it there; here it is checked by
+  hand in each review until part 2 brings the tests.
+- **No test project references another.** The framework's `ProjectReferenceTests` holds it there; here it is
+  checked by hand in each review until part 2 brings the tests.
+- **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
+  real one, and the same tests run against both, on one shared contract
+  ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
+
+## Which tests run, and when
+
+- **While a step is built**: the tests of what the step touched.
+  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
+- **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
+- **On a push**, nothing runs yet: Nagwag has no check on GitHub. The full suite before a pull request still holds
+  once there are tests.
+
+## Golden files, and the rule tests
+
+- **What the model reads is pinned to a golden file.** A deliberate change regenerates the file, and how one is
+  regenerated here is settled in the part that adds the first. Its diff is read before the commit: the diff is the
+  review of the change (*Regenerate a golden file*).
+- **A rule test that fails means the change broke a rule.** Fix the change, not the test. Never add a file to a
+  ratchet list to get green (*Keep the rule tests green*).
+
+[guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
+[f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md

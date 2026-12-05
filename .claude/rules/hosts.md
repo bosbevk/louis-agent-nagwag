@@ -1,0 +1,47 @@
+---
+paths: ["src/Nagwag.{Brain,SirenBoard,Devices.Service,Relay,Adapter}/**"]
+---
+
+# Programs: the how of every rule
+
+Loaded when a file of one of Nagwag's five programs is read or edited: `Nagwag.Brain`, `Nagwag.SirenBoard`,
+`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`, each in its folder under `src/`. It loads for every
+file in those folders, `appsettings.json` and the launch profiles too, not only the C#; a `.cs` file loads
+`csharp.md` as well. The five are named by hand, so [repo-map.md](repo-map.md) says that a step that adds, removes
+or renames a program changes these paths in the same commit.
+
+The rules come in this order: a program's own texts, and running a program from Rider.
+
+A change in these programs that can sound a siren, switch a relay or disarm goes in only after its boundary
+review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) says.
+
+## Each program's own texts
+
+- **A program keeps its own texts in its project's `Messages/` folder**, named for the program, as the framework's
+  `AcpLogMessage`, `CliUserText`, `OrchestratorToolMessage` and `ProbeUserText` are. The framework's core can't
+  know them.
+- **Every member has a `[Description]` template, and its braces are well-formed named holes.** The framework's
+  `HostMessageEnumTests` checks them from source there; here it is checked by hand in each review until part 2
+  brings the tests.
+- The message rule itself is in the framework's core guide, under [Messages and logging][messages]. Programs
+  staying thin is under its [Project layout][layout].
+
+## Running a program from Rider
+
+- **A program's `appsettings.json` names every setting at its default**, and `appsettings.Development.json` holds
+  only what a local run changes, as paths relative to the project folder, such as `"Agent": { "LogDirectory":
+  "../../logs" }`. A setting the container is given goes in the development file too, so a debug run sees what the
+  container sees ([the framework's ADR 0139][f0139]).
+- **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host and
+  `DOTNET_ENVIRONMENT` for a console one, so the development file is read, and a setting that differs between two
+  profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). The framework's settings test
+  fails on a key a program's `appsettings.json` doesn't name; here that is checked by hand in each review until
+  part 2 brings the tests.
+- **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
+  settled in the part that builds the first program.
+- **No device's key is ever in a file of the repository** ([decision record 0008][n0008]).
+
+[messages]: https://github.com/bosbevk/louis-agent/blob/main/src/engine/LouisAgent.Core/CLAUDE.md#messages-and-logging
+[layout]: https://github.com/bosbevk/louis-agent/blob/main/src/engine/LouisAgent.Core/CLAUDE.md#project-layout
+[f0139]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md
+[n0008]: ../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md

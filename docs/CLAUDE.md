@@ -147,6 +147,14 @@ not decide between two that disagree. So nothing written here may contradict the
 exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files. How all
 of Claude's instructions are laid out here is in [.claude/README.md](../.claude/README.md).
 
+## What is loaded with this file
+
+Two rules files load with this one in every session, because neither has a `paths` header.
+[repo-map.md](../.claude/rules/repo-map.md) is the map of Nagwag's repository, with every folder and project and the
+part that fills it. [design-rules.md](../.claude/rules/design-rules.md) holds the decisions every change keeps: the
+framework's that Nagwag follows, and Nagwag's own. The other rules files load only when Claude reads or edits a file
+of their kind, as [.claude/README.md](../.claude/README.md) says.
+
 ## Skills
 
 A skill is a procedure that loads for its job. Use the one that fits. Each skill adds its row here when it comes

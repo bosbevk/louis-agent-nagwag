@@ -31,7 +31,7 @@ Where a piece of guidance goes decides when Claude sees it. Pick by the question
 | It answers | It goes in |
 |---|---|
 | What must hold on every turn | `docs/CLAUDE.md` |
-| How one kind of file is written | A rules file, loaded by `paths`. Nagwag's come with child N0.2 |
+| How one kind of file is written | A rules file. Nagwag's rules live in `.claude/rules/`: some load every session, others load by matching file paths |
 | How to do one job, in order | **A skill**, in `.claude/skills/{name}/SKILL.md` |
 | How a tool, a board or a project is used, for a person too | A guide in `docs/guides/`, which the skill points at |
 | Why a design is the way it is | A decision record in `docs/adr/`, only on Louis's yes |

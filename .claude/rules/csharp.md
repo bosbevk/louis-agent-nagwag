@@ -1,0 +1,200 @@
+---
+paths: ["**/*.cs"]
+---
+
+# C#: the how of every rule
+
+Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, and how a lock
+is held in `csharp-locks.md`; both load alongside this file. Every ADR below is the framework's,
+linked. A type named as the framework's is in one of its packages, and which one a project takes is settled in its part.
+
+The rules come in this order: what "fix as you touch" covers, a choice between outcomes, regular expressions, values
+and what is stored or sent, choices and texts, asking the type, names, size and shape, layout, and how a file changes.
+
+## What "fix as you touch" covers
+
+Several rules below say that existing code changes as it is touched. That means only the files in the step's own
+commit (`git diff --name-only`). Each is fixed whole, the parts the step didn't change too. A file the step only
+read waits. It is never a big refactor of its own.
+
+## A choice between outcomes
+
+- **More than two outcomes are never nested.** Not `a ? x : b ? y : z`, and not `if`s inside `if`s.
+- **Use a switch expression on the shape**, one arm per case, read like a table:
+  `c switch { { Total: 1, Agreed: 1 } => …, { Agreed: 0 } => …, _ => … }`.
+- **Or use guard clauses**, one `if (…) return …;` per case from the top.
+- One plain `a ? x : y` stays.
+- Neither form is named in a `<remarks>`: it is how all code is written, not a design pattern.
+
+*Decided in:* [the framework's ADR 0051][f0051].
+
+## A regular expression is the last option
+
+Plain string methods, a small reader or a typed parser come first. When nothing plainer does it, use a named
+`[GeneratedRegex]`, with one matching and one non-matching example in its summary, and `NonBacktracking` on outside
+input. An existing one is replaced as the code is touched, never in a sweep.
+
+*Decided in:* [the framework's ADR 0057][f0057].
+
+## Values, and what is stored or sent
+
+- **Records for values, classes for things.** A request, an answer, a key or a line of a file is a record. What
+  owns a lock, a client or a file, or changes over time, is a class. A record holds no resource. Both are sealed.
+- **Required for existence, optional for configuration.** The constructor takes what a type can't be without; an
+  option is an init property with a default, never `required` in a constructor's place; an options type is all
+  defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
+  `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
+  `LimitsAreGivenTests` holds it there; here it is checked by hand in each review until part 2 brings the tests.
+- **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
+  object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
+  `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
+  `Utf8JsonWriter` only when the bytes are the contract. Never an anonymous object for anything serialized, such as
+  `Results.Json(new { … })`: a reply, a body, a stored document or a message's holes is a named record.
+- **A record built from another type has a static `Of`** (`ToolsetRow.Of(toolset, context)`), never inline in a lambda.
+- **Dates are UTC**, stored, logged and sent as ISO 8601 (`2026-10-28T13:02:21Z`); "now" is `GetUtcNow()`, never
+  `DateTime.Now`; a screen converts for the reader; a golden holds UTC; a future event keeps local time and zone.
+- **Nothing is backward compatible before a sale.** No alias, lenient reader or second parser for what we store
+  or send between our own parts.
+
+*Decided in:* [the framework's ADR 0040][f0040], [0041][f0041], [0046][f0046], [0049][f0049], [0119][f0119].
+
+## Choices, texts and named types
+
+- **A choice is an enum.** A value from a fixed set is an enum. It is parsed once, where it enters, with the
+  framework's `SettingChoice.TryParse` (`LouisAgent.Choices`: case ignored, aliases, never a number). It is written
+  with `.Wire()`, the text on `[WireName]`, never `ToString()`. Code switches on the enum, and the "supported" list
+  comes from it.
+- **A name that repeats is an enum too**: a toolset, a role, a mode. Each pluggable project (pack, identity, eval
+  set) keeps its own copy, and the rest share one. Wire names stay as they are.
+- **No message text inline.** Exceptions, log lines, tool results and user text are message enum members with a
+  `[Description]` template, filled by name (the framework's `MessageText.Format`).
+- **Logs go through `ILogger` to stderr**, since stdout is a protocol for the ACP and MCP servers.
+- **A text the model reads holds no name and no date of who decided it**: a tool's `[Description]`, a tool's
+  message. The rule and its reason are in `prompts.md`.
+- **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
+  option, with a `//` line saying why.
+  - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
+    it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes: the framework's
+    `MessageHolesTests` holds that there; here it is checked by hand in each review until part 2 brings the tests.
+  - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
+    `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
+    It is never built inside the call's parentheses.
+  - Existing code changes as it is touched.
+
+*Decided in:* [the framework's ADR 0024][f0024], [0043][f0043], [0009][f0009], [0119][f0119].
+
+## Ask the type
+
+What is known about a thing lives on a named type for it, and code asks that type: a sum, a measure, a format, a
+parse, a default, a check. Nothing is worked out where it stands that a type could answer. At review, ask of any
+line: could a type answer this? These shapes say none was asked.
+
+| What you see | Its name | The cure |
+|---|---|---|
+| A bare number or string passed around for a small idea: a width, a price, a range | Primitive Obsession | A value type for the idea, a record (the framework's ADR 0040), with what it can work out as its members |
+| A method that works on another type's data more than on its own | Feature Envy | Move the working-out to that type. Where its record stays plain data, to a type beside what uses it |
+| The same sum, measure, format or check written out in two places | Duplicate Code | One member on the type that owns it, and both places call it |
+| One change that needs small edits in many classes | Shotgun Surgery | Move what changes together into one type |
+| A number with a meaning, written as a digit | Magic number | A named constant on the type that owns the meaning. A plain 0 or 1, or a loop's step, needs none |
+
+- **A Strategy is no breach.** Its behaviour stands apart from the data on purpose, so it can be swapped.
+- **No type for knowledge no code asks for** ([the framework's ADR 0055][f0055]).
+- **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
+  the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
+- A file no step touches waits, or is fixed in a sweep a plan names. Where a breach can be counted, a rule test
+  holds it as a ratchet, once part 2 brings the tests.
+
+*Decided in:* [the framework's ADR 0123][f0123].
+
+## Names
+
+| Kind | Name | Example |
+|---|---|---|
+| An action | A verb or verb phrase | `Read`, `Take`, `FindLastWordEnd` |
+| An answer to an event | `On` and what happened | `OnPointerCame`, `OnCaptionLeft` |
+| Awaited or streamed (`Task`, `ValueTask`, `IAsyncEnumerable`) | Ends in `Async` | `StreamPromptAsync` |
+| A stream operator | An extension named for what it gives back, no `Async` | `turn.Paced(clock)` |
+| A record from another of our types | `Of` | `ToolsetRow.Of(toolset, context)` |
+| From an outside shape (JSON, settings, a file) | `From` | `ReplayStore.From(options)` |
+| Chosen for a key | `For` | `RatesMappers.For(format)` |
+| A class that holds something | `Create`, `Build` | `ChatPipeline.Build(…)` |
+| From text | `Parse`, `TryParse` | `SettingChoice.TryParse` |
+| An attempt that may miss | `Try…`, a Boolean, the result in `out` | `TryRead(out var update)` |
+| A test's data builder | Named for what it builds | `Text("…")`, `Turn([…])` |
+
+- A property or field is a noun or adjective; a yes or no reads affirmative.
+- An extension method only as a stream operator on an interface, or where an instance method would break a
+  dependency rule; its class is named for its idea, never `…Extensions`.
+- No `Get` on what should be a property, no abbreviation, no `Ex` or `2` suffix.
+- A type is a noun for what it is, no prefix, no empty word (`Manager`, `Helper`, `Utils`, `Data`, `Info`, `Service`,
+  `Base`); .NET's endings (`…Exception`, `…Attribute`, `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`,
+  `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an enum singular, plural if `[Flags]`; generics `T…`.
+- A touched file leaves with every method and type named this way; a rename goes through Rider, a type with its file.
+
+*Decided in:* [the framework's ADR 0126][f0126].
+
+## Size and shape
+
+- **A file holds at most 200 lines of code**, and a test file 400. Blank and comment lines don't count. The
+  framework's `FileSizeTests` holds it there; here it is checked by hand in each review until part 2 brings the tests.
+- **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** The framework's
+  `FolderSizeTests` holds the count there; here it is checked by hand in each review until part 2 brings the tests.
+- **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
+  change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
+  original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
+- **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
+  `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
+- **Namespace = folder path, and dependencies run one way.** The framework's `ArchitectureTests` holds it there;
+  here it is checked by hand in each review until part 2 brings the tests.
+
+*Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
+
+## Layout
+
+The layout rules are the root `.editorconfig`:
+
+- four spaces, a 120-character line, and one file-scoped namespace line with the usings above it
+- each brace on its own line, and no trailing spaces
+- an initializer (`new { … }`, `new Foo { … }`) with two or more properties puts each on its own line, one on one
+
+A line long only for a web address, such as a `<seealso href>`, may run past 120. A long `[Description]`, a
+message template or a page's words is a raw string (`"""`), never `+` joins: C# keeps LF (`.gitattributes`), so the
+model reads one text everywhere. An old `+` the model reads or a golden pins waits for its recordings. Any other
+string is built with `$"{…}"`, a `const` too, never `+`.
+
+## How a file is changed
+
+- **Code and comments change only by editing the file.** Never a script that rewrites source files. A pure move
+  may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
+- **Layout changes only through the formatter**: Rider's *Reformat Code*, and then
+  `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word, since CI checks with it.
+- **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
+  long line is wrapped by hand.
+- **A rename goes through Rider's rename refactoring**, never search and replace.
+- **In Rider, Rider's tools come first** for any job they cover, as
+  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) in `docs/CLAUDE.md` says.
+- **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected
+  reason, then the code, in one commit with both. Tests run on Linux too. The how is in
+  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+
+*Decided in:* [the framework's ADR 0052][f0052], [0054][f0054], [0014][f0014].
+
+[f0009]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md
+[f0010]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0010-folders-by-concern.md
+[f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
+[f0024]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md
+[f0034]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0034-code-a-person-can-maintain.md
+[f0040]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md
+[f0041]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md
+[f0043]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0043-repeated-names-are-enums.md
+[f0044]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0044-the-size-limit-counts-code.md
+[f0046]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0046-dates-are-utc.md
+[f0049]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0049-nothing-is-compatible-before-a-sale.md
+[f0051]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0051-flat-conditionals-and-named-endpoints.md
+[f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
+[f0054]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0054-a-move-may-copy-line-ranges.md
+[f0055]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0055-keep-it-simple.md
+[f0057]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0057-regex-is-the-last-option.md
+[f0119]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0119-declare-name-then-pass.md
+[f0123]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md
+[f0126]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0126-a-name-says-what-it-is-by-its-kind.md

@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N0.1 at a glance",
+  "caption": "Nagwag's way of working came before any of its product: where an instruction lives, a rule held by git, and the decisions that are Louis's.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N0.1, the foundation",
+            "look": "highlight",
+            "text": "The scaffolding every later part leans on."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "context",
+            "icon": "stack",
+            "title": "Where instructions go",
+            "text": "CLAUDE.md on every turn, a skill when its job comes up. Skill 7."
+          },
+          {
+            "id": "safety",
+            "icon": "shield",
+            "title": "A rule held by git",
+            "text": "Git's own hook checks who a commit belongs to. Skill 15."
+          },
+          {
+            "id": "person",
+            "icon": "user",
+            "title": "The person decides",
+            "text": "The hard stops say which decisions are Louis's. Skill 16."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "rest",
+            "icon": "file",
+            "title": "What else it brought",
+            "text": "write-a-skill, the work log, the docs index, the goal and hardware/."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "context" },
+      { "from": "top", "to": "safety" },
+      { "from": "top", "to": "person" }
+    ]
+  }
+}

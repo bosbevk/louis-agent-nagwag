@@ -18,6 +18,17 @@
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
   </Folder>
+  <Folder Name="/.claude/rules/">
+    <File Path=".claude/rules/csharp-locks.md" />
+    <File Path=".claude/rules/csharp-summaries.md" />
+    <File Path=".claude/rules/csharp.md" />
+    <File Path=".claude/rules/design-rules.md" />
+    <File Path=".claude/rules/docs.md" />
+    <File Path=".claude/rules/hosts.md" />
+    <File Path=".claude/rules/prompts.md" />
+    <File Path=".claude/rules/repo-map.md" />
+    <File Path=".claude/rules/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />
@@ -71,9 +82,9 @@
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
     <File Path="docs/learning/N0.1-the-foundation.md" />
+    <File Path="docs/learning/N0.2-the-rules.md" />
   </Folder>
   <Folder Name="/docs/plans/">
-    <File Path="docs/plans/N0.1-the-foundation.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />
