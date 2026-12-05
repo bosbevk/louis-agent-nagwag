@@ -182,7 +182,7 @@ F190 today reads: a host runs an agent's task at set times, remembers what earli
 
 ### Rules set beforehand
 
-The framework's policy is asked one question per tool: given this tool's effect, its name and who the chat runs as, does it run, ask or refuse. That is enough for "reading a sensor always runs" and "the siren asks". It is not enough for "the siren runs without asking once a person is over the gate at night", because the policy cannot see the state of the alert. Your pick of 5 December answers it with two turns. The first turn has tools that only look, and it ends in a typed verdict: an animal, a person at the gate, a person over the gate. Code checks that verdict. The second turn opens with the rule for that level, so the siren asks in one and runs in the other. It is the State pattern, one rule per level, and it fits the engine as it is, because the engine asks its rule once when a turn's tools are set up. It costs a second model call for each event.
+The framework's policy is asked one question per tool: given this tool's effect, its name and who the chat runs as, does it run, ask or refuse. That is enough for "reading a sensor always runs" and "the siren asks". It is not enough for "the siren runs without asking once a person is over the gate at night", because the policy cannot see the state of the alert. Your pick of 5 December answers it with two turns. The first turn has tools that only look, and it ends in a typed verdict: an animal, a person at the gate, a person over the gate. Code checks that verdict, and by your second pick of 5 December it checks it against the disc's own readings too: the rule for a person over the gate opens only when the radar and the thermal sensor on that disc also show a person inside the armed zone. Where they do not, Nagwag wakes the house and asks you. The second turn opens with the rule for that level, so the siren asks in one and runs in the other. It is the State pattern, one rule per level, and it fits the engine as it is, because the engine asks its rule once when a turn's tools are set up. It costs a second model call for each event.
 
 ### What is reused, and what would be new
 
@@ -230,9 +230,9 @@ The ring's colour is how a person reads what Nagwag is doing, so it has to be th
 | Watching | Violet | `#947fff` |
 | Detection, verification, tracking | Amber | `#f3b34d` |
 | Interaction | Blue | `#70baff` |
-| Alert, fault | Red | `#f06b70` |
+| Alert | Red | `#f06b70` |
 
-On 4 December you set three of these in your own words: violet thinking, amber someone there, red danger. Rev L adds white and blue. Part 2 holds the table once, as one enum both the real device and the pretend one read.
+On 4 December you set three of these in your own words: violet thinking, amber someone there, red danger. Rev L adds white and blue. Part 2 holds the table once, as one enum both the real device and the pretend one read. By your pick of 5 December a fault is not shown on the ring at all. It goes to the panel, the app and the house receiver, so a stranger cannot see that a disc is blind, and red means danger only.
 
 ### The lines so far
 
@@ -328,7 +328,7 @@ The dates are my estimates and not a measurement. They hold only if the parts wi
 | 6 | Wake the house, reach a phone | Nagwag | With the pretend internet cut, the pretend receiver still sounds. An alert reaches a phone with a picture and two choices. Pressing the receiver's button is recorded |
 | 7 | The first real disc, on the bench | Nagwag | The same tests pass against the real disc and the pretend one, and every difference is written down. Its first step measures memory and speed on the Pi Zero 2 WH |
 | 8 | The spotlight | Nagwag | The brain aims and dims the real light. It goes dark when its link drops, and its temperature limit cuts in |
-| 9 | On your wall | Nagwag | Seven nights in a row at your gate with the count of true and false wake-ups written down, one night with the internet pulled, and the cost of each night read from the ledger |
+| 9 | On your wall | Nagwag | Seven nights in a row at your gate with the count of true and false wake-ups written down, one night with the internet pulled, and the cost of each night read from the ledger. By your pick of 5 December the backup unit is on the wall too: with the brain stopped it takes over, it keeps the brain's state, and a test shows that two brains never act at once |
 | 10 | Farm to farm | louis-agent and Nagwag | Rev L's health demo runs against three pretend farms: stopping farm B shows it unreachable at A and C after three missed checks, and a test proves no farm can fire another's siren |
 | 11 | The brand | Nagwag | The name cleared or changed, one brand sheet, the repository's front page in it, and one page for AfriForum |
 | 12 | Ready for the pilot | Nagwag | A written answer on each rule from the right body, power and the backup link designed, an install guide, the cost of one farm's kit, and an agreed way to hand an alert to AfriForum's own network |
@@ -341,7 +341,7 @@ Part 10 sits after the wall on purpose. The mail promises a prototype at your ho
 
 ### What can go wrong
 
-- **The pace.** Thirteen parts in twelve weeks is the largest risk in this plan. If it slips, part 8 can move after the wall, since a disc alone already watches, speaks and wakes the house.
+- **The pace.** Thirteen parts in twelve weeks is the largest risk in this plan. If it slips, part 8 can move after the wall, since a disc alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February.
 - **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the disc.
 - **The first real night.** Radar and heat sensors outdoors are the part an emulator knows least about. Part 9 is seven nights long for that reason.
 - **The model's cost and speed.** Neither is known until part 3 measures them on real pictures.
@@ -392,7 +392,7 @@ Nothing in this plan is priced. The build document's R3 833.47 for a first set n
 
 ## Your picks
 
-Twelve choices were yours, and you made all of them on 5 December, each on its own card with three options. They are recorded here.
+Twelve choices were yours, and you made all of them on 5 December, each on its own card with three options. They are recorded here. An outside review the same day added a thirteenth, and changed picks 7 and 9 and the halo's fault state.
 
 | # | The pick | Needed before |
 | --- | --- | --- |
@@ -402,12 +402,13 @@ Twelve choices were yours, and you made all of them on 5 December, each on its o
 | 4 | The event broker. Picked on 5 December: MQTTnet's broker inside the brain, in C#, with MQTTnet as the client on every device. Two new packages, both MIT | Part 4 |
 | 5 | The line between the filter and the agent. Picked on 5 December: a filter in code, then the agent judges every event that passes | Part 4 |
 | 6 | The rule with no model. Picked on 5 December: while the model cannot be reached, every event that passes the code filter wakes the house | Part 3 |
-| 7 | What Nagwag may do alone. Picked on 5 December: at the gate it lights, speaks and asks you, and over the gate it sounds its siren, wakes the house and messages you at once. The level reaches the policy in two turns: a first turn can only look and returns a typed verdict that code checks, and a second turn opens with the rule for that level | Part 5 |
+| 7 | What Nagwag may do alone. Picked on 5 December: at the gate it lights, speaks and asks you, and over the gate it sounds its siren, wakes the house and messages you at once. The level reaches the policy in two turns: a first turn can only look and returns a typed verdict that code checks, and a second turn opens with the rule for that level. Added the same day, after an outside review: the sensors must back the verdict, so the rule for a person over the gate opens only when radar and thermal on that disc also show a person in the armed zone, and otherwise the house is woken and you are asked | Part 5 |
 | 8 | How an alert first reaches a phone. Picked on 5 December: our own app first, on the framework's MAUI shell (F171.6, not built yet), with its own alarm sound and a push that wakes the phone. WhatsApp follows later | Part 6 |
-| 9 | The brain's computer. Picked on 5 December: your PC for parts 1 to 6, and the board is chosen at part 7 after measuring what the brain uses. A backup server, in your words of 5 December, is a camera unit that can take over the brain's work, as the mail says. It is an option per site: such a unit is built with a bigger board than the Pi Zero, keeps a copy of the brain's state and takes over when the brain's heartbeat stops. Where no unit is set up as a backup, a disc still sends a passed event straight to the house receiver | Part 7 |
+| 9 | The brain's computer. Picked on 5 December: your PC for parts 1 to 6, and the board is chosen at part 7 after measuring what the brain uses. A backup server, in your words of 5 December, is a camera unit that can take over the brain's work, as the mail says. It is an option per site: such a unit is built with a bigger board than the Pi Zero, keeps a copy of the brain's state and takes over when the brain's heartbeat stops. Where no unit is set up as a backup, a disc still sends a passed event straight to the house receiver. Picked the same day, after an outside review: the backup unit is built and proved on your wall by 28 February, inside part 9 | Part 7 |
 | 10 | The eye's travel. Picked on 5 December: 70 degrees, which with the 102 degree lens gives 172 degrees of view from a wall | Part 7 |
 | 11 | The brand's look. Picked on 5 December: a fresh look from research. Part 11 reads the rivals' looks first and draws three directions for you to choose from, and Rev L's page follows the one you choose. The web address, picked the same day: a page under your own domain, nagwag.louis-agent.dev | Part 11 |
-| 12 | The Rev L pages. Picked on 5 December: the README and the build doc are rewritten from Rev L, the mail and these picks, and the raw pages stay off the public repository | Part 0 |
+| 12 | The Rev L pages. Picked on 5 December: the README and the build doc are rewritten from Rev L, the mail and these picks, and the raw pages stay off its main branch. They sit on the branch design/rev-l, which you chose to keep the same day | Part 0 |
+| 13 | How a device knows who is calling. Picked on 5 December, after an outside review: MCP's own way, OAuth. A token server in the brain issues short-lived tokens, and every call to a device carries one. It follows that the framework's client in part 1 fetches and sends a token, the device service in part 2 checks it, and a backup unit needs the token server too. Events over MQTT are outside MCP's rules and get their own answer in part 4. The token server is a new package, put to you when part 1 is planned | Parts 1 and 2 |
 
 Two questions were not picks. The first fell away with your address pick: whether `nagwag.co.za` and `nagwag.com` are yours no longer matters for the plan. The second is still open: who will you ask about the security industry's Act, PSIRA itself or a lawyer?
 
