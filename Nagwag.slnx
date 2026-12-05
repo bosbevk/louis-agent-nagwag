@@ -23,6 +23,7 @@
     <File Path=".claude/rules/csharp-summaries.md" />
     <File Path=".claude/rules/csharp.md" />
     <File Path=".claude/rules/design-rules.md" />
+    <File Path=".claude/rules/docs.md" />
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
