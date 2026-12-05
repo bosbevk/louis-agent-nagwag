@@ -6,6 +6,7 @@ are written for Louis to read after the work, and each names the skills of the [
 | Part | Write-up | Skills |
 |---|---|---|
 | N0.1 | [The foundation](N0.1-the-foundation.md): where an instruction lives decides when Claude sees it, `write-a-skill` tried before it was trusted, and a rule guarded inside git once reading command text kept missing | 7, 15, 16 |
+| N0.2 | [The rules](N0.2-the-rules.md): two rules files load always and seven with their kind of file, and a trial that showed a path rule loads once per session, so each check needs a fresh one | 7 |
 
 ---
 [Docs index](../README.md) · [Goal](../GOAL.md)
