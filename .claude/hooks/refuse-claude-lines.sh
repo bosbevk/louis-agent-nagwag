@@ -52,8 +52,8 @@ if $commits; then
             refuse "Refused: this repository's own git author is '${email:-unset}'. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). Run: git config --local user.name \"Louis Marais\" && git config --local user.email \"$louis\", then run the command again."
             ;;
     esac
-    # An author or a committer set in the command itself must be Louis's.
-    if has '--author|GIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)|user\.(name|email)='; then
+    # An author or a committer set in the command itself must be Louis's. Only a setting counts, never a mention.
+    if has '--author[[:space:]=]|GIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)=|user\.(name|email)='; then
         has_text "$louis" || refuse "Refused: the command sets an author or a committer that is not Louis's. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). Take the setting out and run the command again."
     fi
 fi
