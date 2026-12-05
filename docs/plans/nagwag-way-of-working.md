@@ -1,0 +1,166 @@
+# Nagwag: the repository's way of working
+
+This is the plan for giving Nagwag's repository the framework's way of working as its own: the skills, the rules, a `CLAUDE.md`, a goal, the decision records, the work log and the architecture docs. It is not approved and nothing in it is built. It is part 0 of [the plan](nagwag-plan.md), widened.
+
+## The short version
+
+Nagwag's repository has none of this today. The framework's repository has 29 skills, 11 rules files, two git hooks and a docs tree that every thread and every Rider session works by. You asked for all of it here, made for what Nagwag is: a product of hardware and software built on the framework.
+
+Two things are yours already, picked on 5 December. Nagwag gets its own copies of the skills, rewritten for Nagwag. And all 29 come over now.
+
+Seven more things were investigated the same evening, and I took the investigation's pick for each, on your word "finish unattended and send findings for investigation". Each one is marked below as yours to overturn. Five things wait for you, because only you can answer them: four packages, every decision record, the words of the goal, the freeze on Nagwag's screens, and the name of one skill.
+
+The cost is the honest headline. This is about 45 reviewed steps in six children, and 87 trial jobs, three for each skill, run in fresh threads. At one reviewed step a day that is six to seven weeks, beside parts 1 to 3.
+
+## Context
+
+Your words on 5 December 2026: "we must also carry over .claude skills and make it proper for use in this project nagwag repo", "ADR layout etc", "claude.md etc", "make it for that function", "GOAL.md also", "worklog etc", "archtecture etc."
+
+### What was looked up
+
+Claude Code's own docs were read that evening, and one thing was tried in a thread.
+
+A thread in the project loads the `CLAUDE.md`, the always-on rules and the skills of every repository in it. A test skill placed in Nagwag's clone loaded at once. A second `do-a-step` placed there was listed apart as `louis-agent-nagwag:do-a-step`, with a note to use it for files in Nagwag's folder. Both test skills were removed after.
+
+In Rider, opened on Nagwag's repository, only Nagwag's own `.claude` folder loads. So every hard stop and every rule Nagwag needs has to be in Nagwag's own files.
+
+A rule tied to a kind of file only loads for files in its own repository. The framework's C# rules never load for a C# file in Nagwag. Without copies, Nagwag's code would be written with no code rules at all.
+
+When two instructions disagree, Claude Code does not decide between them. Its docs say Claude "may pick one arbitrarily". So what Nagwag writes must never contradict the framework's files that load beside it.
+
+Hooks in a repository do not run in a cloud thread. They run on your own computer.
+
+## Design
+
+Each of the seven choices below is in full, with its three options and its sources, in the investigation's report in the project's files, `plans/nagwag/findings/way-of-working.md`.
+
+### The folders
+
+*Taken from the investigation on your word of 5 December, yours to overturn.*
+
+Nagwag's repository is laid out like a product built on the framework, the way Puls was when it moved to its own repository. The docs stay at the root in `docs/`, with the work log, the goal, the decisions in `docs/adr/`, the architecture, the plans, the project docs, the guides and the write-ups. A short `CLAUDE.md` at the root brings in `docs/CLAUDE.md`, which holds how we work here.
+
+The C# projects sit side by side in `src/`, each named for its namespace, and their tests in `tests/`. Everything about the hardware, the OpenSCAD models, the print files and the measured pictures, sits in `hardware/`, one folder for each device. Today's `design/` folder becomes `hardware/`, and its Python scripts stay only as the record of how the first pictures were made. The name `hardware/` is a naming call, and it is yours.
+
+```
+CLAUDE.md            brings in docs/CLAUDE.md
+.claude/             skills/ rules/ hooks/ settings.json README.md
+docs/                CLAUDE.md GOAL.md work-log.md adr/ architecture/ plans/ projects/ guides/ learning/ fixes/
+src/                 Nagwag.* projects, side by side
+tests/               their tests, and the tests that hold the docs and skills
+hardware/            one folder for each device
+```
+
+This is fixed first, because every skill names these folders.
+
+### The rules files
+
+*Taken from the investigation, yours to overturn.*
+
+Nagwag keeps its own rules files in `.claude/rules/`. Eight come over now, rewritten with Nagwag's paths: the three C# rules, the tests rule, the docs rule, the prompts rule, the half of the hosts-and-web rule that is about hosts, and Nagwag's own design rules and map of the repository. The rules for Razor pages and stylesheets, and the web half, come over when you pick what the app and the wall display show. Today they would describe a web that Nagwag does not have.
+
+Nagwag's design rules never repeat the framework's text. They name each framework rule Nagwag keeps in one line with its link, and add Nagwag's own decisions after them.
+
+### Tests that hold the skills and docs
+
+*Taken from the investigation, yours to overturn. The three packages wait for your yes.*
+
+The framework holds its skills and docs to their rules with tests. Nagwag does the same from the first day. The first child adds a solution, one small test project that reads the repository, and a GitHub check that runs it on every pull request. The tests say that every skill is named for its folder, says when it applies, has an example and its references, and is listed in `docs/CLAUDE.md`. They say that no instruction file passes 200 lines, that every file under `.claude` is in the solution, and that the work log's counts add up.
+
+The test project uses the same three test packages as the framework, at the same versions: NUnit, its adapter and the test SDK. They are new to this repository, so they are a package question for you. It targets .NET 10, which a cloud thread has.
+
+### The work log and its ids
+
+*Taken from the investigation, yours to overturn.*
+
+Nagwag keeps its own work log, `docs/work-log.md`, in the framework's shape. Its ids carry an N in front, so they can never be mistaken for the framework's in a thread that has both repositories open. A part of the plan is `N` with its number, so part 4 is `N4` and its children are `N4.1`, `N4.2` and so on. A fix is `NFX` and a cleanup is `NCL`, each numbered from 1.
+
+A part that is the framework's own work keeps its framework row and names it. Part 1 is `N1` here and F36 in louis-agent, and its plan, branch and pull request live in louis-agent.
+
+### The pictures
+
+*Taken from the investigation, yours to overturn. The two packages wait for your yes.*
+
+Nagwag draws its doc pictures the way the framework does: each picture is a small JSON file in a `diagrams` folder beside its doc, and a tool draws it as an SVG. The framework's own tool cannot be pointed at another repository. But the two packages it draws with are published, so Nagwag's tool is its own and very small. A picture here then looks like a picture in the framework, and a test can check that every SVG is what its JSON draws. Those two packages, and the feed they come from, are a package question for you.
+
+Two kinds of picture are not diagrams. A part drawn to scale is the picture OpenSCAD renders from the part's own model. And the timeline of the parts has no kind in the drawing tool, so it is shown as the plan's table of parts until the framework has a kind for it. Today's seven hand-drawn pictures are redrawn from JSON when their doc is next touched.
+
+### The decision records
+
+*The way is taken from the investigation. Every record itself waits for your yes.*
+
+Nagwag keeps its own decisions in `docs/adr/`, numbered from 0001, in the framework's shape. The first, written with this work, says that Nagwag records its decisions there and follows the framework's by link. Every other one is written in the pull request of the part that builds it.
+
+About fifteen decisions will want a record, and the report lists them. They come from picks 3 to 7 and 13 to 24, and from three standing rules: all our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin. About 35 of the framework's decisions are kept by link and not copied, such as test first, arguments as data and records for values. Nagwag always writes "the framework's ADR" before such a number, so a number is never read as Nagwag's own.
+
+### The skills, and the six children
+
+*Taken from the investigation, yours to overturn.*
+
+All 29 skills come over, by your pick. They keep their names, which works: in a thread with both repositories the Nagwag copy is offered under its own prefix, and in Rider only Nagwag's exists. The report has a table of what "rewritten for Nagwag" means for each one. A few examples show the range. `review-a-boundary` changes most, because Nagwag's boundaries are physical: a siren, a spotlight, pins, keys and a relay. `do-a-step` gains a rule that a pretend device's test comes before a real one. `design-a-printed-part` barely changes, since its files simply go into `hardware/`.
+
+The work is six children of part 0, in the order the work needs them.
+
+| Child | What it brings | Steps |
+| --- | --- | --- |
+| N0.1 The foundation | The folders, `CLAUDE.md` with how we work and the hard stops, the docs index, the work log, the first decision record, a place for your goal, the tests and the GitHub check, the two git hooks, and `write-a-skill` | About 8 |
+| N0.2 The rules | The eight rules files | About 7 |
+| N0.3 The build loop | `plan-a-feature`, `review-a-plan`, `put-a-finding`, `investigate-a-finding`, `do-a-step`, `finish-a-step`, `fix-a-bug`, `finish-a-feature` | 8 and a trial |
+| N0.4 Ship and write | `ship-it`, `open-a-pull-request`, `review-the-code`, `review-a-boundary`, `write-the-docs`, `write-the-framework`, `draw-a-diagram` with the drawing tool | About 9 and a trial |
+| N0.5 Hardware, brand and selling | `buy-the-hardware`, `design-a-printed-part`, `make-a-product-video`, `research-the-market`, `design-a-graphic`, `write-the-copy`, `check-a-product-idea`, `plan-the-marketing`, `answer-a-message` | 9 and a trial |
+| N0.6 The screens | `design-a-page`, `check-a-page`, `review-a-design`, `get-a-page-found` | 4 and a trial |
+
+Children 1 to 4 come before part 2's first step in this repository. Part 1 is the framework's own work in louis-agent, so they can run beside it. Children 5 and 6 can run beside parts 2 and 3.
+
+Each child ends with a fresh thread that tries each of its skills on its three test jobs, which is the rule in `write-a-skill`. That thread also checks that with both repositories open, the Nagwag copy is the one used for Nagwag's files.
+
+By your rule of 5 December, every plan names the model for each kind of work. Nagwag's copy of `plan-a-feature` asks for that table.
+
+### Which model does which work
+
+By your picks in [the plan](nagwag-plan.md#which-model-does-which-work). Rewriting a skill takes judgement, so it is an ordinary step and not a mechanical one.
+
+| Kind of work | Model and effort |
+| --- | --- |
+| Each child's own plan, and its review | Opus 5.5, high |
+| Rewriting a skill or a rules file, the tests, the drawing tool | Opus 5.5, medium |
+| `CLAUDE.md`'s hard stops, `ship-it`, `review-the-code` and `review-a-boundary`, which hold the rules everything else leans on | Opus 5.5, high |
+| Moving folders, fixing links, the docs index | Sonnet 5.5, medium |
+| The code review before each merge | Opus 5.5, high |
+| The trial jobs | The model the skill will run on |
+
+## Done when
+
+A thread with both repositories open, and a Rider session on Nagwag alone, each plan a step, build it, review it and ship it by Nagwag's own skills and rules. The tests that hold the skills and docs pass in the pull request's checks. Every one of the 29 skills has passed its three trial jobs. Part 0's first aim also still holds: someone arriving from the mail to AfriForum finds what the mail says.
+
+## Waiting for you
+
+These are not taken from the investigation, because they are yours alone.
+
+1. **Four kinds of package.** The three test packages, and the two drawing packages with the feed they come from.
+2. **Every decision record**, starting with 0001.
+3. **The goal's words.** The framework's `GOAL.md` is one aim and a map of twenty skills. Nagwag's needs to answer what Nagwag is for and by when, whether its learning uses the framework's skill map or adds skills it lacks, such as devices, events and physical safety, and how a part counts as done.
+4. **Whether the frontend's freeze covers Nagwag's own app and wall display.** The plan treats it so today. It decides whether the four screen skills say "wait".
+5. **The name of `write-the-framework` here.** Its job holds, checking a doc claim by claim against the code and the bench. Its name says something untrue in a repository that is not the framework.
+
+## Not confirmed
+
+- Whether a cloud thread can reach GitHub Packages for the framework's packages. The drawing tool's first step proves it.
+- Which repository's skill keeps the plain name in a thread with both. The probe showed Nagwag's under its prefix.
+- How the framework's phone shell is built, since it is not built. It decides whether the Razor and stylesheet rules ever apply here.
+- How the trial jobs are billed.
+- Anthropic's page on writing skills was not opened that evening. `write-a-skill` reads it before any skill is written.
+
+## Approved during the build
+
+Nothing yet.
+
+## Sources
+
+All read on 5 December 2026.
+
+- Claude Code's docs: [Projects](https://code.claude.com/docs/en/claude-projects), [Skills](https://code.claude.com/docs/en/skills), [Memory](https://code.claude.com/docs/en/memory) and [Settings](https://code.claude.com/docs/en/settings).
+- louis-agent on its main branch: `.claude/`, the tests that hold its skills and docs, its drawing tool, and its ADRs [0074](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md), [0129](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0129-a-project-is-named-for-its-namespace.md), [0118](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0118-a-diagram-is-data-our-renderer-draws.md), [0030](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0030-build-or-adopt.md) and [0055](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0055-keep-it-simple.md).
+- The Puls repository, for how a product lifted out of the framework is laid out and how it restores the framework's packages.
+- Microsoft's page on [file-based apps](https://learn.microsoft.com/dotnet/core/sdk/file-based-apps), for the option that was not taken.
+- The investigation's report, in the project's files at `plans/nagwag/findings/way-of-working.md`.
