@@ -24,6 +24,7 @@
     <File Path=".claude/rules/csharp.md" />
     <File Path=".claude/rules/design-rules.md" />
     <File Path=".claude/rules/repo-map.md" />
+    <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
