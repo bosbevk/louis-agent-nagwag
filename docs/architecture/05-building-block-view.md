@@ -9,14 +9,14 @@ The solution `Nagwag.slnx` holds eleven projects. They are empty today, and each
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |
 | `Nagwag.Devices.Contract` | The tools and the events every device agrees on, as C# records and names | Shared by all | 2 |
-| `Nagwag.Devices.Emulators` | The pretend devices: the same tools, with no hardware | A laptop, the checks | 2 |
+| `Nagwag.Devices.Emulators` | What stands in for the hardware, so the same tools run with none | A laptop, the checks | 2 |
 | `Nagwag.Packs.Watch` | The reading tool: a model of its own reads a picture into a typed record | The main board | 2 |
 | `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
 | `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
 | `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |
 | `Nagwag.Brain` | The program that starts the framework's API host with Nagwag's identity, packs and token server | Louis's PC at first, then the main board | 2, 4 |
 | `Nagwag.Relay` | Passes messages between farms, and between a farm and a phone | Louis's Azure | 6.4, 10 |
-| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, the light, and the wall disc's main board. The pretend devices are the same service with each driver swapped | 2, 7, 8, 13 |
+| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, the light, and the wall disc's main board. By the plan a pretend device is this same service with each driver swapped, so part 2 uses it first. Which project holds the pretend drivers is settled in part 2's own plan | 2, 7, 8, 13 |
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
 
