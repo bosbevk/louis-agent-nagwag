@@ -23,12 +23,17 @@ Two rules follow from the last row.
    tokens of each skill it used, newest first, and 25,000 in all. So an older skill can be dropped whole, and is
    loaded again when its job comes back.
 
-A rule a program can check is held by a hook as well, since a hook runs whether or not a skill loaded. Two are in
-`hooks/`, named in `settings.json`, copied from the framework with only their messages pointed at
-`docs/CLAUDE.md`. `set-the-author.sh` runs when a session starts and makes Louis the author where none is set or
-Claude is. `refuse-claude-lines.sh` runs before every shell command and refuses a commit as Claude, or a commit or a
-pull request with a line that names Claude other than a commit's co-author line. Hooks in a repository run on
-Louis's own computer, in Rider, and not in a cloud thread, so `docs/CLAUDE.md` holds the same rule in words.
+A rule a program can check is guarded by a hook as well, since a hook runs whether or not a skill loaded. Two are
+in `hooks/`, named in `settings.json`, copied unchanged from the framework under
+[decision record 0001](../docs/adr/0001-three-standing-rules.md)'s exception for development tooling. Their
+messages still name the framework's `/ship-it` and `/open-a-pull-request`, which Nagwag gets with child N0.4.
+`set-the-author.sh` runs when a session starts and makes Louis the author where none is set or Claude is.
+`refuse-claude-lines.sh` runs before every shell command and refuses a commit as Claude, or a commit or a pull
+request whose own command text carries a line that names Claude, other than a commit's co-author line.
+
+They are extra safeguards and not where the rule lives. A hook does not run in a cloud thread, nor for a commit
+made in Rider's own git window, and it cannot see a message read from a file. So `docs/CLAUDE.md` holds the rule,
+and stays the real stop.
 
 ## Beside the framework
 

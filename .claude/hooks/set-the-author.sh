@@ -23,4 +23,4 @@ esac
 
 echo "Commits in this repo are authored as $(git config user.name) <$(git config user.email)>." \
     "A commit Claude wrote ends with Co-Authored-By: Claude <noreply@anthropic.com>, and no other line in a" \
-    "commit or a pull request names Claude (docs/CLAUDE.md, Hard stops)."
+    "commit or a pull request names Claude (/ship-it)."

@@ -9,7 +9,7 @@
 #
 # Claude Code hands the command over as JSON on standard input, and the command's own text is in it, so plain
 # matching on that text is enough. A refusal ends with code 2, and its message goes back to Claude to act on.
-# What it can't see: a message or a body read from a file, so such a body is read back before it is sent.
+# What it can't see: a message or a body read from a file. /open-a-pull-request reads the body back for that.
 
 input="$(cat)"
 
@@ -27,7 +27,7 @@ case "$input" in
         email="$(git -C "$repo" config user.email || true)"
         case "$email" in
             "" | *@anthropic.com)
-                refuse "Refused: this would commit as '${email:-nobody}'. Every commit here is authored as Louis (docs/CLAUDE.md, Hard stops). Run: git config user.name \"Louis Marais\" && git config user.email \"84603591+bosbevk@users.noreply.github.com\", then run the command again."
+                refuse "Refused: this would commit as '${email:-nobody}'. Every commit here is authored as Louis (/ship-it). Run: git config user.name \"Louis Marais\" && git config user.email \"84603591+bosbevk@users.noreply.github.com\", then run the command again."
                 ;;
         esac
         ;;
@@ -46,7 +46,7 @@ $names_claude || exit 0
 # In a commit's message.
 case "$input" in
     *"git commit"* | *"git merge"*)
-        refuse "Refused: the commit message has a line that names Claude (a Claude-Session trailer or a 'Generated with Claude Code' line). Louis's rule is that only the Co-Authored-By line does (docs/CLAUDE.md, Hard stops). Take the line out and commit again."
+        refuse "Refused: the commit message has a line that names Claude (a Claude-Session trailer or a 'Generated with Claude Code' line). Louis's rule is that only the Co-Authored-By line does (/ship-it). Take the line out and commit again."
         ;;
 esac
 
@@ -58,7 +58,7 @@ case "$input" in
 esac
 case "$input" in
     *"/pulls"*"body="* | *"body="*"/pulls"* | *"gh pr create"* | *"gh pr edit"*)
-        refuse "Refused: the pull request's body has a line that names Claude (a 'Generated with/by Claude Code' footer or a session link). Louis's rule is that no line names Claude (docs/CLAUDE.md, Hard stops). Take the line out and send it again. The 'Requested by Louis' lines of a project thread stay."
+        refuse "Refused: the pull request's body has a line that names Claude (a 'Generated with/by Claude Code' footer or a session link). Louis's rule is that no line names Claude (/open-a-pull-request). Take the line out and send it again. The 'Requested by Louis' lines of a project thread stay."
         ;;
 esac
 
