@@ -31,7 +31,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | Id | What | Phase |
 |---|---|---|
 | N0 | The public repository says what the mail says, and the repository's way of working; six children | Now |
-| N0.3 | The build loop: eight skills, from planning a part to finishing it | Now, after N0.2 |
+| N0.3 | The build loop: eight skills, from planning a part to finishing it ([plan](plans/N0.3-the-build-loop.md)) | Now, after N0.2 |
 | N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now, after N0.3 |
 | N0.5 | Hardware, brand and selling: nine skills | After the seven nights, about mid April |
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
