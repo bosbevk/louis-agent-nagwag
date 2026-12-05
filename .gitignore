@@ -50,3 +50,6 @@ appsettings.*.local.json
 *.pfx
 *.p12
 secrets.json
+
+# A developer's own settings stay on their machine. Settings that should be shared go in appsettings.json, with no secret in them.
+appsettings.Development.json

@@ -16,6 +16,8 @@ These are the risks the plan names. Each says how it would show early. The full 
 
 **The framework's own queue.** Nagwag needs the framework's MCP client, F36, which is not built. It is part 1 of the plan and is built in the framework's repository.
 
+**Faults nobody has designed for.** The safety promise covers the failures the runtime view lists. It does not cover a sensor that reads wrongly or a siren that switches on and stays silent, because nothing in the design notices either yet. The promise is kept that narrow until it does.
+
 **A dead wall disc.** The broker runs on the siren's board. If the whole disc is dead, no event arrives anywhere, and what is left is each camera's own alarm. Covering that needs a second broker, which is a question for Louis and has no pick.
 
 **The board's clock.** A Raspberry Pi Zero 2 W has no clock that keeps time with its power off. A small clock module with a battery is proposed and not bought. What the board does when that clock's battery is flat or its time is plainly wrong is not designed yet, and is Louis's to pick under items 11 and 13 of the plan's *Waiting for you*. One way would be to treat the time as untrusted, finish a saved alarm and give out no lease.

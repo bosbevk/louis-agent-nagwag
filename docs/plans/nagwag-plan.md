@@ -87,7 +87,7 @@ Solid arrows are questions the brain asks a device. Dashed arrows are things a d
 
 ### How the agent and the siren's board share one event
 
-*All of this section is from the investigation of 5 December, on the internal review's largest gap and the sixth outside review. It is yours to overturn.*
+*This section came from the investigation of 5 December, on the internal review's largest gap and the sixth outside review. Its centre is yours now: on 5 December you accepted decision record 0014, so the siren's board owns each event, the agent sends a verdict, and the board alone switches the house siren. The rest is still proposed and yours to overturn: the names of the event's states, the question by event id, one visitor as one incident, the clock for your answer, what a camera does alone, and the board's clock.*
 
 The siren's board owns every event from the moment it writes the event down until the event's final word. When it writes an event down, it also writes a deadline: the number of seconds the agent has to give its verdict. The agent never switches the house siren itself. It sends its verdict to the board as a message that names the event, through the same broker, with its own name and key, on a topic only the agent may write. The board checks the verdict against the camera's own readings and against the armed state of the event's area. It writes down what it decided. It is the only part that switches the house siren.
 

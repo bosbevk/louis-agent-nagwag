@@ -14,15 +14,18 @@ The framework's own rule is the same idea: where code can hold a rule better tha
 
 Louis, 5 December 2026: "A device must enforce its own physical and operational limits. The AI model may request an action, but the device decides whether that request is valid and safe." And: "A device must never depend on the AI remembering its safety limits."
 
-- **Each tool checks its own limits, in the device.** How long the siren or the alarm may sound, how bright and how hot the light may run, how far the eye may turn: each is a number in the device service, checked on every call.
-- **A request past a limit is refused with its reason.** The agent reads the refusal like any other tool result and can try something else.
+- **Every physical device enforces its own limits, in its own code.** A limit is a number in the program that drives the hardware, checked every time the hardware is asked to act, whoever asks.
+- **The device service enforces the limits of its tools.** How long a camera's own alarm may sound, how bright and how hot the light may run, and how far the eye may turn are each checked on every tool call.
+- **The siren's board enforces the house siren's limits.** The house siren is not a tool ([record 0014](0014-only-the-sirens-board-switches-the-house-siren.md)). How long it may sound, and how its output is switched, are held by the siren's board in its own code.
+- **A pretend device enforces the same limits as the real one.** Otherwise a night that passes on a laptop proves nothing.
+- **A request past a limit is refused with its reason.** For a tool, the agent reads the refusal like any other tool result and can try something else.
 - **A device protects itself when it is alone.** The spotlight goes dark when its link drops, and its temperature limit cuts in whoever asked.
 
 ## What it costs
 
 A limit that should change needs a new build of the device service, not a new sentence in a prompt. That is the point: nobody changes it by accident, and no picture of a sign can.
 
-The pretend devices must hold the same limits as the real ones, or a night that passes on a laptop proves nothing.
+Every limit is written twice, once for the real device and once for its pretend twin, and the two have to be kept the same.
 
 ## Links
 

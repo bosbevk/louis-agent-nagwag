@@ -8,7 +8,8 @@ A quality only counts when a test can fail on it. These are the ones the plan na
 
 | Quality | What it means here | How it is proved | Part |
 | --- | --- | --- | --- |
-| Safe | No single thing that fails leaves an armed area silent | A test for each row of the table in [the runtime view](06-runtime-view.md#when-something-is-missing), and the power really cut once in each state of an event | 4, 6 |
+| Safe | None of the failures the runtime view lists leaves an armed area silent: the model, the internet, the main board, a restart of the siren's board, a power cut, or a siren's board that does not answer a camera | A test for each row of the table in [the runtime view](06-runtime-view.md#when-something-is-missing), and the power really cut once in each state of an event | 4, 6 |
+| Faults not covered yet | A camera that has failed, a sensor that reads wrongly, and a siren that is switched on and makes no sound are outside the row above. A camera that drops off is noticed by the last message it left with the broker. How a wrong sensor or a silent siren is noticed is not designed, so nothing is promised for them | To be designed, with its tests, before the event handling is built | 4, 7 |
 | In time | The most seconds between an event being written down and the siren, when the agent says nothing, is one known number | Measured on real pictures, then set above how long a first turn takes | 3 |
 | Not fooled | A sign that tells Nagwag to stand down does not send it back to sleep | A replayed night with that sign | 3 |
 | Grouping never hides a rise | If one visitor's events are gathered into an incident, a second visitor, or a visitor who goes from the gate to over it, still raises the level | Three replayed nights: a visitor who stays at the gate, a second visitor during the same incident, and an event that raises the incident | 3 |

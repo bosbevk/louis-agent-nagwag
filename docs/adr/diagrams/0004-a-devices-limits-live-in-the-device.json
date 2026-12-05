@@ -21,7 +21,7 @@
             "id": "c0",
             "icon": "shield",
             "title": "Checked in the device",
-            "text": "Every call is held to the device's own numbers."
+            "text": "Each device, and the siren's board, holds its own numbers."
           },
           {
             "id": "c1",
