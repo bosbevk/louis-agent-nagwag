@@ -85,7 +85,6 @@
     <File Path="docs/learning/N0.2-the-rules.md" />
   </Folder>
   <Folder Name="/docs/plans/">
-    <File Path="docs/plans/N0.1-the-foundation.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />
