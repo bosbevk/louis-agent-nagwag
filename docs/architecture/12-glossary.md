@@ -1,0 +1,35 @@
+# 12. Glossary
+
+![The product's names: Orbi the wall disc, Eye the camera and Ray the spotlight](diagrams/12-glossary.svg)
+
+> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+
+| Word | What it means |
+| --- | --- |
+| Nagwag | The product: a night watcher |
+| Nagwag: Orbi, the wall disc | The round disc on a wall indoors that holds the main board and the siren's board |
+| The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
+| The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
+| The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
+| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors |
+| Nagwag: Ray | Our own spotlight on a pan and tilt yoke |
+| The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |
+| A device service | The C# program in a device that offers its tools and publishes its events |
+| A pretend device, an emulator | A program that offers a device's tools with no hardware |
+| A fingerprint | A short value that only one certificate has, kept so a changed certificate is noticed |
+| A tool | Something the agent can ask a device to do, with an answer |
+| An event | Something a device tells without being asked, with an id and an expiry |
+| The broker | The program that passes events on. Ours is MQTTnet, on the siren's board |
+| MCP | The Model Context Protocol, the way a tool call travels |
+| MQTT 5 | The messaging standard an event travels over |
+| A verdict | The typed record the agent returns after its first turn: what it concluded, and the level |
+| A level | How serious an event is: a person at the gate, or a person over the gate |
+| An area | A named part of the property, such as the gate or the yard, armed and disarmed on its own |
+| Armed, disarmed, fault | The state of an area. A fault means the state could not be read, and counts as armed |
+| The final word | The last message a camera gets about its event. Pick 23 lists them as refused, handled with no alarm, alarm sounded or missed. The plan proposes "alarm ended" for the third, which waits for Louis |
+| An incident | The events of one visitor in one area, gathered so the agent is woken once. Proposed, and not accepted yet, because it narrows record 0005 |
+| The relay | Our small server on the internet where farms and phones meet, so no port is opened |
+| The bench | Louis's desk, where a real device is tried against its pretend twin |
+
+---
+[Architecture](README.md) · Previous: [Risks and technical debt](11-risks-and-technical-debt.md) · Next: [How the parts talk](how-the-parts-talk.md)

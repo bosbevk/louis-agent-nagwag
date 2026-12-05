@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0014 at a glance",
+  "caption": "The agent sends a verdict, and the siren's board alone decides and switches the house siren, by a deadline it owns.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Only the siren's board switches the house siren",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "shield",
+            "title": "The board owns the event",
+            "text": "With a deadline for the agent's verdict."
+          },
+          {
+            "id": "c1",
+            "icon": "chip",
+            "title": "The agent only advises",
+            "text": "A verdict, checked against the sensors."
+          },
+          {
+            "id": "c2",
+            "icon": "home",
+            "title": "Silence wakes the house",
+            "text": "No verdict in time means nobody could judge."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

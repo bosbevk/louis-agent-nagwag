@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0003 at a glance",
+  "caption": "Our own camera and spotlight run the same C# device service, and a device from another maker is reached through a C# service of ours that speaks to it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Our devices run one C# device service",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "server",
+            "title": "One device service",
+            "text": "The camera and the spotlight run the same C# program."
+          },
+          {
+            "id": "c1",
+            "icon": "exchange",
+            "title": "A gateway for the rest",
+            "text": "A C# service speaks another maker's language."
+          },
+          {
+            "id": "c2",
+            "icon": "message",
+            "title": "Tools all the same",
+            "text": "The agent sees plain tools either way."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

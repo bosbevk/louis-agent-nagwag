@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tools the agent gets that are Nagwag's own, such as the one that reads a camera's picture into a typed
+       record. Empty until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Packs.Watch</RootNamespace>
+  </PropertyGroup>
+
+</Project>

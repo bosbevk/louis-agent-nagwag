@@ -1,0 +1,123 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The projects, and what each is built on",
+  "caption": "Green is a program that runs on a board. Teal is the contract they share. Violet is the framework. Amber proves the watcher.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      {
+        "id": "evals",
+        "label": "Nagwag.Evals\nthe replayed nights",
+        "icon": "checks",
+        "tone": "amber"
+      },
+      {
+        "id": "brain",
+        "label": "Nagwag.Brain\nthe main board's program",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "ident",
+        "label": "Nagwag.Identities.Watcher\nwho the watcher is, and its rules",
+        "icon": "user",
+        "tone": "green"
+      },
+      {
+        "id": "pack",
+        "label": "Nagwag.Packs.Watch\nreads a picture into a typed record",
+        "icon": "search",
+        "tone": "green"
+      },
+      {
+        "id": "fw",
+        "label": "louis-agent\nthe engine, the API host, the MCP client",
+        "icon": "stack",
+        "tone": "violet"
+      },
+      {
+        "id": "siren",
+        "label": "Nagwag.SirenBoard\nbroker, filter, event record, siren",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "service",
+        "label": "Nagwag.Devices.Service\nruns in a camera and in the light",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "emu",
+        "label": "Nagwag.Devices.Emulators\nthe pretend devices",
+        "icon": "box",
+        "tone": "green"
+      },
+      {
+        "id": "adapter",
+        "label": "Nagwag.Adapter\nthe outside disc's gateway",
+        "icon": "exchange",
+        "tone": "green"
+      },
+      {
+        "id": "contract",
+        "label": "Nagwag.Devices.Contract\nthe tools and events all agree on",
+        "icon": "file",
+        "tone": "teal"
+      },
+      {
+        "id": "relay",
+        "label": "Nagwag.Relay\npasses messages on, references none",
+        "icon": "cloud",
+        "tone": "green"
+      },
+      {
+        "id": "diagrams",
+        "label": "Nagwag.DocDiagrams\ndraws these pictures",
+        "icon": "code",
+        "tone": "green"
+      }
+    ],
+    "edges": [
+      {
+        "from": "evals",
+        "to": "ident",
+        "word": "proves"
+      },
+      {
+        "from": "brain",
+        "to": "ident"
+      },
+      {
+        "from": "brain",
+        "to": "pack"
+      },
+      {
+        "from": "brain",
+        "to": "fw",
+        "word": "is built on"
+      },
+      {
+        "from": "brain",
+        "to": "contract"
+      },
+      {
+        "from": "siren",
+        "to": "contract"
+      },
+      {
+        "from": "service",
+        "to": "contract"
+      },
+      {
+        "from": "emu",
+        "to": "contract"
+      },
+      {
+        "from": "adapter",
+        "to": "contract"
+      }
+    ]
+  }
+}

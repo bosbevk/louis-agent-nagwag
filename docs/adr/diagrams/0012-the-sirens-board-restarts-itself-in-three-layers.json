@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0012 at a glance",
+  "caption": "Three layers, each on top of the one before: the service manager restarts a service, a silent service is ended and started again, and the chip's own timer restarts the board.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "The siren's board restarts itself in three layers",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "play",
+            "title": "Restart a stopped service",
+            "text": "The service manager, and it never gives up."
+          },
+          {
+            "id": "c1",
+            "icon": "clock",
+            "title": "End a silent one",
+            "text": "Alive is reported from real work only."
+          },
+          {
+            "id": "c2",
+            "icon": "chip",
+            "title": "Restart the board",
+            "text": "The chip's own timer, within 15 seconds."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

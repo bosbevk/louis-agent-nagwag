@@ -1,5 +1,7 @@
 # Building a Nagwag
 
+> **This guide is superseded. Do not build from it or order from it.** It describes an earlier design with two units, a camera in the main disc and a spotlight on an ESP32. The current design is in [the plan](plans/nagwag-plan.md) and in [how it is built](plans/nagwag-implementation.md). The prices here were read on 4 December 2026 and are kept as a record.
+
 Read on 2026-12-04. Every price was read on the shop's own page that day and includes VAT unless a line says otherwise. Nothing has been ordered.
 
 ![The flat dark disc with the spotlight unit above it, thinking, someone there, danger](../design/pictures/nagwag-flat-disc-states.jpg)

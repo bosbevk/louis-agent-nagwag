@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What runs on a real camera and a real spotlight: the same tools as the pretend devices, on real pins. Empty
+       until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Service</RootNamespace>
+  </PropertyGroup>
+
+</Project>

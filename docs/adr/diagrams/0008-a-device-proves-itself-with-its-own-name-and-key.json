@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0008 at a glance",
+  "caption": "Every device has its own name and its own long random key, the siren's board checks it alone, and what a device may write follows from who it proved to be.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "A device proves itself to the broker with its own name and its own key",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "tag",
+            "title": "Its own name and key",
+            "text": "Long, random, one for each device."
+          },
+          {
+            "id": "c1",
+            "icon": "shield",
+            "title": "Checked on the siren's board",
+            "text": "With no main board and no token server."
+          },
+          {
+            "id": "c2",
+            "icon": "checks",
+            "title": "Rights from identity",
+            "text": "A camera writes only as itself."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "What good means here",
+  "caption": "Each quality has a test that can fail.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "checks",
+            "title": "Quality requirements",
+            "look": "highlight",
+            "text": "Said as something that can be measured."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "home",
+            "title": "Safe",
+            "text": "The listed failures never leave an armed area silent."
+          },
+          {
+            "id": "c1",
+            "icon": "clock",
+            "title": "In time",
+            "text": "A known number of seconds from event to siren."
+          },
+          {
+            "id": "c2",
+            "icon": "chart",
+            "title": "Affordable",
+            "text": "A windy night costs close to nothing."
+          },
+          {
+            "id": "c3",
+            "icon": "checks",
+            "title": "Provable",
+            "text": "A night replays on a laptop, for free."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      }
+    ]
+  }
+}

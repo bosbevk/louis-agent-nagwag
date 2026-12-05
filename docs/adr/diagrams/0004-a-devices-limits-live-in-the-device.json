@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0004 at a glance",
+  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "A device's limits live in the device",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "shield",
+            "title": "Checked in the device",
+            "text": "Each device, and the siren's board, holds its own numbers."
+          },
+          {
+            "id": "c1",
+            "icon": "message",
+            "title": "Refused with a reason",
+            "text": "The agent reads why, and can try something else."
+          },
+          {
+            "id": "c2",
+            "icon": "settings",
+            "title": "Safe when alone",
+            "text": "Dark when the link drops, cut off when too hot."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

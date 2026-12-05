@@ -1,0 +1,86 @@
+{
+  "kind": "flow",
+  "type": "use-case",
+  "title": "Nagwag and what is around it",
+  "caption": "Inside the frame is Nagwag. Everything outside it is someone else's, or a person.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      {
+        "id": "people",
+        "label": "The household\nat the disc, the keypad or the app",
+        "icon": "users",
+        "tone": "blue",
+        "shape": "terminal"
+      },
+      {
+        "id": "model",
+        "label": "The model\nover the internet",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "nagwag",
+        "label": "Nagwag\nthe wall disc and its devices",
+        "icon": "home",
+        "tone": "green"
+      },
+      {
+        "id": "visitor",
+        "label": "Whoever is outside\na cat, a visitor, an intruder",
+        "icon": "user",
+        "tone": "plain",
+        "shape": "terminal"
+      },
+      {
+        "id": "owned",
+        "label": "Devices you already own\na camera, a detector, a lamp",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "relay",
+        "label": "The relay\nin Louis's Azure",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "farms",
+        "label": "Other farms\neach with its own Nagwag",
+        "icon": "world",
+        "tone": "plain"
+      }
+    ],
+    "edges": [
+      {
+        "from": "people",
+        "to": "nagwag",
+        "word": "arms, asks, answers"
+      },
+      {
+        "from": "nagwag",
+        "to": "model",
+        "word": "asks for a judgement"
+      },
+      {
+        "from": "visitor",
+        "to": "nagwag",
+        "word": "is noticed"
+      },
+      {
+        "from": "nagwag",
+        "to": "owned",
+        "word": "through a gateway"
+      },
+      {
+        "from": "nagwag",
+        "to": "relay",
+        "word": "dials out"
+      },
+      {
+        "from": "relay",
+        "to": "farms"
+      }
+    ]
+  }
+}

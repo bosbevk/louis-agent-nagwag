@@ -1,0 +1,5 @@
+# The code
+
+Nagwag's C# projects, side by side, each in a folder named for its namespace, such as `Nagwag.Devices.Contract`.
+
+Eleven projects are here, and all are empty. Each is filled by its part of [the plan](../docs/plans/nagwag-plan.md), and its first comment says which. They build on .NET 11 with the defaults in `Directory.Build.props` at the root. What each is for is listed in [the way of working](../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).

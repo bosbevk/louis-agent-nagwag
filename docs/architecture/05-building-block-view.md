@@ -1,0 +1,42 @@
+# 5. Building block view
+
+![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, the pretend devices and the adapter all on one shared contract, and the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
+
+> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+
+The solution `Nagwag.slnx` holds eleven projects. They are empty today, and each is filled by the part of the plan that the table names. Their names are a proposal, settled when each part is planned.
+
+| Project | What it is | Runs on | Part |
+| --- | --- | --- | --- |
+| `Nagwag.Devices.Contract` | The tools and the events every device agrees on, as C# records and names | Shared by all | 2 |
+| `Nagwag.Devices.Emulators` | What stands in for the hardware, so the same tools run with none | A laptop, the checks | 2 |
+| `Nagwag.Packs.Watch` | The reading tool: a model of its own reads a picture into a typed record | The main board | 2 |
+| `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
+| `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
+| `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |
+| `Nagwag.Brain` | The program that starts the framework's API host with Nagwag's identity, packs and token server | Louis's PC at first, then the main board | 2, 4 |
+| `Nagwag.Relay` | Passes messages between farms, and between a farm and a phone | Louis's Azure | 6.4, 10 |
+| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, the light, and the wall disc's main board. By the plan a pretend device is this same service with each driver swapped, so part 2 uses it first. Which project holds the pretend drivers is settled in part 2's own plan | 2, 7, 8, 13 |
+| `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
+| `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
+
+The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because it needs the MAUI workload installed.
+
+## Who may reference whom
+
+The contract references nothing of ours. A device, real or pretend, references the contract and never the brain. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
+
+## What each board holds
+
+**The main board** runs the agent. It holds the conversation, calls the device tools, and sends its verdict on each event to the siren's board.
+
+The wall disc is itself a device. Its microphone, speaker and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The light ring is a tool there as well if item 9 of the plan's *Waiting for you* puts it on that board. The house siren is not among those tools, by record 0014. Whether the two programs are one process or two on that board is not settled, and is decided when part 13, the wall disc, is planned.
+
+**A backup unit**, where a site has one, is a camera unit with a bigger board that also runs `Nagwag.Brain`, token server included. It is no project of its own. How it takes over is in [the runtime view](06-runtime-view.md#when-the-main-board-stops-and-a-backup-unit-takes-over).
+
+**The siren's board** owns every event from the moment it writes it down until its final word, by [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md). It serves no tools.
+
+**A device** holds its own limits, by [record 0004](../adr/0004-a-devices-limits-live-in-the-device.md), and looks after itself when it is alone.
+
+---
+[Architecture](README.md) · Previous: [Solution strategy](04-solution-strategy.md) · Next: [Runtime view](06-runtime-view.md)

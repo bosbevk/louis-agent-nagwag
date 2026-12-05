@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0006 at a glance",
+  "caption": "At the gate Nagwag lights, speaks and asks; over the gate it sounds the siren and wakes the house, in two turns, and only when the sensors back the model's verdict.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "What Nagwag may do alone",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "search",
+            "title": "Look first",
+            "text": "Turn one can only look, and gives a typed verdict."
+          },
+          {
+            "id": "c1",
+            "icon": "checks",
+            "title": "Sensors must agree",
+            "text": "Radar and thermal must also show a person."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "Then act by the rule",
+            "text": "Turn two opens with the rule for that level."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

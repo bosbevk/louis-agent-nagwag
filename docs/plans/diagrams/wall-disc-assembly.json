@@ -1,0 +1,89 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The wall disc, front to back",
+  "caption": "The order of the layers, not their sizes. Sizes come from each maker's drawing before anything is printed.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "face",
+        "label": "Face\ndark tinted window, the display shows through",
+        "icon": "browser",
+        "tone": "plain"
+      },
+      {
+        "id": "ring",
+        "label": "Light ring\nbehind a clear printed ring at the rim",
+        "icon": "settings",
+        "tone": "plain"
+      },
+      {
+        "id": "display",
+        "label": "Display, 5 inch\nheld upright by a printed frame",
+        "icon": "browser",
+        "tone": "plain"
+      },
+      {
+        "id": "sound",
+        "label": "Sound board and speaker\nmicrophone holes and a grille in the rim",
+        "icon": "message",
+        "tone": "plain"
+      },
+      {
+        "id": "pi5",
+        "label": "Raspberry Pi 5 and cooler\non four posts, air slots above and below",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "siren",
+        "label": "Siren, its own board and relay\nin the lower half, sound slots in the rim",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "back",
+        "label": "Back plate\nscrews to the wall, the body hangs on it",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "wall",
+        "label": "The wall\npower comes in from behind or below",
+        "icon": "home",
+        "tone": "plain"
+      }
+    ],
+    "edges": [
+      {
+        "from": "face",
+        "to": "ring"
+      },
+      {
+        "from": "ring",
+        "to": "display"
+      },
+      {
+        "from": "display",
+        "to": "sound"
+      },
+      {
+        "from": "sound",
+        "to": "pi5"
+      },
+      {
+        "from": "pi5",
+        "to": "siren"
+      },
+      {
+        "from": "siren",
+        "to": "back"
+      },
+      {
+        "from": "back",
+        "to": "wall"
+      }
+    ],
+    "direction": "down"
+  }
+}

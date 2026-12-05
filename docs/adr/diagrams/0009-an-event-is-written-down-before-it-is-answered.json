@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0009 at a glance",
+  "caption": "The siren's board saves an event before it answers the camera, finishes every saved event after a restart, and sounds again when a power cut leaves it unsure.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "An event is written down before it is answered",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "file",
+            "title": "Save, then answer",
+            "text": "The camera's one answer means written down."
+          },
+          {
+            "id": "c1",
+            "icon": "play",
+            "title": "Finish after a restart",
+            "text": "Every saved event is finished or marked missed."
+          },
+          {
+            "id": "c2",
+            "icon": "home",
+            "title": "In doubt, sound again",
+            "text": "Unsure after a power cut means the siren runs."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

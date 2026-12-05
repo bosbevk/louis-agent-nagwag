@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0010 at a glance",
+  "caption": "The siren's board is the one owner of armed and disarmed, an area at a time; a file it cannot read is a fault that counts as armed; and a fault ends only by a recovery step.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "The siren's board owns the armed state",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "shield",
+            "title": "One owner",
+            "text": "The siren's board, in its own file."
+          },
+          {
+            "id": "c1",
+            "icon": "folder",
+            "title": "An area at a time",
+            "text": "The gate can stay watched while the yard is open."
+          },
+          {
+            "id": "c2",
+            "icon": "info",
+            "title": "A fault counts as armed",
+            "text": "And it ends only by a recovery step."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

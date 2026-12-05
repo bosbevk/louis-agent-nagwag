@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What runs on the outside disc: someone else's camera, detector or lamp offered to the brain as tools. Empty
+       until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Adapter</RootNamespace>
+  </PropertyGroup>
+
+</Project>

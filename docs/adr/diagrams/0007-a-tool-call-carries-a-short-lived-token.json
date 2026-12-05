@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0007 at a glance",
+  "caption": "Every call to a device carries a short-lived token that a token server in the brain gives out, which is MCP's own way.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "A tool call carries a short-lived token from a token server in the brain",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "server",
+            "title": "A token server",
+            "text": "In the brain, giving out short-lived tokens."
+          },
+          {
+            "id": "c1",
+            "icon": "message",
+            "title": "On every call",
+            "text": "The client sends it, the device checks it."
+          },
+          {
+            "id": "c2",
+            "icon": "mail",
+            "title": "Not for events",
+            "text": "Events prove themselves another way."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

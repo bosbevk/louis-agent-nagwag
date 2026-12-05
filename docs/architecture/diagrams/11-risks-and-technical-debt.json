@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "What could go wrong",
+  "caption": "The risks the plan names, each with how it would show early.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "Risks",
+            "look": "highlight",
+            "text": "Named before the build, so each can be watched."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "calendar",
+            "title": "The pace",
+            "text": "At one reviewed step a day, the seven nights end about 12 April."
+          },
+          {
+            "id": "c1",
+            "icon": "chip",
+            "title": "The small boards",
+            "text": "512 MB may not hold the service or the broker."
+          },
+          {
+            "id": "c2",
+            "icon": "search",
+            "title": "The first real night",
+            "text": "Sensors outdoors are what a pretend device knows least."
+          },
+          {
+            "id": "c3",
+            "icon": "shield",
+            "title": "A dead wall disc",
+            "text": "Then each camera has only its own alarm."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      }
+    ]
+  }
+}

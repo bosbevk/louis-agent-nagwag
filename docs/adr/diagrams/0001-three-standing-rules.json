@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0001 at a glance",
+  "caption": "Nagwag's three rules on one line each: all our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Three standing rules",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "code",
+            "title": "All code is C#",
+            "text": "One language on every board, the app and the tools."
+          },
+          {
+            "id": "c1",
+            "icon": "home",
+            "title": "Printed or bought here",
+            "text": "Printed at home, or bought at a South African shop."
+          },
+          {
+            "id": "c2",
+            "icon": "box",
+            "title": "A pretend twin",
+            "text": "Every device tool is also served with no hardware."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

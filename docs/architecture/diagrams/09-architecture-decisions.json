@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "The decisions, by what they protect",
+  "caption": "Fourteen records, in three groups.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Architecture decisions",
+            "look": "highlight",
+            "text": "Each record has its own page."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "code",
+            "title": "How it is built",
+            "text": "0001 the three rules, 0002 two kinds of traffic, 0003 gateways, 0004 limits."
+          },
+          {
+            "id": "c1",
+            "icon": "chip",
+            "title": "What it may do",
+            "text": "0005 the filter, 0006 two turns, 0014 who switches the siren."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "What must hold",
+            "text": "0007 to 0013: tokens, keys, the record, the armed state, restarts, no open port."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

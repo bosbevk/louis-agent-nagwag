@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "Nagwag's architecture, in twelve sections",
+  "caption": "The arc42 template: from why, through what and how, to what could go wrong.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Architecture",
+            "look": "highlight",
+            "text": "The design the plan approved, section by section."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "info",
+            "title": "Why",
+            "text": "1 goals, 2 constraints, 3 context, 4 strategy."
+          },
+          {
+            "id": "c1",
+            "icon": "stack",
+            "title": "What and how",
+            "text": "5 building blocks, 6 runtime, 7 deployment, 8 concepts."
+          },
+          {
+            "id": "c2",
+            "icon": "checks",
+            "title": "How sure",
+            "text": "9 decisions, 10 qualities, 11 risks, 12 glossary."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

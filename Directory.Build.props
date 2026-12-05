@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- What every Nagwag project starts from. MSBuild reads this before each project file, so a project file holds
+       only what is its own: its namespace, what it references, and what kind of program it is. -->
+  <PropertyGroup>
+    <!-- The .NET every project builds on, named once so a move to the next is one line. It is the framework's own
+         version, so Nagwag and the framework's packages build on the same one. -->
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Nagwag consumes packages and publishes none. A project that ever becomes one says so itself. -->
+    <IsPackable>false</IsPackable>
+    <Authors>Louis Marais</Authors>
+    <Company>Louis Marais</Company>
+    <Copyright>Copyright (c) Louis Marais</Copyright>
+    <RepositoryUrl>https://github.com/bosbevk/louis-agent-nagwag</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+</Project>
