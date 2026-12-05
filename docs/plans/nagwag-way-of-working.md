@@ -69,9 +69,9 @@ The framework holds its skills and docs to their rules with tests. The investiga
 
 ### The solution and its projects
 
-You asked for the solution and the project structure on 5 December, ahead of the rest. The solution is `Nagwag.slnx` at the root. Today it holds no project, only the docs and the folders, so Rider opens the repository as one tree. Each folder has a short README that says what goes in it.
+You asked for the solution and the project structure on 5 December, ahead of the rest. The solution is `Nagwag.slnx` at the root. It holds the docs, the folders and eleven empty projects, so Rider opens the repository as one tree. Each folder has a short README that says what goes in it.
 
-The projects below are what the plan needs, by the part that makes each one. A project is made in the pull request of its part and not before, since an empty project says nothing. Each has a test project in `tests/` named for it with `.Tests` at the end. The names follow the framework's rule that a project is named for its namespace, and each name is settled in its part's own plan, so this table is a proposal and yours to change.
+The projects below are what the plan needs, by the part that makes each one. By your word of 5 December every project but the app was made ahead of its part, empty, with the build defaults they all share, and each is filled by the part named. The app waits because it needs the MAUI workload. Each gets a test project in `tests/` named for it with `.Tests` at the end. The names follow the framework's rule that a project is named for its namespace, and each name is settled in its part's own plan, so this table is a proposal and yours to change.
 
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ A part that is the framework's own work keeps its framework row and names it. Pa
 
 Nagwag draws its doc pictures the way the framework does: each picture is a small JSON file in a `diagrams` folder beside its doc, and a tool draws it as an SVG. The framework's own tool cannot be pointed at another repository. But the two packages it draws with are published, so Nagwag's tool is its own and very small. A picture here then looks like a picture in the framework, and a test can check that every SVG is what its JSON draws. Those two packages, and the feed they come from, are a package question for you.
 
-Two kinds of picture are not diagrams. A part drawn to scale is the picture OpenSCAD renders from the part's own model. And the timeline of the parts has no kind in the drawing tool, so it is shown as the plan's table of parts until the framework has a kind for it. Today's seven hand-drawn pictures are redrawn from JSON when their doc is next touched.
+Two kinds of picture are not diagrams. A part drawn to scale is the picture OpenSCAD renders from the part's own model. The timeline of the parts has no kind of its own in the drawing tool, so it is drawn as cards in the order the parts are built. The plan's seven pictures were redrawn from JSON on 5 December, and the hand-drawn ones are gone.
 
 ### The decision records
 
@@ -180,6 +180,9 @@ These are not taken from the investigation, because they are yours alone.
 - **5 December 2026, on the card "Pick what Nagwag's first decision record, 0001, says": "Nagwag's three standing rules".** It is written in child N0.1, and shown to you before it is committed.
 - **5 December 2026, the goal's three answers.** The aim, in your words and then widened by "not just a farm a home also general home / farm / busniess saftey with AI". The skills: "Framework's map, plus new skills". When a part is done: "Framework's rule, plus the bench". They are written out in [N0.1's plan](N0.1-the-foundation.md).
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
+- **5 December 2026, in your words: "A and B we need the defaults designed and setup, reviewed etc. this we do here then we continue in rider", and "we use .net 11".** Eleven empty projects were made in `src/` and added to the solution, with `Directory.Build.props` (.NET 11, nullable on, implicit usings on, nothing packable), `.editorconfig` (the framework's), `.gitignore` and `.gitattributes`. `Nagwag.App` is not made, because it needs the MAUI workload. No test project is made, by your pick above. Child N0.1 is not built in this thread: you build it in Rider.
+- **5 December 2026: "use the same draw a aigfram tool", and "the plans diagrams must also come into line with diagram tool".** Until child N0.4 gives Nagwag its own tool, the pictures are drawn by the framework's `LouisAgent.DocDiagrams` from a checkout of louis-agent: each `diagrams/*.json` is copied under that checkout's `src/docs/`, the tool is run, and the SVG is copied back. The plan's seven pictures are now drawn that way, in `docs/plans/diagrams/`.
+- **5 December 2026: "with the Architectrue diargams etc as the fraemwork has it asw ell as comms", and "and we could already make ADR decisions", "from planning".** `docs/architecture/` holds arc42's twelve sections and a page on how the parts talk, each marked as designed and not built. `docs/adr/` holds records 0001 to 0013, written from your picks, and 0014, proposed and waiting for your yes. This is ahead of the rule above that a record is proposed to you one at a time: each of the thirteen states a pick you already made, and each is yours to change in the pull request's review.
 
 ## Sources
 

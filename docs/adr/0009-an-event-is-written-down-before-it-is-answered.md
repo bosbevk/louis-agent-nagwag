@@ -35,4 +35,4 @@ The test for the power cut pulls the real plug. A pretend power cut does not pro
 - [The plan, *One event, start to finish*](../plans/nagwag-plan.md#one-event-start-to-finish)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

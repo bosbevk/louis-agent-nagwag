@@ -26,4 +26,4 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes.
 
 ---
-[Docs index](../README.md) · Related: [Architecture](../architecture/README.md) · [The plan](../plans/nagwag-plan.md)
+Related: [Architecture](../architecture/README.md) · [The plan](../plans/nagwag-plan.md)

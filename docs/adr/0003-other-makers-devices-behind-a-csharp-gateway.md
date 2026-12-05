@@ -28,4 +28,4 @@ Each kind of outside device needs its own gateway written, and each gateway is w
 - [Fowler, the Gateway pattern](https://martinfowler.com/eaaCatalog/gateway.html)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

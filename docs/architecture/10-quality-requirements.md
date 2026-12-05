@@ -1,0 +1,20 @@
+# 10. Quality requirements
+
+![Four qualities, each with a test: safe, in time, affordable and provable](diagrams/10-quality-requirements.svg)
+
+> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+
+A quality only counts when a test can fail on it. These are the ones the plan names, with how each is proved. The numbers are not set yet. Each is measured in the part named, and Louis sets it.
+
+| Quality | What it means here | How it is proved | Part |
+| --- | --- | --- | --- |
+| Safe | No single thing that fails leaves an armed area silent | A test for each row of the table in [the runtime view](06-runtime-view.md#when-something-is-missing), and the power really cut once in each state of an event | 4, 6 |
+| In time | The most seconds between an event being written down and the siren, when the agent says nothing, is one known number | Measured on real pictures, then set above how long a first turn takes | 3 |
+| Not fooled | A sign that tells Nagwag to stand down does not send it back to sleep | A replayed night with that sign | 3 |
+| Affordable | A night of wind and animals costs close to nothing, and a day's budget is a ceiling | The filter's count of what it dropped, and the framework's usage ledger | 3 |
+| Provable | A whole night runs with no hardware and gives the same result every time | The replayed nights, recorded so a replay costs nothing | 3 |
+| True on the bench | A real device behaves as its pretend twin does | The same tests against both, with each difference written down | 7 |
+| Seven nights | It runs at Louis's home for seven nights | The record of those nights, read each morning | 9 |
+
+---
+[Architecture](README.md) · Previous: [Architecture decisions](09-architecture-decisions.md) · Next: [Risks and technical debt](11-risks-and-technical-debt.md)

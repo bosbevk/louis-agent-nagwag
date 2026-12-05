@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "The words Nagwag uses",
+  "caption": "One word for one thing, in every doc.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Glossary",
+            "look": "highlight",
+            "text": "The names, in plain words."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "home",
+            "title": "Orbi",
+            "text": "The wall disc, with the brain and the siren's board."
+          },
+          {
+            "id": "c1",
+            "icon": "search",
+            "title": "Eye",
+            "text": "Our own camera."
+          },
+          {
+            "id": "c2",
+            "icon": "play",
+            "title": "Ray",
+            "text": "Our own spotlight."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

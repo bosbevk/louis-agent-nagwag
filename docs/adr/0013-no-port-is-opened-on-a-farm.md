@@ -31,4 +31,4 @@ By Louis's pick of 5 December on the date, the first relay is built after Nagwag
 - [The plan's picks, 18](../plans/nagwag-plan.md#your-picks)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

@@ -1,0 +1,90 @@
+{
+  "kind": "flow",
+  "type": "communication",
+  "title": "Who talks to whom, and how",
+  "caption": "A solid arrow is a question with an answer. A dashed arrow is something told without being asked.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "The app\nits own name and key",
+        "icon": "phone",
+        "tone": "blue"
+      },
+      {
+        "id": "relay",
+        "label": "The relay\nonly passes messages on",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "brain",
+        "label": "The brain, main board\nthe agent and the token server",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "siren",
+        "label": "The siren's board\nthe broker and the event record",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "dev",
+        "label": "A device\ncamera, light or outside disc",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "model",
+        "label": "The model",
+        "icon": "cloud",
+        "tone": "red"
+      }
+    ],
+    "edges": [
+      {
+        "from": "brain",
+        "to": "dev",
+        "word": "tool call: MCP, HTTPS, token"
+      },
+      {
+        "from": "dev",
+        "to": "siren",
+        "word": "event: MQTT 5",
+        "style": "dashed"
+      },
+      {
+        "from": "siren",
+        "to": "brain",
+        "word": "passed event, level",
+        "style": "dashed"
+      },
+      {
+        "from": "brain",
+        "to": "siren",
+        "word": "verdict: MQTT 5"
+      },
+      {
+        "from": "brain",
+        "to": "model",
+        "word": "HTTPS"
+      },
+      {
+        "from": "app",
+        "to": "siren",
+        "word": "arm, disarm, answer"
+      },
+      {
+        "from": "app",
+        "to": "relay",
+        "word": "away from home"
+      },
+      {
+        "from": "relay",
+        "to": "siren"
+      }
+    ]
+  }
+}

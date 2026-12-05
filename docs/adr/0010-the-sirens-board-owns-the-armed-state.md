@@ -32,4 +32,4 @@ A dead siren's board takes the armed state with it. Nothing in this record bring
 - [Record 0011, arming never needs the main board](0011-arming-never-needs-the-main-board.md)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

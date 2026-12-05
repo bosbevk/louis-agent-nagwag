@@ -31,4 +31,4 @@ With the brain down no new token is given out, so tools stop. That is why what m
 - [The plan, *Two kinds of traffic, two patterns*](../plans/nagwag-plan.md#two-kinds-of-traffic-two-patterns)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

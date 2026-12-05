@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "What the design must keep",
+  "caption": "Three standing rules, the framework's own rules, and what a small board can carry.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Constraints",
+            "look": "highlight",
+            "text": "Set before any design was drawn."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "code",
+            "title": "All our code is C#",
+            "text": "On .NET 11, on every board."
+          },
+          {
+            "id": "c1",
+            "icon": "home",
+            "title": "Printed or bought here",
+            "text": "At home, or at a South African shop."
+          },
+          {
+            "id": "c2",
+            "icon": "chip",
+            "title": "Small boards",
+            "text": "512 MB in a camera and on the siren's board."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

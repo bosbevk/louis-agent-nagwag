@@ -34,4 +34,4 @@ Certificates would be stronger and are heavier to run on a farm. The interface k
 - [The plan's picks, 14](../plans/nagwag-plan.md#your-picks)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

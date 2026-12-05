@@ -28,4 +28,4 @@ The filter must never be the clever part. Whatever it drops is never seen by the
 - [Record 0006, what Nagwag may do alone](0006-what-nagwag-may-do-alone.md)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

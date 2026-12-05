@@ -1,15 +1,46 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/build.md" />
   </Folder>
   <Folder Name="/docs/adr/">
+    <File Path="docs/adr/0001-three-standing-rules.md" />
+    <File Path="docs/adr/0002-tools-over-mcp-events-over-mqtt.md" />
+    <File Path="docs/adr/0003-other-makers-devices-behind-a-csharp-gateway.md" />
+    <File Path="docs/adr/0004-a-devices-limits-live-in-the-device.md" />
+    <File Path="docs/adr/0005-a-filter-in-code-then-the-agent-judges.md" />
+    <File Path="docs/adr/0006-what-nagwag-may-do-alone.md" />
+    <File Path="docs/adr/0007-a-tool-call-carries-a-short-lived-token.md" />
+    <File Path="docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md" />
+    <File Path="docs/adr/0009-an-event-is-written-down-before-it-is-answered.md" />
+    <File Path="docs/adr/0010-the-sirens-board-owns-the-armed-state.md" />
+    <File Path="docs/adr/0011-arming-never-needs-the-main-board.md" />
+    <File Path="docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md" />
+    <File Path="docs/adr/0013-no-port-is-opened-on-a-farm.md" />
+    <File Path="docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
+    <File Path="docs/architecture/01-introduction-and-goals.md" />
+    <File Path="docs/architecture/02-constraints.md" />
+    <File Path="docs/architecture/03-context-and-scope.md" />
+    <File Path="docs/architecture/04-solution-strategy.md" />
+    <File Path="docs/architecture/05-building-block-view.md" />
+    <File Path="docs/architecture/06-runtime-view.md" />
+    <File Path="docs/architecture/07-deployment-view.md" />
+    <File Path="docs/architecture/08-crosscutting-concepts.md" />
+    <File Path="docs/architecture/09-architecture-decisions.md" />
+    <File Path="docs/architecture/10-quality-requirements.md" />
+    <File Path="docs/architecture/11-risks-and-technical-debt.md" />
+    <File Path="docs/architecture/12-glossary.md" />
     <File Path="docs/architecture/README.md" />
+    <File Path="docs/architecture/how-the-parts-talk.md" />
   </Folder>
   <Folder Name="/docs/fixes/">
     <File Path="docs/fixes/README.md" />

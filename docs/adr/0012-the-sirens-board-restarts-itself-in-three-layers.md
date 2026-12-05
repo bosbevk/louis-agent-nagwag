@@ -29,4 +29,4 @@ The settings are checked against the version of systemd on the board's own Linux
 - [systemd, sd_notify](https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

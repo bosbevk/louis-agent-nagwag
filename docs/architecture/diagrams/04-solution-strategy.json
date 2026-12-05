@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "How the design answers its goals",
+  "caption": "Each goal has one idea that answers it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "Solution strategy",
+            "look": "highlight",
+            "text": "Four ideas carry the design."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "message",
+            "title": "Devices are tools",
+            "text": "A camera is a small server whose tools the agent calls."
+          },
+          {
+            "id": "c1",
+            "icon": "mail",
+            "title": "Events wake the agent",
+            "text": "A device tells what it noticed, and code filters it first."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "A small board holds the siren",
+            "text": "It owns each event, the armed state and the siren."
+          },
+          {
+            "id": "c3",
+            "icon": "box",
+            "title": "Pretend first",
+            "text": "Every device has a twin that needs no hardware."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      }
+    ]
+  }
+}

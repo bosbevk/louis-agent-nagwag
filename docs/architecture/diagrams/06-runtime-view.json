@@ -1,0 +1,137 @@
+{
+  "kind": "sequence",
+  "title": "One event, start to finish",
+  "caption": "A person climbs over the gate at night, the area is armed, and the model can be reached.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "C",
+        "icon": "server",
+        "tone": "green",
+        "label": "The camera"
+      },
+      {
+        "id": "S",
+        "icon": "shield",
+        "tone": "green",
+        "label": "The siren's board"
+      },
+      {
+        "id": "A",
+        "icon": "chip",
+        "tone": "green",
+        "label": "The agent, main board"
+      },
+      {
+        "id": "M",
+        "icon": "cloud",
+        "tone": "red",
+        "label": "The model"
+      },
+      {
+        "id": "P",
+        "tone": "blue",
+        "label": "The household",
+        "actor": true
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "C",
+        "to": "S",
+        "text": "event: movement, with its id and its expiry (MQTT 5)"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "S",
+        "text": "writes it down, with the agent's deadline"
+      },
+      {
+        "step": "reply",
+        "from": "S",
+        "to": "C",
+        "text": "received and written down"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "S",
+        "text": "the filter in code: could be a person, in an armed area"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "A",
+        "text": "the event passed"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "C",
+        "text": "camera_capture_frame (MCP, with a token)"
+      },
+      {
+        "step": "reply",
+        "from": "C",
+        "to": "A",
+        "text": "a short reference to the picture"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "turn one: look only"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "A",
+        "text": "typed verdict: a person, over the gate"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "S",
+        "text": "the verdict, naming the event"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "S",
+        "text": "checks it against radar and thermal, and the armed state"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "S",
+        "text": "saves alarm intended, switches the siren, saves that"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "P",
+        "text": "the siren sounds"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "A",
+        "text": "the level it settled on"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "P",
+        "text": "turn two: light, speech, a message in the app"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "C",
+        "text": "final word: alarm ended"
+      }
+    ]
+  }
+}

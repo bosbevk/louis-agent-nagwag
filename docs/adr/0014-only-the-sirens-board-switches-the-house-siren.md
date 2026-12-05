@@ -30,4 +30,4 @@ The deadline is one number to set, above how long a first turn takes, which is m
 - [Record 0009](0009-an-event-is-written-down-before-it-is-answered.md)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

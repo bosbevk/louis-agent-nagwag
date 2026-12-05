@@ -1,0 +1,112 @@
+{
+  "kind": "flow",
+  "type": "deployment",
+  "title": "Where each program runs",
+  "caption": "Everything green is on the home's own network. The model and the relay are reached by dialling out.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      {
+        "id": "phone",
+        "label": "A phone\nNagwag.App",
+        "icon": "phone",
+        "tone": "blue"
+      },
+      {
+        "id": "model",
+        "label": "The model\nover the internet",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "relay",
+        "label": "Azure\nNagwag.Relay",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "main",
+        "label": "Wall disc, Raspberry Pi 5\nNagwag.Brain",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "siren",
+        "label": "Wall disc, Pi Zero 2 W\nNagwag.SirenBoard, the siren, the keypad",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "eye",
+        "label": "Nagwag: Eye, Pi Zero 2 WH\nNagwag.Devices.Service",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "ray",
+        "label": "Nagwag: Ray, Pi Zero 2 WH\nNagwag.Devices.Service",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "disc",
+        "label": "Outside disc, Pi Zero 2 W\nNagwag.Adapter",
+        "icon": "box",
+        "tone": "green"
+      }
+    ],
+    "edges": [
+      {
+        "from": "phone",
+        "to": "relay",
+        "word": "away from home"
+      },
+      {
+        "from": "main",
+        "to": "model"
+      },
+      {
+        "from": "main",
+        "to": "relay",
+        "word": "dials out"
+      },
+      {
+        "from": "siren",
+        "to": "relay",
+        "word": "dials out"
+      },
+      {
+        "from": "main",
+        "to": "siren",
+        "word": "MQTT 5"
+      },
+      {
+        "from": "main",
+        "to": "eye",
+        "word": "MCP"
+      },
+      {
+        "from": "main",
+        "to": "ray",
+        "word": "MCP"
+      },
+      {
+        "from": "main",
+        "to": "disc",
+        "word": "MCP"
+      },
+      {
+        "from": "eye",
+        "to": "siren",
+        "word": "events",
+        "style": "dashed"
+      },
+      {
+        "from": "disc",
+        "to": "siren",
+        "word": "events",
+        "style": "dashed"
+      }
+    ]
+  }
+}

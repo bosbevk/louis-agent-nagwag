@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "What Nagwag is for",
+  "caption": "Nagwag watches at night, judges what it sees, and wakes the house when it must, with or without the internet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "home",
+            "title": "Nagwag, a night watcher",
+            "look": "highlight",
+            "text": "For a home, a farm or a business."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "search",
+            "title": "It watches",
+            "text": "Cameras with radar, thermal and heat sensors notice movement."
+          },
+          {
+            "id": "c1",
+            "icon": "chip",
+            "title": "It judges",
+            "text": "An AI agent looks, and says what it sees as a typed verdict."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "It acts within limits",
+            "text": "Light and a question at the gate. The siren over the gate."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

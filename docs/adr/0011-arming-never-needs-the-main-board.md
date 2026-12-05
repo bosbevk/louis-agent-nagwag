@@ -27,4 +27,4 @@ The app holds a key that can disarm a farm, so how the phone keeps that key matt
 - [Record 0010, the armed state](0010-the-sirens-board-owns-the-armed-state.md)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

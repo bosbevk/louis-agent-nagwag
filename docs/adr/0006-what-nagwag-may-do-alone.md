@@ -30,4 +30,4 @@ The model's word alone never opens the strongest rule. That holds against a fool
 - [The plan, *What the framework gains*](../plans/nagwag-plan.md#what-the-framework-gains)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)

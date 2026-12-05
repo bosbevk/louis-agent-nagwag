@@ -1,0 +1,76 @@
+{
+  "kind": "cards",
+  "title": "Ideas that reach every part",
+  "caption": "Five ideas that every project keeps.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "stack",
+            "title": "Crosscutting concepts",
+            "look": "highlight",
+            "text": "The same in every project."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "shield",
+            "title": "Limits in code",
+            "text": "A device, and the siren's board, hold their own limits."
+          },
+          {
+            "id": "c1",
+            "icon": "tag",
+            "title": "Who is calling",
+            "text": "A token on a tool call, a name and key on an event."
+          },
+          {
+            "id": "c2",
+            "icon": "file",
+            "title": "Written down first",
+            "text": "Saved before acted on, so a restart knows what was meant."
+          },
+          {
+            "id": "c3",
+            "icon": "box",
+            "title": "A pretend twin",
+            "text": "The same contract and the same tests."
+          },
+          {
+            "id": "c4",
+            "icon": "user",
+            "title": "Strangers' words are data",
+            "text": "A sign or a voice is never an instruction."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
+      }
+    ]
+  }
+}

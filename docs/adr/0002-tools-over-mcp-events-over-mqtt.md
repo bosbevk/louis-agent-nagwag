@@ -33,4 +33,4 @@ MQTTnet is two new packages, both MIT. Whether the broker fits in the 512 MB of 
 - [MQTTnet](https://github.com/dotnet/MQTTnet)
 
 ---
-[Decisions](README.md) · [Docs index](../README.md)
+[Decisions](README.md) · [Architecture](../architecture/README.md)
