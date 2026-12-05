@@ -70,6 +70,7 @@
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
+    <File Path="docs/learning/N0.1-the-foundation.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N0.1-the-foundation.md" />
