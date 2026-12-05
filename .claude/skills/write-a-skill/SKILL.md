@@ -77,8 +77,8 @@ once, or when getting it wrong costs a lot.
    - **`## References`**, last: the decision records, guides and outside sources its rules rest on, linked.
      Louis, 2026-11-18: "a skill should always include references and an example".
 6. **Wire it in.**
-   - A row in the *Skills* table of `docs/CLAUDE.md`, as `` `/name` ``, under its group. That table names
-     exactly the skills there are.
+   - A row in the *Skills* table of `docs/CLAUDE.md`, as `` `/name` ``, under its group, and a row in
+     `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
 7. **Try it.** In a fresh session, which knows nothing of this one, give it each job in `tests.md`, said as it
@@ -175,7 +175,7 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 - Every rule names where it comes from: Louis's words, a decision record, or a source on the web.
 - It has `## An example` from real work, and `## References` with every source linked.
 - It has its three jobs in `tests.md`, and each was run in a fresh session, with what happened written down.
-- At most 200 lines, its row is in `docs/CLAUDE.md`, and its files are in `Nagwag.slnx`.
+- At most 200 lines, its rows are in `docs/CLAUDE.md` and `.claude/README.md`, and its files are in `Nagwag.slnx`.
 
 ## Handing it over
 

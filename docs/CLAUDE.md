@@ -142,7 +142,8 @@ Five more ways of working, in his words:
 In Rider, opened on Nagwag alone, only this repository's files load, so every hard stop Nagwag needs is here. In a
 thread with both repositories open, the framework's instructions and skills load beside these, and Claude Code does
 not decide between two that disagree. So nothing written here may contradict the framework's files. Where a skill
-exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files.
+exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files. How all
+of Claude's instructions are laid out here is in [.claude/README.md](../.claude/README.md).
 
 ## Skills
 
