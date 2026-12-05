@@ -42,8 +42,8 @@
           {
             "id": "cloud",
             "icon": "cloud",
-            "title": "Not tried",
-            "text": "The trial in a project cloud thread was skipped."
+            "title": "In a cloud thread",
+            "text": "Each repository's rules kept to its own files; one docs read was not clean."
           }
         ]
       }
