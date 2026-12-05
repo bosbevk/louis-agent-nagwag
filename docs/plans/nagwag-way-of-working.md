@@ -40,7 +40,7 @@ Each of the seven choices below is in full, with its three options and its sourc
 
 Nagwag's repository is laid out like a product built on the framework, the way Puls was when it moved to its own repository. The docs stay at the root in `docs/`, with the work log, the goal, the decisions in `docs/adr/`, the architecture, the plans, the project docs, the guides and the write-ups. A short `CLAUDE.md` at the root brings in `docs/CLAUDE.md`, which holds how we work here.
 
-The C# projects sit side by side in `src/`, each named for its namespace, and their tests in `tests/`. Everything about the hardware, the OpenSCAD models, the print files and the measured pictures, sits in `hardware/`, one folder for each device. Today's `design/` folder becomes `hardware/`, and its Python scripts stay only as the record of how the first pictures were made. The name `hardware/` is a naming call, and it is yours.
+The C# projects sit side by side in `src/`, each named for its namespace, and their tests in `tests/`. Everything about the hardware, the OpenSCAD models, the print files and the measured pictures, sits in `hardware/`, one folder for each device. Today's `design/` folder becomes `hardware/`, and its Python scripts stay only as the record of how the first pictures were made. You picked the name `hardware/` on 5 December.
 
 ```
 CLAUDE.md            brings in docs/CLAUDE.md
@@ -176,6 +176,7 @@ These are not taken from the investigation, because they are yours alone.
 
 - **5 December 2026, on the card "Pick how Nagwag's skills and docs are held to their rules from day one": "Wait for part 2".** No test project, no test packages and no GitHub check until part 2. The checks are done by hand in each review until then.
 - **5 December 2026, on the card "Pick the date for less on the wall": "28 February, a bench demo".** One reviewed step a day stays the pace, so children N0.5 and N0.6 no longer run beside parts 2 and 3. They wait until Nagwag is up at your home, about mid April. Children N0.1 to N0.4 run from 7 December to about 10 January.
+- **5 December 2026, on the card "Pick the name of the folder that holds each device's models and print files": "hardware/".**
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
 
 ## Sources
