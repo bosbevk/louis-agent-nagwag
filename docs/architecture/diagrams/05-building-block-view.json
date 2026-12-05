@@ -65,6 +65,18 @@
         "label": "Nagwag.Devices.Contract\nthe tools and events all agree on",
         "icon": "file",
         "tone": "teal"
+      },
+      {
+        "id": "relay",
+        "label": "Nagwag.Relay\npasses messages on, references none",
+        "icon": "cloud",
+        "tone": "green"
+      },
+      {
+        "id": "diagrams",
+        "label": "Nagwag.DocDiagrams\ndraws these pictures",
+        "icon": "code",
+        "tone": "green"
       }
     ],
     "edges": [

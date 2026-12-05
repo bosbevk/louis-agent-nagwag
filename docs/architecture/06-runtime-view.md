@@ -6,6 +6,8 @@
 
 The picture follows one event on a night when everything works. The words below follow the same path, and then the ways it can go wrong.
 
+That the agent only advises and the siren's board alone switches the house siren is [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md), which is proposed and waits for Louis's yes. These pages describe the design with it, because the plan does. If he says no, the pages that lean on it change with the record.
+
 ## The main path
 
 A camera's radar and heat sensor agree that something moved. The camera publishes an event: a few facts, no picture, its own id, and the time after which it no longer counts.
@@ -26,9 +28,17 @@ The board sends the camera a final word. Until a final word arrives, the camera 
 | The main board | The same. The board cannot tell a dead board from a slow model, and needs no way to |
 | The verdict and the sensors disagree | The house is woken and the household is asked, whichever way round they disagree |
 | The siren's board restarts | It reads its record and finishes every event that was written down and has not expired |
-| Power is cut in the moment of sounding | After the restart the siren sounds again for its bounded time, and the record says the first try is uncertain |
+| Power is cut in the moment of sounding | After the restart the siren sounds again for its bounded time, and the record says the first try is uncertain. What happens when the power stays off longer than the event's life is an open question for Louis |
 | The siren's board itself | The camera hears no answer, sends again, and then sounds its own alarm |
 | The household is asked and does not answer | A second clock runs out, and the board moves the incident up a level |
+
+## When the main board stops, and a backup unit takes over
+
+This part is from the investigation of 5 December and is planned in part 9. It is proposed and not settled.
+
+A heartbeat that stops does not prove the main brain is dead. It may only be cut off, and then two brains could act at once. So the right to act as the brain is a lease that the siren's board gives out, for a short time, to one brain at a time. Each lease carries a number that only goes up. The brain that holds the lease renews it before it runs out. If it does not, the board gives the next lease, with the next number, to the backup.
+
+Every verdict and every command carries its lease number. The siren's board and each device remember the highest number they have seen and refuse anything that carries a lower one. So a main brain that comes back from a pause is refused until it asks for a lease again. Two things are still open in the plan: the board must refuse to give a lease when it cannot trust its clock, and a device that was cut off must learn the newest number before it obeys anyone.
 
 ## Arming
 

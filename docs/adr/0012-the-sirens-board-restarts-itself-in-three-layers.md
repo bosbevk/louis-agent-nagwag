@@ -10,7 +10,7 @@ The siren's board is the part that must keep working. Software stops in differen
 
 ## Decision
 
-- **Linux's service manager restarts a service that stopped.** Its limit of five starts in ten seconds is switched off and a short wait is set between tries, so it never gives up.
+- **Linux's service manager, systemd, restarts a service that stopped.** Its limit of five starts in ten seconds is switched off and a short wait is set between tries, so it never gives up.
 - **Each service reports that it is alive, from its real work.** The report is sent only when the service's work went round, never from a timer that would keep ticking in a service that hangs. A service that falls silent is ended and started again.
 - **The chip's own timer restarts the whole board.** When Linux stops answering, the board restarts within 15 seconds at most on this board.
 - **A dead board is noticed, not revived.** None of the three brings back a board that is dead. The main board notices when the broker is gone and shows a fault on the screen and the app.

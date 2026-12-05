@@ -1,6 +1,6 @@
 # 5. Building block view
 
-![The projects in the solution: the brain built on the framework, the watcher and the reading tool, and the siren's board, the device service, the pretend devices and the adapter all on one shared contract](diagrams/05-building-block-view.svg)
+![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, the pretend devices and the adapter all on one shared contract, and the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
@@ -13,10 +13,10 @@ The solution `Nagwag.slnx` holds eleven projects. They are empty today, and each
 | `Nagwag.Packs.Watch` | The reading tool: a model of its own reads a picture into a typed record | The main board | 2 |
 | `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
 | `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
-| `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6 |
-| `Nagwag.Brain` | The program that starts the framework's API host with Nagwag's identity, packs and token server | The main board | 4 |
-| `Nagwag.Relay` | Passes messages between farms, and between a farm and a phone | Louis's Azure | 6 |
-| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, the light | 7, 8 |
+| `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |
+| `Nagwag.Brain` | The program that starts the framework's API host with Nagwag's identity, packs and token server | Louis's PC at first, then the main board | 2, 4 |
+| `Nagwag.Relay` | Passes messages between farms, and between a farm and a phone | Louis's Azure | 6.4, 10 |
+| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, the light, and the wall disc's main board. The pretend devices are the same service with each driver swapped | 2, 7, 8, 13 |
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
 
@@ -29,6 +29,10 @@ The contract references nothing of ours. A device, real or pretend, references t
 ## What each board holds
 
 **The main board** runs the agent. It holds the conversation, calls the device tools, and sends its verdict on each event to the siren's board.
+
+The wall disc is itself a device. Its microphone, speaker, light ring and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The siren is not among those tools. Whether the two are one process or two on that board is not settled, and is decided when part 6 is planned.
+
+**A backup unit**, where a site has one, is a camera unit with a bigger board that also runs `Nagwag.Brain`, token server included. It is no project of its own. How it takes over is in [the runtime view](06-runtime-view.md#when-the-main-board-stops-and-a-backup-unit-takes-over).
 
 **The siren's board** owns every event from the moment it writes it down until its final word, by the proposed [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md). It serves no tools.
 

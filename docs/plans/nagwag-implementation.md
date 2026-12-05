@@ -54,7 +54,7 @@ Read at the shops on 5 December 2026. PiShop shows prices including VAT. Communi
 
 | Part | What it is for | Shop and stock | Price incl. VAT |
 | --- | --- | --- | --- |
-| [Raspberry Pi 5, 8 GB](https://www.pishop.co.za/store/raspberry-pi-5-model-b-8gb) | Runs the agent, the broker and the token server | PiShop, 69 in stock | R3 399.89 |
+| [Raspberry Pi 5, 8 GB](https://www.pishop.co.za/store/raspberry-pi-5-model-b-8gb) | Runs the agent and the token server. The broker runs on the siren's board, by your pick 4 | PiShop, 69 in stock | R3 399.89 |
 | The same board with 4 GB | The cheaper candidate, if the measurement allows it | PiShop | R2 099.90 |
 | Raspberry Pi official 27 W supply | Mains to 5 V at 5 A over USB-C | PiShop | R239.90 |
 | [Raspberry Pi 5 active cooler](https://www.pishop.co.za/store/raspberry-pi-5-active-cooler) | Keeps the board cool inside a closed disc | PiShop, 367 in stock | R96.90 |
@@ -233,7 +233,7 @@ What the app does is in the plan: it shows an alert with its picture and two cho
 
 ## The order of work
 
-![The parts in the order they are built, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and up at your home from about 12 April](diagrams/nagwag-parts-over-time.svg)
+![The parts in the order they are built, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and the seven nights at your home ending about 12 April](diagrams/nagwag-parts-over-time.svg)
 
 The new shape adds two parts to the plan's thirteen: the wall disc as part 13 and the outside disc as part 14. By your pick of 5 December both come after the wall. On 28 February the brain runs on a bare board with a plain siren beside it, which is all that part 9's seven nights need. The disc's casing, its screen, its voice and the outside disc follow in March. That keeps the date clear of new work, and it makes March the crowded month: farm to farm, the pilot's preparation and these two parts all sit in it, and their dates are my estimates.
 

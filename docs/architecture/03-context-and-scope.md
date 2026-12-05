@@ -18,7 +18,7 @@ Nagwag is the wall disc, the cameras and the light we build, the outside disc, t
 
 ## What is out of scope
 
-Nagwag does not call the police or an armed response company on its own. It does not record all night to a cloud. It does not open a gate or a door.
+The plan names no tool that calls the police or an armed response company, and none that opens a gate or a door. A camera keeps its own pictures, and the plan sends none to a cloud store.
 
 ---
 [Architecture](README.md) · Previous: [Constraints](02-constraints.md) · Next: [Solution strategy](04-solution-strategy.md)

@@ -8,11 +8,11 @@
 
 Two different things travel between the brain and a device. The brain asks a device to do something: take a picture, aim the light, speak. And a device tells that it noticed something: movement at the gate, a camera gone quiet. The first is a question with an answer. The second arrives on its own, at any moment, and may have nobody ready to hear it.
 
-Rev L of the design named MQTT 5 for events and listed the tools by name, with no way for a tool call to travel. The framework already serves its own tools over MCP, the Model Context Protocol, and its open feature F36 lets it use another machine's MCP server as a set of tools. Three ways were put to Louis: MCP for tools with MQTT for events, everything over MQTT, or an agent in every device.
+Rev L, the design files Louis drew before this plan, named MQTT 5 for events and listed the tools by name, with no way for a tool call to travel. The framework already serves its own tools over MCP, the Model Context Protocol, and its open feature F36, which is not built yet, will let it use another machine's MCP server as a set of tools. Three ways were put to Louis: MCP for tools with MQTT for events, everything over MQTT, or an agent in every device.
 
 ## Decision
 
-- **A tool call travels as MCP over HTTP.** Each device of ours runs an MCP server, and the brain names it in its settings. The agent sees a device's tools like any other tools, under a prefix. A call carries a short-lived token, by [record 0007](0007-a-tool-call-carries-a-short-lived-token.md).
+- **A tool call travels as MCP over HTTPS.** Each device of ours runs an MCP server, and the brain names it in its settings. The agent sees a device's tools like any other tools, under a prefix. A call carries a short-lived token, by [record 0007](0007-a-tool-call-carries-a-short-lived-token.md).
 - **An event travels over MQTT 5.** A device publishes what it noticed to a broker. An event carries its own id and the time after which it no longer counts.
 - **The broker is our own program, on the siren's board.** It is MQTTnet's broker, in C#, running on the small board inside the wall disc that also holds the siren. MQTTnet is the client on every device. The agent on the main board is one more client of the same broker. So events keep arriving, and the siren can still sound, with the main board down.
 - **The broker only carries messages.** The filter, the record of events and the siren's control are a service of ours beside it, and that service is where the truth is kept.

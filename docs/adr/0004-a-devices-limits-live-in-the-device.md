@@ -1,6 +1,6 @@
 # 0004. A device's limits live in the device service, never in the model
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (The approved plan of 5 December 2026, from Rev L's device contract)
+**Status:** Proposed · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (It rests on no pick of Louis's. It is in the approved plan, from the device contract of Rev L, his earlier design files. It waits for his yes)
 
 ![0004 at a glance: A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason](diagrams/0004-a-devices-limits-live-in-the-device.svg)
 

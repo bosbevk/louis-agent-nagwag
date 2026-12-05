@@ -6,7 +6,7 @@
 
 ## Context
 
-Nagwag is hardware and software built on the louis-agent framework. Three rules were in place before any design was drawn, and every later choice has to fit them. They came up one at a time while the product was being shaped, and each one has already turned a design around. The spotlight lost its ESP32 because that board would have needed code in C. A part that could only be ordered from overseas was left off the list. And the plan was laid out so that a whole night can be replayed on a laptop before one real sensor is bought.
+Nagwag is hardware and software built on the louis-agent framework. Three rules were in place before any design was drawn, and every later choice has to fit them. They came up one at a time while the product was being shaped, and each one has already turned a design around. The spotlight lost its ESP32 because that board would have needed code in C. And the plan was laid out so that a whole night can be replayed on a laptop before one real sensor is bought.
 
 A rule that lives only in a conversation gets lost. So the three are written down once, here, as the first record.
 

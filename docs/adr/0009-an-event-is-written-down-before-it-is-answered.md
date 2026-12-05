@@ -18,9 +18,13 @@ The worst moment is the one where the siren is about to sound. A file and a rela
 - **The camera waits for a final word.** After "written down" it still expects one more message on its event: refused by the filter, handled with no alarm, alarm sounded, or missed. If none comes in time, it sounds its own alarm.
 - **After a power cut in the moment of sounding, the siren sounds again.** If the event has not expired, the siren runs for its bounded time, and the record says the first try is uncertain.
 
+The plan proposes more exact names for two of these states, "alarm output switched on" and "alarm ended", because the board knows its relay switched and cannot hear the siren. That changes a word of pick 23, so it waits for Louis under item 6 of the plan's *Waiting for you*.
+
 ## What it costs
 
-One event can sound the siren twice, in that one case. An alarm is never missed because of it.
+One event can sound the siren twice, in that one case. Sounding again never causes an alarm to be missed.
+
+One case is not covered, and it is open. The siren sounds again only "if the event has not expired". If the power stays off for longer than the event's life, an alarm the board had already decided on would not be sounded after the restart. Three times need to be kept apart to close that: how long an unhandled event counts, how long the agent has, and how long the board may still finish an alarm it saved. That choice is Louis's, under item 11 of the plan's *Waiting for you*, and this record is amended when he makes it. The board also has no clock that keeps time with its power off, so what it does when it cannot trust its time belongs to the same choice.
 
 All of this holds only while the broker is our own program, which [record 0002](0002-tools-over-mcp-events-over-mqtt.md) made it.
 

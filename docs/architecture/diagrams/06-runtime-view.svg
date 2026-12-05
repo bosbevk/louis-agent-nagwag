@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1247.5 1321" width="1247.5" height="1321" role="img" aria-label="One event, start to finish" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1247.5 1306" width="1247.5" height="1306" role="img" aria-label="One event, start to finish" xmlns="http://www.w3.org/2000/svg">
   <title>One event, start to finish</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -193,18 +193,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1247.5" height="1321" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1247.5" height="1306" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-24 84a623.8 170 0 1 0 1247.5 0a623.8 170 0 1 0 -1247.5 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">One event, start to finish</text>
     <text class="pic-group" x="1183.5" y="14" text-anchor="end">Sequence diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="1199.5" height="1" rx="0" />
     <g class="seq-drawing" transform="translate(0 48)">
-      <rect class="seq-life" x="46.3" y="84" width="1.5" height="1014" rx="0" />
-      <rect class="seq-life" x="338.3" y="84" width="1.5" height="1014" rx="0" />
-      <rect class="seq-life" x="688.3" y="84" width="1.5" height="1014" rx="0" />
-      <rect class="seq-life" x="994.3" y="84" width="1.5" height="1014" rx="0" />
-      <rect class="seq-life" x="1137.7" y="84" width="1.5" height="1014" rx="0" />
+      <rect class="seq-life" x="46.3" y="84" width="1.5" height="999" rx="0" />
+      <rect class="seq-life" x="338.3" y="84" width="1.5" height="999" rx="0" />
+      <rect class="seq-life" x="688.3" y="84" width="1.5" height="999" rx="0" />
+      <rect class="seq-life" x="994.3" y="84" width="1.5" height="999" rx="0" />
+      <rect class="seq-life" x="1137.7" y="84" width="1.5" height="999" rx="0" />
       <rect class="seq-beam seq-beam-glow" x="47" y="144" width="292" height="8" rx="0" />
       <rect class="seq-beam" x="47" y="147" width="284" height="2" rx="0" />
       <path class="pic-march" d="M47 148H331" />
@@ -220,76 +220,75 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="seq-answer" d="M339 283H47" marker-end="url(#arrow)" />
       <circle class="seq-quiet-node" cx="339" cy="283" r="4.5" />
       <text class="seq-answer-words" x="193" y="274" text-anchor="middle">received and written down</text>
-      <path class="seq-turn" d="M339 349H365Q373 349 373 357V359Q373 367 365 367H339" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M339 349H365Q373 349 373 357V359Q373 367 365 367H339" />
-      <circle class="mrq-node" cx="339" cy="349" r="4.5" />
-      <text class="seq-call-words" x="385" y="354.5" text-anchor="start">the filter in code: could be a person,</text>
-      <text class="seq-call-words" x="385" y="369.5" text-anchor="start">in an armed area</text>
-      <rect class="seq-beam seq-beam-glow" x="339" y="414" width="350" height="8" rx="0" />
-      <rect class="seq-beam" x="339" y="417" width="342" height="2" rx="0" />
-      <path class="pic-march" d="M339 418H681" />
-      <path class="seq-tip" d="M681 418H689" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="339" cy="418" r="4.5" />
-      <text class="seq-call-words" x="514" y="409" text-anchor="middle">the event passed</text>
-      <rect class="seq-beam seq-beam-glow back" x="47" y="465" width="642" height="8" rx="0" />
-      <rect class="seq-beam back" x="55" y="468" width="634" height="2" rx="0" />
-      <path class="pic-march" d="M689 469H55" />
-      <path class="seq-tip" d="M55 469H47" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="689" cy="469" r="4.5" />
-      <text class="seq-call-words" x="368" y="460" text-anchor="middle">camera_capture_frame (MCP, with a token)</text>
-      <path class="seq-answer" d="M47 520H689" marker-end="url(#arrow)" />
-      <circle class="seq-quiet-node" cx="47" cy="520" r="4.5" />
-      <text class="seq-answer-words" x="368" y="511" text-anchor="middle">a short reference to the picture</text>
-      <rect class="seq-beam seq-beam-glow" x="689" y="567" width="306" height="8" rx="0" />
-      <rect class="seq-beam" x="689" y="570" width="298" height="2" rx="0" />
-      <path class="pic-march" d="M689 571H987" />
-      <path class="seq-tip" d="M987 571H995" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="689" cy="571" r="4.5" />
-      <text class="seq-call-words" x="842" y="562" text-anchor="middle">turn one: look only</text>
-      <path class="seq-answer" d="M995 622H689" marker-end="url(#arrow)" />
-      <circle class="seq-quiet-node" cx="995" cy="622" r="4.5" />
-      <text class="seq-answer-words" x="842" y="613" text-anchor="middle">typed verdict: a person, over the gate</text>
-      <rect class="seq-beam seq-beam-glow back" x="339" y="669" width="350" height="8" rx="0" />
-      <rect class="seq-beam back" x="347" y="672" width="342" height="2" rx="0" />
-      <path class="pic-march" d="M689 673H347" />
-      <path class="seq-tip" d="M347 673H339" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="689" cy="673" r="4.5" />
-      <text class="seq-call-words" x="514" y="664" text-anchor="middle">the verdict, naming the event</text>
-      <path class="seq-turn" d="M339 739H365Q373 739 373 747V749Q373 757 365 757H339" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M339 739H365Q373 739 373 747V749Q373 757 365 757H339" />
-      <circle class="mrq-node" cx="339" cy="739" r="4.5" />
-      <text class="seq-call-words" x="385" y="744.5" text-anchor="start">checks it against radar and thermal, and</text>
-      <text class="seq-call-words" x="385" y="759.5" text-anchor="start">the armed state</text>
-      <path class="seq-turn" d="M339 823H365Q373 823 373 831V833Q373 841 365 841H339" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M339 823H365Q373 823 373 831V833Q373 841 365 841H339" />
-      <circle class="mrq-node" cx="339" cy="823" r="4.5" />
-      <text class="seq-call-words" x="385" y="828.5" text-anchor="start">saves alarm intended, switches the</text>
-      <text class="seq-call-words" x="385" y="843.5" text-anchor="start">siren, saves that</text>
-      <rect class="seq-beam seq-beam-glow" x="339" y="888" width="799.4" height="8" rx="0" />
-      <rect class="seq-beam" x="339" y="891" width="791.4" height="2" rx="0" />
-      <path class="pic-march" d="M339 892H1130.4" />
-      <path class="seq-tip" d="M1130.4 892H1138.4" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="339" cy="892" r="4.5" />
-      <text class="seq-call-words" x="738.7" y="883" text-anchor="middle">the siren sounds</text>
-      <rect class="seq-beam seq-beam-glow" x="339" y="939" width="350" height="8" rx="0" />
-      <rect class="seq-beam" x="339" y="942" width="342" height="2" rx="0" />
-      <path class="pic-march" d="M339 943H681" />
-      <path class="seq-tip" d="M681 943H689" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="339" cy="943" r="4.5" />
-      <text class="seq-call-words" x="514" y="934" text-anchor="middle">the level it settled on</text>
-      <rect class="seq-beam seq-beam-glow" x="689" y="1005" width="449.4" height="8" rx="0" />
-      <rect class="seq-beam" x="689" y="1008" width="441.4" height="2" rx="0" />
-      <path class="pic-march" d="M689 1009H1130.4" />
-      <path class="seq-tip" d="M1130.4 1009H1138.4" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="689" cy="1009" r="4.5" />
-      <text class="seq-call-words" x="913.7" y="985" text-anchor="middle">turn two: light, speech, a message in</text>
-      <text class="seq-call-words" x="913.7" y="1000" text-anchor="middle">the app</text>
-      <rect class="seq-beam seq-beam-glow back" x="47" y="1056" width="292" height="8" rx="0" />
-      <rect class="seq-beam back" x="55" y="1059" width="284" height="2" rx="0" />
-      <path class="pic-march" d="M339 1060H55" />
-      <path class="seq-tip" d="M55 1060H47" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="339" cy="1060" r="4.5" />
-      <text class="seq-call-words" x="193" y="1051" text-anchor="middle">final word: alarm ended</text>
+      <path class="seq-turn" d="M339 334H365Q373 334 373 342V344Q373 352 365 352H339" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M339 334H365Q373 334 373 342V344Q373 352 365 352H339" />
+      <circle class="mrq-node" cx="339" cy="334" r="4.5" />
+      <text class="seq-call-words" x="385" y="347" text-anchor="start">the filter in code: radar and heat agree</text>
+      <rect class="seq-beam seq-beam-glow" x="339" y="399" width="350" height="8" rx="0" />
+      <rect class="seq-beam" x="339" y="402" width="342" height="2" rx="0" />
+      <path class="pic-march" d="M339 403H681" />
+      <path class="seq-tip" d="M681 403H689" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="339" cy="403" r="4.5" />
+      <text class="seq-call-words" x="514" y="394" text-anchor="middle">the event passed</text>
+      <rect class="seq-beam seq-beam-glow back" x="47" y="450" width="642" height="8" rx="0" />
+      <rect class="seq-beam back" x="55" y="453" width="634" height="2" rx="0" />
+      <path class="pic-march" d="M689 454H55" />
+      <path class="seq-tip" d="M55 454H47" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="689" cy="454" r="4.5" />
+      <text class="seq-call-words" x="368" y="445" text-anchor="middle">camera_capture_frame (MCP, with a token)</text>
+      <path class="seq-answer" d="M47 505H689" marker-end="url(#arrow)" />
+      <circle class="seq-quiet-node" cx="47" cy="505" r="4.5" />
+      <text class="seq-answer-words" x="368" y="496" text-anchor="middle">a short reference to the picture</text>
+      <rect class="seq-beam seq-beam-glow" x="689" y="552" width="306" height="8" rx="0" />
+      <rect class="seq-beam" x="689" y="555" width="298" height="2" rx="0" />
+      <path class="pic-march" d="M689 556H987" />
+      <path class="seq-tip" d="M987 556H995" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="689" cy="556" r="4.5" />
+      <text class="seq-call-words" x="842" y="547" text-anchor="middle">turn one: look only</text>
+      <path class="seq-answer" d="M995 607H689" marker-end="url(#arrow)" />
+      <circle class="seq-quiet-node" cx="995" cy="607" r="4.5" />
+      <text class="seq-answer-words" x="842" y="598" text-anchor="middle">typed verdict: a person, over the gate</text>
+      <rect class="seq-beam seq-beam-glow back" x="339" y="654" width="350" height="8" rx="0" />
+      <rect class="seq-beam back" x="347" y="657" width="342" height="2" rx="0" />
+      <path class="pic-march" d="M689 658H347" />
+      <path class="seq-tip" d="M347 658H339" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="689" cy="658" r="4.5" />
+      <text class="seq-call-words" x="514" y="649" text-anchor="middle">the verdict, naming the event</text>
+      <path class="seq-turn" d="M339 724H365Q373 724 373 732V734Q373 742 365 742H339" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M339 724H365Q373 724 373 732V734Q373 742 365 742H339" />
+      <circle class="mrq-node" cx="339" cy="724" r="4.5" />
+      <text class="seq-call-words" x="385" y="729.5" text-anchor="start">checks it against radar and thermal, and</text>
+      <text class="seq-call-words" x="385" y="744.5" text-anchor="start">the armed state</text>
+      <path class="seq-turn" d="M339 808H365Q373 808 373 816V818Q373 826 365 826H339" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M339 808H365Q373 808 373 816V818Q373 826 365 826H339" />
+      <circle class="mrq-node" cx="339" cy="808" r="4.5" />
+      <text class="seq-call-words" x="385" y="813.5" text-anchor="start">saves alarm intended, switches the</text>
+      <text class="seq-call-words" x="385" y="828.5" text-anchor="start">siren, saves that</text>
+      <rect class="seq-beam seq-beam-glow" x="339" y="873" width="799.4" height="8" rx="0" />
+      <rect class="seq-beam" x="339" y="876" width="791.4" height="2" rx="0" />
+      <path class="pic-march" d="M339 877H1130.4" />
+      <path class="seq-tip" d="M1130.4 877H1138.4" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="339" cy="877" r="4.5" />
+      <text class="seq-call-words" x="738.7" y="868" text-anchor="middle">the siren sounds</text>
+      <rect class="seq-beam seq-beam-glow" x="339" y="924" width="350" height="8" rx="0" />
+      <rect class="seq-beam" x="339" y="927" width="342" height="2" rx="0" />
+      <path class="pic-march" d="M339 928H681" />
+      <path class="seq-tip" d="M681 928H689" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="339" cy="928" r="4.5" />
+      <text class="seq-call-words" x="514" y="919" text-anchor="middle">the level it settled on</text>
+      <rect class="seq-beam seq-beam-glow" x="689" y="990" width="449.4" height="8" rx="0" />
+      <rect class="seq-beam" x="689" y="993" width="441.4" height="2" rx="0" />
+      <path class="pic-march" d="M689 994H1130.4" />
+      <path class="seq-tip" d="M1130.4 994H1138.4" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="689" cy="994" r="4.5" />
+      <text class="seq-call-words" x="913.7" y="970" text-anchor="middle">turn two: light, speech, a message in</text>
+      <text class="seq-call-words" x="913.7" y="985" text-anchor="middle">the app</text>
+      <rect class="seq-beam seq-beam-glow back" x="47" y="1041" width="292" height="8" rx="0" />
+      <rect class="seq-beam back" x="55" y="1044" width="284" height="2" rx="0" />
+      <path class="pic-march" d="M339 1045H55" />
+      <path class="seq-tip" d="M55 1045H47" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="339" cy="1045" r="4.5" />
+      <text class="seq-call-words" x="193" y="1036" text-anchor="middle">the final word on the event</text>
       <rect class="seq-badge tone-green" x="25" y="0" width="44" height="44" rx="13" />
       <g class="pic-badge-icon" transform="translate(36 11) scale(0.9167)">
         <path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" />
@@ -334,7 +333,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="seq-name" x="1138.4" y="68" text-anchor="middle">The household</text>
       <circle class="mrq-node" cx="1138.4" cy="84" r="4.5" />
     </g>
-    <g class="seq-legend" transform="translate(0 1158)">
+    <g class="seq-legend" transform="translate(0 1143)">
       <rect class="mrq-rule" x="0" y="0" width="1199.5" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="seq-badge tone-blue" x="0" y="39" width="18" height="18" rx="6" />
@@ -353,16 +352,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="623.6" y="52.5" text-anchor="start">an answer</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1183.5" y="1180" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1183.5" y="1165" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1236" width="1199.5" height="37" rx="8" />
-  <g class="note-icon" transform="translate(12 1246) scale(0.6667)">
+  <rect class="notebar" x="0" y="1221" width="1199.5" height="37" rx="8" />
+  <g class="note-icon" transform="translate(12 1231) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="1258">
+  <text class="notes" x="38" y="1243">
     <tspan class="note-rest">A person climbs over the gate at night, the area is armed, and the model can be reached.</tspan>
   </text>
 </svg>

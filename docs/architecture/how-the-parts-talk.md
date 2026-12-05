@@ -29,7 +29,7 @@ An **event** is told without being asked. A device says what it noticed, and who
 
 Each device of ours runs an MCP server over HTTP, in the SDK's stateless mode, which suits a server that never calls back. The brain names each device in its settings, and a person approves a device before the brain uses it, because MCP has no way of its own to find a server on a local network.
 
-A call travels over HTTPS, since it carries a token and sometimes a picture. Each device makes its own certificate, and the brain keeps its fingerprint from the moment the device is approved. A device that later shows another certificate is refused, with the reason. This is how SSH remembers a server it has met.
+A call travels over HTTPS, since it carries a token and sometimes a picture. Each device makes its own certificate, and the brain keeps its fingerprint, a short value only that certificate has, from the moment the device is approved. A device that later shows another certificate is refused, with the reason. This is how SSH remembers a server it has met.
 
 Every call carries a short-lived token from the token server in the brain ([record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md)). The device checks it before the tool runs, and then checks the request against its own limits ([record 0004](../adr/0004-a-devices-limits-live-in-the-device.md)).
 
@@ -50,9 +50,9 @@ A device also leaves a last message with the broker, to be sent if it drops off 
 | The event | A device | The siren's board | Something was noticed |
 | Written down, or refused | The siren's board | The device | The event is saved, or the save failed |
 | The passed event | The siren's board | The agent | The filter let it through |
-| The verdict, or "cannot judge" | The agent | The siren's board | Before the deadline, on a topic only the agent may write |
+| The verdict, or "cannot judge" | The agent | The siren's board | Before the deadline, on a topic only the agent may write. This message exists only if [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md) is accepted |
 | The level | The siren's board | The agent | After the check against the sensors |
-| The final word | The siren's board | The device | Refused, handled with no alarm, alarm ended or missed |
+| The final word | The siren's board | The device | Refused, handled with no alarm, alarm sounded or missed, in pick 23's words. The plan proposes "alarm ended" for the third, which waits for Louis |
 | What became of my event? | The device | The siren's board | No final word came. It uses MQTT 5's own request and answer, by the event's id |
 | An area's state | The siren's board | Everyone | After each change, as a message the broker keeps |
 
@@ -60,7 +60,7 @@ The names of the topics are not settled. They are fixed in part 4, with the cont
 
 ## People
 
-The app and the keypad speak to the siren's board, never to the agent, to arm, to disarm and to answer a question ([record 0011](../adr/0011-arming-never-needs-the-main-board.md)). The app has its own name and key and the right to arm. Speaking to the agent, by voice at the disc or by chat in the app, goes to the brain as an ordinary session of the framework.
+The app and the keypad speak to the siren's board, never to the agent, to arm and to disarm ([record 0011](../adr/0011-arming-never-needs-the-main-board.md)). By the plan, an answer to a question Nagwag asked goes the same way. The app has its own name and key and the right to arm. Speaking to the agent, by voice at the disc or by chat in the app, goes to the brain as an ordinary session of the framework.
 
 Away from home the app reaches both boards through the relay, which both boards dial out to ([record 0013](../adr/0013-no-port-is-opened-on-a-farm.md)). The relay only passes a message on. The siren's board still checks who sent it.
 

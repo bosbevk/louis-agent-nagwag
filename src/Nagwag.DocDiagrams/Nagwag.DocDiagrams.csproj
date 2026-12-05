@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The small tool that draws the docs' pictures from their JSON. Empty until part N0.4 of the plan, whose own
+  <!-- The small tool that draws the docs' pictures from their JSON. Empty until its part of the plan is built, whose own
        plan settles its name and what kind of program it is. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.DocDiagrams</RootNamespace>

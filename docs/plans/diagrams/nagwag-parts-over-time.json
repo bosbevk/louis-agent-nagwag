@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag: the parts over time",
-  "caption": "A demo on your desk on 28 February, and up at your home from about 12 April: estimated from step counts at one reviewed step a day, with bench work beside.",
+  "caption": "A demo on your desk on 28 February, and the seven nights at your home ending about 12 April: estimated from step counts at one reviewed step a day, with bench work beside.",
   "cards": {
     "rows": [
       {
@@ -92,7 +92,7 @@
             "id": "p9",
             "icon": "home",
             "title": "9 Seven nights at your home",
-            "text": "30 March to about 12 April, the earliest it is up at your home."
+            "text": "30 March to about 12 April. It counts as up at your home when they end."
           }
         ]
       }

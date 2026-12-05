@@ -2,7 +2,7 @@
 
   <!-- What everything agrees on: the device tools' names, the records they take and give, and the shape of an
        event. It references nothing of Nagwag's, so a device, the brain and a test can each take it alone. Empty
-       until part 2 of the plan, whose own plan settles its name and what kind of program it is. -->
+       until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Contract</RootNamespace>
   </PropertyGroup>

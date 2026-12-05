@@ -8,7 +8,7 @@
 
 A camera's MCP server sits on the farm's Wi-Fi. Anyone on that Wi-Fi who could call its tools could aim the eye, sound its alarm or read its pictures. So a device has to know who is calling.
 
-MCP has its own answer for an HTTP server: OAuth, with a token on every call.
+MCP has its own answer for an HTTP server: OAuth, a standard way to hand a caller a token that proves what it may do, with that token on every call.
 
 ## Decision
 
@@ -23,11 +23,11 @@ The token server is a new package, put to Louis when part 1 is planned.
 
 A device needs a clock that is roughly right to judge a token's age.
 
-With the brain down no new token is given out, so tools stop. That is why what must work with the brain down, the siren and arming, never goes through a tool call.
+With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). The proposed [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) would keep the house siren out of tool calls too.
 
 ## Links
 
-- [The MCP specification, authorization](https://modelcontextprotocol.io/specification/)
+- [The MCP specification](https://modelcontextprotocol.io/specification/), whose chapter on authorization this follows
 - [The plan, *Two kinds of traffic, two patterns*](../plans/nagwag-plan.md#two-kinds-of-traffic-two-patterns)
 
 ---

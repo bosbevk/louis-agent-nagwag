@@ -6,7 +6,7 @@
 
 These are the risks the plan names. Each says how it would show early. The full list, with the ones about the market and the law, is in [the plan](../plans/nagwag-plan.md#what-can-go-wrong).
 
-**The pace.** At one reviewed step every day, the bench demo is on 28 February 2027 and Nagwag is up at Louis's home about 12 April at the earliest. A week without steps moves both dates by a week.
+**The pace.** At one reviewed step every day, the bench demo is on 28 February 2027 and the seven nights at Louis's home end about 12 April at the earliest. Both dates are estimates from counting steps.
 
 **The small boards.** A C# device service beside a camera, and a broker with its record, each have to fit in 512 MB. Each is measured in the first step of its part, and the plan stops there for a new pick if it does not fit.
 
@@ -18,7 +18,11 @@ These are the risks the plan names. Each says how it would show early. The full 
 
 **A dead wall disc.** The broker runs on the siren's board. If the whole disc is dead, no event arrives anywhere, and what is left is each camera's own alarm. Covering that needs a second broker, which is a question for Louis and has no pick.
 
-**The board's clock.** A Raspberry Pi Zero 2 W has no clock that keeps time with its power off. A small clock module with a battery is proposed and not bought.
+**The board's clock.** A Raspberry Pi Zero 2 W has no clock that keeps time with its power off. A small clock module with a battery is proposed and not bought. What the board does when that clock's battery is flat or its time is plainly wrong is not designed yet. The safe side is to treat the time as untrusted: finish a saved alarm, and give out no lease.
+
+**A decided alarm and a long power cut.** Three times are not yet kept apart in the plan: how long an unhandled event counts, how long the agent has, and how long the board may still finish an alarm it had already saved. Until they are, a power cut longer than an event's life could leave a decided alarm unsounded. It waits for Louis under the plan's item 11.
+
+**Two brains.** A backup unit can act as the brain, so a cut link must never give two brains at once. The lease in [the runtime view](06-runtime-view.md#when-the-main-board-stops-and-a-backup-unit-takes-over) is the guard, and it is not built or tested.
 
 ## Debt
 

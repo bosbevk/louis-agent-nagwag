@@ -6,7 +6,7 @@
 
 Every lasting decision has its own record in [docs/adr/](../adr/README.md), with what forced the choice, what was decided and what it costs. This page only groups them.
 
-**How it is built.** [0001](../adr/0001-three-standing-rules.md) holds the three standing rules. [0002](../adr/0002-tools-over-mcp-events-over-mqtt.md) splits the traffic into tool calls over MCP and events over MQTT 5. [0003](../adr/0003-other-makers-devices-behind-a-csharp-gateway.md) puts another maker's device behind a gateway. [0004](../adr/0004-a-devices-limits-live-in-the-device.md) keeps a device's limits in the device.
+**How it is built.** [0001](../adr/0001-three-standing-rules.md) holds the three standing rules. [0002](../adr/0002-tools-over-mcp-events-over-mqtt.md) splits the traffic into tool calls over MCP and events over MQTT 5. [0003](../adr/0003-other-makers-devices-behind-a-csharp-gateway.md) puts another maker's device behind a gateway. [0004](../adr/0004-a-devices-limits-live-in-the-device.md), which is proposed, keeps a device's limits in the device.
 
 **What Nagwag may do.** [0005](../adr/0005-a-filter-in-code-then-the-agent-judges.md) puts a filter in code before the agent. [0006](../adr/0006-what-nagwag-may-do-alone.md) gives the agent two turns and a verdict the sensors must back. [0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md), which is proposed and waits for Louis's yes, says only the siren's board switches the house siren.
 

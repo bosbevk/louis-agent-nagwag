@@ -58,7 +58,7 @@
         "step": "message",
         "from": "S",
         "to": "S",
-        "text": "the filter in code: could be a person, in an armed area"
+        "text": "the filter in code: radar and heat agree"
       },
       {
         "step": "message",
@@ -130,7 +130,7 @@
         "step": "message",
         "from": "S",
         "to": "C",
-        "text": "final word: alarm ended"
+        "text": "the final word on the event"
       }
     ]
   }

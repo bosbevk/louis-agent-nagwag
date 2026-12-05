@@ -4,3 +4,10 @@
 # A tool's description is a raw string whose line breaks are the file's own, and the model reads it. C# keeps LF on
 # every checkout, so a Windows build sends the model the same text as a Linux one.
 *.cs text eol=lf
+
+# Everything else is text that git stores with LF. The pictures and their data are drawn on Linux and on Windows,
+# and must come out the same on both.
+* text=auto
+*.svg text eol=lf
+*.json text eol=lf
+*.md text eol=lf

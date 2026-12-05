@@ -80,11 +80,11 @@ The projects below are what the plan needs, by the part that makes each one. By 
 | `Nagwag.Packs.Watch` | The tools the agent gets that are Nagwag's own, such as the one that reads a camera's picture into a typed record | The brain | 2 |
 | `Nagwag.Identities.Watcher` | Who the agent is at night: its two sessions, its prompts and its rules | The brain | 3 and 5 |
 | `Nagwag.Evals` | The nights, replayed, as eval files beside the identity | Your PC and GitHub | 3 |
-| `Nagwag.SirenBoard` | The event broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4 and 6 |
-| `Nagwag.Brain` | The program that starts the agent, the token server and the link to the broker | The main board | 4 |
-| `Nagwag.Relay` | The small relay that lets the app reach the farm from away | The internet | 6 |
+| `Nagwag.SirenBoard` | The event broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13 and 15 |
+| `Nagwag.Brain` | The program that starts the agent, the token server and the link to the broker | Your PC at first, then the main board | 2 and 4 |
+| `Nagwag.Relay` | The small relay that lets the app reach the farm from away | The internet | 6.4 and 10 |
 | `Nagwag.App` | The phone app that arms, disarms, answers and shows | Your phone | 6 |
-| `Nagwag.Devices.Service` | The program on a real camera and a real spotlight: the same tools, on real pins | A camera, a spotlight | 7 and 8 |
+| `Nagwag.Devices.Service` | The program on a real camera and a real spotlight: the same tools, on real pins | A camera, a spotlight, the wall disc | 2, 7, 8 and 13 |
 | `Nagwag.Adapter` | The outside disc's program, which offers someone else's camera, detector or lamp as tools | The outside disc | 14 |
 | `Nagwag.DocDiagrams` | The small tool that draws the docs' pictures from their JSON | Your PC and GitHub | N0.4 |
 
@@ -182,7 +182,7 @@ These are not taken from the investigation, because they are yours alone.
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
 - **5 December 2026, in your words: "A and B we need the defaults designed and setup, reviewed etc. this we do here then we continue in rider", and "we use .net 11".** Eleven empty projects were made in `src/` and added to the solution, with `Directory.Build.props` (.NET 11, nullable on, implicit usings on, nothing packable), `.editorconfig` (the framework's), `.gitignore` and `.gitattributes`. `Nagwag.App` is not made, because it needs the MAUI workload. No test project is made, by your pick above. Child N0.1 is not built in this thread: you build it in Rider.
 - **5 December 2026: "use the same draw a aigfram tool", and "the plans diagrams must also come into line with diagram tool".** Until child N0.4 gives Nagwag its own tool, the pictures are drawn by the framework's `LouisAgent.DocDiagrams` from a checkout of louis-agent: each `diagrams/*.json` is copied under that checkout's `src/docs/`, the tool is run, and the SVG is copied back. The plan's seven pictures are now drawn that way, in `docs/plans/diagrams/`.
-- **5 December 2026: "with the Architectrue diargams etc as the fraemwork has it asw ell as comms", and "and we could already make ADR decisions", "from planning".** `docs/architecture/` holds arc42's twelve sections and a page on how the parts talk, each marked as designed and not built. `docs/adr/` holds records 0001 to 0013, written from your picks, and 0014, proposed and waiting for your yes. This is ahead of the rule above that a record is proposed to you one at a time: each of the thirteen states a pick you already made, and each is yours to change in the pull request's review.
+- **5 December 2026: "with the Architectrue diargams etc as the fraemwork has it asw ell as comms", and "and we could already make ADR decisions", "from planning".** `docs/architecture/` holds arc42's twelve sections and a page on how the parts talk, each marked as designed and not built. `docs/adr/` holds fourteen records. Twelve are written from picks you made. Records 0004 and 0014 rest on no pick and are marked Proposed, waiting for your yes. This is ahead of the rule above that a record is proposed to you one at a time, so each is yours to change or refuse in the pull request's review.
 
 ## Sources
 

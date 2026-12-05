@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The pretend camera and the pretend spotlight. Each serves the same tools as its real twin with no hardware,
-       so a night can be replayed on a laptop. Empty until part 2 of the plan, whose own plan settles its name and
+       so a night can be replayed on a laptop. Empty until its part of the plan is built, whose own plan settles its name and
        what kind of program it is. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators</RootNamespace>

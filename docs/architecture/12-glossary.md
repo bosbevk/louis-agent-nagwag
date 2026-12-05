@@ -6,10 +6,10 @@
 
 | Word | What it means |
 | --- | --- |
-| Nagwag | The product: a night watcher. The word is Afrikaans for night watch |
+| Nagwag | The product: a night watcher |
 | Nagwag: Orbi, the wall disc | The round disc on a wall indoors that holds the main board and the siren's board |
 | The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
-| The main board | The Raspberry Pi 5 in the wall disc |
+| The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
 | The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
 | Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors |
 | Nagwag: Ray | Our own spotlight on a pan and tilt yoke |
@@ -21,12 +21,12 @@
 | The broker | The program that passes events on. Ours is MQTTnet, on the siren's board |
 | MCP | The Model Context Protocol, the way a tool call travels |
 | MQTT 5 | The messaging standard an event travels over |
-| A verdict | The typed record the agent returns after looking: nothing, an animal or a person, and where |
+| A verdict | The typed record the agent returns after its first turn: what it concluded, and the level |
 | A level | How serious an event is: a person at the gate, or a person over the gate |
 | An area | A named part of the property, such as the gate or the yard, armed and disarmed on its own |
 | Armed, disarmed, fault | The state of an area. A fault means the state could not be read, and counts as armed |
-| The final word | The last message a camera gets about its event: refused, handled with no alarm, alarm ended or missed |
-| An incident | The events of one visitor in one area, gathered so the agent is woken once |
+| The final word | The last message a camera gets about its event. Pick 23 lists them as refused, handled with no alarm, alarm sounded or missed. The plan proposes "alarm ended" for the third, which waits for Louis |
+| An incident | The events of one visitor in one area, gathered so the agent is woken once. Proposed, and not accepted yet, because it narrows record 0005 |
 | The relay | Our small server on the internet where farms and phones meet, so no port is opened |
 | The bench | Louis's desk, where a real device is tried against its pretend twin |
 

@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The nights, replayed: the eval files that prove the watcher, beside its identity. Empty until part 3 of the
-       plan, whose own plan settles its name and what kind of program it is. -->
+  <!-- The nights, replayed: the eval files that prove the watcher, beside its identity. Empty until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Evals</RootNamespace>
   </PropertyGroup>

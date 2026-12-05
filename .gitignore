@@ -43,3 +43,11 @@ appsettings.*.local.json
 
 # The product film's working files, large and kept on the film's own branch
 /film/edit/
+
+# Keys and certificates. A device's key, a certificate and a secrets file never go into the repository.
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.json
+appsettings.Development.json

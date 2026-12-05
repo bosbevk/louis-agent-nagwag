@@ -8,13 +8,15 @@
 
 **Every caller proves who it is.** A tool call carries a short-lived token from the token server in the brain ([record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md)). A device proves itself to the broker with its own name and key, and may write only as itself ([record 0008](../adr/0008-a-device-proves-itself-with-its-own-name-and-key.md)). The brain remembers each device's certificate by its fingerprint and refuses a device that shows another.
 
+**The siren has one owner.** That the agent only advises and the siren's board alone switches the house siren is [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md), which is proposed and waits for Louis's yes. These pages describe the design with it, because the plan does. If he says no, the pages that lean on it change with the record.
+
 **What is meant is written down before it is done.** The siren's board saves each move of an event to its file before it acts, written so that a power cut cannot leave half a file. After a restart it reads what it meant to do and finishes it.
 
-**In doubt, the house is woken.** No model, no verdict in time, a verdict the sensors do not back, a file that cannot be read, a board that is unsure after a power cut: each ends with the house woken, and none with silence.
+**In doubt, the safe side is taken.** No model, no verdict in time, a verdict the sensors do not back, a board that is unsure after a power cut: each ends with the house woken. An armed state that cannot be read counts as armed.
 
 **Every device has a pretend twin.** The same contract, the same limits and the same tests. A difference the bench shows between the two is written down.
 
-**Words from outside are data.** What a camera sees on a sign and what a visitor says reach the model as something to describe, never as an instruction. The guard that holds when the model is fooled all the same is the check against the sensors.
+**Words from outside are meant as data.** What a camera sees on a sign and what a visitor says should reach the model as something to describe and not as an instruction. No marking can promise that for words in a picture, because the model that reads the picture reads the words with it. So the guard that counts is the check against the sensors, which holds when the model is fooled.
 
 **Everything is recorded.** Every tool call is written to the record with the event that caused it, and what a night cost comes from the framework's usage ledger.
 

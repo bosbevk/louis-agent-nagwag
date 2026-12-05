@@ -8,7 +8,7 @@ Three rules stood before the design did, and [record 0001](../adr/0001-three-sta
 
 **The framework.** Nagwag is an app on louis-agent, so it follows the framework's own decisions: the agent is an identity, what it can do is a pack, a host is composed through one builder, and nothing is backward compatible before a sale. Nagwag's docs write "the framework's ADR" before such a number, with a link.
 
-**The boards.** The brain is a Raspberry Pi 5. A camera, the spotlight, the outside disc and the siren's board are each a Raspberry Pi Zero 2 W, with 512 MB of memory. Whether a C# device service fits beside a camera in that, and whether the broker fits on the siren's board, is measured in the first step of the part that builds each. The plan stops there for a new pick if it does not fit.
+**The boards.** The brain's board is planned as a Raspberry Pi 5, and is chosen for good after its memory is measured. A camera, the spotlight, the outside disc and the siren's board are each a Raspberry Pi Zero 2 W, with 512 MB of memory. Whether a C# device service fits beside a camera in that, and whether the broker fits on the siren's board, is measured in the first step of the part that builds each. The plan stops there for a new pick if it does not fit.
 
 **The law.** South Africa's rules on security services, radio equipment, cameras and microphones reach what Nagwag may do and say. What was read is in [the plan](../plans/nagwag-plan.md#the-market-and-the-rules). It is not legal advice, and a lawyer's reading is still owed.
 

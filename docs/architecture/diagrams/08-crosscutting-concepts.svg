@@ -291,9 +291,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="752.4" y="262" text-anchor="start">Strangers'</text>
       <text class="crd-name" x="752.4" y="283" text-anchor="start">words are data</text>
-      <text class="pic-text" x="752.4" y="311" text-anchor="start">A sign or a voice is</text>
-      <text class="pic-text" x="752.4" y="329" text-anchor="start">never an</text>
-      <text class="pic-text" x="752.4" y="347" text-anchor="start">instruction.</text>
+      <text class="pic-text" x="752.4" y="311" text-anchor="start">The check against</text>
+      <text class="pic-text" x="752.4" y="329" text-anchor="start">the sensors holds if</text>
+      <text class="pic-text" x="752.4" y="347" text-anchor="start">the model is fooled.</text>
     </g>
     <rect class="mrq-rule" x="0" y="449" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

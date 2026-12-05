@@ -12,15 +12,21 @@ And the model is on the internet. A farm's internet goes down, and someone who m
 
 ## Decision
 
-- **A filter in code runs first.** It reads the sensors' own numbers and drops what cannot be a person in an armed area. It runs on the siren's board, with no model.
+- **A filter in code runs first.** It reads the sensors' own numbers and passes an event only when they agree that something moved. Whether an area's armed state is part of the filter or of the rule after it is open, under item 14 of the plan's *Waiting for you*. It runs on the siren's board, with no model.
 - **The agent judges every event that passes.** Nothing that passed the filter is dropped without the agent looking.
-- **With no model, every passed event wakes the house.** While the model cannot be reached, or cannot answer in time, the siren's board treats a passed event as one nobody could judge, and wakes the house. In doubt, the house is woken.
+- **With no model, every passed event wakes the house.** While the model cannot be reached, the siren's board treats a passed event as one nobody could judge, and wakes the house. In doubt, the house is woken.
 
 ## What it costs
 
 With the internet gone the house is woken more often than the agent would wake it. How much more is measured when the nights are replayed.
 
 The filter must never be the clever part. Whatever it drops is never seen by the agent, so each morning's read of what it refused is how a miss is found.
+
+The proposed [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) would add a deadline, so that an agent that does not answer in time counts the same as a model that cannot be reached.
+
+## What is proposed against it
+
+The plan's section *One visitor is one incident* proposes to gather the events of one visitor in one area into an incident. The agent would be woken once when the incident opens, and again only when a new event shows more than the incident has seen. That is cheaper, and it is a different rule from "the agent judges every event that passes". It came from an investigation and not from a pick, so it is not part of this record. Until Louis says yes to it, every passed event is judged. If he does, this record is amended to say that grouping may stop a repeat and never a rise in level, with the three replayed nights that prove it.
 
 ## Links
 
