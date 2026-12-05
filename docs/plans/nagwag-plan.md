@@ -6,7 +6,7 @@
 
 Nagwag is built emulator first: every device tool works against a pretend device before any hardware is bought, so the Farm Brain can be written, tested and measured from this week.
 
-The plan has fifteen parts. The first six need no hardware except one small board on the desk. That board is a Raspberry Pi Zero 2 W, the same board as the siren's board in the wall disc. Parts 4 and 6 run the event broker, the state file and the record of events on it from their first steps, so what they measure is measured on the real thing. Buying it in December needs your yes, and PiShop showed it out of stock on 5 December. They give the framework the one thing it lacks for devices, which is using another machine's tools over MCP, and they give Nagwag a full night that can be replayed on a laptop: a cat on the wall, a man at the gate, a man over the gate, a disc that goes quiet, the internet gone. Only then does real hardware come in, one camera on the bench first, then the spotlight, then the wall at your home by 28 February 2027.
+The plan has fifteen parts, numbered 0 to 14, and a sixteenth that is proposed and waits for your yes, part 15. The first six need no hardware except one small board on the desk. That board is a Raspberry Pi Zero 2 W, the same board as the siren's board in the wall disc. Parts 4 and 6 run the event broker, the state file and the record of events on it from their first steps, so what they measure is measured on the real thing. Buying it in December needs your yes, and PiShop showed it out of stock on 5 December. They give the framework the one thing it lacks for devices, which is using another machine's tools over MCP, and they give Nagwag a full night that can be replayed on a laptop: a cat on the wall, a man at the gate, a man over the gate, a disc that goes quiet, the internet gone. Only then does real hardware come in, one camera on the bench first, then the spotlight, then the wall at your home by 28 February 2027.
 
 On 5 December you gave Nagwag a new shape in your own words. The brain is a round disc on a wall indoors, with a microphone, a speaker, a display and the house receiver in it. Our own camera stands outside and only serves its tools. A second disc, outside, is an adapter that makes a device you already own a tool of the agent. And there is the app. How each of those is put together, with its parts, prices, wiring and casing, is in [how it is built](nagwag-implementation.md).
 
@@ -16,7 +16,7 @@ Three things in the research change what you may have assumed.
 
 - **The name is taken as a web address.** Both nagwag.co.za and nagwag.com are registered and show a parked page. Your pick of 5 December puts Nagwag at nagwag.louis-agent.dev, on a domain you own.
 - **The law reaches the product before the pilot does.** The security industry's Act counts installing security equipment and monitoring its signals as a security service. Your own home is not a business, so the prototype is clear of that. A pilot on other people's farms needs an answer from PSIRA or a lawyer first.
-- **The public repository still shows the old product.** The mail to AfriForum links it. Part 0 fixes that, and it is a day's work.
+- **The public repository still shows the old product.** The mail to AfriForum links it. Part 0 fixes that, and it is a day's work. Part 0 has since grown: it now also brings the framework's way of working to this repository, as six children with about 45 steps, in [their own plan](nagwag-way-of-working.md).
 
 You approved this plan on 5 December. Each part still gets its own plan for you to approve before its first step, and what is listed under *Waiting for you* still waits. The picks that were yours are listed at the end, with the ones still open.
 
@@ -101,7 +101,7 @@ The plan now has one number for its main path: the most seconds that may pass be
 
 The record replaces the separate list of handled event ids: an event id that arrives again is answered with its current state, and nothing is done again. So an event that was only seen is never mistaken for one that was finished. We say "alarm output switched on" and not "alarm sounded", because the board knows its relay switched and cannot hear the siren. That changes a word in your pick 23, so it waits for your ok.
 
-**The final word, when it is lost.** The board sends the final word once. A camera that has not heard it by the end of its wait asks the board what became of its event, by the event's id, using MQTT 5's own request and answer. The board answers from the record. Any answer from the board means the board has the event, and the camera does not sound for it. Only when the question goes unanswered too does the camera sound its own alarm. MQTTnet keeps what it has queued for a device in memory only, so a queue alone would lose a final word when the board restarts, and the question by id covers that.
+**The final word, when it is lost.** The board sends the final word once. A camera that has not heard it by the end of its wait asks the board what became of its event, by the event's id, using MQTT 5's own request and answer. The board answers from the record. Only a final state stops the camera's own alarm: refused, handled with no alarm, alarm ended or missed. An answer that is not final, such as written down, with the agent, alarm intended or outcome uncertain, tells the camera only that the board has the event. The camera then keeps asking until its wait is over, and if no final state has come by then, or a question goes unanswered, it sounds its own alarm, as your pick 23 says. *From the seventh outside review of 5 December, yours to overturn.* MQTTnet keeps what it has queued for a device in memory only, so a queue alone would lose a final word when the board restarts, and the question by id covers that.
 
 **The check runs both ways.** A verdict of "a person over the gate" opens the siren's rule only when radar and thermal on that camera also show a person in the armed zone, as pick 7 says. A verdict of "an animal", or of nothing there, is accepted only when the readings do not show a person in an armed area. Wherever the verdict and the readings disagree, either way round, the house is woken and you are asked. A model that a sign or a story has fooled cannot send Nagwag back to sleep while its own sensors show a person.
 
@@ -365,6 +365,8 @@ Fifteen parts, each a plan of its own with at most ten steps, its own branch, pu
 
 ![The parts as bars over time, December 2026 to March 2027, with 28 February marked, and parts 13 and 14 in March, after the wall](pictures/nagwag-parts-over-time.svg)
 
+This picture is out of date since 5 December. It shows part 0 as two days and has no part 15. It is redrawn once you have picked what gives way, as *What can go wrong* says.
+
 The dates are my estimates and not a measurement. They hold only if the parts without hardware move at about one reviewed step a day, beside the framework's other open work. They are checked again each time a part closes.
 
 | # | Part | Lives in | Done when |
@@ -404,6 +406,7 @@ Part 10 sits after the wall on purpose. The mail promises a prototype at your ho
 
 ### What can go wrong
 
+- **The date no longer adds up, and the picture of the parts over time is out of date.** A seventh outside review on 5 December said so, and the count bears it out. The way of working puts children N0.1 to N0.4 before part 2's first step in this repository, and they are about 30 reviewed steps. At one reviewed step a day that is the whole of December and part of January. After that, parts 2 to 7, part 9 and the proposed part 15 would have about six weeks, and together they are well over 80 steps. The picture still shows part 0 as two days and part 2 starting in December, it has no part 15, and its heading says six parts need no hardware, which the small board on the desk now changes. So 28 February holds only if something gives way, and what gives way is yours to pick. The picture is redrawn once you have picked.
 - **The pace.** Thirteen parts in twelve weeks was already the largest risk in this plan, and the new shape adds two: the wall disc and the outside disc. Your pick of 5 December puts both after the wall, so they add nothing before 28 February. March now holds four parts, and its dates are the least certain in this plan. If it slips, part 8 can move after the wall, since a camera alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February. So does pick 18: a first small relay moves from March into part 6, which is more work before the wall and less in part 10. Part 6 now holds the app's link, the relay, the keys, commands from away and the alerts, so its dates are estimated again when its own plan is written.
 - **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the camera.
 - **The first real night.** Radar and heat sensors outdoors are the part an emulator knows least about. Part 9 is seven nights long for that reason.
@@ -461,7 +464,7 @@ The second table says where each kind of work falls, part by part. Everything a 
 
 | # | Part | Steps that hold a safety rule, Opus 5.5 high | Docs-only or mechanical steps, Sonnet 5.5 medium | Boundary review | By hand |
 | --- | --- | --- | --- | --- | --- |
-| 0 | The public repository | None | All of it | No | Nothing |
+| 0 | The public repository, and the way of working | `CLAUDE.md`'s hard stops, and the skills that ship and review, as the way of working's own table says | The README, the build document, moving folders and fixing links | No | The trial jobs are run in fresh threads |
 | 1 | A device's MCP server (F36) | The call that goes through the guard, the token check, a server's word about its own tools | The docs | Yes | Nothing |
 | 2 | Device tools and pretend devices | The limit inside each tool, and its refusal | The second pretend device, which copies the first | Yes | Nothing |
 | 3 | The night, replayed | The fallback rule with the internet gone, and the night with the sign | Nights two to five, which copy the first night's file | No | Marking a judge's answer where you flip it |
@@ -476,6 +479,7 @@ The second table says where each kind of work falls, part by part. Everything a 
 | 12 | Ready for the pilot | None | The install guide | No | The letters to the right bodies, which are yours to send |
 | 13 | The wall disc | The siren that sounds with the agent's program stopped, the keypad's code check, the failure test | The docs | Yes | Printing, wiring and the plug pulled for real |
 | 14 | The outside disc | The limits on the 12 V switch, and a camera's password kept out of the repository | The second adapter, which copies the first | Yes | Wiring a detector and a lamp |
+| 15 | The brain and the siren on the bench, if you say yes to it | The siren that sounds with the agent's program stopped, on the real board | The measurements written up | Yes | The bench, the relay and the plug pulled for real |
 
 The prices behind this, per million tokens in and out, on Anthropic's pricing page on 5 December 2026: Opus 5.5 at $4 and $20, Sonnet 5.5 at $2 and $10. What the building itself costs in tokens is not estimated here. It is read from the usage of each part as it closes.
 
@@ -582,6 +586,13 @@ These were not taken, because they change one of your picks, spend money, or onl
 9. **Which board drives the light ring.** If it is the main board, a fault cannot show on the ring while that board is down.
 10. **The names with underscores.** They are taken above because the providers force it, but the names were Rev L's and you kept them, so say if you see it otherwise.
 
+Four more came from the seventh outside review of 5 December, and each is settled when its part's own plan is written.
+
+11. **An alarm that was already decided, and a long power cut.** The review asks for three times kept apart: how long an event that was never handled stays valid, how long the agent has, and how long the board may still finish an alarm it had already saved as intended. It sharpens item 6 above. With it comes a check that the clock module's time can be trusted, and what the board does when it cannot.
+12. **An incident after a restart.** The event record survives a restart, but the plan does not say how an incident does: which events belong to it, the highest level it reached, and the clock that runs while you are asked. The simplest way is to build it again from the event record, and part 4's plan says how.
+13. **The backup's lease.** The lease leans on the siren's board's clock, so the board must refuse to give a new lease when it cannot trust its time. And a device that was cut off must learn the newest lease number before it obeys anyone, or refuse commands until it has. Part 9's plan.
+14. **The rule with the model gone, in a disarmed area.** The plan reads: with the model gone, the board wakes the house for an event inside an armed area, and a disarmed area stays quiet. Your pick 6 says "every event that passes the code filter", so say if you meant it wider.
+
 The picks that were open before all of this still stand: twelve in [how it is built](nagwag-implementation.md), and beside them the token server's package and the way farms reach each other. Each comes to you on its own card when its part is planned.
 
 Two questions were not picks. The first fell away with your address pick: whether `nagwag.co.za` and `nagwag.com` are yours no longer matters for the plan. The second is still open: who will you ask about the security industry's Act, PSIRA itself or a lawyer?
@@ -629,6 +640,8 @@ All opened on 5 December 2026 unless a line says otherwise.
 **The reviews and the investigations of 5 December**
 
 - The internal review and the four investigation reports, in the project's files under `plans/nagwag/`. Each report lists its own sources, among them Fowler's Lease and Generation Clock, Martin Kleppmann on fencing, Microsoft's cloud design patterns, the MQTT 5 standard, MQTTnet's source, Hi-Link's and Melexis's data sheets, the privacy Act and Claude Code's docs.
+
+- A seventh outside review of 5 December, of commits 6864940 and dc55f65. Its findings are in *Waiting for you* and under *What can go wrong*.
 
 **The models that help to build it**
 
