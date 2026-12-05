@@ -19,8 +19,8 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
 5. **Stop after each step** and wait for Louis to review and understand it before starting the next one.
-6. **Teach, don't just do.** Name the AI-engineering concept behind each step and where it sits in
-   [the framework's skill map](https://github.com/bosbevk/louis-agent/blob/main/src/docs/GOAL.md).
+6. **Teach, don't just do.** Name the AI-engineering concept behind each step and where it sits in the skills of
+   [GOAL.md](GOAL.md).
 7. **Measure, don't assume.** Ask before anything that spends real money and before pushing.
 8. **Write it up, and bring the docs along.** Every part, fix and cleanup ends with its write-up for Louis to read
    ([learning/](learning/README.md)) and with the docs and pictures of everything it touched matching the code again.

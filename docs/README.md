@@ -8,6 +8,7 @@ is designed and planned, and each one says so.
 | Doc | Type | Read it to… |
 |---|---|---|
 | [Project README](../README.md) | Tutorial | Get the overview: what Nagwag is, and where things are in the repository |
+| [The goal](GOAL.md) | Explanation | See what Nagwag is for, which skills it teaches and in which parts, and when a part is done |
 | [The plan](plans/nagwag-plan.md) | Explanation | See what is being built and in what order: the system, the device tools, the brand, the market and the rules, and the fifteen parts |
 | [How it is built](plans/nagwag-implementation.md) | Reference | See each device's boards, wiring, printed parts and assembly |
 | [The earlier build guide](build.md) | Reference | The first design with two units, superseded, kept as the record of its prices |
