@@ -43,7 +43,7 @@
             "id": "cloud",
             "icon": "cloud",
             "title": "In a cloud thread",
-            "text": "Each repository's rules kept to its own files; one docs read was not clean."
+            "text": "Each repository's rules kept to its own files for C#, tests, prompts and programs."
           }
         ]
       }
