@@ -50,4 +50,3 @@ appsettings.*.local.json
 *.pfx
 *.p12
 secrets.json
-appsettings.Development.json

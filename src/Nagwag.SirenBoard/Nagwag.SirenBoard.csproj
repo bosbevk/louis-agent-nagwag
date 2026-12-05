@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- What runs on the siren's small board: the event broker, the filter, the record of events, the armed state,
-       the keypad and the siren. It serves no tools. By the proposed decision record 0014 it alone switches the house siren. Empty until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+       the keypad and the siren. It serves no tools, and by decision record 0014 it alone switches the house siren. Empty until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.SirenBoard</RootNamespace>
   </PropertyGroup>

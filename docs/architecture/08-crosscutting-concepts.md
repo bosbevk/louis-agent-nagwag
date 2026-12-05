@@ -8,7 +8,7 @@
 
 **Every caller proves who it is.** A tool call carries a short-lived token from the token server in the brain ([record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md)). A device proves itself to the broker with its own name and key, and may write only as itself ([record 0008](../adr/0008-a-device-proves-itself-with-its-own-name-and-key.md)). The brain remembers each device's certificate by its fingerprint and refuses a device that shows another.
 
-**The siren has one owner.** That the agent only advises and the siren's board alone switches the house siren is [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md), which is proposed and waits for Louis's yes. These pages describe the design with it, because the plan does. If he says no, the pages that lean on it change with the record.
+**The siren has one owner.** The agent only advises, and the siren's board alone switches the house siren ([record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md)).
 
 **What is meant is written down before it is done.** The siren's board saves each move of an event to its file before it acts, written so that a power cut cannot leave half a file. After a restart it reads what it meant to do and finishes it.
 

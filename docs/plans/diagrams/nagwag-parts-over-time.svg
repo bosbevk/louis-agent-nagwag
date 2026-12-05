@@ -379,7 +379,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
       </g>
       <text class="crd-name" x="64" y="728" text-anchor="start">9 Seven nights at your home</text>
-      <text class="pic-text" x="18" y="763" text-anchor="start">30 March to about 12 April. It counts as up at your home when they end.</text>
+      <text class="pic-text" x="18" y="763" text-anchor="start">30 March to about 12 April, at your home.</text>
     </g>
     <rect class="mrq-rule" x="0" y="847" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

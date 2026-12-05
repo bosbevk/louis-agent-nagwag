@@ -30,11 +30,11 @@ The contract references nothing of ours. A device, real or pretend, references t
 
 **The main board** runs the agent. It holds the conversation, calls the device tools, and sends its verdict on each event to the siren's board.
 
-The wall disc is itself a device. Its microphone, speaker, light ring and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The siren is not among those tools. Whether the two are one process or two on that board is not settled, and is decided when part 6 is planned.
+The wall disc is itself a device. Its microphone, speaker and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The light ring is a tool there as well if item 9 of the plan's *Waiting for you* puts it on that board. The house siren is not among those tools, by record 0014. Whether the two programs are one process or two on that board is not settled, and is decided when part 13, the wall disc, is planned.
 
 **A backup unit**, where a site has one, is a camera unit with a bigger board that also runs `Nagwag.Brain`, token server included. It is no project of its own. How it takes over is in [the runtime view](06-runtime-view.md#when-the-main-board-stops-and-a-backup-unit-takes-over).
 
-**The siren's board** owns every event from the moment it writes it down until its final word, by the proposed [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md). It serves no tools.
+**The siren's board** owns every event from the moment it writes it down until its final word, by [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md). It serves no tools.
 
 **A device** holds its own limits, by [record 0004](../adr/0004-a-devices-limits-live-in-the-device.md), and looks after itself when it is alone.
 

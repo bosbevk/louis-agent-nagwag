@@ -16,6 +16,7 @@
 | The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |
 | A device service | The C# program in a device that offers its tools and publishes its events |
 | A pretend device, an emulator | A program that offers a device's tools with no hardware |
+| A fingerprint | A short value that only one certificate has, kept so a changed certificate is noticed |
 | A tool | Something the agent can ask a device to do, with an answer |
 | An event | Something a device tells without being asked, with an id and an expiry |
 | The broker | The program that passes events on. Ours is MQTTnet, on the siren's board |

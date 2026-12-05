@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "communication",
   "title": "Who talks to whom, and how",
-  "caption": "A long-dashed arrow is a question with an answer. A dotted arrow is something told without being asked.",
+  "caption": "A solid arrow is a question with an answer. A dashed arrow is something told without being asked.",
   "flow": {
     "direction": "down",
     "nodes": [

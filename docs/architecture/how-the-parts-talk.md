@@ -1,6 +1,6 @@
 # How the parts talk
 
-![The brain asks a device over MCP, a device tells the siren's board over MQTT 5, the brain sends its verdict to the siren's board, and the app reaches the siren's board directly or through the relay](diagrams/how-the-parts-talk.svg)
+![The brain asks a device over MCP, a device tells the siren's board over MQTT 5, the brain sends its verdict to the siren's board, and the app reaches the siren's board directly or through the relay, which passes messages on to both boards](diagrams/how-the-parts-talk.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
@@ -50,7 +50,7 @@ A device also leaves a last message with the broker, to be sent if it drops off 
 | The event | A device | The siren's board | Something was noticed |
 | Written down, or refused | The siren's board | The device | The event is saved, or the save failed |
 | The passed event | The siren's board | The agent | The filter let it through |
-| The verdict, or "cannot judge" | The agent | The siren's board | Before the deadline, on a topic only the agent may write. This message exists only if [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md) is accepted |
+| The verdict, or "cannot judge" | The agent | The siren's board | Before the deadline, on a topic only the agent may write. [Record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
 | The level | The siren's board | The agent | After the check against the sensors |
 | The final word | The siren's board | The device | Refused, handled with no alarm, alarm sounded or missed, in pick 23's words. The plan proposes "alarm ended" for the third, which waits for Louis |
 | What became of my event? | The device | The siren's board | No final word came. It uses MQTT 5's own request and answer, by the event's id |

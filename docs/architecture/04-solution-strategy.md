@@ -12,8 +12,6 @@ Four ideas carry the design. Each one answers a goal from the first page.
 
 **A small second board holds what must not fail.** Inside the wall disc, beside the main board, sits a Raspberry Pi Zero 2 W with the siren. It runs the broker, the filter, the record of every event, the armed state and the keypad. The agent advises it and never switches the siren itself. If the agent says nothing in time, the house is woken. This is why the first goal holds with the internet gone, and with the main board gone too.
 
-That the agent only advises and the siren's board alone switches the house siren is [record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md), which is proposed and waits for Louis's yes. These pages describe the design with it, because the plan does. If he says no, the pages that lean on it change with the record.
-
 **Pretend devices come first.** Each tool a real device offers is also offered by a pretend one on the same contract. Whole nights are replayed against the pretend devices, and the agent's rules are proved there before a sensor is bought.
 
 ## In what order

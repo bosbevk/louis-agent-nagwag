@@ -11,7 +11,7 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0001](0001-three-standing-rules.md) | Three standing rules: C#, home-made or South African, and a pretend twin | Accepted |
 | [0002](0002-tools-over-mcp-events-over-mqtt.md) | Tools travel over MCP, events over MQTT 5, and the broker runs on the siren's board | Accepted |
 | [0003](0003-other-makers-devices-behind-a-csharp-gateway.md) | Our devices run one C# device service, and another maker's device sits behind a C# gateway | Accepted |
-| [0004](0004-a-devices-limits-live-in-the-device.md) | A device's limits live in the device service, never in the model | Proposed |
+| [0004](0004-a-devices-limits-live-in-the-device.md) | A device's limits live in the device service, never in the model | Accepted |
 | [0005](0005-a-filter-in-code-then-the-agent-judges.md) | A filter in code, then the agent judges, and with no model every passed event wakes the house | Accepted |
 | [0006](0006-what-nagwag-may-do-alone.md) | What Nagwag may do alone: two turns, and a verdict the sensors must back | Accepted |
 | [0007](0007-a-tool-call-carries-a-short-lived-token.md) | A tool call carries a short-lived token from a token server in the brain | Accepted |
@@ -21,9 +21,9 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0011](0011-arming-never-needs-the-main-board.md) | Arming never needs the main board: a keypad and the app go straight to the siren's board | Accepted |
 | [0012](0012-the-sirens-board-restarts-itself-in-three-layers.md) | The siren's board restarts itself in three layers | Accepted |
 | [0013](0013-no-port-is-opened-on-a-farm.md) | No port is opened on a farm: the boards and the app meet at our own relay | Accepted |
-| [0014](0014-only-the-sirens-board-switches-the-house-siren.md) | Only the siren's board switches the house siren | Proposed |
+| [0014](0014-only-the-sirens-board-switches-the-house-siren.md) | Only the siren's board switches the house siren | Accepted |
 
-A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes.
+A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes. None is proposed today.
 
 ---
 Related: [Architecture](../architecture/README.md) · [The plan](../plans/nagwag-plan.md)

@@ -1,6 +1,6 @@
 # 0004. A device's limits live in the device service, never in the model
 
-**Status:** Proposed · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (It rests on no pick of Louis's. It is in the approved plan, from the device contract of Rev L, his earlier design files. It waits for his yes)
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (From the device contract of Rev L, Louis's earlier design files. Accepted by Louis on 5 December 2026: "The model requests; the device enforces.")
 
 ![0004 at a glance: A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason](diagrams/0004-a-devices-limits-live-in-the-device.svg)
 
@@ -11,6 +11,8 @@ A spotlight gets hot. A siren may only sound for so long. An eye can only turn s
 The framework's own rule is the same idea: where code can hold a rule better than a prompt, code holds it.
 
 ## Decision
+
+Louis, 5 December 2026: "A device must enforce its own physical and operational limits. The AI model may request an action, but the device decides whether that request is valid and safe." And: "A device must never depend on the AI remembering its safety limits."
 
 - **Each tool checks its own limits, in the device.** How long the siren or the alarm may sound, how bright and how hot the light may run, how far the eye may turn: each is a number in the device service, checked on every call.
 - **A request past a limit is refused with its reason.** The agent reads the refusal like any other tool result and can try something else.

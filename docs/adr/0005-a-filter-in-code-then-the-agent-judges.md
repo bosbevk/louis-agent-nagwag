@@ -22,7 +22,7 @@ With the internet gone the house is woken more often than the agent would wake i
 
 The filter must never be the clever part. Whatever it drops is never seen by the agent, so each morning's read of what it refused is how a miss is found.
 
-The proposed [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) would add a deadline, so that an agent that does not answer in time counts the same as a model that cannot be reached.
+[Record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) adds a deadline, so that an agent that does not answer in time counts the same as a model that cannot be reached.
 
 ## What is proposed against it
 

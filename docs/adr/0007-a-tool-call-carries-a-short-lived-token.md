@@ -23,7 +23,7 @@ The token server is a new package, put to Louis when part 1 is planned.
 
 A device needs a clock that is roughly right to judge a token's age.
 
-With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). The proposed [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) would keep the house siren out of tool calls too.
+With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). [Record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) keeps the house siren out of tool calls too.
 
 ## Links
 

@@ -1,14 +1,12 @@
 # 0014. Only the siren's board switches the house siren
 
-**Status:** Proposed · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Proposed by the investigation of 5 December 2026. It waits for Louis's yes)
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Proposed by the investigation of 5 December 2026, and accepted by Louis that evening with "Accept it")
 
 ![0014 at a glance: The agent sends a verdict, and the siren's board alone decides and switches the house siren, by a deadline it owns](diagrams/0014-only-the-sirens-board-switches-the-house-siren.svg)
 
 ## Context
 
 Records 0005, 0006 and 0009 each say something about one event, and none said who holds it between the camera's report and the siren. An internal review of the plan called that its largest gap. If the agent switches the siren through a tool, then a crashed program, a slow model and a dead internet each need their own way of being noticed.
-
-This record is not accepted yet. It is written down so that Louis can read it whole, and it changes nothing until he says yes.
 
 ## Decision
 
