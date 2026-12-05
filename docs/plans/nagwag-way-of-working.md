@@ -1,6 +1,6 @@
 # Nagwag: the repository's way of working
 
-This is the plan for giving Nagwag's repository the framework's way of working as its own: the skills, the rules, a `CLAUDE.md`, a goal, the decision records, the work log and the architecture docs. It is not approved and nothing in it is built. It is part 0 of [the plan](nagwag-plan.md), widened.
+This is the plan for giving Nagwag's repository the framework's way of working as its own: the skills, the rules, a `CLAUDE.md`, a goal, the decision records, the work log and the architecture docs. Louis approved it with the plan on 5 December 2026, and nothing in it is built yet. It is part 0 of [the plan](nagwag-plan.md), widened.
 
 ## The short version
 

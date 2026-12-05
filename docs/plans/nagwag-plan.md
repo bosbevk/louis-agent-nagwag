@@ -1,6 +1,6 @@
 # Nagwag: the plan
 
-5 December 2026. A draft for Louis to approve. Nothing is built from it yet.
+5 December 2026. Approved by Louis on 5 December 2026, 20:49, in his words: "approved go". Nothing is built from it yet. Each part gets its own plan, which he approves before its first step.
 
 ## The short version
 
@@ -18,7 +18,7 @@ Three things in the research change what you may have assumed.
 - **The law reaches the product before the pilot does.** The security industry's Act counts installing security equipment and monitoring its signals as a security service. Your own home is not a business, so the prototype is clear of that. A pilot on other people's farms needs an answer from PSIRA or a lawyer first.
 - **The public repository still shows the old product.** The mail to AfriForum links it. Part 0 fixes that, and it is a day's work.
 
-Nothing is built from this plan until you approve it. The picks that were yours are listed at the end, with the ones still open.
+You approved this plan on 5 December. Each part still gets its own plan for you to approve before its first step, and what is listed under *Waiting for you* still waits. The picks that were yours are listed at the end, with the ones still open.
 
 ## Context
 

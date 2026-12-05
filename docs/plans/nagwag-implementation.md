@@ -1,6 +1,6 @@
 # Nagwag: how it is built
 
-5 December 2026. A draft for Louis to approve, beside [the plan](nagwag-plan.md). Nothing is bought or built from it yet.
+5 December 2026. Approved by Louis on 5 December 2026, 20:49, in his words: "approved go". It stands beside [the plan](nagwag-plan.md). Nothing is bought or built from it yet.
 
 ![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](pictures/nagwag-system.svg)
 
