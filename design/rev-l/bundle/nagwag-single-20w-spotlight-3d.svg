@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="t d"><title id="t">NAGWAG · SINGLE 20 W SPOTLIGHT</title><desc id="d">Compact cylindrical spotlight with one optical emitter, a full circular state ring, finned aluminium heat sink and two-axis bearing-supported yoke.</desc><defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182235"/><stop offset="1" stop-color="#090e17"/></linearGradient>
+<linearGradient id="wall" x2="1" y2="1"><stop stop-color="#344052"/><stop offset="1" stop-color="#1b2431"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8b9d"/><stop offset=".23" stop-color="#465368"/><stop offset=".62" stop-color="#1d2939"/><stop offset="1" stop-color="#080e17"/></linearGradient>
+<linearGradient id="face" x2=".8" y2="1"><stop stop-color="#46556d"/><stop offset=".5" stop-color="#202b3d"/><stop offset="1" stop-color="#0b111c"/></linearGradient>
+<linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#f5f7fb"/><stop offset=".25" stop-color="#a8b4c4"/><stop offset=".58" stop-color="#566578"/><stop offset="1" stop-color="#dce2e9"/></linearGradient>
+<radialGradient id="glass" cx="32%" cy="24%"><stop stop-color="#b6cbff"/><stop offset=".18" stop-color="#536caa"/><stop offset=".6" stop-color="#182844"/><stop offset="1" stop-color="#02060d"/></radialGradient>
+<radialGradient id="optic" cx="40%" cy="30%"><stop stop-color="#fff9e2"/><stop offset=".22" stop-color="#f2d18a"/><stop offset=".55" stop-color="#946b35"/><stop offset=".84" stop-color="#242d3b"/><stop offset="1" stop-color="#080e16"/></radialGradient>
+<linearGradient id="violet" x2="0" y2="1"><stop stop-color="#e3d9ff"/><stop offset=".5" stop-color="#9a81ff"/><stop offset="1" stop-color="#6047c9"/></linearGradient>
+<linearGradient id="beam" x2="1" y2="0"><stop stop-color="#ffe4a3" stop-opacity=".27"/><stop offset="1" stop-color="#ffe4a3" stop-opacity="0"/></linearGradient>
+<filter id="shadow" x="-30%" y="-30%" width="170%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="17"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<pattern id="grille" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#02060c"/><circle cx="3.5" cy="3.4" r=".7" fill="#8290a2" opacity=".7"/></pattern>
+</defs><rect width="100%" height="100%" rx="22" fill="url(#bg)"/><g opacity=".09" stroke="#90a0b5"><path d="M0 180H1600M0 360H1600M0 540H1600M0 720H1600M0 900H1600"/><path d="M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/></g><text x="64" y="66" fill="#f4f6fb" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="750" letter-spacing="2">NAGWAG · SINGLE 20 W SPOTLIGHT</text><text x="66" y="101" fill="#9eacc0" font-family="Inter,Arial,sans-serif" font-size="16" letter-spacing="1.3">ISOMETRIC PRODUCT CONCEPT · PROPORTIONS SUBJECT TO PACKAGING AND TEST</text>
+<!-- back plate / pan base -->
+<g filter="url(#shadow)"><path d="M590 160L1015 160L1050 187L625 187Z" fill="#080e17" stroke="#98a6b8" stroke-width="3"/><path d="M625 187H1050V234H625Z" fill="url(#shell)" stroke="#677990" stroke-width="3"/><g fill="url(#metal)" stroke="#121c2a" stroke-width="2"><circle cx="660" cy="210" r="9"/><circle cx="1012" cy="210" r="9"/></g>
+<path d="M770 234H900L914 320H756Z" fill="#131d2a" stroke="#8493a7" stroke-width="4"/><ellipse cx="835" cy="320" rx="79" ry="24" fill="url(#metal)" stroke="#142033" stroke-width="4"/>
+<!-- wide open U-shaped yoke -->
+<path d="M660 325Q620 350 624 420L652 700L720 731L752 680L725 397Z" fill="url(#shell)" stroke="#aab7c7" stroke-width="5"/><path d="M1010 325Q1050 350 1046 420L1018 700L950 731L918 680L945 397Z" fill="url(#shell)" stroke="#aab7c7" stroke-width="5"/>
+<g fill="url(#metal)" stroke="#1b293a" stroke-width="4"><ellipse cx="735" cy="514" rx="45" ry="51"/><ellipse cx="935" cy="514" rx="45" ry="51"/></g><g fill="#09111b"><circle cx="735" cy="514" r="14"/><circle cx="935" cy="514" r="14"/></g>
+<!-- cylindrical can: rear body is offset to create sidewall depth -->
+<path d="M652 414C652 351 732 300 835 300C938 300 1018 351 1018 414L1055 480C1055 543 975 594 872 594C769 594 689 543 689 480Z" fill="#080e17" stroke="#8796a9" stroke-width="4"/>
+<path d="M652 414C652 351 732 300 835 300C938 300 1018 351 1018 414L1018 480C1018 543 938 594 835 594C732 594 652 543 652 480Z" fill="url(#shell)" stroke="#a8b5c5" stroke-width="3"/>
+<!-- single front optical bezel -->
+<ellipse cx="835" cy="414" rx="183" ry="116" fill="#050a11" stroke="url(#metal)" stroke-width="12"/>
+<ellipse cx="835" cy="414" rx="157" ry="96" fill="#151f2c" stroke="#718198" stroke-width="6"/>
+<ellipse cx="835" cy="414" rx="126" ry="76" fill="url(#metal)" stroke="#d7dfe8" stroke-width="4"/>
+<ellipse cx="835" cy="414" rx="96" ry="58" fill="url(#optic)" stroke="#39485a" stroke-width="5"/>
+<ellipse cx="835" cy="414" rx="60" ry="36" fill="#fff1bd" opacity=".72" filter="url(#glow)"/><path d="M799 395Q836 373 871 395" stroke="#fff" stroke-width="5" fill="none" opacity=".65"/>
+<!-- full state ring, 16 separate pixels -->
+<ellipse cx="835" cy="414" rx="202" ry="132" fill="none" stroke="#987fff" stroke-width="5"/>
+<g fill="#d9d0ff" filter="url(#glow)"><circle cx="835" cy="282" r="5"/><circle cx="912" cy="296" r="5"/><circle cx="974" cy="334" r="5"/><circle cx="1020" cy="386" r="5"/><circle cx="1037" cy="445" r="5"/><circle cx="1014" cy="506" r="5"/><circle cx="963" cy="550" r="5"/><circle cx="900" cy="574" r="5"/><circle cx="835" cy="546" r="5"/><circle cx="770" cy="574" r="5"/><circle cx="707" cy="550" r="5"/><circle cx="656" cy="506" r="5"/><circle cx="633" cy="445" r="5"/><circle cx="650" cy="386" r="5"/><circle cx="696" cy="334" r="5"/><circle cx="758" cy="296" r="5"/></g>
+<!-- rear heat sink and fins -->
+<path d="M696 534C755 574 915 574 974 534L997 627C929 671 741 671 673 627Z" fill="#77879a" stroke="#d1d9e4" stroke-width="3"/>
+<g stroke="#e3e9f0" stroke-width="7" opacity=".9"><path d="M714 555L705 638M744 565L739 649M774 571L773 655M804 574L804 658M834 575L835 660M864 574L866 658M894 571L897 655M924 565L929 649M954 555L963 638"/></g>
+</g>
+<g fill="#edf2f9" font-family="Inter,Arial,sans-serif"><path d="M835 414L1190 245H1520" stroke="#e3c77e" stroke-width="2" fill="none"/><text x="1200" y="224" font-size="20" font-weight="750">ONE 20 W EMITTER</text><text x="1200" y="252" font-size="14" fill="#aebaca">One optical axis · one regulated driver</text><path d="M960 594L1190 720H1520" stroke="#c4cfdf" stroke-width="2" fill="none"/><text x="1200" y="700" font-size="20" font-weight="750">REAR FINNED ALUMINIUM SINK</text><text x="1200" y="728" font-size="14" fill="#aebaca">MCPCB → thermal interface → spreader</text><path d="M646 420L360 270H70" stroke="#c4cfdf" stroke-width="2" fill="none"/><text x="70" y="244" font-size="20" font-weight="750">BEARING-SUPPORTED YOKE</text><text x="70" y="272" font-size="14" fill="#aebaca">Two pivots · position feedback · hard stops</text></g>
+<text x="64" y="950" fill="#8795a9" font-size="15">Single cylindrical spotlight head · 20 W emitter candidate · optic, driver, heatsink and actuator are not yet frozen.</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+<title id="title">Nagwag inter-farm federation with mutual health polling</title>
+<desc id="desc">Three separately managed farms exchange signed heartbeat requests and replies through an authenticated encrypted federation relay. A camera-node loss is reported by its farm gateway. If a whole farm gateway stops replying, trusted peers alert after three missed heartbeats. Tamper inputs can report immediately.</desc>
+<defs>
+  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#111a2a"/><stop offset="1" stop-color="#080d16"/></linearGradient>
+  <linearGradient id="card" x2="0" y2="1"><stop stop-color="#1d2a3b"/><stop offset="1" stop-color="#111a27"/></linearGradient>
+  <linearGradient id="hub" x2="0" y2="1"><stop stop-color="#394b64"/><stop offset="1" stop-color="#172338"/></linearGradient>
+  <linearGradient id="green" x2="0" y2="1"><stop stop-color="#2f7558"/><stop offset="1" stop-color="#173a2c"/></linearGradient>
+  <linearGradient id="red" x2="0" y2="1"><stop stop-color="#823d49"/><stop offset="1" stop-color="#3c1a24"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#83c5a6"/></marker>
+  <marker id="arrowRed" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#f0787f"/></marker>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#26364b" stroke-width="1" opacity=".42"/></pattern>
+  <style>
+    .txt{font-family:Inter,Arial,sans-serif;fill:#edf3fb}.muted{font-family:Inter,Arial,sans-serif;fill:#9eacc0}.micro{font-family:Inter,Arial,sans-serif;fill:#90a1b8;font-size:13px;letter-spacing:1.7px}.farm{fill:url(#card);stroke:#506078;stroke-width:2}.gateway{fill:url(#green);stroke:#72c89e;stroke-width:2}.link{fill:none;stroke:#83c5a6;stroke-width:3;stroke-dasharray:10 10;opacity:.7;marker-start:url(#arrow);marker-end:url(#arrow)}.packet{fill:#a1f0c5;filter:url(#glow)}.packetPath{fill:none;stroke:#b4f2d0;stroke-width:2;stroke-dasharray:2 20;animation:flow 3.4s linear infinite}.packetPath.delay{animation-delay:-1.1s}.packetPath.delay2{animation-delay:-2.2s}.alertLink{fill:none;stroke:#f0787f;stroke-width:3;stroke-dasharray:7 9;opacity:.75;marker-end:url(#arrowRed)}
+    @keyframes flow{to{stroke-dashoffset:-88}}
+    @media(prefers-reduced-motion:reduce){.packetPath{animation:none}}
+  </style>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/><rect width="1600" height="1000" fill="url(#grid)"/>
+<text x="70" y="78" class="txt" font-size="34" font-weight="800" letter-spacing="1.2">NAGWAG · INTER-FARM HEALTH FEDERATION</text>
+<text x="72" y="112" class="muted" font-size="17">Trusted farms exchange watch events and continuously check that peer gateways are still reachable.</text>
+<text x="800" y="166" class="micro" text-anchor="middle">MUTUAL SIGNED HEARTBEAT · REQUEST ↔ RESPONSE · ROUTED THROUGH A TRUSTED RELAY</text>
+
+<!-- Moving heartbeat paths: all three farm gateways participate in the peer group. -->
+<path class="link" d="M420 315Q610 190 800 420"/><path class="packetPath" d="M420 315Q610 190 800 420"/>
+<path class="link" d="M1180 315Q990 190 800 420"/><path class="packetPath delay" d="M1180 315Q990 190 800 420"/>
+<path class="link" d="M800 740V565"/><path class="packetPath delay2" d="M800 740V565"/>
+
+<!-- Farm A -->
+<g transform="translate(420 300)">
+ <rect class="farm" x="-220" y="-115" width="440" height="250" rx="22"/>
+ <circle cx="-177" cy="-76" r="8" fill="#71d2a0" filter="url(#glow)"/>
+ <text x="-175" y="-92" class="txt" font-size="17" font-weight="800">FARM A · RIVERBEND</text>
+ <path d="M-160 -15L0 -88L160 -15V70H-160Z" fill="#294c3d" stroke="#83bca0" stroke-width="2"/>
+ <path d="M-130 0L0 -58L130 0" fill="none" stroke="#b3d5bf" stroke-width="3"/>
+ <rect x="-56" y="18" width="112" height="53" rx="9" class="gateway"/>
+ <circle cx="-32" cy="44" r="6" fill="#9befc0" filter="url(#glow)"/>
+ <text x="-18" y="41" class="txt" font-size="12" font-weight="700">SITE</text><text x="-18" y="56" class="txt" font-size="12" font-weight="700">GATEWAY</text>
+ <text x="0" y="105" class="muted" font-size="13" text-anchor="middle">Own cameras · local alarms · own UPS</text>
+</g>
+<!-- Farm B -->
+<g transform="translate(1180 300)">
+ <rect class="farm" x="-220" y="-115" width="440" height="250" rx="22"/>
+ <circle cx="-177" cy="-76" r="8" fill="#71d2a0" filter="url(#glow)"/>
+ <text x="-175" y="-92" class="txt" font-size="17" font-weight="800">FARM B · WESTFIELDS</text>
+ <path d="M-160 -15L0 -88L160 -15V70H-160Z" fill="#294c3d" stroke="#83bca0" stroke-width="2"/>
+ <path d="M-130 0L0 -58L130 0" fill="none" stroke="#b3d5bf" stroke-width="3"/>
+ <rect x="-56" y="18" width="112" height="53" rx="9" class="gateway"/>
+ <circle cx="-32" cy="44" r="6" fill="#9befc0" filter="url(#glow)"/>
+ <text x="-18" y="41" class="txt" font-size="12" font-weight="700">SITE</text><text x="-18" y="56" class="txt" font-size="12" font-weight="700">GATEWAY</text>
+ <text x="0" y="105" class="muted" font-size="13" text-anchor="middle">Own cameras · local alarms · own UPS</text>
+</g>
+<!-- Central federation relay -->
+<g transform="translate(800 475)">
+ <rect x="-235" y="-82" width="470" height="165" rx="22" fill="url(#hub)" stroke="#8ca2be" stroke-width="2.5"/>
+ <circle cx="-188" cy="-33" r="12" fill="#a18bff" filter="url(#glow)"/>
+ <text x="-160" y="-28" class="txt" font-size="22" font-weight="800">FEDERATION RELAY</text>
+ <text x="0" y="12" class="muted" font-size="16" text-anchor="middle">Mutual TLS · device signatures · nonce / sequence checks</text>
+ <text x="0" y="41" class="muted" font-size="14" text-anchor="middle">Signed health polls · replies · expiring watch alerts</text>
+ <text x="0" y="65" fill="#9ce0bb" font-family="Arial,sans-serif" font-size="12" text-anchor="middle">No public camera ports · no remote siren or spotlight command</text>
+</g>
+<!-- Farm C -->
+<g transform="translate(800 790)">
+ <rect class="farm" x="-220" y="-70" width="440" height="155" rx="22"/>
+ <circle cx="-177" cy="-34" r="8" fill="#71d2a0" filter="url(#glow)"/>
+ <text x="-155" y="-27" class="txt" font-size="19" font-weight="800">FARM C · ROOIKRAAL</text>
+ <rect x="-58" y="-5" width="116" height="48" rx="8" class="gateway"/>
+ <circle cx="-31" cy="18" r="6" fill="#9befc0" filter="url(#glow)"/>
+ <text x="-17" y="15" class="txt" font-size="12" font-weight="700">SITE</text><text x="-17" y="29" class="txt" font-size="12" font-weight="700">GATEWAY</text>
+ <text x="0" y="68" class="muted" font-size="13" text-anchor="middle">Own cameras · local alarms · own UPS</text>
+</g>
+
+<!-- Protocol summary -->
+<g transform="translate(70 890)">
+ <rect width="1460" height="80" rx="14" fill="#151f2d" stroke="#52627a"/>
+ <text x="22" y="28" fill="#9ee0bb" font-family="Arial,sans-serif" font-size="15" font-weight="800">HEALTH &amp; FAILURE RULES</text>
+ <text x="22" y="52" class="txt" font-size="14">Camera node silent → its own gateway reports node loss. Physical tamper input → immediate signed alert. Farm gateway silent → peers alert after 3 missed 15-second heartbeats (~45 seconds).</text>
+ <text x="22" y="70" class="muted" font-size="11">“Unreachable” is not proof of attack: power loss, WAN outage and equipment failure must be considered. Remaining farms keep local monitoring and notify their nominated contacts.</text>
+</g>
+</svg>

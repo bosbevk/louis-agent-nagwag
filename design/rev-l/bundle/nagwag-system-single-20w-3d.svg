@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="t d"><title id="t">NAGWAG · COMPLETE INSTALLATION</title><desc id="d">A compact circular 164 mm camera disc with visible microphone ports and speaker, paired with a separate single 20 W cylindrical spotlight on a two-axis yoke.</desc><defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182235"/><stop offset="1" stop-color="#090e17"/></linearGradient>
+<linearGradient id="wall" x2="1" y2="1"><stop stop-color="#344052"/><stop offset="1" stop-color="#1b2431"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8b9d"/><stop offset=".23" stop-color="#465368"/><stop offset=".62" stop-color="#1d2939"/><stop offset="1" stop-color="#080e17"/></linearGradient>
+<linearGradient id="face" x2=".8" y2="1"><stop stop-color="#46556d"/><stop offset=".5" stop-color="#202b3d"/><stop offset="1" stop-color="#0b111c"/></linearGradient>
+<linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#f5f7fb"/><stop offset=".25" stop-color="#a8b4c4"/><stop offset=".58" stop-color="#566578"/><stop offset="1" stop-color="#dce2e9"/></linearGradient>
+<radialGradient id="glass" cx="32%" cy="24%"><stop stop-color="#b6cbff"/><stop offset=".18" stop-color="#536caa"/><stop offset=".6" stop-color="#182844"/><stop offset="1" stop-color="#02060d"/></radialGradient>
+<radialGradient id="optic" cx="40%" cy="30%"><stop stop-color="#fff9e2"/><stop offset=".22" stop-color="#f2d18a"/><stop offset=".55" stop-color="#946b35"/><stop offset=".84" stop-color="#242d3b"/><stop offset="1" stop-color="#080e16"/></radialGradient>
+<linearGradient id="violet" x2="0" y2="1"><stop stop-color="#e3d9ff"/><stop offset=".5" stop-color="#9a81ff"/><stop offset="1" stop-color="#6047c9"/></linearGradient>
+<linearGradient id="beam" x2="1" y2="0"><stop stop-color="#ffe4a3" stop-opacity=".27"/><stop offset="1" stop-color="#ffe4a3" stop-opacity="0"/></linearGradient>
+<filter id="shadow" x="-30%" y="-30%" width="170%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="17"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<pattern id="grille" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#02060c"/><circle cx="3.5" cy="3.4" r=".7" fill="#8290a2" opacity=".7"/></pattern>
+</defs><rect width="100%" height="100%" rx="22" fill="url(#bg)"/><g opacity=".09" stroke="#90a0b5"><path d="M0 180H1600M0 360H1600M0 540H1600M0 720H1600M0 900H1600"/><path d="M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/></g><text x="64" y="66" fill="#f4f6fb" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="750" letter-spacing="2">NAGWAG · COMPLETE INSTALLATION</text><text x="66" y="101" fill="#9eacc0" font-family="Inter,Arial,sans-serif" font-size="16" letter-spacing="1.3">ISOMETRIC PRODUCT CONCEPT · PROPORTIONS SUBJECT TO PACKAGING AND TEST</text>
+<!-- mounting wall -->
+<path d="M310 145H1320V900H310Z" fill="url(#wall)" stroke="#607188" stroke-width="3"/>
+<path d="M310 145H1320V900H310Z" fill="none" stroke="#9eacc0" stroke-opacity=".1" stroke-width="14" stroke-dasharray="2 22"/>
+<!-- upper spotlight plate -->
+<g filter="url(#shadow)"><path d="M770 176L1080 176L1108 198L798 198Z" fill="#0a1019" stroke="#91a0b2" stroke-width="3"/><path d="M798 198L1108 198V244L798 244Z" fill="url(#shell)" stroke="#687991" stroke-width="3"/><g fill="url(#metal)" stroke="#131e2c" stroke-width="2"><circle cx="829" cy="220" r="7"/><circle cx="1076" cy="220" r="7"/></g>
+<!-- pan stage -->
+<path d="M913 244H1002L1014 300H901Z" fill="#141d2a" stroke="#7c8ba0" stroke-width="3"/><ellipse cx="958" cy="300" rx="55" ry="17" fill="url(#metal)" stroke="#172233" stroke-width="3"/>
+<!-- broad U yoke arms -->
+<path d="M842 304Q819 324 815 364L825 470L866 498L895 464L887 354Z" fill="url(#shell)" stroke="#a1aec0" stroke-width="4"/><path d="M1080 304Q1103 324 1107 364L1097 470L1056 498L1027 464L1035 354Z" fill="url(#shell)" stroke="#a1aec0" stroke-width="4"/>
+<g fill="url(#metal)" stroke="#172231" stroke-width="3"><ellipse cx="876" cy="408" rx="22" ry="26"/><ellipse cx="1046" cy="408" rx="22" ry="26"/></g><g fill="#0a111b"><circle cx="876" cy="408" r="7"/><circle cx="1046" cy="408" r="7"/></g>
+<!-- rounded cylindrical spotlight head: one face, one optical axis -->
+<path d="M861 330C861 285 900 254 962 254C1024 254 1063 285 1063 330L1094 367C1094 412 1055 444 993 444C931 444 892 412 892 367Z" fill="#0b111a" stroke="#8292a7" stroke-width="4"/>
+<path d="M861 330C861 285 900 254 962 254C1024 254 1063 285 1063 330L1063 351C1063 396 1024 428 962 428C900 428 861 396 861 351Z" fill="url(#shell)" stroke="#a9b6c6" stroke-width="3"/>
+<ellipse cx="962" cy="330" rx="101" ry="75" fill="#070d15" stroke="url(#metal)" stroke-width="8"/><ellipse cx="962" cy="330" rx="81" ry="58" fill="#182332" stroke="#6f8097" stroke-width="4"/><ellipse cx="962" cy="330" rx="62" ry="44" fill="url(#metal)" stroke="#d7dee7" stroke-width="3"/><ellipse cx="962" cy="330" rx="43" ry="30" fill="url(#optic)" stroke="#39475a" stroke-width="4"/><ellipse cx="962" cy="330" rx="24" ry="16" fill="#fff2c0" opacity=".75" filter="url(#glow)"/><path d="M943 317Q962 305 981 317" stroke="#fff" stroke-width="4" fill="none" opacity=".65"/>
+<!-- heatsink ribs on the rear underside -->
+<g stroke="#d3dae4" stroke-width="5" stroke-linecap="round"><path d="M907 410L897 456M922 416L913 462M937 420L930 465M952 423L947 467M967 423L964 468M982 420L981 465M997 416L998 461M1012 410L1015 455"/></g>
+<!-- protected service loop -->
+<path d="M1086 293C1148 312 1150 352 1117 370C1099 381 1095 396 1108 413" stroke="#070c13" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M1086 293C1148 312 1150 352 1117 370" stroke="#cba766" stroke-width="2" stroke-dasharray="5 5" fill="none"/></g>
+<path d="M1062 323L1510 240L1510 510L1062 365Z" fill="url(#beam)" stroke="#d5b66e" stroke-opacity=".22" stroke-width="2"/>
+<!-- main round 164 mm disc: rear plate, shallow cylindrical sidewall and circular face -->
+<g filter="url(#shadow)">
+ <ellipse cx="700" cy="585" rx="248" ry="139" fill="#070c14" stroke="#6f8198" stroke-width="5"/>
+ <path d="M452 550C452 628 563 691 700 691C837 691 948 628 948 550L948 590C948 668 837 731 700 731C563 731 452 668 452 590Z" fill="url(#shell)" stroke="#7c8da3" stroke-width="4"/>
+ <ellipse cx="700" cy="550" rx="248" ry="139" fill="url(#face)" stroke="#a6b3c4" stroke-width="5"/>
+ <ellipse cx="700" cy="550" rx="225" ry="124" fill="none" stroke="#8771f5" stroke-width="15" opacity=".2" filter="url(#glow)"/>
+ <ellipse cx="700" cy="550" rx="225" ry="124" fill="none" stroke="url(#violet)" stroke-width="8"/>
+ <ellipse cx="700" cy="550" rx="225" ry="124" fill="none" stroke="#e9e3ff" stroke-width="2" stroke-dasharray="2 13"/>
+ <!-- camera eye -->
+ <ellipse cx="700" cy="497" rx="76" ry="56" fill="#090f19" stroke="#aab7c9" stroke-width="6"/><ellipse cx="700" cy="495" rx="60" ry="44" fill="url(#metal)" stroke="#e0e5ec" stroke-width="3"/><ellipse cx="700" cy="490" rx="45" ry="33" fill="url(#glass)" stroke="#627997" stroke-width="4"/><ellipse cx="686" cy="477" rx="12" ry="7" fill="#fff" opacity=".62" transform="rotate(-28 686 477)"/>
+ <!-- thermal module -->
+ <rect x="680" y="557" width="40" height="15" rx="4" fill="#0a111a" stroke="#8294aa" stroke-width="2"/><rect x="691" y="561" width="18" height="7" rx="2" fill="#3b566b"/>
+ <!-- visible twin mic ports -->
+ <ellipse cx="565" cy="546" rx="21" ry="13" fill="#050a11" stroke="url(#metal)" stroke-width="4"/><circle cx="565" cy="546" r="5" fill="#9b85ff"/>
+ <ellipse cx="835" cy="546" rx="21" ry="13" fill="#050a11" stroke="url(#metal)" stroke-width="4"/><circle cx="835" cy="546" r="5" fill="#9b85ff"/>
+ <!-- speaker grille -->
+ <ellipse cx="700" cy="613" rx="66" ry="25" fill="#050a11" stroke="#8796aa" stroke-width="3"/><ellipse cx="700" cy="613" rx="53" ry="17" fill="url(#grille)"/>
+ <!-- PIR, sonar and six IR windows -->
+ <ellipse cx="508" cy="607" rx="24" ry="17" fill="#e8e1d0" stroke="#8792a2" stroke-width="3"/>
+ <g fill="#ce5259" stroke="#45151c" stroke-width="2"><circle cx="552" cy="458" r="7"/><circle cx="620" cy="430" r="7"/><circle cx="780" cy="430" r="7"/><circle cx="850" cy="458" r="7"/><circle cx="600" cy="646" r="7"/><circle cx="800" cy="646" r="7"/></g>
+ <g fill="url(#metal)" stroke="#172231" stroke-width="2"><circle cx="480" cy="545" r="6"/><circle cx="920" cy="545" r="6"/><circle cx="700" cy="419" r="6"/><circle cx="700" cy="681" r="6"/></g>
+</g>
+<g font-family="Inter,Arial,sans-serif" fill="#edf2f9">
+ <path d="M962 258L1200 190H1490" fill="none" stroke="#c8d3e1" stroke-width="2"/><text x="1210" y="179" font-size="18" font-weight="750">SINGLE 20 W SPOTLIGHT</text><text x="1210" y="204" font-size="13" fill="#abb8ca">One reflector · one regulated LED channel</text>
+ <path d="M1012 430L1190 550H1490" fill="none" stroke="#c8d3e1" stroke-width="2"/><text x="1200" y="540" font-size="18" font-weight="750">Finned aluminium heat path</text><text x="1200" y="565" font-size="13" fill="#abb8ca">LED MCPCB → spreader → heatsink</text>
+ <path d="M565 546L300 720H70" fill="none" stroke="#b6a5ff" stroke-width="2"/><text x="70" y="700" font-size="18" font-weight="750">Two visible microphones</text><text x="70" y="725" font-size="13" fill="#abb8ca">Fixed ports hear visitor replies</text>
+ <path d="M700 613L300 840H70" fill="none" stroke="#b6a5ff" stroke-width="2"/><text x="70" y="820" font-size="18" font-weight="750">Speaker / alarm grille</text><text x="70" y="845" font-size="13" fill="#abb8ca">Separate acoustic outlet</text>
+</g>
+<text x="64" y="952" fill="#8593a8" font-size="14">164 mm circular camera disc · separate single-emitter 20 W spotlight · independent Wi-Fi unit · concept geometry, not manufacturing CAD.</text>
+</svg>

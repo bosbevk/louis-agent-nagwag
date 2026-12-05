@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="t d"><title id="t">NAGWAG · MAIN CAMERA DISC</title><desc id="d">Round 164 mm wall-mounted camera disc with moving optical eye, thermal module, visible microphones and separate speaker grille.</desc><defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182235"/><stop offset="1" stop-color="#090e17"/></linearGradient>
+<linearGradient id="wall" x2="1" y2="1"><stop stop-color="#344052"/><stop offset="1" stop-color="#1b2431"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8b9d"/><stop offset=".23" stop-color="#465368"/><stop offset=".62" stop-color="#1d2939"/><stop offset="1" stop-color="#080e17"/></linearGradient>
+<linearGradient id="face" x2=".8" y2="1"><stop stop-color="#46556d"/><stop offset=".5" stop-color="#202b3d"/><stop offset="1" stop-color="#0b111c"/></linearGradient>
+<linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#f5f7fb"/><stop offset=".25" stop-color="#a8b4c4"/><stop offset=".58" stop-color="#566578"/><stop offset="1" stop-color="#dce2e9"/></linearGradient>
+<radialGradient id="glass" cx="32%" cy="24%"><stop stop-color="#b6cbff"/><stop offset=".18" stop-color="#536caa"/><stop offset=".6" stop-color="#182844"/><stop offset="1" stop-color="#02060d"/></radialGradient>
+<radialGradient id="optic" cx="40%" cy="30%"><stop stop-color="#fff9e2"/><stop offset=".22" stop-color="#f2d18a"/><stop offset=".55" stop-color="#946b35"/><stop offset=".84" stop-color="#242d3b"/><stop offset="1" stop-color="#080e16"/></radialGradient>
+<linearGradient id="violet" x2="0" y2="1"><stop stop-color="#e3d9ff"/><stop offset=".5" stop-color="#9a81ff"/><stop offset="1" stop-color="#6047c9"/></linearGradient>
+<linearGradient id="beam" x2="1" y2="0"><stop stop-color="#ffe4a3" stop-opacity=".27"/><stop offset="1" stop-color="#ffe4a3" stop-opacity="0"/></linearGradient>
+<filter id="shadow" x="-30%" y="-30%" width="170%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="17"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<pattern id="grille" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#02060c"/><circle cx="3.5" cy="3.4" r=".7" fill="#8290a2" opacity=".7"/></pattern>
+</defs><rect width="100%" height="100%" rx="22" fill="url(#bg)"/><g opacity=".09" stroke="#90a0b5"><path d="M0 180H1600M0 360H1600M0 540H1600M0 720H1600M0 900H1600"/><path d="M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/></g><text x="64" y="66" fill="#f4f6fb" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="750" letter-spacing="2">NAGWAG · MAIN CAMERA DISC</text><text x="66" y="101" fill="#9eacc0" font-family="Inter,Arial,sans-serif" font-size="16" letter-spacing="1.3">ISOMETRIC PRODUCT CONCEPT · PROPORTIONS SUBJECT TO PACKAGING AND TEST</text>
+<g filter="url(#shadow)">
+ <ellipse cx="800" cy="520" rx="285" ry="160" fill="#070c14" stroke="#71839a" stroke-width="5"/>
+ <path d="M515 520C515 609 643 681 800 681C957 681 1085 609 1085 520L1085 571C1085 660 957 732 800 732C643 732 515 660 515 571Z" fill="url(#shell)" stroke="#8091a7" stroke-width="4"/>
+ <ellipse cx="800" cy="520" rx="285" ry="160" fill="url(#face)" stroke="#a9b7c8" stroke-width="5"/>
+ <ellipse cx="800" cy="520" rx="260" ry="145" fill="none" stroke="#967dff" stroke-width="18" opacity=".17" filter="url(#glow)"/>
+ <ellipse cx="800" cy="520" rx="260" ry="145" fill="none" stroke="url(#violet)" stroke-width="10"/>
+ <ellipse cx="800" cy="520" rx="260" ry="145" fill="none" stroke="#eee9ff" stroke-width="2" stroke-dasharray="2 14"/>
+ <ellipse cx="800" cy="466" rx="83" ry="60" fill="#080e17" stroke="#b5c0ce" stroke-width="6"/>
+ <ellipse cx="800" cy="463" rx="66" ry="48" fill="url(#metal)" stroke="#dfe5ed" stroke-width="3"/>
+ <ellipse cx="800" cy="457" rx="49" ry="36" fill="url(#glass)" stroke="#657c9b" stroke-width="4"/><ellipse cx="781" cy="443" rx="13" ry="7" fill="#fff" opacity=".65" transform="rotate(-25 781 443)"/>
+ <rect x="779" y="533" width="42" height="17" rx="4" fill="#07101a" stroke="#8496aa" stroke-width="2"/><rect x="790" y="538" width="20" height="7" rx="2" fill="#3b596c"/>
+ <!-- distinct microphone ports -->
+ <ellipse cx="640" cy="538" rx="23" ry="14" fill="#040910" stroke="url(#metal)" stroke-width="5"/><circle cx="640" cy="538" r="5.5" fill="#9a85ff"/>
+ <ellipse cx="960" cy="538" rx="23" ry="14" fill="#040910" stroke="url(#metal)" stroke-width="5"/><circle cx="960" cy="538" r="5.5" fill="#9a85ff"/>
+ <ellipse cx="800" cy="610" rx="73" ry="28" fill="#040910" stroke="#8797aa" stroke-width="3"/><ellipse cx="800" cy="610" rx="58" ry="19" fill="url(#grille)"/>
+ <ellipse cx="570" cy="614" rx="25" ry="17" fill="#ede5d2" stroke="#8b95a4" stroke-width="3"/>
+ <g fill="#d75a60" stroke="#47151e" stroke-width="2"><circle cx="655" cy="402" r="9"/><circle cx="735" cy="382" r="9"/><circle cx="865" cy="382" r="9"/><circle cx="945" cy="402" r="9"/><circle cx="690" cy="655" r="9"/><circle cx="910" cy="655" r="9"/></g>
+ <g fill="url(#metal)" stroke="#101925" stroke-width="2"><circle cx="548" cy="520" r="7"/><circle cx="1052" cy="520" r="7"/><circle cx="800" cy="365" r="7"/><circle cx="800" cy="675" r="7"/></g>
+</g>
+<g fill="#eef2f8" font-family="Inter,Arial,sans-serif"><path d="M640 538L300 335H70" stroke="#b6a5ff" stroke-width="2" fill="none"/><text x="70" y="310" font-size="19" font-weight="750">MICROPHONE LEFT</text><text x="70" y="337" fill="#aebacd" font-size="14">Weather-protected acoustic port</text><path d="M960 538L1255 335H1530" stroke="#b6a5ff" stroke-width="2" fill="none"/><text x="1265" y="310" font-size="19" font-weight="750">MICROPHONE RIGHT</text><text x="1265" y="337" fill="#aebacd" font-size="14">Second input for stereo / direction cues</text><path d="M800 610L1170 760H1530" stroke="#b6a5ff" stroke-width="2" fill="none"/><text x="1180" y="740" font-size="19" font-weight="750">SPEAKER / ALARM GRILLE</text><text x="1180" y="767" fill="#aebacd" font-size="14">Separate speech and warning sound output</text></g>
+<text x="64" y="950" fill="#8795a9" font-size="15">Round 164 mm face · fixed microphone pair and speaker · moving eye · full circular status halo.</text>
+</svg>

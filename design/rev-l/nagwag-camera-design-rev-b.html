@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101116">
+<title>Nagwag — Camera Node / Rev B</title>
+<style>
+:root{
+  --bg:#0e1015;--panel:#171a22;--panel2:#1d212b;--line:#303541;--muted:#969eae;--text:#edf0f6;
+  --amber:#f4b44f;--violet:#8a75ff;--red:#f06b6b;--green:#65c995;--blue:#72a9e7;
+  --radius:17px;--shadow:0 18px 55px rgba(0,0,0,.26)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 80% -10%,#28233e 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#c5bcff;text-decoration:none}a:hover{color:#fff;text-decoration:underline}
+button,input{font:inherit}
+button{cursor:pointer}
+.shell{max-width:1440px;margin:auto;padding:28px 34px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:0 0 22px;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:13px;letter-spacing:.16em;font-weight:800;font-size:13px}
+.brand-mark{height:35px;width:35px;border:1px solid #6d5bd1;border-radius:50%;display:grid;place-items:center;color:var(--violet);box-shadow:inset 0 0 15px #6e5b4730,0 0 22px #806dff20}
+.brand-mark svg{width:20px;height:20px}
+.brand small{display:block;color:var(--muted);font-size:9px;font-weight:600;letter-spacing:.22em;margin-top:2px}
+.top-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:#c0c5d0;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.pill.concept{border-color:#725fe0;color:#c4baff;background:#7c68ff16}
+.pill.live{border-color:#4c8068;color:#9ae0bb;background:#65c99512}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:end;margin-bottom:28px}
+.eyebrow{color:var(--amber);font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;line-height:.98;margin:0 0 18px;font-weight:780;max-width:800px}
+h1 span{color:var(--violet)}
+.lede{color:#aeb5c3;max-width:760px;font-size:15px;line-height:1.7;margin:0}
+.hero-note{border-left:2px solid var(--amber);padding:4px 0 4px 17px;color:#c3c8d2;max-width:360px;justify-self:end}
+.hero-note strong{color:var(--text);display:block;margin-bottom:5px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:30px 0 36px}
+.metric{padding:15px 17px;border:1px solid var(--line);background:#171a22bf;border-radius:13px}
+.metric b{font-size:23px;letter-spacing:-.04em;display:block}
+.metric span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:38px 0 15px}
+.section-head h2{font-size:20px;letter-spacing:-.025em;margin:0}
+.section-head p{color:var(--muted);margin:0;font-size:12px}
+.main-grid{display:grid;grid-template-columns:1.13fr .87fr;gap:15px}
+.panel{background:linear-gradient(145deg,#1a1d26,#14171e);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel-head h3{font-size:13px;margin:0;letter-spacing:.04em}
+.panel-head small{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.15em}
+.panel-body{padding:18px 20px}
+.device-stage{background:radial-gradient(ellipse at 50% 44%,#2a2c3c 0,#181b24 48%,#12151b 100%);min-height:390px;display:grid;place-items:center;padding:6px 8px 0}
+.device-stage svg{width:100%;max-width:760px;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:13px 19px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.controls{display:grid;gap:18px}
+.control-row{display:grid;grid-template-columns:1fr auto;gap:8px 15px;align-items:center}
+.control-row label{font-size:12px;color:#c8cdd7}
+.control-row output{font-variant-numeric:tabular-nums;font-size:13px;color:var(--amber);font-weight:700}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--violet);cursor:pointer}
+.range-limits{display:flex;justify-content:space-between;color:#737d8e;font-size:10px;margin-top:-6px}
+.button-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #414755;background:#252a35;color:#e8ebf3;border-radius:10px;padding:9px 13px;font-size:11px;font-weight:700;letter-spacing:.04em}
+.btn:hover{border-color:#8b7aff;background:#302b49}
+.btn.primary{background:#6f5ce1;border-color:#8675f5;color:white}
+.btn.primary:hover{background:#806ef1}
+.control-status{border:1px solid #3a345e;background:#211e34;border-radius:12px;padding:12px 14px;color:#c8c0ff;font-size:11px;line-height:1.55}
+.control-status strong{display:block;color:#eeeaff;font-size:12px;margin-bottom:4px}
+.note{color:var(--muted);font-size:11px;line-height:1.6}
+.cutaway-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.diagram{padding:12px 15px;background:linear-gradient(145deg,#1a1d26,#14171e);border:1px solid var(--line);border-radius:var(--radius)}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram h3{font-size:13px;margin:4px 0 2px}
+.diagram p{font-size:11px;color:var(--muted);margin:0 0 8px}
+.sensor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sensor{padding:16px 17px;background:var(--panel);border:1px solid var(--line);border-radius:15px;min-height:166px;position:relative}
+.sensor-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sensor-icon{height:34px;width:34px;border-radius:10px;background:#27253a;color:#b9adff;display:grid;place-items:center;font-size:17px}
+.sensor-tag{color:var(--muted);font-size:9px;letter-spacing:.13em;text-transform:uppercase}
+.sensor h3{font-size:13px;margin:0 0 5px}
+.sensor p{font-size:11px;color:#a4acba;line-height:1.6;margin:0}
+.sensor .spec{display:block;color:#e5e8ef;font-size:10px;margin-top:10px;font-weight:650}
+.tool-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:15px}
+.tools{padding:6px 18px}
+.tool{display:grid;grid-template-columns:165px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #2a2f3a}
+.tool:last-child{border:0}
+.tool code{color:#d0c8ff;font-size:11px;font-weight:700}
+.tool span{font-size:11px;color:#9ea7b7}
+.tool em{font-style:normal;color:#9cdbb6;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.callout{border:1px solid #3b3a49;background:linear-gradient(135deg,#211f2e,#191b24);padding:18px 19px;border-radius:15px}
+.callout h3{margin:0 0 10px;font-size:13px}
+.callout p{font-size:11px;color:#b0b6c3;line-height:1.65;margin:0 0 11px}
+.callout p:last-child{margin-bottom:0}
+.callout strong{color:#f1f0ff}
+.bom{width:100%;border-collapse:collapse;font-size:11px}
+.bom th{text-align:left;color:#8791a2;text-transform:uppercase;font-size:9px;letter-spacing:.14em;font-weight:700;padding:11px 10px;border-bottom:1px solid var(--line)}
+.bom td{padding:12px 10px;border-bottom:1px solid #2a2f39;color:#c4cad4;vertical-align:top}
+.bom tr:last-child td{border-bottom:0}
+.bom td:first-child{color:#f0f2f8;font-weight:650;white-space:nowrap}
+.status{display:inline-block;padding:4px 7px;border-radius:6px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;background:#272d37;color:#cbd1dc}
+.status.base{background:#183125;color:#91d5ad}.status.verify{background:#3b3020;color:#f1c77f}.status.source{background:#282444;color:#c6bcff}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:25px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #2c313b;color:#b6bdc9;font-size:11px}
+.steps li:last-child{border:0}
+.steps li:before{content:counter(step,decimal-leading-zero);color:var(--amber);font-size:10px;font-weight:800;padding-top:2px}
+.footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:40px;padding-top:17px;border-top:1px solid var(--line);font-size:10px;color:#768091}
+.source-links{display:flex;gap:13px;flex-wrap:wrap}
+@media(max-width:980px){.hero,.main-grid,.tool-layout{grid-template-columns:1fr}.hero-note{justify-self:start}.cutaway-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.shell{padding:18px 14px 40px}.topbar{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}.cutaway-grid,.sensor-grid,.bottom-grid{grid-template-columns:1fr}.tool{grid-template-columns:1fr auto}.tool span{grid-column:1/-1;grid-row:2}.device-stage{min-height:260px}.bom{font-size:10px}.bom td:first-child{white-space:normal}.panel-body{padding:15px}.tool{gap:3px 12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M22.5 12h-3M12 22.5v-3M1.5 12h3"/></svg></div>
+      <div>NAGWAG <small>LOUIS AGENT · HARDWARE PROJECT</small></div>
+    </div>
+    <div class="top-meta"><span class="pill concept">Camera node · Rev B concept</span><span class="pill live">South African sourcing</span><span class="pill">05 Dec 2026</span></div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">01 / Camera system redesign</div>
+      <h1>A camera that can<br><span>look around.</span></h1>
+      <p class="lede">Keep Nagwag’s 164 mm wall disc and independent Wi-Fi spotlight. Replace the fixed camera eye with a motorised sensor pod: wide-angle NoIR vision, infrared illumination and thermal sensing move together, while radar, PIR and ultrasonic ranging watch the approach.</p>
+    </div>
+    <div class="hero-note"><strong>Design intent</strong>The camera can sweep the surrounding area and aim at a detected person. It sees one direction at a time; it is not a simultaneous 360° panoramic camera.</div>
+  </section>
+
+  <div class="metrics">
+    <div class="metric"><b>164 mm</b><span>Existing main body diameter</span></div>
+    <div class="metric"><b>120°</b><span>Wide NoIR camera · advertised FOV</span></div>
+    <div class="metric"><b>270°</b><span>Target pan travel · prototype</span></div>
+    <div class="metric"><b>32 × 24</b><span>Thermal array pixels</span></div>
+  </div>
+
+  <div class="section-head"><div><h2>Motorised eye · front concept</h2><p>Move the controls to see how the camera head is intended to aim.</p></div><span class="pill">Interactive mock-up</span></div>
+  <div class="main-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h3>01 / MAIN UNIT</h3><small>FRONT ELEVATION · NOT TO SCALE</small></div><span class="pill concept">Gimbal added</span></div>
+      <div class="device-stage">
+        <svg viewBox="0 0 760 430" role="img" aria-label="Nagwag front concept with a motorised camera eye, infrared lights, ultrasonic probe, PIR sensor, speaker and status halo">
+          <defs>
+            <linearGradient id="disc" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#45495a"/><stop offset=".48" stop-color="#242936"/><stop offset="1" stop-color="#11151c"/></linearGradient>
+            <radialGradient id="lens"><stop stop-color="#8290c8"/><stop offset=".35" stop-color="#283568"/><stop offset=".78" stop-color="#080d1d"/><stop offset="1" stop-color="#02040b"/></radialGradient>
+            <linearGradient id="metal2" x1="0" x2="1"><stop stop-color="#e0e3eb"/><stop offset=".5" stop-color="#747d92"/><stop offset="1" stop-color="#c7ccd6"/></linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#a995ff" stroke-width="1.2"/></marker>
+          </defs>
+          <g transform="translate(22 0)">
+            <circle cx="210" cy="205" r="157" fill="#080a10" opacity=".8"/>
+            <circle cx="210" cy="198" r="150" fill="url(#disc)" stroke="#687083" stroke-width="2"/>
+            <circle cx="210" cy="198" r="132" fill="none" stroke="#8a75ff" stroke-width="8" opacity=".8" filter="url(#glow)"/>
+            <circle cx="210" cy="198" r="119" fill="none" stroke="#4b5261" stroke-width="2"/>
+            <circle cx="210" cy="198" r="112" fill="none" stroke="#222936" stroke-width="2" stroke-dasharray="3 7"/>
+            <g fill="url(#metal2)" opacity=".8"><circle cx="94" cy="82" r="4"/><circle cx="326" cy="82" r="4"/><circle cx="94" cy="314" r="4"/><circle cx="326" cy="314" r="4"/></g>
+            <g id="viewCone" transform="rotate(0 210 192)"><path d="M210 192 L150 62 Q210 38 270 62 Z" fill="#8874ff" opacity=".16" stroke="#aa99ff" stroke-dasharray="5 5" stroke-width="1.2"/><path d="M210 192L150 62M210 192L270 62" stroke="#aa99ff" opacity=".7" stroke-dasharray="4 4"/></g>
+            <g id="eyeMount">
+              <path d="M164 190 Q157 143 180 128 L240 128 Q263 144 256 190" fill="#353b4c" stroke="#7c859b" stroke-width="3"/>
+              <rect x="179" y="107" width="62" height="20" rx="8" fill="#818a9c" stroke="#c8ceda"/>
+              <circle cx="210" cy="188" r="56" fill="#10141d" stroke="#9ba3b4" stroke-width="4"/>
+              <circle cx="210" cy="188" r="47" fill="#252b3b" stroke="#4c556b" stroke-width="2"/>
+              <circle cx="210" cy="188" r="37" fill="url(#lens)" stroke="#bbc2d0" stroke-width="3"/>
+              <circle cx="210" cy="188" r="22" fill="#03050b" stroke="#46547e" stroke-width="2"/>
+              <ellipse cx="198" cy="174" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-32 198 174)"/>
+              <circle cx="229" cy="203" r="3" fill="#fff" opacity=".5"/>
+              <rect x="196" y="128" width="28" height="12" rx="3" fill="#10141d" stroke="#b2a6ff" stroke-width="1.5"/>
+              <circle cx="210" cy="134" r="2" fill="#b9adff"/>
+              <g fill="#4c1721" stroke="#f16a70" stroke-width="1.5">
+                <circle cx="160" cy="188" r="6"/><circle cx="176" cy="149" r="6"/><circle cx="244" cy="149" r="6"/><circle cx="260" cy="188" r="6"/><circle cx="210" cy="245" r="6"/>
+              </g>
+              <g fill="#ff9a9e" opacity=".8"><circle cx="160" cy="188" r="2"/><circle cx="176" cy="149" r="2"/><circle cx="244" cy="149" r="2"/><circle cx="260" cy="188" r="2"/><circle cx="210" cy="245" r="2"/></g>
+            </g>
+            <g transform="translate(117 280)"><circle r="22" fill="#10141c" stroke="#677188" stroke-width="2"/><circle r="16" fill="#ddd9cf"/><circle r="11" fill="none" stroke="#9d988d" stroke-width="1"/><path d="M-14 0H14M0 -14V14" stroke="#99958b" stroke-width="1"/></g>
+            <g transform="translate(300 279)" fill="#090c12" stroke="#556078" stroke-width="1.5"><circle r="28"/><circle r="4"/><circle cx="-12" cy="-8" r="3"/><circle cx="0" cy="-12" r="3"/><circle cx="12" cy="-8" r="3"/><circle cx="-12" cy="8" r="3"/><circle cx="0" cy="12" r="3"/><circle cx="12" cy="8" r="3"/></g>
+            <g transform="translate(210 335)"><rect x="-33" y="-9" width="66" height="18" rx="5" fill="#3a414e" stroke="#788397"/><rect x="-13" y="-5" width="26" height="10" rx="3" fill="#e5b15e"/></g>
+            <path d="M104 184L50 160H18" stroke="#acb4c2" stroke-width="1" fill="none"/><text x="18" y="151" fill="#d8dce5" font-size="11">Motorised eye pod</text>
+            <path d="M258 136L345 97H385" stroke="#f16a70" stroke-width="1" fill="none"/><text x="391" y="101" fill="#f3a0a4" font-size="11">940 nm IR emitters</text>
+            <path d="M300 278L350 278H385" stroke="#aab2c0" stroke-width="1" fill="none"/><text x="391" y="282" fill="#d8dce5" font-size="11">Speaker grille</text>
+            <path d="M117 280L56 320H18" stroke="#aab2c0" stroke-width="1" fill="none"/><text x="18" y="337" fill="#d8dce5" font-size="11">PIR wake sensor</text>
+            <path d="M210 335L210 383H252" stroke="#e7b460" stroke-width="1" fill="none"/><text x="260" y="387" fill="#f3cb84" font-size="11">Weatherproof sonar probe</text>
+            <path d="M328 198L388 218H425" stroke="#8a75ff" stroke-width="1" fill="none"/><text x="432" y="222" fill="#c8beff" font-size="11">State halo</text>
+            <path d="M54 26H366" stroke="#6f7888" stroke-width="1"/><path d="M54 21V31M366 21V31" stroke="#6f7888"/><text x="210" y="17" text-anchor="middle" fill="#adb5c4" font-size="11">164 mm existing body envelope</text>
+            <path d="M454 71 A240 240 0 0 1 454 328" stroke="#9a88ff" stroke-width="2" fill="none" stroke-dasharray="5 5" marker-end="url(#arrow)" opacity=".7"/>
+            <text x="472" y="191" fill="#c7bdff" font-size="12">Pan</text><text x="472" y="207" fill="#8e96a8" font-size="10">270° target</text>
+            <text x="210" y="414" text-anchor="middle" fill="#7e8798" font-size="10" letter-spacing="2">FRONT CONCEPT · POD ROTATES ON PAN / TILT YOKE</text>
+          </g>
+        </svg>
+      </div>
+      <div class="legend"><span><i class="dot" style="background:var(--violet)"></i>Halo / AI state</span><span><i class="dot" style="background:#f16a70"></i>940 nm IR</span><span><i class="dot" style="background:#e7b460"></i>Ultrasonic range</span><span><i class="dot" style="background:#d8dce5"></i>Audio / wake sensors</span></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><div><h3>02 / AIM CONTROL</h3><small>SIMULATED MOVEMENT · NO HARDWARE LINK</small></div><span class="pill">Local demo</span></div>
+      <div class="panel-body controls">
+        <div class="control-row"><label for="pan">Pan · left / right</label><output id="panValue">0°</output><input id="pan" type="range" min="-135" max="135" step="1" value="0"><div class="range-limits"><span>−135°</span><span>Centre</span><span>+135°</span></div></div>
+        <div class="control-row"><label for="tilt">Tilt · up / down</label><output id="tiltValue">0°</output><input id="tilt" type="range" min="-45" max="45" step="1" value="0"><div class="range-limits"><span>−45°</span><span>Level</span><span>+45°</span></div></div>
+        <div class="button-row"><button class="btn primary" id="home">Home eye</button><button class="btn" id="left">Look left</button><button class="btn" id="right">Look right</button><button class="btn" id="scan">Sweep demo</button></div>
+        <div class="control-status"><strong id="aimLabel">Eye centred · ready</strong><span id="aimDescription">The optical camera and thermal sensor face the same direction. The IR emitters follow the camera pod.</span></div>
+        <p class="note">This is a UI-only movement model. The sliders do not move a real servo. Real control will be exposed through Louis Agent device tools after the motor driver, limits and position feedback are implemented.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="section-head"><div><h2>How the camera fits together</h2><p>New pan/tilt head added to the current disc architecture.</p></div></div>
+  <div class="cutaway-grid">
+    <div class="diagram">
+      <h3>Side section · fixed base, moving eye</h3><p>Conceptual packaging. Dimensions beyond the existing body are not frozen.</p>
+      <svg viewBox="0 0 600 310" role="img" aria-label="Side cutaway showing wall, main enclosure, Raspberry Pi, pan and tilt camera pod, cable loop and sonar probe">
+        <defs><linearGradient id="case" x2="1" y2="1"><stop stop-color="#4b5366"/><stop offset="1" stop-color="#202631"/></linearGradient></defs>
+        <rect x="16" y="35" width="34" height="220" rx="3" fill="#55505a"/><path d="M16 58H50M16 92H50M16 126H50M16 160H50M16 194H50M16 228H50" stroke="#393640" stroke-width="2"/>
+        <rect x="50" y="86" width="168" height="136" rx="18" fill="url(#case)" stroke="#9098a9" stroke-width="2"/>
+        <rect x="61" y="101" width="47" height="96" rx="4" fill="#214e39" stroke="#6db78a"/><text x="84" y="151" text-anchor="middle" fill="#c8f0d7" font-size="10" transform="rotate(-90 84 151)">Pi Zero 2 WH</text>
+        <rect x="117" y="109" width="84" height="33" rx="4" fill="#26303c" stroke="#7e8aa0"/><text x="159" y="129" text-anchor="middle" fill="#d9dfeb" font-size="10">Audio / I/O</text>
+        <rect x="117" y="151" width="84" height="30" rx="4" fill="#252d3a" stroke="#78849b"/><text x="159" y="170" text-anchor="middle" fill="#d9dfeb" font-size="10">Radar + power</text>
+        <path d="M218 145H255" stroke="#a9b2c4" stroke-width="3"/>
+        <rect x="253" y="117" width="37" height="58" rx="9" fill="#626d82" stroke="#d1d6e1"/><text x="271" y="150" text-anchor="middle" fill="#10151f" font-size="9" transform="rotate(-90 271 150)">PAN</text>
+        <rect x="290" y="128" width="31" height="35" rx="7" fill="#8a75ff" stroke="#c3b9ff"/><text x="305" y="149" text-anchor="middle" fill="#fff" font-size="8" transform="rotate(-90 305 149)">TILT</text>
+        <path d="M321 145L357 145" stroke="#bbc3d2" stroke-width="5"/><circle cx="390" cy="145" r="47" fill="#252b39" stroke="#aeb6c5" stroke-width="3"/><circle cx="390" cy="145" r="31" fill="#080d1c" stroke="#7180b5" stroke-width="3"/><circle cx="390" cy="145" r="17" fill="#1f2d5d"/><circle cx="383" cy="137" r="6" fill="#fff" opacity=".4"/>
+        <rect x="368" y="87" width="43" height="12" rx="3" fill="#7d6be8"/><text x="390" y="77" text-anchor="middle" fill="#c8bdff" font-size="10">MLX + CSI</text>
+        <path d="M218 120 C245 75 278 70 304 92 S356 106 366 104" fill="none" stroke="#e7c78b" stroke-width="4" stroke-dasharray="5 4"/><text x="275" y="58" text-anchor="middle" fill="#e7c78b" font-size="10">Managed flex-cable loop</text>
+        <path d="M218 190L260 240H323" fill="none" stroke="#e2b15b" stroke-width="2"/><circle cx="327" cy="240" r="8" fill="#d9d9d9" stroke="#e2b15b"/><text x="340" y="244" fill="#e2c58e" font-size="10">Sonar probe</text>
+        <path d="M390 192V219H493" fill="none" stroke="#9aa4b8" stroke-width="1.2"/><text x="500" y="223" fill="#cbd2df" font-size="10">Front face</text>
+        <path d="M50 270H218" stroke="#8a75ff" stroke-width="1.5"/><path d="M50 265V275M218 265V275" stroke="#8a75ff"/><text x="134" y="287" fill="#b6aaff" font-size="10" text-anchor="middle">164 mm disc · 26 mm current depth</text>
+        <text x="16" y="19" fill="#8d96a8" font-size="10" letter-spacing="1">WALL</text><text x="135" y="19" fill="#8d96a8" font-size="10" letter-spacing="1">FIXED ELECTRONICS</text><text x="382" y="19" fill="#8d96a8" font-size="10" letter-spacing="1">MOVING SENSOR POD</text>
+      </svg>
+    </div>
+    <div class="diagram">
+      <h3>Sensor alignment · one moving eye</h3><p>The camera, thermal array and near-IR emitters share the same sightline.</p>
+      <svg viewBox="0 0 600 310" role="img" aria-label="Front detail of camera pod showing camera, thermal array, infrared LEDs and field of view">
+        <circle cx="270" cy="150" r="110" fill="#202633" stroke="#818a9d" stroke-width="3"/><circle cx="270" cy="150" r="91" fill="#111721" stroke="#4c566a" stroke-width="2"/>
+        <path d="M270 150L170 31Q270 -5 370 31Z" fill="#8874ff" opacity=".12" stroke="#a899ff" stroke-dasharray="5 4"/>
+        <circle cx="270" cy="158" r="52" fill="#080c16" stroke="#aeb7c7" stroke-width="4"/><circle cx="270" cy="158" r="38" fill="#1c2b58" stroke="#7383bd" stroke-width="2"/><circle cx="270" cy="158" r="23" fill="#03060d"/><ellipse cx="258" cy="145" rx="9" ry="5" fill="#fff" opacity=".5"/>
+        <rect x="249" y="72" width="42" height="17" rx="4" fill="#7564dd" stroke="#c1b7ff"/><path d="M270 88V111" stroke="#c1b7ff" stroke-width="1.5"/><text x="270" y="64" text-anchor="middle" fill="#d0c8ff" font-size="10">THERMAL 32 × 24</text>
+        <g fill="#40121d" stroke="#ff7d84" stroke-width="2"><circle cx="205" cy="125" r="8"/><circle cx="335" cy="125" r="8"/><circle cx="204" cy="191" r="8"/><circle cx="336" cy="191" r="8"/><circle cx="270" cy="220" r="8"/></g>
+        <g fill="#ff9aa0"><circle cx="205" cy="125" r="3"/><circle cx="335" cy="125" r="3"/><circle cx="204" cy="191" r="3"/><circle cx="336" cy="191" r="3"/><circle cx="270" cy="220" r="3"/></g>
+        <path d="M335 126L430 90H455" stroke="#ff8188" fill="none"/><text x="462" y="94" fill="#ffabb0" font-size="11">940 nm IR</text>
+        <path d="M307 158L420 157H455" stroke="#b6c5e8" fill="none"/><text x="462" y="161" fill="#d4dced" font-size="11">120° NoIR lens</text>
+        <path d="M286 80L420 36H455" stroke="#a894ff" fill="none"/><text x="462" y="40" fill="#c8bdff" font-size="11">Thermal array</text>
+        <text x="270" y="286" text-anchor="middle" fill="#8d96a8" font-size="10" letter-spacing="1">SENSORS CO-ROTATE WITH THE CAMERA</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section-head"><div><h2>The sensing stack</h2><p>Different sensors answer different questions; the AI should fuse their readings, not treat them as interchangeable.</p></div></div>
+  <div class="sensor-grid">
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">◉</div><span class="sensor-tag">Visual</span></div><h3>Pi Camera Module 3 NoIR Wide</h3><p>120° wide camera without the IR-cut filter. The moving pod lets the AI inspect different directions.</p><span class="spec">Night image + autofocus · 120° advertised wide lens</span></article>
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">▦</div><span class="sensor-tag">Thermal</span></div><h3>MLX90640 thermal array</h3><p>32 × 24 temperature samples. Produces a coarse heat map and candidate warm-object locations; it is not a detailed thermal video camera.</p><span class="spec">D55 local option · D110 preferred for wider alignment</span></article>
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">◌</div><span class="sensor-tag">Near infrared</span></div><h3>940 nm IR illuminators</h3><p>Six current-limited IR LEDs mounted around the moving lens. They illuminate the direction the camera is facing.</p><span class="spec">NoIR camera + 940 nm LED driver</span></article>
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">⌁</div><span class="sensor-tag">Presence</span></div><h3>LD2410C mmWave radar</h3><p>Detects presence/movement through the enclosure. Useful for waking the system before the camera has a clear image.</p><span class="spec">Existing build choice · Communica</span></article>
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">◉</div><span class="sensor-tag">Heat movement</span></div><h3>HC-SR501 PIR</h3><p>Detects changes in infrared heat patterns caused by movement. It is a wake/motion sensor, not a thermal image sensor.</p><span class="spec">Existing build choice · up to 7 m stated in build notes</span></article>
+    <article class="sensor"><div class="sensor-top"><div class="sensor-icon">)))</div><span class="sensor-tag">Ultrasonic</span></div><h3>JSN-SR04T waterproof sonar</h3><p>Measures distance to a nearby object from echo time. Useful for approach distance or checking whether something is close to the unit.</p><span class="spec">Original V3.3 set · 23 cm–5 m stated by seller</span></article>
+  </div>
+
+  <div class="section-head"><div><h2>Louis Agent · device tool boundary</h2><p>Each physical capability is a separate tool. The model requests an action; the local device service performs it and returns measured data.</p></div></div>
+  <div class="tool-layout">
+    <section class="panel">
+      <div class="panel-head"><div><h3>03 / PROPOSED TOOL SURFACE</h3><small>CONTRACT NAMES · NOT IMPLEMENTED YET</small></div><span class="pill concept">Separate tools</span></div>
+      <div class="tools">
+        <div class="tool"><code>camera.capture_frame</code><span>Image + active camera direction + exposure metadata</span><em>Read</em></div>
+        <div class="tool"><code>camera.set_pan</code><span>Target pan angle within the calibrated travel limits</span><em>Control</em></div>
+        <div class="tool"><code>camera.set_tilt</code><span>Target tilt angle with soft and hard limits</span><em>Control</em></div>
+        <div class="tool"><code>thermal.read_grid</code><span>32 × 24 temperature matrix + sensor metadata</span><em>Read</em></div>
+        <div class="tool"><code>thermal.get_hotspots</code><span>Hot regions with estimated coordinates and temperatures</span><em>Read</em></div>
+        <div class="tool"><code>sonar.measure_distance</code><span>Distance, echo quality and out-of-range state</span><em>Read</em></div>
+        <div class="tool"><code>motion.get_presence</code><span>Radar and PIR state, kept as separate evidence fields</span><em>Read</em></div>
+        <div class="tool"><code>infrared.set_illumination</code><span>Enable / dim 940 nm LEDs through a protected driver</span><em>Control</em></div>
+        <div class="tool"><code>spotlight.aim_at</code><span>Send target azimuth/elevation to the independent Wi-Fi light</span><em>Network</em></div>
+        <div class="tool"><code>audio.speak</code><span>Speak a message through the main unit speaker</span><em>Output</em></div>
+      </div>
+    </section>
+    <aside class="callout">
+      <h3>How a detection becomes an action</h3>
+      <p><strong>1 · Wake:</strong> the PIR and mmWave radar report activity independently. The AI can request a camera frame when policy permits.</p>
+      <p><strong>2 · Inspect:</strong> the camera captures visible/IR imagery; the thermal array supplies a low-resolution heat map; sonar returns a range measurement.</p>
+      <p><strong>3 · Decide:</strong> Louis Agent combines the evidence, tracks the target and chooses whether to speak, continue observing or aim the spotlight.</p>
+      <p><strong>4 · Act:</strong> camera motion, IR illumination, audio and the Wi-Fi spotlight each have their own bounded tool. The spotlight remains a separate physical device, not a hidden camera accessory.</p>
+      <p class="note">Safety boundary: put angle limits, maximum movement speed, LED current limits, timeouts and manual disable controls in the device service. Do not let a model send raw GPIO or unrestricted PWM values.</p>
+    </aside>
+  </div>
+
+  <div class="section-head"><div><h2>Build decisions and sourcing</h2><p>Current project parts are retained where possible. New sensors are locally sourced candidates; prices and stock can change.</p></div></div>
+  <section class="panel">
+    <div class="panel-body" style="padding:8px 18px">
+      <table class="bom">
+        <thead><tr><th>Part / decision</th><th>Role in Rev B</th><th>Local source / current check</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Raspberry Pi Zero 2 WH</td><td>Main computer; remains fixed inside the disc.</td><td><a href="https://www.pishop.co.za/store/raspberry-pi-boards/raspberry-pi-zero-2-wh-with-pre-soldered-header" target="_blank" rel="noopener">PiShop</a> · already in build notes</td><td><span class="status base">Existing BOM</span></td></tr>
+          <tr><td>Camera Module 3 NoIR Wide</td><td>Optical camera moves with the eye pod; keeps the existing 120° wide-camera direction.</td><td><a href="https://www.pishop.co.za/store/raspberry-pi-cameras/raspberry-pi-camera-module-3-noir-wide-angle-120-lens" target="_blank" rel="noopener">PiShop</a></td><td><span class="status base">Existing BOM</span></td></tr>
+          <tr><td>MLX90640 · 32 × 24</td><td>Thermal heat map mounted beside the camera on the same moving pod.</td><td><a href="https://www.pishop.co.za/store/mlx90640-ir-array-thermal-imaging-camera-3224-pixels-55-fov" target="_blank" rel="noopener">PiShop D55</a> · listed R1,499.90 incl. VAT; confirm live stock on the product page. <a href="https://www.robotics.org.za/W17219" target="_blank" rel="noopener">Micro Robotics D110</a> is wider but listed out of stock.</td><td><span class="status verify">Choose FOV</span></td></tr>
+          <tr><td>JSN-SR04T V3.3</td><td>Weatherproof ultrasonic ranging probe; controller board stays inside the case.</td><td><a href="https://make.net.za/product/0me1205/" target="_blank" rel="noopener">Make Electronics</a> · listed R245 incl. VAT, 6 in stock when checked.</td><td><span class="status source">Local candidate</span></td></tr>
+          <tr><td>270° position-feedback pan/tilt</td><td>Camera eye motion. Use position feedback; do not use a continuous-rotation servo as an angle servo.</td><td><a href="https://www.robotics.org.za/DS3225-270-PTK-FB" target="_blank" rel="noopener">Micro Robotics DS3225-270-FB kit</a> · 270° feedback kit, but no stock at Centurion/Stellenbosch/bulk when checked.</td><td><span class="status verify">Procurement gap</span></td></tr>
+          <tr><td>LD2410C + HC-SR501</td><td>Existing independent wake/presence sensors remain fixed to the main body.</td><td><a href="https://www.communica.co.za/products/bmt-ld2410c-24ghz-radar-sensor" target="_blank" rel="noopener">Communica radar</a> · <a href="https://www.pishop.co.za/store/pir-infrared-motion-sensor-hc-sr501" target="_blank" rel="noopener">PiShop PIR</a></td><td><span class="status base">Existing BOM</span></td></tr>
+          <tr><td>ReSpeaker 2-Mics Pi pHAT + speaker</td><td>Two-way audio remains in the fixed base; it is not mounted on the moving eye.</td><td><a href="https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0" target="_blank" rel="noopener">PiShop</a></td><td><span class="status base">Existing BOM</span></td></tr>
+          <tr><td>Separate 10 W Wi-Fi spotlight</td><td>Retain the ESP32-controlled ball and independent aim command.</td><td>Existing spotlight parts in <a href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/build.md" target="_blank" rel="noopener">current build notes</a>.</td><td><span class="status base">Existing BOM</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="bottom-grid" style="margin-top:15px">
+    <section class="panel"><div class="panel-head"><h3>Mechanical / electrical rules</h3><small>DO BEFORE FINAL CAD</small></div><div class="panel-body"><ul class="steps">
+      <li>Keep the Raspberry Pi fixed. Route the camera CSI ribbon and thermal I²C cable through a protected flex loop with strain relief and hard stops.</li>
+      <li>Target 270° pan travel and about ±45° tilt. Confirm the camera's true horizontal field of view before claiming full 360° sweep coverage.</li>
+      <li>Mount the NoIR camera, MLX90640 and 940 nm emitters to the same eye pod so their sightlines stay aligned.</li>
+      <li>Keep the sonar transducer exposed through a sealed mount; protect the controller board inside the enclosure.</li>
+      <li>Use a separate regulated servo supply sized for stall current, with a common logic ground. Do not power servos from the Pi 5 V rail.</li>
+    </ul></div></section>
+    <section class="panel"><div class="panel-head"><h3>Important sensor limits</h3><small>DON'T OVERCLAIM</small></div><div class="panel-body"><ul class="steps">
+      <li>The camera's advertised 120° figure may be diagonal FOV. Use the horizontal FOV from the exact module datasheet for pan coverage calculations.</li>
+      <li>A 32 × 24 thermal array gives a coarse heat map. It can suggest a warm target, not identify a person or produce detailed thermal video.</li>
+      <li>Ultrasonic sonar measures distance within a cone and has a minimum range. It is not sonar imaging and should not be the only intrusion detector.</li>
+      <li>PIR detects changing heat patterns; MLX90640 measures a thermal array; mmWave detects presence. These are three different signals.</li>
+      <li>Weather sealing, IR LED thermal management, condensation, glare and servo stall protection need physical testing before outdoor deployment.</li>
+    </ul></div></section>
+  </div>
+
+  <footer class="footer">
+    <span>NAGWAG · Camera Node Rev B · Design concept, not a released manufacturing drawing.</span>
+    <div class="source-links"><a href="https://github.com/bosbevk/louis-agent-nagwag" target="_blank" rel="noopener">Nagwag repository</a><a href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/build.md" target="_blank" rel="noopener">Current build notes</a><a href="https://github.com/bosbevk/louis-agent-nagwag/tree/main/design" target="_blank" rel="noopener">Design folder</a></div>
+  </footer>
+</div>
+<script>
+(() => {
+  const pan = document.getElementById('pan');
+  const tilt = document.getElementById('tilt');
+  const panValue = document.getElementById('panValue');
+  const tiltValue = document.getElementById('tiltValue');
+  const cone = document.getElementById('viewCone');
+  const eyeMount = document.getElementById('eyeMount');
+  const aimLabel = document.getElementById('aimLabel');
+  const aimDescription = document.getElementById('aimDescription');
+  let sweepTimer = null;
+
+  function update() {
+    const p = Number(pan.value);
+    const t = Number(tilt.value);
+    panValue.textContent = `${p > 0 ? '+' : ''}${p}°`;
+    tiltValue.textContent = `${t > 0 ? '+' : ''}${t}°`;
+    cone.setAttribute('transform', `rotate(${p} 210 192)`);
+    eyeMount.setAttribute('transform', `rotate(${-t * 0.42} 210 188)`);
+    const direction = p < -25 ? 'left' : p > 25 ? 'right' : 'centre';
+    const elevation = t < -10 ? 'downward' : t > 10 ? 'upward' : 'level';
+    aimLabel.textContent = `Eye ${direction} · ${elevation}`;
+    aimDescription.textContent = `Pan ${p}°, tilt ${t}°. The optical camera, thermal array and 940 nm emitters remain aligned on the same moving pod.`;
+  }
+  function stopSweep(){ if(sweepTimer){clearInterval(sweepTimer);sweepTimer=null;} }
+  pan.addEventListener('input', update);
+  tilt.addEventListener('input', update);
+  document.getElementById('home').addEventListener('click', () => { stopSweep(); pan.value = 0; tilt.value = 0; update(); });
+  document.getElementById('left').addEventListener('click', () => { stopSweep(); pan.value = -110; tilt.value = 0; update(); });
+  document.getElementById('right').addEventListener('click', () => { stopSweep(); pan.value = 110; tilt.value = 0; update(); });
+  document.getElementById('scan').addEventListener('click', () => {
+    stopSweep(); let v = Number(pan.value) || -135; let dir = 1;
+    pan.value = v; update();
+    sweepTimer = setInterval(() => {
+      v += dir * 5;
+      if(v >= 135){v=135;dir=-1;} else if(v <= -135){v=-135;dir=1;}
+      pan.value = v; update();
+    }, 60);
+    aimLabel.textContent = 'Perimeter sweep · demo running';
+    aimDescription.textContent = 'The eye scans between its mechanical stops. Select Home eye or another direction to stop the demo.';
+  });
+  document.getElementById('home').addEventListener('click', stopSweep);
+  document.getElementById('left').addEventListener('click', stopSweep);
+  document.getElementById('right').addEventListener('click', stopSweep);
+  update();
+})();
+</script>
+</body>
+</html>
