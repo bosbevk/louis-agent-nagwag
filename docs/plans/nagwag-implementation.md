@@ -1,0 +1,252 @@
+# Nagwag: how it is built
+
+5 December 2026. A draft for Louis to approve, beside [the plan](nagwag-plan.md). Nothing is bought or built from it yet.
+
+![The wall disc in the middle with the model, people and other farms around it, and four kinds of device below: our own camera, our own spotlight, the outside disc and a camera you already own](pictures/nagwag-system.svg)
+
+## The short version
+
+The plan says what Nagwag is and in which order its parts are built. This page says how each piece is put together: which parts go in it and what they cost today, how they are wired, what holds them, what software runs on them, and the steps that get it from a bench to your wall.
+
+On 5 December you gave Nagwag a new shape in your own words, and this page is written to it. There are four pieces.
+
+**The wall disc** hangs indoors and is the Farm Brain. In your words: "the farm brain design will be a round disk mounted on a wall", "it will have a mic and speaker", "you will be able to ask it things and it will talk back", "with it's states and display". It is also the house receiver, the thing that wakes you: "the brain and receiver can be one thing mounted on the wall". It has no camera: "we do not need a camera on the brain, the brain has the screen mic and speaker for you to interact with".
+
+**Our own camera** stands outside with its small computer built in: "our own camera will have the hardware inside". It holds no agent. It only offers its tools to the brain: "it is to serve the tools only".
+
+**The outside disc** is an adapter. It makes a device you already own a tool of the agent: "the outside disc is only for making say an eixsting camera a smart AI camera", "or an existing motion detector etc."
+
+**The app** is the fourth: "and then the app on your devices".
+
+Many cameras and lights hang on one agent, and each belongs to an area such as the gate or the yard: "now you can connect multiple cameras and lights to one agent in areas".
+
+Three things in today's research change the design, and each is explained where it bites.
+
+- A network camera you already own needs no box of ours outside. Its adapter is software that runs in the brain. Only a wired device, such as a motion detector or a light switch, needs the outside disc.
+- The Raspberry Pi 5 has no sound output of its own, so the wall disc's microphone and speaker need a small board, and the one the local shop stocks is not confirmed to work on a Pi 5.
+- Round screens of a useful size are not sold by the two shops read today. The one found costs four times as much as a rectangular one. Your pick of 5 December is Raspberry Pi's 5 inch rectangular touch screen, behind a round face.
+
+Everything priced today comes to R5 154.69 for the wall disc with the 8 GB board, and R693.89 for one outside disc, both including VAT and before delivery. Both sums leave things out, and each parts list says what.
+
+## How the pieces talk
+
+Nothing here changes what the plan already settled, and this is the short reminder. The brain asks a device to do something with a tool call, which travels as MCP over HTTP and carries a short-lived token from the token server in the brain. A device tells the brain what it noticed with an event, which travels over MQTT 5 through the broker in the brain. A device is named in the brain's settings and a person approves it before it is used.
+
+Areas are new. My reading of your words is that every device gets a name and an area in the brain's settings, every event carries its area, and the agent can ask for "the lights at the gate" and get the tools of that area. How an area is written into an event and a tool's name is a design choice for part 4's own plan.
+
+## The wall disc
+
+### What it does
+
+The wall disc is one unit that does four jobs. It runs the agent, which is the Farm Brain of the plan. It wakes the house with a siren when the rules say so, which is the house receiver of Rev L. It listens and answers when you speak to it. And it shows what Nagwag is doing, with a light ring for the states and a touch screen for the rest.
+
+One thing follows from putting the brain and the receiver in one box, and I told you so on the day: if the agent's program stops, the part that wakes the house must keep working. How that is done is an open pick below, and until it is made the plan does not treat the wall disc as the only way a household is woken.
+
+### The parts and what they cost
+
+The plan's pick 9 still stands: the brain runs on your PC through parts 1 to 6, and its board is bought after measuring what the brain uses. This page draws a Raspberry Pi 5 because the 5 inch screen you picked is made for it and because the outside review of 5 December named it. The board's size of memory stays open until the measurement.
+
+Read at the shops on 5 December 2026. PiShop shows prices including VAT. Communica's are excluding VAT, so each is multiplied by 1.15.
+
+| Part | What it is for | Shop and stock | Price incl. VAT |
+| --- | --- | --- | --- |
+| [Raspberry Pi 5, 8 GB](https://www.pishop.co.za/store/raspberry-pi-5-model-b-8gb) | Runs the agent, the broker and the token server | PiShop, 69 in stock | R3 399.89 |
+| The same board with 4 GB | The cheaper candidate, if the measurement allows it | PiShop | R2 099.90 |
+| Raspberry Pi official 27 W supply | Mains to 5 V at 5 A over USB-C | PiShop | R239.90 |
+| [Raspberry Pi 5 active cooler](https://www.pishop.co.za/store/raspberry-pi-5-active-cooler) | Keeps the board cool inside a closed disc | PiShop, 367 in stock | R96.90 |
+| [Touch Display 2, 5 inch](https://www.pishop.co.za/store/raspberry-pi-touch-display-2-5-portrait) | The display, your pick of 5 December | PiShop, 99 in stock | R829.90 |
+| [ReSpeaker 2-Mics Pi pHAT](https://www.pishop.co.za/store/respeaker-2-mics-pi-phat) | Two microphones in, a speaker out | PiShop, 7 in stock | R357.90 |
+| 8 ohm 5 W speaker | The voice | PiShop, 2 in stock | R79.90 |
+| [Relay board, one channel, 12 V](https://www.communica.co.za/products/bdd-relay-board-1ch-12v-red-h-l) | Lets a pin switch the siren | Communica, available | R27.00 |
+| [Siren CS-110](https://www.communica.co.za/products/siren-6-12-cs-110) | Wakes the house: 6 to 14 V, 105 dB | Communica, available | R71.30 |
+| [Light ring, 24 lights](https://www.communica.co.za/products/hkd-ws2812-neopixel-ring-24-led) | Shows the states | Communica, available | R52.00 |
+| **Parts, with the 8 GB board** | | | **R5 154.69** |
+| **Parts, with the 4 GB board** | | | **R3 854.70** |
+
+The display's page gives a picture area of 62 by 110 mm, 720 by 1280 pixels and five-finger capacitive touch, the kind a phone has. It is powered from the Pi, and the ribbon cable for a Pi 5 is in the box.
+
+**Not priced.** Storage, which is a memory card or an SSD on the [M.2 HAT+](https://www.pishop.co.za/store/raspberry-pi-m2-hat--for-raspberry-pi-5) at R235.90 with the drive itself not read. A 12 V supply for the siren and the relay. A backup battery. Wire, screws, standoffs and filament. Delivery from both shops, which each shows in the cart.
+
+**Not verified.** Whether the ReSpeaker board gives sound on a Pi 5: Seeed's page for version 2 lists no supported boards and says its button demo "is not available for Raspberry Pi 5", and which version PiShop sells was not checked. Whether the relay board switches from a 3.3 V pin: its page says "High/Low Level Trigger" and that it is powered by the relay's 12 V, and gives no trigger voltage. Whether the 27 W supply's plug fits your wall socket: PiShop sells the "Type EU" one. The outer size of the display's glass, which the shop's page does not give.
+
+### How it is wired
+
+![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the relay board and its siren, the light ring, storage and a backup battery around it](pictures/wall-disc-wiring.svg)
+
+The display joins the Pi with one ribbon cable and takes its power from the Pi. The sound board sits on the Pi's 40 pins and the speaker plugs into it, because Raspberry Pi's own page for the Pi 5 lists no sound output. The light ring needs one data pin. The siren runs on 12 V, far more than a pin can give, so a pin switches a relay and the relay switches the siren.
+
+The Pi's pins work at 3.3 V and are not safe at 5 V, by a summary of Raspberry Pi's own page. So every part is checked against that before it is wired, and the pin numbers are read from each part's own page in step 1, never from memory.
+
+### The casing
+
+![The wall disc's layers from front to back: face, light ring, display, sound board and speaker, the Pi and its cooler, siren and relay, back plate, the wall](pictures/wall-disc-assembly.svg)
+
+The disc is printed at home, by your rule of 4 December. It lives indoors, so plain PLA is fine by Prusa's material page, which warns only about heat over 60 °C and sunlight.
+
+Its size follows from the screen. The 5 inch picture area is 62 by 110 mm, which is 126 mm from corner to corner, so the disc lands at about 17 cm across by my estimate once the glass, the ring and a wall are added. That is close to the 164 mm disc Rev L drew. The real number waits for Raspberry Pi's drawing of the display.
+
+The face is dark and round with the rectangular screen behind it, upright. The light ring shines through a clear printed ring at the rim. The rim also carries the microphone holes, the speaker's grille and the siren's sound slots. A back plate screws to the wall and the body hangs on it, so the disc comes off without tools at the wall.
+
+Before anything large is printed, a thin fit-test piece is printed first, with only the screen's frame, the four posts for the Pi and the back plate's catch. That is the rule of the printed-part skill, and it saves a day of printing on a wrong hole. I still need one thing from you: which printer you have, since its bed decides whether a 17 cm disc prints in one piece.
+
+### The software on it
+
+The wall disc runs the framework's API host with the Nagwag identity, as the plan says, with the event broker and the token server beside it. Three things are added by the new shape.
+
+The disc is itself a device. Its microphone, speaker, siren, light ring and display are offered to the agent as tools through the same device service our camera uses, so the agent speaks through the wall disc with the same `audio.speak` it uses at the gate, and a pretend wall disc can stand in for the real one in every test.
+
+It hears and answers. Turning speech into text and text into speech is not chosen yet. The plan's rules for microphones reach indoors now too: listening is bounded, there is a way to switch the microphone off, and the interception Act is on the list for part 12.
+
+It shows pages on its screen. A screen's pages are frontend work, and the framework's frontend is frozen while the framework gets ready. So what the screen shows is asked of you when part 6 is planned, and until then the plan counts on the light ring and the voice alone.
+
+### The steps
+
+This is part 13 of the plan. Where it goes in the order is your pick.
+
+1. Read the sizes and the pins at the makers' pages: the Pi 5's drawing, the display's drawing, the sound board's page. Settle the sound board for a Pi 5. The order goes to you as one list.
+2. On the bench, the Pi 5 starts the brain's host as it stands after parts 1 to 6, and memory and heat are measured with the cooler on.
+3. Sound in and out from C#: record five seconds, play them back.
+4. The light ring shows each state of the halo from the one enum that part 2 holds.
+5. The siren sounds through the relay for a bounded time, and stops on the button and on a timeout.
+6. The sounder keeps working with the agent's program stopped, in the way you pick.
+7. The fit-test piece is printed, measured by you and corrected.
+8. The body, the face and the back plate are printed and the disc is assembled.
+9. It hears a question and answers it, in the way picked for the voice.
+10. It goes on your wall and joins part 9's seven nights.
+
+## Our own camera
+
+### What it is
+
+Our own camera is the unit Rev L drew, with one change: it holds no agent. Its Raspberry Pi Zero 2 WH runs the device service and nothing else. It serves the camera, thermal, motion, sonar, infrared and audio tools of the plan's contract, and it publishes what it senses.
+
+![The Raspberry Pi Zero 2 WH in the middle, with the camera, the thermal sensor, the radar, the heat sensor, the sonar, the infrared lights, the sound board, the eye servos and the power supply around it](pictures/camera-wiring.svg)
+
+### What is open about it
+
+Two things are yours to settle before it is priced, and I asked the first on 5 December.
+
+The first is whether it keeps Rev L's radar, thermal sensor and moving eye. Three of your picks rest on them. The filter in code uses the radar and the heat sensor, the rule with no model uses the same, and the siren may sound alone only when "the sensors back the verdict", which means radar and thermal. A plainer camera is cheaper and gives none of that evidence.
+
+The second is its body. Rev L drew a disc, 164 mm across and 26 mm deep. In the new shape the disc outdoors is the adapter and the disc indoors is the brain, so whether our camera is still a disc is a question of the brand's look as much as of the casing.
+
+### The parts and the steps
+
+Nothing for our camera was priced today. Rev L's own page lists four of its newer parts as its author read them, and the build document's older list no longer matches. The plan already says that part 7 prices the whole camera fresh on the day it starts, and that stands.
+
+Its steps are part 7's, unchanged: the first measures memory and speed of the device service on the Pi Zero 2 WH beside the camera, and the plan stops there for a new pick if 512 MB is not enough. Then each sensor in turn is brought up against the same tests its pretend twin already passes, and every difference is written down.
+
+Outdoors the casing is PETG, or ASA in full sun if your printer has an enclosure, never PLA. It is designed to shed water: the roof reaches past the front, the cable comes in from below and a drain sits at the lowest point.
+
+## The outside disc, an adapter
+
+An adapter makes something you already own into a tool of the agent. The pattern is the Gateway of the plan's pick 3: one small service that speaks the device's own language on one side and offers plain tools to the brain on the other. Today's research shows it comes in two kinds, and only one of them is a box.
+
+### A network camera you own: software, no box
+
+A camera on your network already has a computer and an address. ONVIF is the standard most such cameras follow, and its Profile T covers video in H.264 or H.265, "motion alarm and tampering events", sound both ways and, on cameras that have them, inputs and relay outputs. So the brain can ask such a camera for a picture and hear from it when it sees movement, with nothing of ours mounted outside.
+
+Its adapter is a service that runs in the wall disc. To the agent it looks like our own camera: the same `camera.capture_frame`, and the camera's own motion alarm arrives as the same motion event.
+
+Three things are not known. ONVIF's pages do not say which features every camera must have, so what your own camera offers is read from the camera itself. A C# library to speak ONVIF and to take a frame from a video stream is a new package, which is your pick with three options when this part is planned. And an older camera on Profile S only gives video, and ONVIF is retiring that profile, with the last new products accepted on 31 March 2027.
+
+### A wired device you own: the outside disc
+
+A wired motion detector has no network. It has a pair of wires. Honeywell's install guide for one such detector says its alarm contact is closed while all is quiet and opens on an alarm, rated 30 mA at 24 V, and that the detector runs on 8.5 to 15.4 V. That model is made for indoors, so an outdoor detector's own guide is read before it is wired.
+
+![The Raspberry Pi Zero 2 W in the middle, a motion detector through an optocoupler on one side, a relay board and a light on the other, its power below and the brain over Wi-Fi](pictures/adapter-wiring.svg)
+
+The outside disc holds a Raspberry Pi Zero 2 W. The detector's two wires reach one of its pins through an optocoupler, a small part that passes the signal with light so that the long outdoor wire is never joined to the Pi electrically. That it belongs there is my judgement and not from a source: the Pi's pins take 3.3 V only, and a wire across a yard can pick up far more. In the other direction a relay stands in for a light's switch. The relay board read today is rated 250 V at 10 A, but joining it to a mains light is an electrician's work, and the rules for that were not read. On the bench it only ever switches a 12 V lamp.
+
+| Part | What it is for | Shop and stock | Price incl. VAT |
+| --- | --- | --- | --- |
+| Raspberry Pi Zero 2 W | Serves the tools | PiShop, read on 4 December | R315.91 |
+| [Sealed box, 120 by 80 by 55 mm](https://www.communica.co.za/products/enl120806p) | Keeps the weather out, rated IP65 by its maker | Communica, available | R143.75 |
+| [PoE splitter to micro USB](https://www.communica.co.za/products/poe-splitter-micro-usb-pst) | Power from the network cable, 5 V | Communica, available | R194.35 |
+| [Relay board, one channel, 12 V](https://www.communica.co.za/products/bdd-relay-board-1ch-12v-red-h-l) | Stands in for a light's switch | Communica, available | R27.00 |
+| [Optocoupler KB814](https://www.communica.co.za/products/kb814) | Keeps the detector's wire apart from the pin | Communica, available | R12.88 |
+| **Parts** | | | **R693.89** |
+
+**Not priced.** A memory card, the two cable glands, a resistor or two for the optocoupler, a small board to solder it on, wire, the printed cover and delivery. The Pi Zero's price is the one read on 4 December and is read again before an order.
+
+**Not verified.** The resistor values, which come from the optocoupler's data sheet in step 1. Whether the relay board switches from a 3.3 V pin. Whether a Pi Zero 2 W, which has Wi-Fi and no network socket, is the right board when the power comes down a network cable.
+
+### Its casing
+
+![The sealed box from above, drawn to scale, with the Pi Zero, the relay board, the optocoupler board and the power part inside and two cable glands below](pictures/adapter-assembly.svg)
+
+A printed housing is never called sealed, because a rating is a tested claim and ours is not tested. So the adapter's electronics go in a bought box with a rating, and the printed part is the disc that covers it and carries the brand. Both cables come in from below. The picture is drawn to scale for the three parts whose sizes were read: the box, the Pi Zero at 65 by 30 mm and the relay board at 53 by 18 mm. They fit with room over.
+
+### The steps
+
+This is part 14 of the plan. Where it goes in the order is your pick.
+
+1. You name the first devices to adapt: the camera and the detector you own. Their own pages and guides are read.
+2. The software adapter serves a picture from a pretend network camera, then from your real one, with the library you picked.
+3. The camera's own motion alarm arrives in the brain as a motion event.
+4. On the bench, a detector's contact opens and the Pi publishes the event, through the optocoupler.
+5. On the bench, a tool call switches a 12 V lamp through the relay, with a time limit in the device service.
+6. Power, in the way you pick.
+7. The box is drilled, the glands are fitted and the cover is printed, with a fit-test piece first.
+8. It runs a week outdoors, and what it missed and what it raised falsely is written down.
+
+## The app
+
+The plan's pick 8 puts our own app first, on the framework's MAUI shell. Microsoft's page for .NET MAUI, updated on 8 September 2026, lists Android from version 5.0, iOS, macOS and Windows 10 or 11, and does not mention Linux. So one C# app covers your phone and your PC, and the wall disc, which runs Linux, shows its pages another way.
+
+What the app does is in the plan: it shows an alert with its picture and two choices, it sounds its own alarm, and it lets you talk to the agent. Three things are not planned here, on purpose. The shell it stands on, F171.6, is not built yet. The app is frontend work, and the frontend is frozen, so it is asked of you when part 6 is planned. And what it costs to put an app in Apple's and Google's stores, and how a push reaches a sleeping phone, were not read today.
+
+## The order of work
+
+![The plan's parts as bars over time from December 2026 to March 2027, with parts 13 and 14 drawn dashed because their place is not picked](pictures/nagwag-parts-over-time.svg)
+
+The new shape adds two parts to the plan's thirteen: the wall disc as part 13 and the outside disc as part 14. Neither has a date, because where they go is the first choice I put to you after this push. The question has a sharp edge. Your pick of 5 December already puts a backup unit on the wall by 28 February, and the plan calls its own pace the largest risk. A wall disc and an adapter before that date add to it.
+
+Whatever the order, nothing here is bought before the software it will be compared against works, which is the plan's rule for all hardware.
+
+## Open picks
+
+Each of these comes to you on its own card with three options and the one I recommend, one at a time. They are listed in the order I mean to ask them.
+
+1. Where parts 13 and 14 go, and whether both are due by 28 February.
+2. The sound board for a Pi 5.
+3. How the sounder keeps working when the agent in the same box has stopped.
+4. What our own camera keeps of Rev L's sensors and moving eye, and whether its body is still a disc.
+5. The wall disc's backup power.
+6. The outside disc's power: from a network cable, or from the detector's 12 V.
+7. The library that speaks ONVIF and takes a frame from a video stream. A new package.
+8. The names of an adapter's tools, such as a plain light that only switches on and off.
+9. The voice that hears and speaks. Part 6.
+10. What the wall disc's screen shows, and the app, both under the frontend's freeze. Part 6.
+
+The plan's own open picks stand beside these: the token server's package at part 1, and the way farms reach each other at part 10.
+
+## Not confirmed
+
+- **The Pi 5's size and hole spacing.** A third-party copy of its brief gave 85 mm for the length, and the width came out unclear. Read from Raspberry Pi's drawing in the wall disc's step 1.
+- **The display's outer size.** Not on the shop's page. Step 1.
+- **Sound on a Pi 5** with the ReSpeaker board. Step 1, and an open pick.
+- **The relay board's trigger voltage.** Not on its page. Proved on the bench before the siren is joined.
+- **The Pi's pins.** The 3.3 V limit is from a summary of Raspberry Pi's page, which arrived cut short.
+- **What every ONVIF camera must offer.** Its feature list is a PDF that was not opened.
+- **An outdoor wired detector.** Only one indoor model's guide was read.
+- **Mains wiring of a light.** Not read. An electrician's work.
+- **The round 4 inch screen's real origin and delivery time.** It is sold through a marketplace.
+- **Your printer and its bed.**
+- **Apple's and Google's fees, and push services.**
+- **The price of our own camera's parts.** Part 7.
+- **What the relay in your Azure costs.** Part 10.
+
+## Sources
+
+All opened on 5 December 2026 unless a line says otherwise.
+
+- Raspberry Pi: [the Pi 5](https://www.raspberrypi.com/products/raspberry-pi-5/), [the Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/) and its [mechanical drawing](https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf) (4 December), and [the pins](https://www.raspberrypi.com/documentation/hardware/raspberrypi/gpio), from a summary.
+- ONVIF: [Profile T](https://www.onvif.org/profiles/profile-t/) and [Profile S](https://www.onvif.org/profiles/profile-s/).
+- Honeywell's [IS2560 install guide](https://alarmgrid.com/documents/honeywell-is2560-install-guide), as hosted by Alarm Grid.
+- Seeed, [ReSpeaker 2-Mics Pi HAT v2](https://wiki.seeedstudio.com/respeaker_2_mics_pi_hat_raspberry_v2/).
+- Microsoft, [.NET MAUI's supported platforms](https://learn.microsoft.com/dotnet/maui/supported-platforms).
+- Prusa's material pages for PLA, PETG and ASA, as the printed-part skill quotes them (read on 4 December).
+- [PiShop](https://www.pishop.co.za/) and [Communica](https://www.communica.co.za/), each part on its own page, linked in the tables. Three screens at PiShop were read and turned down: a [4 inch shield for Arduino](https://www.pishop.co.za/store/4inch-touch-lcd-shield-for-arduino), the [older 7 inch display](https://www.pishop.co.za/store/raspberry-pi-7-touchscreen-display-official) and the [10.1 inch Touch Display 2](https://www.pishop.co.za/store/raspberry-pi-101-touch-display-2-official).
+- Desertcart, [a round 4 inch screen](https://www.desertcart.co.za/products/578226247-4inch-dsi-round-touch-display-720-720-resolution-ips-10.md) at R3 724.
+- The pictures on this page are plain SVG files drawn for it, and they hold no measurement that the text does not.

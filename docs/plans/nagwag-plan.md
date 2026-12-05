@@ -6,7 +6,9 @@
 
 Nagwag is built emulator first: every device tool works against a pretend device before any hardware is bought, so the Farm Brain can be written, tested and measured from this week.
 
-The plan has thirteen parts. The first six need no hardware at all. They give the framework the one thing it lacks for devices, which is using another machine's tools over MCP, and they give Nagwag a full night that can be replayed on a laptop: a cat on the wall, a man at the gate, a man over the gate, a disc that goes quiet, the internet gone. Only then does real hardware come in, one disc on the bench first, then the spotlight, then the wall at your home by 28 February 2027.
+The plan has fifteen parts. The first six need no hardware at all. They give the framework the one thing it lacks for devices, which is using another machine's tools over MCP, and they give Nagwag a full night that can be replayed on a laptop: a cat on the wall, a man at the gate, a man over the gate, a disc that goes quiet, the internet gone. Only then does real hardware come in, one camera on the bench first, then the spotlight, then the wall at your home by 28 February 2027.
+
+On 5 December you gave Nagwag a new shape in your own words. The brain is a round disc on a wall indoors, with a microphone, a speaker, a display and the house receiver in it. Our own camera stands outside and only serves its tools. A second disc, outside, is an adapter that makes a device you already own a tool of the agent. And there is the app. How each of those is put together, with its parts, prices, wiring and casing, is in [how it is built](nagwag-implementation.md).
 
 This is one piece of work for both goals. Part 1 is the framework's own open row F36, and parts 4 and 5 widen two more rows the framework already has. Nothing in the framework is built for Nagwag alone.
 
@@ -16,7 +18,7 @@ Three things in the research change what you may have assumed.
 - **The law reaches the product before the pilot does.** The security industry's Act counts installing security equipment and monitoring its signals as a security service. Your own home is not a business, so the prototype is clear of that. A pilot on other people's farms needs an answer from PSIRA or a lawyer first.
 - **The public repository still shows the old product.** The mail to AfriForum links it. Part 0 fixes that, and it is a day's work.
 
-Nothing is built from this plan until you approve it. The twelve picks that were yours are all made, on 5 December, and are listed at the end.
+Nothing is built from this plan until you approve it. The picks that were yours are listed at the end, with the ones still open.
 
 ## Context
 
@@ -46,7 +48,7 @@ The mail you sent at 16:04 that day is the brief this plan is held against. It s
 
 ### What your design files already decide
 
-Rev L is the newest of the three pages. It settles the body of a disc (164 mm across, 26 mm deep, its own Raspberry Pi Zero 2 WH, a moving eye with the camera and the thermal sensor, radar, a heat sensor, sonar and two microphones in the fixed base) and a separate 20 W spotlight on its own ESP32 over Wi-Fi. It settles the events side: MQTT 5 over TLS through a site gateway, messages that expire, a relay between farms with signed messages, and a health check every 15 seconds where three misses mean a farm is unreachable. It lists the tools by name and marks them as not implemented, and it names no way for a tool call to travel. Your pick on the card fills that gap.
+Rev L is the newest of the three pages. It settles the body of a disc (164 mm across, 26 mm deep, its own Raspberry Pi Zero 2 WH, a moving eye with the camera and the thermal sensor, radar, a heat sensor, sonar and two microphones in the fixed base) and a separate 20 W spotlight on its own ESP32 over Wi-Fi. It settles the events side: MQTT 5 over TLS through a site gateway, messages that expire, a relay between farms with signed messages, and a health check every 15 seconds where three misses mean a farm is unreachable. It lists the tools by name and marks them as not implemented, and it names no way for a tool call to travel. Your pick on the card fills that gap. Rev L's disc is what this plan now calls our own camera.
 
 Rev L and the mail differ in two places. Rev L never says Farm Brain, it says site gateway, and it names no hardware for it. And Rev L has no backup servers. This plan reads the Farm Brain as the site gateway with the agent in it, and your pick of 5 December keeps the mail's backup servers: a camera unit can take over the brain's work, as an option per site.
 
@@ -58,38 +60,40 @@ The code of both repositories was read as it stands on their main branches today
 
 ## The system
 
-One Farm Brain per farm runs the agent. Every device is a small server that offers its tools over MCP. Everything a device notices travels as an event over MQTT. Waking the house never depends on the internet.
+One Farm Brain per farm runs the agent, in a disc on a wall indoors. Every device is a small server that offers its tools over MCP. Everything a device notices travels as an event over MQTT. Waking the house never depends on the internet.
 
-![The Farm Brain in the middle, the model, people, the house receiver and other farms around it, a disc and a spotlight below](pictures/nagwag-system.svg)
+![The wall disc in the middle with the model, people and other farms around it, and four kinds of device below: our own camera, our own spotlight, the outside disc and a camera you already own](pictures/nagwag-system.svg)
 
-Solid arrows are questions the brain asks a device. Dashed arrows are things a device tells the brain without being asked. The line to the house receiver stays inside the house.
+Solid arrows are questions the brain asks a device. Dashed arrows are things a device tells the brain without being asked. The house receiver is inside the wall disc, so waking the house needs no network at all.
 
 ### The parts
 
-- **The Farm Brain** is an indoor computer. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the event broker, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway.
-- **A disc** is a Raspberry Pi Zero 2 WH with its sensors. A device service on it offers the camera, thermal, motion, sonar, infrared and audio tools, and publishes what it senses. Rev L has it keep watching on its own when the brain cannot be reached.
-- **The spotlight** has its own Pi Zero 2 WH, which runs the same C# device service as the disc, and one 20 W light on a pan and tilt yoke. Rev L drew an ESP32 here, and your pick of 5 December replaced it so that everything we write stays C#. It offers aim, brightness and status, and it goes dark when it loses its link.
-- **The house receiver** is a sounder with a button beside the bed. Rev L makes it the first way the household is woken, ahead of any phone.
-- **People** reach Nagwag through a wall panel and our own app first, by your pick of 5 December, and WhatsApp later.
+- **The wall disc** is the Farm Brain: a round disc on a wall indoors, in your words of 5 December. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the event broker, the token server, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway. It has a microphone and a speaker, so you can ask it things and it answers, a light ring for its states and a 5 inch touch display. It has no camera.
+- **The house receiver** is inside the wall disc, by your words of 5 December: a sounder with a button. Rev L makes it the first way the household is woken, ahead of any phone. Because the brain and the receiver now share one box, the sounder has to keep working when the agent's program has stopped, and how is an open pick.
+- **Our own camera** is a Raspberry Pi Zero 2 WH with its sensors, built into the camera. It holds no agent. A device service on it offers the camera, thermal, motion, sonar, infrared and audio tools, and publishes what it senses. Rev L has it keep watching on its own when the brain cannot be reached.
+- **The spotlight** has its own Pi Zero 2 WH, which runs the same C# device service as the camera, and one 20 W light on a pan and tilt yoke. Rev L drew an ESP32 here, and your pick of 5 December replaced it so that everything we write stays C#. It offers aim, brightness and status, and it goes dark when it loses its link.
+- **The outside disc** is an adapter. It makes a device you already own, such as a camera, a motion detector or a light, a tool of the agent. A network camera needs no box at all, since its adapter is software in the brain. A wired device gets the disc, with a small computer inside.
+- **Areas.** Many cameras and lights hang on one agent, and each belongs to an area such as the gate or the yard.
+- **People** reach Nagwag by speaking to the wall disc and through our own app first, by your pick of 5 December, and WhatsApp later.
 - **Other farms** are reached through a relay, never by opening a camera to the internet.
 
 ### One event, start to finish
 
-1. The radar and the heat sensor on a disc agree that something moved. The disc publishes a motion event: a few facts, no picture, and a time after which it no longer counts.
+1. The radar and the heat sensor on a camera agree that something moved. The camera publishes a motion event: a few facts, no picture, and a time after which it no longer counts.
 2. The brain receives it. A rule in code, not the model, decides whether it is worth waking the agent. That keeps the cost of a windy night near zero.
-3. The agent wakes with the event as its message. It calls `camera.capture_frame` on that disc, and the photo reaches a tool that reads it with a model of its own, the way the framework already does for a photo in a chat.
+3. The agent wakes with the event as its message. It calls `camera.capture_frame` on that camera, and the photo reaches a tool that reads it with a model of its own, the way the framework already does for a photo in a chat.
 4. The agent decides. A cat is written down and it goes back to sleep. A person at the gate gets the spotlight and a spoken question, and you are asked on the panel or the phone. A person over the gate is handled by the standing rules you set beforehand: the siren, the house receiver and a message.
 5. Every tool call is written to the record together with the event that caused it.
 
 ### With the internet gone
 
-The model cannot be reached, so nothing can be judged. What still works has to be a rule in code: the disc keeps sensing, and the brain wakes the house when the radar, the heat sensor and the thermal picture agree that something the size of a person is inside the armed zone at night. That will wake you more often than the agent would. How much more is measured in part 3. Your pick of 5 December makes the rule simpler still: while the model cannot be reached, every event that passes the code filter wakes the house.
+The model cannot be reached, so nothing can be judged. What still works has to be a rule in code: the camera keeps sensing, and the brain wakes the house when the radar, the heat sensor and the thermal picture agree that something the size of a person is inside the armed zone at night. That will wake you more often than the agent would. How much more is measured in part 3. Your pick of 5 December makes the rule simpler still: while the model cannot be reached, every event that passes the code filter wakes the house.
 
 ### Two kinds of traffic, two patterns
 
 A tool call is a question with an answer. The pattern is Request-Reply: the brain asks, the device replies. It travels as MCP over HTTP, with the device's server in the SDK's stateless mode, which its documentation recommends for a server that never calls back.
 
-An event is a broadcast. The pattern is a Publish-Subscribe Channel: the device says what happened and whoever cares is listening. It travels as MQTT 5. A device also leaves a last message with the broker, to be sent if it drops off without saying goodbye, which is how the brain learns that a disc has gone quiet. Home Assistant uses the same two messages for the same reason.
+An event is a broadcast. The pattern is a Publish-Subscribe Channel: the device says what happened and whoever cares is listening. It travels as MQTT 5. A device also leaves a last message with the broker, to be sent if it drops off without saying goodbye, which is how the brain learns that a camera has gone quiet. Home Assistant uses the same two messages for the same reason.
 
 One protocol for both was the second option on the card. The reason against pushing events through MCP is in the framework's own notes: the MCP client in the SDK we use never opens the stream that server messages arrive on.
 
@@ -99,7 +103,7 @@ MCP has no way of its own to find a server on a local network. So a device is na
 
 ### Farm to farm
 
-Rev L puts a relay between farms: signed messages, an allow-list of trusted farms, and a health check every 15 seconds. The framework already lets an agent on one server ask an agent on another by its address. The plan keeps both and gives each its own job: health checks and watch requests are events over the relay, and a question from one farm's agent to another's goes agent to agent. Part 10 proves it with three pretend farms first, the same three Rev L's own demo page shows.
+Rev L puts a relay between farms: signed messages, an allow-list of trusted farms, and a health check every 15 seconds. The framework already lets an agent on one server ask an agent on another by its address. The plan keeps both and gives each its own job: health checks and watch requests are events over the relay, and a question from one farm's agent to another's goes agent to agent. Part 10 proves it with three pretend farms first, the same three Rev L's own demo page shows. The relay is a small server on the internet that both brains dial out to, and by your words of 5 December you run it in your own Azure. What that costs is read when part 10 is planned.
 
 ## The device tools and their emulators
 
@@ -111,20 +115,20 @@ The names are Rev L's, unchanged. Each tool declares its effect, as every tool i
 
 | Server | Tool | What comes back, in Rev L's words | Effect |
 | --- | --- | --- | --- |
-| Disc | `camera.capture_frame` | Image, camera direction, exposure | Reads |
-| Disc | `camera.set_pan`, `camera.set_tilt` | Angle within the calibrated limits | Acts |
-| Disc | `thermal.read_grid`, `thermal.get_hotspots` | A 32 by 24 temperature grid, hot regions | Reads |
-| Disc | `sonar.measure_distance` | Distance, echo quality, out of range | Reads |
-| Disc | `motion.get_presence` | Radar and heat sensor, kept as separate evidence | Reads |
-| Disc | `infrared.set_illumination` | The 940 nm lights on or dimmed | Acts |
-| Disc | `audio.get_events`, `audio.get_status` | Voice activity with times, never raw sound | Reads |
-| Disc | `audio.listen`, `audio.stop_listening` | A bounded listening window, a transcript | Acts |
-| Disc | `audio.speak` | Playback state | Acts, heard by a person |
-| Disc | `audio.play_alarm`, `audio.stop_alarm` | Bounded volume and time | Acts, heard by everyone |
+| Camera | `camera.capture_frame` | Image, camera direction, exposure | Reads |
+| Camera | `camera.set_pan`, `camera.set_tilt` | Angle within the calibrated limits | Acts |
+| Camera | `thermal.read_grid`, `thermal.get_hotspots` | A 32 by 24 temperature grid, hot regions | Reads |
+| Camera | `sonar.measure_distance` | Distance, echo quality, out of range | Reads |
+| Camera | `motion.get_presence` | Radar and heat sensor, kept as separate evidence | Reads |
+| Camera | `infrared.set_illumination` | The 940 nm lights on or dimmed | Acts |
+| Camera | `audio.get_events`, `audio.get_status` | Voice activity with times, never raw sound | Reads |
+| Camera | `audio.listen`, `audio.stop_listening` | A bounded listening window, a transcript | Acts |
+| Camera | `audio.speak` | Playback state | Acts, heard by a person |
+| Camera | `audio.play_alarm`, `audio.stop_alarm` | Bounded volume and time | Acts, heard by everyone |
 | Spotlight | `spotlight.aim_at`, `spotlight.set_brightness` | A request, local limits still apply | Acts, seen by a person |
 | Spotlight | `spotlight.get_status` | Position, temperature, current, link | Reads |
 
-That is eighteen tools on two servers. Rev L's thirteen `network.*` and `federation.*` names are not device tools in this plan. They describe what travels between nodes and farms, so they become events and agent to agent calls in parts 4 and 10.
+That is eighteen tools on two servers. The wall disc serves the audio tools too, for its own microphone, speaker and siren, and an adapter serves the few that its device can answer. Rev L's thirteen `network.*` and `federation.*` names are not device tools in this plan. They describe what travels between nodes and farms, so they become events and agent to agent calls in parts 4 and 10.
 
 Rev L puts the safety in the device and not in the model: "put angle limits, maximum movement speed, LED current limits, timeouts and manual disable controls in the device service. Do not let a model send raw GPIO or unrestricted PWM values." The framework's own rule says the same from the other side: a tool's arguments are data, checked in code.
 
@@ -134,15 +138,15 @@ The contract is one shared project of typed records. The real service and the em
 
 **A pretend device.** The same service and the same MCP server, with each driver swapped for one that needs no hardware. Martin Fowler's name for this is a fake: an object with a working implementation that takes a shortcut. The pretend camera returns frames from a folder. The pretend spotlight keeps a position, takes time to travel and warms up. The pretend speaker records what was said. It runs on a laptop and in the repository's checks. This is part 2.
 
-**A whole night as a script.** One file sets what every pretend device senses on one clock. Five nights to start with: a cat on the wall, a man who walks up to the gate, a man who climbs over, a disc that goes quiet, and the internet gone. The same night plays the same way every time, so the Farm Brain can be marked on it, and a recorded run replays for free the way the framework's evals already do. This is part 3.
+**A whole night as a script.** One file sets what every pretend device senses on one clock. Five nights to start with: a cat on the wall, a man who walks up to the gate, a man who climbs over, a camera that goes quiet, and the internet gone. The same night plays the same way every time, so the Farm Brain can be marked on it, and a recorded run replays for free the way the framework's evals already do. This is part 3.
 
-**No firmware of our own.** A third kind, a chip's firmware run inside an emulator, fell away with your pick of 5 December. Our spotlight runs the same C# service as the disc, so its pretend twin is the first kind above.
+**No firmware of our own.** A third kind, a chip's firmware run inside an emulator, fell away with your pick of 5 December. Our spotlight runs the same C# service as the camera, so its pretend twin is the first kind above.
 
 Rev L already has two demo pages, the peer network and the health check. They are pictures of the behaviour and are not connected to anything. Part 10 makes them real against pretend farms.
 
 ### What an emulator cannot tell you
 
-It cannot tell you whether the infrared lights glare off the face, how often wind and rain trip the radar, how the speaker sounds across a yard, how hot a 20 W light runs in its pod, how far the Wi-Fi reaches, or how fast a Pi Zero answers. So part 7 runs one set of tests against both the pretend disc and the real one, and writes down every place they differ.
+It cannot tell you whether the infrared lights glare off the face, how often wind and rain trip the radar, how the speaker sounds across a yard, how hot a 20 W light runs in its pod, how far the Wi-Fi reaches, or how fast a Pi Zero answers. So part 7 runs one set of tests against both the pretend camera and the real one, and writes down every place they differ.
 
 ### What a device service runs on
 
@@ -172,7 +176,7 @@ The draft in `src/docs/plans/F36-mcp-packs.md` is good research and an old map. 
 
 Its paths and names are stale. It names `Plugins.LoadAsync` and `MCP_PACKS`, from before a host was composed through one builder. It says `ToolsetDefinition` holds a list of ready tools, and today's record does not. It places `RiderMcpClient` in core, and it now lives in the Rider host. So the plan for F36 is written fresh from today's code when part 1 starts, as the plans' rules say.
 
-One thing in it turns around. The draft does stdio first and leaves HTTP for "when a real HTTP server is needed". A disc on the network is that server. So part 1 does HTTP first, and a test server in the repository is the first device.
+One thing in it turns around. The draft does stdio first and leaves HTTP for "when a real HTTP server is needed". A camera on the network is that server. So part 1 does HTTP first, and a test server in the repository is the first device.
 
 F125.8 planned to fold this client in for the guide's own tools. That child is not built either. Whichever starts first builds the client, and the other uses it.
 
@@ -182,7 +186,7 @@ F190 today reads: a host runs an agent's task at set times, remembers what earli
 
 ### Rules set beforehand
 
-The framework's policy is asked one question per tool: given this tool's effect, its name and who the chat runs as, does it run, ask or refuse. That is enough for "reading a sensor always runs" and "the siren asks". It is not enough for "the siren runs without asking once a person is over the gate at night", because the policy cannot see the state of the alert. Your pick of 5 December answers it with two turns. The first turn has tools that only look, and it ends in a typed verdict: an animal, a person at the gate, a person over the gate. Code checks that verdict, and by your second pick of 5 December it checks it against the disc's own readings too: the rule for a person over the gate opens only when the radar and the thermal sensor on that disc also show a person inside the armed zone. Where they do not, Nagwag wakes the house and asks you. The second turn opens with the rule for that level, so the siren asks in one and runs in the other. It is the State pattern, one rule per level, and it fits the engine as it is, because the engine asks its rule once when a turn's tools are set up. It costs a second model call for each event.
+The framework's policy is asked one question per tool: given this tool's effect, its name and who the chat runs as, does it run, ask or refuse. That is enough for "reading a sensor always runs" and "the siren asks". It is not enough for "the siren runs without asking once a person is over the gate at night", because the policy cannot see the state of the alert. Your pick of 5 December answers it with two turns. The first turn has tools that only look, and it ends in a typed verdict: an animal, a person at the gate, a person over the gate. Code checks that verdict, and by your second pick of 5 December it checks it against the camera's own readings too: the rule for a person over the gate opens only when the radar and the thermal sensor on that camera also show a person inside the armed zone. Where they do not, Nagwag wakes the house and asks you. The second turn opens with the rule for that level, so the siren asks in one and runs in the other. It is the State pattern, one rule per level, and it fits the engine as it is, because the engine asks its rule once when a turn's tools are set up. It costs a second model call for each event.
 
 ### What is reused, and what would be new
 
@@ -232,7 +236,7 @@ The ring's colour is how a person reads what Nagwag is doing, so it has to be th
 | Interaction | Blue | `#70baff` |
 | Alert | Red | `#f06b70` |
 
-On 4 December you set three of these in your own words: violet thinking, amber someone there, red danger. Rev L adds white and blue. Part 2 holds the table once, as one enum both the real device and the pretend one read. By your pick of 5 December a fault is not shown on the ring at all. It goes to the panel, the app and the house receiver, so a stranger cannot see that a disc is blind, and red means danger only.
+On 4 December you set three of these in your own words: violet thinking, amber someone there, red danger. Rev L adds white and blue. Part 2 holds the table once, as one enum both the real device and the pretend one read. By your pick of 5 December a fault is not shown on the ring at all. It goes to the panel, the app and the house receiver, so a stranger cannot see that a camera is blind, and red means danger only.
 
 ### The lines so far
 
@@ -311,27 +315,29 @@ Meta charges for each delivered template message, by kind and by the receiver's 
 
 ## The parts, in order
 
-Thirteen parts, each a plan of its own with at most ten steps, its own branch, pull request, done-when and write-up. This document is the parent. A part's own plan is written when that part starts, from the code as it stands that day.
+Fifteen parts, each a plan of its own with at most ten steps, its own branch, pull request, done-when and write-up. This document is the parent. A part's own plan is written when that part starts, from the code as it stands that day.
 
-![The thirteen parts as bars over time, December 2026 to March 2027, with 28 February marked](pictures/nagwag-parts-over-time.svg)
+![The parts as bars over time, December 2026 to March 2027, with 28 February marked, and parts 13 and 14 drawn dashed because their place is not picked](pictures/nagwag-parts-over-time.svg)
 
 The dates are my estimates and not a measurement. They hold only if the parts without hardware move at about one reviewed step a day, beside the framework's other open work. They are checked again each time a part closes.
 
 | # | Part | Lives in | Done when |
 | --- | --- | --- | --- |
-| 0 | The public repository says what the mail says | Nagwag | Someone arriving from the mail finds the Farm Brain, the discs as its tools, the farm network and the February date. The build document is marked as the earlier single unit until Rev L's parts are frozen |
+| 0 | The public repository says what the mail says | Nagwag | Someone arriving from the mail finds the Farm Brain, the cameras and lights as its tools, the farm network and the February date. The build document is marked as the earlier single unit until Rev L's parts are frozen |
 | 1 | The framework uses a device's MCP server (F36) | louis-agent | A host that names a test server over HTTP lists its tools under our prefix. A call goes through the guard. A server that is down at start is shown unavailable with its reason, and a refresh brings it into new chats |
-| 2 | The device tools and their pretend devices | Nagwag | An agent with the pretend disc and the pretend spotlight named can capture a frame and aim the light. A request past a limit is refused with its reason. The tests run on Linux in the checks |
-| 3 | The night, replayed | Nagwag | Five scripted nights replay from recordings for free and the marks hold: the cat wakes nobody, the man at the gate gets light and a question, the man over the gate gets the standing rules, the quiet disc is reported, and with the internet gone the fallback rule fires |
-| 4 | Events wake the brain | louis-agent and Nagwag | A motion event from the pretend disc starts a turn with no person involved. A repeated or expired event does not. Pulling the pretend disc's plug gives a "disc quiet" event within its time limit |
+| 2 | The device tools and their pretend devices | Nagwag | An agent with the pretend camera and the pretend spotlight named can capture a frame and aim the light. A request past a limit is refused with its reason. The tests run on Linux in the checks |
+| 3 | The night, replayed | Nagwag | Five scripted nights replay from recordings for free and the marks hold: the cat wakes nobody, the man at the gate gets light and a question, the man over the gate gets the standing rules, the quiet camera is reported, and with the internet gone the fallback rule fires |
+| 4 | Events wake the brain | louis-agent and Nagwag | A motion event from the pretend camera starts a turn with no person involved. A repeated or expired event does not. Pulling the pretend camera's plug gives a "camera quiet" event within its time limit |
 | 5 | What Nagwag may do alone | louis-agent and Nagwag | In the night with the man over the gate the siren runs without asking. In the night at the gate it does not. The record shows every call with the event and the rule that allowed it |
 | 6 | Wake the house, reach a phone | Nagwag | With the pretend internet cut, the pretend receiver still sounds. An alert reaches a phone with a picture and two choices. Pressing the receiver's button is recorded |
-| 7 | The first real disc, on the bench | Nagwag | The same tests pass against the real disc and the pretend one, and every difference is written down. Its first step measures memory and speed on the Pi Zero 2 WH |
+| 7 | Our own camera, on the bench | Nagwag | The same tests pass against the real camera and the pretend one, and every difference is written down. Its first step measures memory and speed on the Pi Zero 2 WH |
 | 8 | The spotlight | Nagwag | The brain aims and dims the real light. It goes dark when its link drops, and its temperature limit cuts in |
 | 9 | On your wall | Nagwag | Seven nights in a row at your gate with the count of true and false wake-ups written down, one night with the internet pulled, and the cost of each night read from the ledger. By your pick of 5 December the backup unit is on the wall too: with the brain stopped it takes over, it keeps the brain's state, and a test shows that two brains never act at once |
 | 10 | Farm to farm | louis-agent and Nagwag | Rev L's health demo runs against three pretend farms: stopping farm B shows it unreachable at A and C after three missed checks, and a test proves no farm can fire another's siren |
 | 11 | The brand | Nagwag | The name cleared or changed, one brand sheet, the repository's front page in it, and one page for AfriForum |
 | 12 | Ready for the pilot | Nagwag | A written answer on each rule from the right body, power and the backup link designed, an install guide, the cost of one farm's kit, and an agreed way to hand an alert to AfriForum's own network |
+| 13 | The wall disc | Nagwag | The brain runs in its disc on your wall. It hears a question and answers it, its ring shows the states, and its siren still sounds with the agent's program stopped. Its place in the order is your pick, and its steps are in [how it is built](nagwag-implementation.md) |
+| 14 | The outside disc | Nagwag | A network camera you own gives the brain a picture and a motion event with no box of ours outside. A wired detector's alarm arrives as an event and a tool call switches a 12 V lamp, through the disc. Its place in the order is your pick |
 
 ### Why this order
 
@@ -341,8 +347,8 @@ Part 10 sits after the wall on purpose. The mail promises a prototype at your ho
 
 ### What can go wrong
 
-- **The pace.** Thirteen parts in twelve weeks is the largest risk in this plan. If it slips, part 8 can move after the wall, since a disc alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February.
-- **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the disc.
+- **The pace.** Thirteen parts in twelve weeks was already the largest risk in this plan, and the new shape adds two: the wall disc and the outside disc. Where they go, and whether they are due before the wall, is the first open pick. If it slips, part 8 can move after the wall, since a camera alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February.
+- **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the camera.
 - **The first real night.** Radar and heat sensors outdoors are the part an emulator knows least about. Part 9 is seven nights long for that reason.
 - **The model's cost and speed.** Neither is known until part 3 measures them on real pictures.
 - **The framework's own queue.** F42, F39 and the engine release are open now. Moving F36 to the front is your pick, on the roadmap card.
@@ -356,7 +362,7 @@ The whole plan is done when part 9's seven nights are written down and every row
 ### How each part is proved
 
 - **Free, every step.** The step's test is written first and seen failing. The pretend devices and the replayed nights cost nothing to run, and they run on Linux in the repository's checks.
-- **The same tests on both sides.** Part 7's suite runs against the pretend disc and the real one. A test that passes on one and fails on the other is a finding, not a flake.
+- **The same tests on both sides.** Part 7's suite runs against the pretend camera and the real one. A test that passes on one and fails on the other is a finding, not a flake.
 - **By hand.** The bench comparisons in parts 7 and 8, and a household drill in part 9 with the internet pulled.
 - **Paid, on your word.** A live run of the five nights against the model, in part 3 and again in part 9. A single test call sits inside the credit you already cleared and its cost is reported after. A longer series is asked first.
 
@@ -374,7 +380,7 @@ The same reference counts a picture by its area, near 1 200 tokens at 1280 by 72
 
 ### What it costs to build
 
-Nothing in this plan is priced. The build document's R3 833.47 for a first set no longer holds, because Rev L adds a thermal sensor, a sonar, a servo driver and a 20 W head that has no part number yet. Rev L's page lists four of the new parts at R1 499.90, R245, R345 and R85, as its author read them. The brain's own computer is not chosen. Part 7 prices everything fresh at the shops on the day, one list you can order from.
+Two pieces were priced on 5 December, each part read on its own page at PiShop and Communica that day: the wall disc at R5 154.69 with an 8 GB Raspberry Pi 5, or R3 854.70 with the 4 GB one, and one outside disc at R693.89, all including VAT and before delivery. Both sums leave things out, and [how it is built](nagwag-implementation.md) lists what. Our own camera is not priced. The build document's R3 833.47 for a first set no longer holds, because Rev L adds a thermal sensor, a sonar, a servo driver and a 20 W head that has no part number yet. Rev L's page lists four of the new parts at R1 499.90, R245, R345 and R85, as its author read them. Part 7 prices the camera fresh at the shops on the day, one list you can order from.
 
 ### What each part teaches
 
@@ -398,17 +404,26 @@ Twelve choices were yours, and you made all of them on 5 December, each on its o
 | --- | --- | --- |
 | 1 | Where this plan and Nagwag's code live. Picked on 5 December: Nagwag's own repository, with the framework's rows keeping their plans in louis-agent | Part 0 |
 | 2 | When F36 is built. Picked on 5 December: right after F42.2, the untrusted frame, and ahead of the rest of F42 and F39. The roadmap's words follow for your ok | Part 1 |
-| 3 | The spotlight's computer. Picked on 5 December: our own spotlight gets a Pi Zero that runs the same C# device service as the disc, with no ESP32. Other makers' existing lights sit behind a C# service that speaks to them (the Gateway pattern) | Part 2 |
+| 3 | The spotlight's computer. Picked on 5 December: our own spotlight gets a Pi Zero that runs the same C# device service as the camera, with no ESP32. Other makers' existing lights sit behind a C# service that speaks to them (the Gateway pattern) | Part 2 |
 | 4 | The event broker. Picked on 5 December: MQTTnet's broker inside the brain, in C#, with MQTTnet as the client on every device. Two new packages, both MIT | Part 4 |
 | 5 | The line between the filter and the agent. Picked on 5 December: a filter in code, then the agent judges every event that passes | Part 4 |
 | 6 | The rule with no model. Picked on 5 December: while the model cannot be reached, every event that passes the code filter wakes the house | Part 3 |
-| 7 | What Nagwag may do alone. Picked on 5 December: at the gate it lights, speaks and asks you, and over the gate it sounds its siren, wakes the house and messages you at once. The level reaches the policy in two turns: a first turn can only look and returns a typed verdict that code checks, and a second turn opens with the rule for that level. Added the same day, after an outside review: the sensors must back the verdict, so the rule for a person over the gate opens only when radar and thermal on that disc also show a person in the armed zone, and otherwise the house is woken and you are asked | Part 5 |
+| 7 | What Nagwag may do alone. Picked on 5 December: at the gate it lights, speaks and asks you, and over the gate it sounds its siren, wakes the house and messages you at once. The level reaches the policy in two turns: a first turn can only look and returns a typed verdict that code checks, and a second turn opens with the rule for that level. Added the same day, after an outside review: the sensors must back the verdict, so the rule for a person over the gate opens only when radar and thermal on that camera also show a person in the armed zone, and otherwise the house is woken and you are asked | Part 5 |
 | 8 | How an alert first reaches a phone. Picked on 5 December: our own app first, on the framework's MAUI shell (F171.6, not built yet), with its own alarm sound and a push that wakes the phone. WhatsApp follows later | Part 6 |
-| 9 | The brain's computer. Picked on 5 December: your PC for parts 1 to 6, and the board is chosen at part 7 after measuring what the brain uses. A backup server, in your words of 5 December, is a camera unit that can take over the brain's work, as the mail says. It is an option per site: such a unit is built with a bigger board than the Pi Zero, keeps a copy of the brain's state and takes over when the brain's heartbeat stops. Where no unit is set up as a backup, a disc still sends a passed event straight to the house receiver. Picked the same day, after an outside review: the backup unit is built and proved on your wall by 28 February, inside part 9 | Part 7 |
+| 9 | The brain's computer. Picked on 5 December: your PC for parts 1 to 6, and the board is chosen at part 7 after measuring what the brain uses. A backup server, in your words of 5 December, is a camera unit that can take over the brain's work, as the mail says. It is an option per site: such a unit is built with a bigger board than the Pi Zero, keeps a copy of the brain's state and takes over when the brain's heartbeat stops. Where no unit is set up as a backup, a camera still sends a passed event straight to the house receiver. Picked the same day, after an outside review: the backup unit is built and proved on your wall by 28 February, inside part 9 | Part 7 |
 | 10 | The eye's travel. Picked on 5 December: 70 degrees, which with the 102 degree lens gives 172 degrees of view from a wall | Part 7 |
 | 11 | The brand's look. Picked on 5 December: a fresh look from research. Part 11 reads the rivals' looks first and draws three directions for you to choose from, and Rev L's page follows the one you choose. The web address, picked the same day: a page under your own domain, nagwag.louis-agent.dev | Part 11 |
 | 12 | The Rev L pages. Picked on 5 December: the README and the build doc are rewritten from Rev L, the mail and these picks, and the raw pages stay off its main branch. They sit on the branch design/rev-l, which you chose to keep the same day | Part 0 |
 | 13 | How a device knows who is calling. Picked on 5 December, after an outside review: MCP's own way, OAuth. A token server in the brain issues short-lived tokens, and every call to a device carries one. It follows that the framework's client in part 1 fetches and sends a token, the device service in part 2 checks it, and a backup unit needs the token server too. Events over MQTT are outside MCP's rules and get their own answer in part 4. The token server is a new package, put to you when part 1 is planned | Parts 1 and 2 |
+
+Four more things you settled in words on 5 December, without a card.
+
+- **The relay between farms** runs in your own Azure.
+- **The shape.** The brain is a round disc on a wall indoors and is also the house receiver. It has a microphone, a speaker, its states and a display. Our own camera has its small computer inside and only serves the tools. The outside disc is an adapter for a device you already own. Devices are grouped in areas.
+- **The wall disc's display** is Raspberry Pi's 5 inch Touch Display 2.
+- **The wall disc has no camera.**
+
+The new shape leaves ten choices open, and each comes to you on its own card. They are listed in [how it is built](nagwag-implementation.md), with the place of parts 13 and 14 first.
 
 Two questions were not picks. The first fell away with your address pick: whether `nagwag.co.za` and `nagwag.com` are yours no longer matters for the plan. The second is still open: who will you ask about the security industry's Act, PSIRA itself or a lawyer?
 
@@ -431,10 +446,10 @@ Each line names the part that settles it.
 - **Who holds the web addresses, the trade mark register, and the fee.** Part 11.
 - **The rivals' looks,** and the body of one article on AI cameras. Part 11.
 - **Solar, battery, the LTE link and any radio interface.** Not researched. Part 12.
-- **The house receiver's hardware.** Not chosen. Part 6.
+- **The house receiver's hardware.** It is inside the wall disc now, and a siren and a relay were priced on 5 December. How it keeps sounding with the agent stopped is an open pick.
 - **A voice on the device** that speaks and listens without the internet. Part 6.
 - **Reading an existing alarm panel or electric fence.** Part 12.
-- **Every hardware price.** None was read again today. Part 7.
+- **Our own camera's prices.** The wall disc and the outside disc were priced on 5 December. The camera's parts were not read again. Part 7.
 - **Whether the framework's eval file can open with an event** in place of a person's message. Part 3.
 
 ## Approved during the build
@@ -471,6 +486,10 @@ All opened on 5 December 2026 unless a line says otherwise.
 - Espressif, [Wokwi with ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/third-party-tools/wokwi.html).
 - Microsoft, [.NET IoT](https://learn.microsoft.com/dotnet/iot/intro), [deploying to a Raspberry Pi](https://learn.microsoft.com/dotnet/iot/deployment) and [DummyGpioDriver](https://learn.microsoft.com/en-us/dotnet/api/iot.device.board.dummygpiodriver).
 - Raspberry Pi, [the Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/).
+
+**The new shape's hardware**
+
+- Listed in [how it is built](nagwag-implementation.md): Raspberry Pi's pages for the Pi 5 and the Zero 2 W, ONVIF's Profile T and Profile S, Honeywell's install guide for a wired detector, Seeed's page for the sound board, Microsoft's page for .NET MAUI, and each part's own page at PiShop and Communica.
 
 **The market**
 

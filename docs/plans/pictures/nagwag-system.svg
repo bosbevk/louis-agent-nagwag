@@ -1,39 +1,28 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 460' role='img' aria-label='The Farm Brain calls tools over MCP and hears events over MQTT' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif'>
-<rect width='760' height='460' fill='#ffffff'/>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 820 520' role='img' aria-label='One brain on the wall, and everything else is its tools' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif'>
+<rect width='820' height='520' fill='#ffffff'/>
 <defs><marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='#8c959f'/></marker></defs>
-<text x='24' y='34' font-size='15' font-weight='600' fill='#1f2328' text-anchor='start'>The Farm Brain calls tools over MCP and hears events over MQTT</text>
-<g fill='none' stroke='#8c959f' stroke-width='1.25'><path d='M250 92H200'/><path d='M250 164H200'/><path d='M270 192V260H200' marker-end='url(#arrow)'/><path d='M510 92H560'/><path d='M330 192V340' marker-end='url(#arrow)'/><path d='M300 340V192' stroke-dasharray='5 4' marker-end='url(#arrow)'/><path d='M450 192V340' marker-end='url(#arrow)'/><path d='M480 340V192' stroke-dasharray='5 4' marker-end='url(#arrow)'/></g>
-<rect x='250' y='64' width='260' height='128' rx='8' fill='#2f6fde' fill-opacity='0.12' stroke='#2f6fde' stroke-width='2'/>
-<text x='380' y='88' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Farm Brain</text>
-<text x='266' y='108' font-size='11.5' font-weight='400' fill='#1f2328' text-anchor='start'>the louis-agent API host</text>
-<text x='266' y='124' font-size='11.5' font-weight='400' fill='#1f2328' text-anchor='start'>the Nagwag identity</text>
-<text x='266' y='140' font-size='11.5' font-weight='400' fill='#1f2328' text-anchor='start'>one MCP pack per device</text>
-<text x='266' y='156' font-size='11.5' font-weight='400' fill='#1f2328' text-anchor='start'>the event broker, MQTTnet</text>
-<text x='266' y='172' font-size='11.5' font-weight='400' fill='#1f2328' text-anchor='start'>standing rules and the record</text>
-<rect x='24' y='64' width='176' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='112' y='88' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>The model</text>
-<text x='112' y='104' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>over the internet</text>
-<rect x='24' y='136' width='176' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='112' y='160' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>People</text>
-<text x='112' y='176' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>panel, our own app</text>
-<rect x='24' y='232' width='176' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='112' y='256' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>House receiver</text>
-<text x='112' y='272' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>sounds with no internet</text>
-<rect x='560' y='64' width='176' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='648' y='88' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Other farms</text>
-<text x='648' y='104' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>through a relay</text>
-<rect x='120' y='340' width='240' height='72' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='240' y='364' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Disc, a Pi Zero 2 WH</text>
-<text x='240' y='380' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>camera, thermal, motion, audio</text>
-<text x='240' y='396' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>real drivers or pretend ones</text>
-<rect x='400' y='340' width='240' height='72' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/>
-<text x='520' y='364' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Spotlight, a Pi Zero 2 WH</text>
-<text x='520' y='380' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>aim, brightness, status</text>
-<text x='520' y='396' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>real or pretend</text>
-<text x='292' y='310' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='end'>events</text>
-<text x='338' y='310' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>tool calls</text>
-<path d='M24 438H64' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
-<text x='74' y='442' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>a tool call, MCP over HTTP</text>
-<path d='M300 438H340' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
-<text x='350' y='442' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>an event, MQTT 5</text>
+<text x='24' y='34' font-size='15' font-weight='600' fill='#1f2328' text-anchor='start'>One brain on the wall, and everything else is its tools</text>
+<rect x='280' y='64' width='260' height='150' rx='8' fill='#2f6fde' fill-opacity='0.12' stroke='#2f6fde' stroke-width='2'/><text x='410.0' y='86' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>The wall disc, the Farm Brain</text><text x='410.0' y='103' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>the agent and its rules</text><text x='410.0' y='118' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>receiver, sounder, light ring</text><text x='410.0' y='133' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>microphone, speaker, display</text><text x='410.0' y='148' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>event broker and token server</text><text x='410.0' y='163' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>adapters for network cameras</text>
+<rect x='24' y='64' width='196' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='122.0' y='86' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>The model</text><text x='122.0' y='103' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>over the internet</text>
+<rect x='24' y='140' width='196' height='56' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='122.0' y='162' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>People</text><text x='122.0' y='179' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>talk to the disc, or the app</text>
+<rect x='600' y='64' width='196' height='74' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='698.0' y='86' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Other farms</text><text x='698.0' y='103' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>events through a relay in Azure</text><text x='698.0' y='118' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>questions with AskAgent</text>
+<path d='M280 92L220 92' fill='none' stroke='#8c959f' stroke-width='1.25'/>
+<path d='M280 168L220 168' fill='none' stroke='#8c959f' stroke-width='1.25'/>
+<path d='M540 100L600 100' fill='none' stroke='#8c959f' stroke-width='1.25'/>
+<rect x='24' y='370' width='182' height='92' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='115.0' y='392' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Our own camera</text><text x='115.0' y='409' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>its small computer is inside</text><text x='115.0' y='424' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>camera, sensors, voice</text><text x='115.0' y='439' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>real drivers or pretend ones</text>
+<rect x='222' y='370' width='182' height='92' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='313.0' y='392' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>Our own spotlight</text><text x='313.0' y='409' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>its small computer is inside</text><text x='313.0' y='424' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>aim, brightness, status</text><text x='313.0' y='439' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>dark when its link drops</text>
+<rect x='420' y='370' width='182' height='92' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='511.0' y='392' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>The outside disc</text><text x='511.0' y='409' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>an adapter for a wired device</text><text x='511.0' y='424' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>you own: a detector, a light</text><text x='511.0' y='439' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>a small computer inside</text>
+<rect x='618' y='370' width='182' height='92' rx='8' fill='none' stroke='#8c959f' stroke-width='1.25'/><text x='709.0' y='392' font-size='13' font-weight='600' fill='#1f2328' text-anchor='middle'>A camera you own</text><text x='709.0' y='409' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>a network camera</text><text x='709.0' y='424' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>no box of ours outside</text><text x='709.0' y='439' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>its adapter runs in the brain</text>
+<path d='M320 214L127 370' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
+<path d='M103 370L296 214' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
+<path d='M385 214L325 370' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
+<path d='M301 370L361 214' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
+<path d='M459 214L523 370' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
+<path d='M499 370L435 214' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
+<path d='M524 214L721 370' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
+<path d='M697 370L500 214' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
+<path d='M24 492L64 492' fill='none' stroke='#8c959f' stroke-width='1.25' marker-end='url(#arrow)'/>
+<text x='74' y='496' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>a tool call, MCP over HTTP with a token</text>
+<path d='M380 492L420 492' fill='none' stroke='#8c959f' stroke-width='1.25' stroke-dasharray='5 4' marker-end='url(#arrow)'/>
+<text x='430' y='496' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>an event, MQTT 5</text>
 </svg>
