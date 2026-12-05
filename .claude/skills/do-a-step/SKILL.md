@@ -108,7 +108,7 @@ suite".
 
 ## Then
 
-Finish the step with the framework's `/finish-a-step`, until N0.3's next step brings Nagwag's.
+Finish the step with [`/finish-a-step`](../finish-a-step/SKILL.md).
 
 ## An example
 
