@@ -33,6 +33,10 @@
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/finish-a-feature/">
+    <File Path=".claude/skills/finish-a-feature/SKILL.md" />
+    <File Path=".claude/skills/finish-a-feature/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/finish-a-step/">
     <File Path=".claude/skills/finish-a-step/SKILL.md" />
     <File Path=".claude/skills/finish-a-step/tests.md" />

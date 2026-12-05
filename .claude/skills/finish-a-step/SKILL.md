@@ -32,7 +32,7 @@ The step's test passes. This takes it to a commit. Four stops come first.
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
    its JSON and redraw it with the framework's diagram tool, from a louis-agent checkout, until N0.4 brings Nagwag's,
    as [docs.md](../../rules/docs.md) says (the framework's `/draw-a-diagram` is the how). Never an SVG edited by
-   hand. On the last step, use the framework's `/finish-a-feature` until N0.3 brings Nagwag's, or
+   hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
    its type.
 

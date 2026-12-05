@@ -81,8 +81,8 @@ In the commit that fixes it, or the one right after:
    read against the code as it is now, and a picture that no longer shows it redrawn from its JSON by the
    framework's diagram tool until N0.4 brings Nagwag's; and a decision record if the fix made a lasting decision,
    proposed to Louis first, as the framework's FX1 led to [its ADR 0008][f0008].
-4. **The write-up:** every fix ends with one, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) rule 8 says, through
-   the framework's `/finish-a-feature` until N0.3 brings Nagwag's.
+4. **The write-up:** every fix ends with one, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) rule 8 says, written as
+   [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says.
 5. **Fold and delete** (Louis, 2026-10-29): the fix's row in the fixes table keeps its exact symptom (the error as
    it was seen) and its cause in a sentence, so a search for the error still finds it; anything lasting about the
    code goes into its project's design doc; then the fix's doc and its plan are deleted.

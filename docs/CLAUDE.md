@@ -169,6 +169,7 @@ over from the framework, rewritten for Nagwag.
 | Build | A step is built, test first | `/do-a-step` |
 | Build | A built step goes from its passing test to a commit | `/finish-a-step` |
 | Build | Something broke, and a fix starts | `/fix-a-bug` |
+| Build | A part, a cleanup or a child is closed on its last step | `/finish-a-feature` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
