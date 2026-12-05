@@ -1,7 +1,8 @@
 # Git decides what is text, and stores text with LF.
 * text=auto
 
-# Shell scripts run on the boards' Linux, so they keep LF endings on a Windows checkout.
+# Shell scripts keep LF endings on a Windows checkout, since Git Bash runs them. By decision record 0001 they are only
+# development tooling, such as the Claude Code hooks, and never part of what runs on a board.
 *.sh text eol=lf
 
 # A tool's description is a raw string whose line breaks are the file's own, and the model reads it. C# keeps LF on

@@ -6,14 +6,14 @@ Every part is printed at home or bought in South Africa.
 
 > **The design has moved on.** The picture and the build guide below show an earlier design with two units. The design approved on 5 December 2026 is a disc on a wall indoors that holds the agent and the siren, with separate cameras and a spotlight outside. Read [the plan](docs/plans/nagwag-plan.md), [the architecture](docs/architecture/README.md) and [the decisions](docs/adr/README.md) for what is being built. Nothing of it is built yet.
 
-![The flat dark disc with the spotlight unit above it](design/pictures/nagwag-flat-disc-states.jpg)
+![The flat dark disc with the spotlight unit above it](hardware/pictures/nagwag-flat-disc-states.jpg)
 
 ## Where things are
 
 - [docs/plans/](docs/plans/nagwag-plan.md), [docs/architecture/](docs/architecture/README.md) and [docs/adr/](docs/adr/README.md): the approved plan, the design section by section, and the decisions.
 - `Nagwag.slnx` and `src/`: the solution and its eleven projects, all empty until their part is built.
 - [docs/build.md](docs/build.md): the parts with their prices and links, what is printed, what is made, what goes where, how to build one, how to make the dome at home, and what to sell it for.
-- `design/pictures/`: the concept pictures and the measured layout.
-- `design/scripts/`: the scripts that drew them (Blender's Python package for the pictures, matplotlib for the layout).
-- `design/print/`: the first housing's print files, from before the ball form was picked. Kept as a record, not the current design.
+- `hardware/pictures/`: the concept pictures and the measured layout.
+- `hardware/scripts/`: the Python scripts from before decision record 0001: two drew the concept pictures (Blender's Python package) and the measured layout (matplotlib), and `housing.py` generated the first housing's print files and its preview. By [decision record 0001](docs/adr/0001-three-standing-rules.md) they are a historical record: nothing runs them, they are not the current design, and they make no exception to the rule that our code is C#.
+- `hardware/print/`: the first housing's print files, from before the ball form was picked. Kept as a record, not the current design.
 - `film/`: the product film's script, its pages and the scripts that record and cut it. The rendered films themselves are not in the repository.

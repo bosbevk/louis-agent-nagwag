@@ -4,9 +4,9 @@
 
 Read on 2026-12-04. Every price was read on the shop's own page that day and includes VAT unless a line says otherwise. Nothing has been ordered.
 
-![The flat dark disc with the spotlight unit above it, thinking, someone there, danger](../design/pictures/nagwag-flat-disc-states.jpg)
+![The flat dark disc with the spotlight unit above it, thinking, someone there, danger](../hardware/pictures/nagwag-flat-disc-states.jpg)
 
-The main unit is the flat dark disc. The other pictures in `design/pictures/` show earlier forms and are kept as the record.
+The main unit is the flat dark disc. The other pictures in `hardware/pictures/` show earlier forms and are kept as the record.
 
 ## What a Nagwag is
 
@@ -152,7 +152,7 @@ The request to send: two blown acrylic half domes with a flat flange, dark smoke
 
 ## What goes where
 
-![The measured layout of the main unit](../design/pictures/nagwag-main-unit-layout-0.2-measured.png)
+![The measured layout of the main unit](../hardware/pictures/nagwag-main-unit-layout-0.2-measured.png)
 
 **Main unit, from the wall outwards.** (The layout picture above is the ball's, and is redrawn for the disc next. The parts inside are the same.) The wall plate is screwed to the wall and the body hooks onto it. Behind the body's rim, facing the wall, runs the back light strip in its clear channel. Inside the dish, flat against its floor, the Pi stands on four standoffs with the microphone board plugged on top of it. The speaker lies beside it along the bottom, facing a row of slots on the underside. The power cable comes in through the gland at the lowest point, next to a small drain hole. Under the dish, in its cup, the heat sensor looks down and out at the ground in front of the wall. Just inside the rim the halo strip runs in a circle under its clear diffuser. The face carrier closes the body. It carries the camera in its middle, with the front of the lens level with its collar so nothing clips the 120 degree view, the six infrared LEDs spread around the face away from the lens, and the radar flat behind the face. The dark acrylic face lies over the carrier, sealed with an O-ring, and hides everything but the lens.
 

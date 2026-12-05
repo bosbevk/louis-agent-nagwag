@@ -4,10 +4,30 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
+    <File Path="CLAUDE.md" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.claude/">
+    <File Path=".claude/README.md" />
+    <File Path=".claude/settings.json" />
+  </Folder>
+  <Folder Name="/.githooks/">
+    <File Path=".githooks/commit-msg" />
+  </Folder>
+  <Folder Name="/.claude/hooks/">
+    <File Path=".claude/hooks/refuse-claude-lines.sh" />
+    <File Path=".claude/hooks/set-the-author.sh" />
+  </Folder>
+  <Folder Name="/.claude/skills/write-a-skill/">
+    <File Path=".claude/skills/write-a-skill/SKILL.md" />
+    <File Path=".claude/skills/write-a-skill/tests.md" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/build.md" />
+    <File Path="docs/CLAUDE.md" />
+    <File Path="docs/GOAL.md" />
+    <File Path="docs/README.md" />
+    <File Path="docs/work-log.md" />
   </Folder>
   <Folder Name="/docs/adr/">
     <File Path="docs/adr/0001-three-standing-rules.md" />

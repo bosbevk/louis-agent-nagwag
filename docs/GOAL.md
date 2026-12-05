@@ -1,0 +1,61 @@
+# Goal
+
+> **Explanation.** What Nagwag is for, which skills it teaches, and when a part counts as done. **Elsewhere:**
+> what's next in the [work log](work-log.md), what is built and in what order in [the plan](plans/nagwag-plan.md).
+
+**Take the framework to hardware by building Nagwag, a night watcher a home, a farm or a business can trust, and
+learn what an AI agent needs before it may act in the real world.**
+
+This is the one fixed aim, in Louis's words of 5 December 2026, which he approved "for now" and then widened from a
+farm to a home and a business: "not just a farm a home also general home / farm / busniess saftey with AI". The plan
+to get there changes as the parts are built, and this page changes only when what Nagwag is for changes.
+
+## What it teaches
+
+Nagwag learns by [the framework's skill map](https://github.com/bosbevk/louis-agent/blob/main/src/docs/GOAL.md),
+plus the skills the map lacks (Louis's answer of 5 December: "Framework's map, plus new skills"). The map's twenty
+skills stay defined there and are not copied. This table says which of them Nagwag exercises, and in which parts of
+[the plan](plans/nagwag-plan.md#the-parts-in-order), as the plan reads today. Each part's own plan confirms its rows
+when it is written.
+
+| # | The framework's skill | Where Nagwag exercises it |
+|---|---|---|
+| 1 | Models and providers | N3: the cheapest model that passes the replayed nights |
+| 3 | Prompt design | N3 and N5: the watcher's prompts and its rules |
+| 4 | Tool design | N2: the device tools, each with its limit and its refusal |
+| 5 | Structured outputs | N2: a camera's picture read into a typed record |
+| 6 | The agent loop and planning | N4: an event starts a turn with no person involved |
+| 7 | Context engineering | N0: what loads always, for one job, and for one kind of file |
+| 9 | Sessions and state | N4 and N6: an event written down and finished after a restart, the armed state |
+| 10 | Multi-agent orchestration | N10: agents on different farms that owe each other nothing |
+| 11 | Protocols | N1 and N4: a device's tools over MCP, its events over MQTT 5 |
+| 12 | Evaluation | N3 and N9: the nights replayed, then seven real nights counted |
+| 13 | Cost and token economics | N3 and N9: the cost of each night, read from the ledger |
+| 14 | Reliability | N4 and N6: restarts, and the internet gone |
+| 15 | Safety and security | N1 and N2: short-lived tokens on every call to a device. N4, N5, N6 and N10: a device's own name and key, the rules set beforehand, no port opened on a farm |
+| 16 | Human in the loop | N5 and N6: what Nagwag may do alone, and an alert with two choices |
+| 17 | Observability | N5 and N9: the record of every call, and each night's counts |
+| 18 | Testing and shipping | N2 and N7: the same tests against the pretend device and the real one |
+| 19 | Multimodal and computer use | N2 and N3: what the camera sees |
+
+Skills 2, 8 and 20 are not exercised by any part as the plan reads today.
+
+### The skills only Nagwag teaches
+
+| Skill | What it is | Where |
+|---|---|---|
+| Devices as tools | A device on another machine offers its abilities as tools, with its limits inside it and a pretend twin that serves the same tools | N1, N2, N7, N8 and N14 |
+| Events that wake an agent | Something in the world, not a person, starts a turn; a repeated or expired event does not, and every event is written down | N4 |
+| Physical safety | An agent's call can sound a siren or switch a light, so what it may do alone is set beforehand, a device's limits hold whatever the model asks, and the house still wakes with the model gone | N5, N6, N8 and N13, and N15 if Louis says yes to it, by decision records [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
+
+## When a part is done
+
+The framework's rule, plus the bench (Louis's answer of 5 December). A part is done when four things are true: its
+done-when is met, its tests pass, its docs match the code, and Louis has read its write-up in
+[learning/](learning/README.md), which says why this design and not the alternatives.
+
+A hardware part is also proved on the bench. The same tests run against the real device and its pretend twin, and
+every difference the bench shows between the two is written down.
+
+---
+[Docs index](README.md) · [The work log](work-log.md) · [The plan](plans/nagwag-plan.md)

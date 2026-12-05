@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Runs before every command of Claude Code's Bash and PowerShell tools, and before the GitHub tools that open, change
+# or merge a pull request or write a commit or a file (.claude/settings.json, PreToolUse).
+#
+# Louis, 2026-11-17, of "Co-Authored-By: Claude": "make a rule to take this out of commits and PR's". Every commit
+# here is authored as exactly Louis, and only a commit's "Co-Authored-By: Claude <noreply@anthropic.com>" line may
+# name Claude (his pick, 2026-11-30). A skill's words only hold when the skill is loaded, so the hooks hold the rule
+# whether it is or not.
+#
+# Since 5 December 2026 (Louis's pick, "Git's own hooks + a small guard") the commit itself is judged by git's own
+# hook, .githooks/commit-msg, which sees the author, the committer and the message git will really write. Reading a
+# command's text for those had no end of spellings. So this hook is the small guard around it. Before a git command
+# it refuses:
+# - a commit, a merge, a pull or a rebase while git's own hook is not switched on (core.hooksPath is .githooks);
+# - what makes a commit without git's hook: cherry-pick, revert, am, commit-tree, fast-import, filter-branch,
+#   --no-verify or commit's -n;
+# - what could switch git's hook off or hide a verb: a mention of hooksPath, git configuration from the environment
+#   (GIT_CONFIG_COUNT, GIT_CONFIG_KEY_n, GIT_CONFIG_PARAMETERS), an included config file, or an alias.
+# And it refuses a pull request's body, its merge message, or a commit made through GitHub's API or a GitHub tool,
+# none of which pass through git on this machine, when its text names Claude.
+#
+# Claude Code hands the call over as JSON on standard input. A refusal ends with code 2, and its message goes back to
+# Claude to act on. settings.json sets "onFailure": "block", so if this script fails to run the call is blocked.
+# What it can't see: a body read from a file (--body-file, --input, $(cat …)). docs/CLAUDE.md holds the rule for that,
+# and for a cloud thread, where no hook of either kind runs.
+
+raw="$(cat)"
+# The JSON's own escapes for a line break and a tab become real ones, so a command on its second line is seen.
+input="$(printf '%s' "$raw" | sed -E 's/\\[nr]/\n/g; s/\\t/ /g')"
+
+refuse() {
+    echo "$1" >&2
+    exit 2
+}
+
+has() { printf '%s' "$input" | grep -Eq -- "$1"; }
+has_i() { printf '%s' "$input" | grep -Eiq -- "$1"; }
+
+unset GIT_DIR GIT_WORK_TREE
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+sq="'"
+rule="Every commit here is authored as exactly Louis Marais <84603591+bosbevk@users.noreply.github.com>, and git's own hook in .githooks checks it (docs/CLAUDE.md, Hard stops)."
+
+# Git, as git, git.exe or a full path in quotes, then any arguments in the same shell segment, then a verb.
+git_then="(^|[^[:alnum:]_.-])git(\\.exe)?(\\\\\"|\"|${sq})?([[:space:]][^;&|]*)?[[:space:]](\\\\\"|\"|${sq})?"
+verb_end="([[:space:]\"${sq};&|)\\\\]|\$)"
+runs_git=false
+has "(^|[^[:alnum:]_.-])git(\\.exe)?(\\\\\"|\"|${sq})?([[:space:]]|\$)" && runs_git=true
+
+if $runs_git; then
+    if has_i 'hookspath' && ! has_i "hookspath[=[:space:]]+\\.githooks([[:space:]\"${sq};&|]|\$)"; then
+        refuse "Refused: the command names core.hooksPath, which decides whether git's own hook in .githooks runs. $rule Leave it as .githooks."
+    fi
+    if has_i 'GIT_CONFIG_(COUNT|KEY_|VALUE_|PARAMETERS)|include(if)?[^[:space:]]*\.path|alias\.'; then
+        refuse "Refused: the command gives git configuration from the environment, an included file or an alias, which could switch git's own hook off or hide what the command does. $rule Run the git command plainly."
+    fi
+    if has "${git_then}(cherry-pick|revert|am|commit-tree|fast-import|filter-branch|filter-repo)${verb_end}"; then
+        refuse "Refused: cherry-pick, revert, am, commit-tree, fast-import and filter-branch make commits without git's own hook, so nothing checks their author or message. $rule Use commit, merge or rebase, or ask Louis to run it himself."
+    fi
+    if has_i '[-]-no-verify' || has "${git_then}commit([[:space:]][^;&|]*)?[[:space:]]-[a-zA-Z]*n[a-zA-Z]*([[:space:]\"]|\$)"; then
+        refuse "Refused: --no-verify (or commit's -n) skips git's own hook. $rule Commit without it."
+    fi
+    if has "${git_then}(commit|merge|pull|rebase)${verb_end}"; then
+        hooks="$(git -C "$repo" config --local core.hooksPath || true)"
+        if [ "$hooks" != ".githooks" ] || [ ! -f "$repo/.githooks/commit-msg" ]; then
+            refuse "Refused: git's own hook is not switched on here (core.hooksPath is '${hooks:-unset}', not .githooks), so nothing would check this commit's author and message. $rule Run: git config --local core.hooksPath .githooks, then run the command again."
+        fi
+    fi
+fi
+
+# The lines that name Claude: a session trailer, a "Generated with Claude Code" footer, a session link, and any
+# co-author line that names Claude or Anthropic other than the one allowed.
+names_claude=false
+has_i 'claude-session[[:space:]]*[:=]|generated[[:space:]]+(with|by)[[:space:]]+\[?[[:space:]]*claude|claude\.ai/code/session' && names_claude=true
+while IFS= read -r line; do
+    line="$(printf '%s' "$line" | sed -E "s/([[:space:]]|\\\\|\"|${sq}|[]),}])+\$//")"
+    if printf '%s' "$line" | grep -qiE 'claude|anthropic' && [ "$line" != "Co-Authored-By: Claude <noreply@anthropic.com>" ]; then
+        names_claude=true
+    fi
+done < <(printf '%s' "$input" | grep -oiE 'co-authored-by[[:space:]]*[:=].*' | sed -E 's/^([Cc][Oo]-[Aa][Uu][Tt][Hh][Oo][Rr][Ee][Dd]-[Bb][Yy])[[:space:]]*[:=][[:space:]]*/\1: /')
+$names_claude || exit 0
+
+put_in_a_file="To write about these lines, as a doc or this hook does, put the text in a file and pass the file."
+
+# Through a GitHub tool of an MCP server, which settings.json sends here only for one that writes.
+has '"tool_name"[[:space:]]*:[[:space:]]*"mcp__' \
+    && refuse "Refused: what the GitHub tool would write has a line that names Claude. Louis's rule is that only a commit's 'Co-Authored-By: Claude <noreply@anthropic.com>' line does (docs/CLAUDE.md, Hard stops). Take the line out and send it again. $put_in_a_file"
+
+github_refusal="Refused: a pull request's body, its merge message, or a commit made on GitHub has a line that names Claude. Louis's rule is that only a commit's 'Co-Authored-By: Claude <noreply@anthropic.com>' line does (docs/CLAUDE.md, Hard stops). Take the line out and send it again. The 'Requested by Louis' lines of a project thread stay. $put_in_a_file"
+# Through gh, with or without a repository named, before or after "pr".
+repo_flag="([[:space:]]+(-R|--repo)[[:space:]=]+[^[:space:]]+)?"
+has "gh(\\.exe)?${repo_flag}[[:space:]]+pr${repo_flag}[[:space:]]+(create|new|edit|merge)" && refuse "$github_refusal"
+# Through GitHub's API, by gh or curl: a pull request's or an issue's body, a merge's message, or a commit's message
+# (a file's contents, a commit object, a merge of branches). A comment, a review or a reply is not.
+if has 'repos/[^[:space:]]*/(pulls|issues|contents|git/commits|merges)(/[^[:space:]]*)?' \
+    && has_i '(body|message|commit_message|commit_title)[[:space:]]*=|(body|message|commit_message|commit_title)(\\)?"?[[:space:]]*:' \
+    && ! has 'repos/[^[:space:]]*/(comments|reviews|replies)([[:space:]/"'"'"'?\\]|$)|/(comments|reviews)(/[0-9]+)?(/replies)?([[:space:]"'"'"'?\\]|$)'; then
+    refuse "$github_refusal"
+fi
+if has 'graphql' && has '(create|update|merge)PullRequest|createCommitOnBranch|enablePullRequestAutoMerge|mergeBranch'; then
+    refuse "$github_refusal"
+fi
+
+exit 0
