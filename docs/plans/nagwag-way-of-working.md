@@ -57,7 +57,7 @@ This is fixed first, because every skill names these folders.
 
 *Taken from the investigation, yours to overturn.*
 
-Nagwag keeps its own rules files in `.claude/rules/`. Eight come over now, rewritten with Nagwag's paths: the three C# rules, the tests rule, the docs rule, the prompts rule, the half of the hosts-and-web rule that is about hosts, and Nagwag's own design rules and map of the repository. The rules for Razor pages and stylesheets, and the web half, come over when you pick what the app and the wall display show. Today they would describe a web that Nagwag does not have.
+Nagwag keeps its own rules files in `.claude/rules/`. Nine come over now, rewritten with Nagwag's paths: the three C# rules, the tests rule, the docs rule, the prompts rule, the half of the hosts-and-web rule that is about hosts, and Nagwag's own design rules and map of the repository. The rules for Razor pages and stylesheets, and the web half, come over when you pick what the app and the wall display show. Today they would describe a web that Nagwag does not have.
 
 Nagwag's design rules never repeat the framework's text. They name each framework rule Nagwag keeps in one line with its link, and add Nagwag's own decisions after them.
 
@@ -125,7 +125,7 @@ The work is six children of part 0, in the order the work needs them.
 | Child | What it brings | Steps |
 | --- | --- | --- |
 | N0.1 The foundation | The folders, `CLAUDE.md` with how we work and the hard stops, the docs index, the work log, the first decision record, a place for your goal, the two git hooks, and `write-a-skill`. The folders and the solution were added on 5 December | About 6 |
-| N0.2 The rules | The eight rules files | About 7 |
+| N0.2 The rules | The nine rules files | 8 and a trial |
 | N0.3 The build loop | `plan-a-feature`, `review-a-plan`, `put-a-finding`, `investigate-a-finding`, `do-a-step`, `finish-a-step`, `fix-a-bug`, `finish-a-feature` | 8 and a trial |
 | N0.4 Ship and write | `ship-it`, `open-a-pull-request`, `review-the-code`, `review-a-boundary`, `write-the-docs`, `write-the-framework`, `draw-a-diagram` with the drawing tool | About 9 and a trial |
 | N0.5 Hardware, brand and selling | `buy-the-hardware`, `design-a-printed-part`, `make-a-product-video`, `research-the-market`, `design-a-graphic`, `write-the-copy`, `check-a-product-idea`, `plan-the-marketing`, `answer-a-message` | 9 and a trial |
@@ -180,6 +180,7 @@ These are not taken from the investigation, because they are yours alone.
 - **5 December 2026, on the card "Pick what Nagwag's first decision record, 0001, says": "Nagwag's three standing rules".** It is written in child N0.1, and shown to you before it is committed.
 - **5 December 2026, the goal's three answers.** The aim, in your words and then widened by "not just a farm a home also general home / farm / busniess saftey with AI". The skills: "Framework's map, plus new skills". When a part is done: "Framework's rule, plus the bench". They are written out in [N0.1's plan](N0.1-the-foundation.md).
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
+- **5 December 2026, your review of N0.2's plan.** This plan said "eight" rules files and named nine. It now says nine, and N0.2's row says eight steps and a trial, as N0.2's own plan has them.
 - **5 December 2026, in your words: "A and B we need the defaults designed and setup, reviewed etc. this we do here then we continue in rider", and "we use .net 11".** Eleven empty projects were made in `src/` and added to the solution, with `Directory.Build.props` (.NET 11, nullable on, implicit usings on, nothing packable), `.editorconfig` (the framework's), `.gitignore` and `.gitattributes`. `Nagwag.App` is not made, because it needs the MAUI workload. No test project is made, by your pick above. Child N0.1 is not built in this thread: you build it in Rider.
 - **5 December 2026: "use the same draw a aigfram tool", and "the plans diagrams must also come into line with diagram tool".** Until child N0.4 gives Nagwag its own tool, the pictures are drawn by the framework's `LouisAgent.DocDiagrams` from a checkout of louis-agent: each `diagrams/*.json` is copied under that checkout's `src/docs/`, the tool is run, and the SVG is copied back. The plan's seven pictures are now drawn that way, in `docs/plans/diagrams/`.
 - **5 December 2026: "with the Architectrue diargams etc as the fraemwork has it asw ell as comms", and "and we could already make ADR decisions", "from planning".** `docs/architecture/` holds arc42's twelve sections and a page on how the parts talk, each marked as designed and not built. `docs/adr/` holds fourteen records. Twelve are written from picks you made. Records 0004 and 0014 rested on no pick, and you accepted each on its own card that evening. This is ahead of the rule above that a record is proposed to you one at a time, so each is yours to change in the pull request's review.
