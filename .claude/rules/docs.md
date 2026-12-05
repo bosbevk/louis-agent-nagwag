@@ -104,7 +104,7 @@ the records, links, and how big a file that Claude loads may be.
 - **A fix doc** (`docs/fixes/`) says what and why. It has *Symptom* (the exact error), *Cause* (proved), *Fix*,
   *Tests* and *Confirmed*. When the work is done, the doc's lasting parts move to the project's design doc, the
   fixes table's row keeps the symptom and the cause, and the doc is deleted. The list is *Finishing a fix* in
-  `/fix-a-bug`, once N0.3 brings it.
+  `/fix-a-bug`.
 - **A write-up** (`docs/learning/`) closes every piece of work (Louis, 2026-11-13). Every part, fix and cleanup
   ends with its write-up, as rule 8 of [docs/CLAUDE.md](../../docs/CLAUDE.md) says: a part's is its own file, named
   for the part, and names the skills of the goal it exercised, as [the write-ups' index](../../docs/learning/README.md)

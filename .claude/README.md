@@ -87,6 +87,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Plan | `review-a-plan` | A plan is reviewed before Louis approves it |
 | Build | `do-a-step` | A step is built, test first |
 | Build | `finish-a-step` | A built step goes from its passing test to a commit |
+| Build | `fix-a-bug` | Something broke, and a fix starts |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---
