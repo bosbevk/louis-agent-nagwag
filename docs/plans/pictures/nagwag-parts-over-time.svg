@@ -2,7 +2,7 @@
 <rect width='780' height='540' fill='#ffffff'/>
 <defs><marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='#8c959f'/></marker></defs>
 <text x='24' y='34' font-size='15' font-weight='600' fill='#1f2328' text-anchor='start'>Six parts need no hardware before the wall on 28 February</text>
-<text x='24' y='52' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Estimated dates, December 2026 to March 2027. Parts 13 and 14 are new and have no dates yet.</text>
+<text x='24' y='52' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Estimated dates, December 2026 to March 2027. Parts 13 and 14 come after the wall, by your pick of 5 December.</text>
 <line x1='200.0' x2='200.0' y1='88' y2='520' stroke='#d8dee4'/>
 <text x='200.0' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Dec 7</text>
 <line x1='250.5' x2='250.5' y1='88' y2='520' stroke='#d8dee4'/>
@@ -77,9 +77,11 @@
 <rect x='502.7' y='445' width='97.3' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
 <text x='614.0' y='456' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 1 to Mar 28</text>
 <text x='24' y='482' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>13 The wall disc</text>
-<rect x='200' y='471' width='400' height='14' rx='7' fill='none' stroke='#b35900' stroke-width='1.25' stroke-dasharray='5 4'/>
-<text x='614' y='482' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>its place is your pick</text>
+<line x1='200' x2='502.7' y1='478' y2='478' stroke='#d8dee4'/>
+<rect x='502.7' y='471' width='72.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='588.8' y='482' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 1 to Mar 21</text>
 <text x='24' y='508' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>14 The outside disc</text>
-<rect x='200' y='497' width='400' height='14' rx='7' fill='none' stroke='#b35900' stroke-width='1.25' stroke-dasharray='5 4'/>
-<text x='614' y='508' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>its place is your pick</text>
+<line x1='200' x2='527.9' y1='504' y2='504' stroke='#d8dee4'/>
+<rect x='527.9' y='497' width='72.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='614.0' y='508' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 8 to Mar 28</text>
 </svg>

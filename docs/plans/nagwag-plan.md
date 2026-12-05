@@ -68,8 +68,8 @@ Solid arrows are questions the brain asks a device. Dashed arrows are things a d
 
 ### The parts
 
-- **The wall disc** is the Farm Brain: a round disc on a wall indoors, in your words of 5 December. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the event broker, the token server, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway. It has a microphone and a speaker, so you can ask it things and it answers, a light ring for its states and a 5 inch touch display. It has no camera.
-- **The house receiver** is inside the wall disc, by your words of 5 December: a sounder with a button. Rev L makes it the first way the household is woken, ahead of any phone. Because the brain and the receiver now share one box, the sounder has to keep working when the agent's program has stopped, and how is an open pick.
+- **The wall disc** is the Farm Brain: a round disc on a wall indoors, in your words of 5 December. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the token server, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway. It has a microphone and a speaker, so you can ask it things and it answers, a light ring for its states and a 5 inch touch display. It has no camera.
+- **The house receiver** is inside the wall disc, by your words of 5 December: a sounder with a button. Rev L makes it the first way the household is woken, ahead of any phone. Because the brain and the receiver now share one box, the sounder has a small board of its own in the disc, by your pick of 5 December, so it keeps working when the agent's program or its board has stopped. The event broker runs on that small board too, so events still arrive with the main board down.
 - **Our own camera** is a Raspberry Pi Zero 2 WH with its sensors, built into the camera. It holds no agent. A device service on it offers the camera, thermal, motion, sonar, infrared and audio tools, and publishes what it senses. Rev L has it keep watching on its own when the brain cannot be reached.
 - **The spotlight** has its own Pi Zero 2 WH, which runs the same C# device service as the camera, and one 20 W light on a pan and tilt yoke. Rev L drew an ESP32 here, and your pick of 5 December replaced it so that everything we write stays C#. It offers aim, brightness and status, and it goes dark when it loses its link.
 - **The outside disc** is an adapter. It makes a device you already own, such as a camera, a motion detector or a light, a tool of the agent. A network camera needs no box at all, since its adapter is software in the brain. A wired device gets the disc, with a small computer inside.
@@ -199,7 +199,7 @@ The framework's policy is asked one question per tool: given this tool's effect,
 | Who may run what | F41's effects and policy, done |
 | Farm to farm questions | Agent to agent across servers, ADR 0117, done |
 | The agent's evals | F126's evals, done |
-| The event broker and client | **New.** Nothing in the framework speaks MQTT. Your pick of 5 December: MQTTnet for both, with its broker inside the brain. Keeping messages over a restart is ours to write, and a way from farm to farm is not in its README |
+| The event broker and client | **New.** Nothing in the framework speaks MQTT. Your pick of 5 December: MQTTnet for both, with its broker inside the brain's wall disc, on the siren's own small board. Keeping messages over a restart is ours to write, and a way from farm to farm is not in its README |
 | Reading pins and sensors on the Pi | **New, in the Nagwag repository only.** Microsoft's .NET IoT libraries are the likely candidate, also your pick |
 
 ## The brand
@@ -317,7 +317,7 @@ Meta charges for each delivered template message, by kind and by the receiver's 
 
 Fifteen parts, each a plan of its own with at most ten steps, its own branch, pull request, done-when and write-up. This document is the parent. A part's own plan is written when that part starts, from the code as it stands that day.
 
-![The parts as bars over time, December 2026 to March 2027, with 28 February marked, and parts 13 and 14 drawn dashed because their place is not picked](pictures/nagwag-parts-over-time.svg)
+![The parts as bars over time, December 2026 to March 2027, with 28 February marked, and parts 13 and 14 in March, after the wall](pictures/nagwag-parts-over-time.svg)
 
 The dates are my estimates and not a measurement. They hold only if the parts without hardware move at about one reviewed step a day, beside the framework's other open work. They are checked again each time a part closes.
 
@@ -336,8 +336,8 @@ The dates are my estimates and not a measurement. They hold only if the parts wi
 | 10 | Farm to farm | louis-agent and Nagwag | Rev L's health demo runs against three pretend farms: stopping farm B shows it unreachable at A and C after three missed checks, and a test proves no farm can fire another's siren |
 | 11 | The brand | Nagwag | The name cleared or changed, one brand sheet, the repository's front page in it, and one page for AfriForum |
 | 12 | Ready for the pilot | Nagwag | A written answer on each rule from the right body, power and the backup link designed, an install guide, the cost of one farm's kit, and an agreed way to hand an alert to AfriForum's own network |
-| 13 | The wall disc | Nagwag | The brain runs in its disc on your wall. It hears a question and answers it, its ring shows the states, and its siren still sounds with the agent's program stopped. Its place in the order is your pick, and its steps are in [how it is built](nagwag-implementation.md) |
-| 14 | The outside disc | Nagwag | A network camera you own gives the brain a picture and a motion event with no box of ours outside. A wired detector's alarm arrives as an event and a tool call switches a 12 V lamp, through the disc. Its place in the order is your pick |
+| 13 | The wall disc | Nagwag | The brain runs in its disc on your wall. It hears a question and answers it, its ring shows the states, and its siren still sounds with the agent's program stopped. After the wall, by your pick of 5 December. Its steps are in [how it is built](nagwag-implementation.md) |
+| 14 | The outside disc | Nagwag | A network camera you own gives the brain a picture and a motion event with no box of ours outside. A wired detector's alarm arrives as an event and a tool call switches a 12 V lamp, through the disc. After the wall, by your pick of 5 December |
 
 ### Why this order
 
@@ -347,7 +347,7 @@ Part 10 sits after the wall on purpose. The mail promises a prototype at your ho
 
 ### What can go wrong
 
-- **The pace.** Thirteen parts in twelve weeks was already the largest risk in this plan, and the new shape adds two: the wall disc and the outside disc. Where they go, and whether they are due before the wall, is the first open pick. If it slips, part 8 can move after the wall, since a camera alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February.
+- **The pace.** Thirteen parts in twelve weeks was already the largest risk in this plan, and the new shape adds two: the wall disc and the outside disc. Your pick of 5 December puts both after the wall, so they add nothing before 28 February. March now holds four parts, and its dates are the least certain in this plan. If it slips, part 8 can move after the wall, since a camera alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February.
 - **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the camera.
 - **The first real night.** Radar and heat sensors outdoors are the part an emulator knows least about. Part 9 is seven nights long for that reason.
 - **The model's cost and speed.** Neither is known until part 3 measures them on real pictures.
@@ -380,7 +380,7 @@ The same reference counts a picture by its area, near 1 200 tokens at 1280 by 72
 
 ### What it costs to build
 
-Two pieces were priced on 5 December, each part read on its own page at PiShop and Communica that day: the wall disc at R5 154.69 with an 8 GB Raspberry Pi 5, or R3 854.70 with the 4 GB one, and one outside disc at R693.89, all including VAT and before delivery. Both sums leave things out, and [how it is built](nagwag-implementation.md) lists what. Our own camera is not priced. The build document's R3 833.47 for a first set no longer holds, because Rev L adds a thermal sensor, a sonar, a servo driver and a 20 W head that has no part number yet. Rev L's page lists four of the new parts at R1 499.90, R245, R345 and R85, as its author read them. Part 7 prices the camera fresh at the shops on the day, one list you can order from.
+Two pieces were priced on 5 December, each part read on its own page at PiShop and Communica that day: the wall disc at R5 470.60 with an 8 GB Raspberry Pi 5, or R4 170.61 with the 4 GB one, and one outside disc at R693.89, all including VAT and before delivery. Both sums leave things out, and [how it is built](nagwag-implementation.md) lists what. Our own camera is not priced. The build document's R3 833.47 for a first set no longer holds, because Rev L adds a thermal sensor, a sonar, a servo driver and a 20 W head that has no part number yet. Rev L's page lists four of the new parts at R1 499.90, R245, R345 and R85, as its author read them. Part 7 prices the camera fresh at the shops on the day, one list you can order from.
 
 ### What each part teaches
 
@@ -405,7 +405,7 @@ Twelve choices were yours, and you made all of them on 5 December, each on its o
 | 1 | Where this plan and Nagwag's code live. Picked on 5 December: Nagwag's own repository, with the framework's rows keeping their plans in louis-agent | Part 0 |
 | 2 | When F36 is built. Picked on 5 December: right after F42.2, the untrusted frame, and ahead of the rest of F42 and F39. The roadmap's words follow for your ok | Part 1 |
 | 3 | The spotlight's computer. Picked on 5 December: our own spotlight gets a Pi Zero that runs the same C# device service as the camera, with no ESP32. Other makers' existing lights sit behind a C# service that speaks to them (the Gateway pattern) | Part 2 |
-| 4 | The event broker. Picked on 5 December: MQTTnet's broker inside the brain, in C#, with MQTTnet as the client on every device. Two new packages, both MIT | Part 4 |
+| 4 | The event broker. Picked on 5 December: MQTTnet's broker inside the brain, in C#, with MQTTnet as the client on every device. Two new packages, both MIT. Changed the same day with the new shape: the broker runs on the siren's own small board inside the wall disc, and the agent is one of its clients | Part 4 |
 | 5 | The line between the filter and the agent. Picked on 5 December: a filter in code, then the agent judges every event that passes | Part 4 |
 | 6 | The rule with no model. Picked on 5 December: while the model cannot be reached, every event that passes the code filter wakes the house | Part 3 |
 | 7 | What Nagwag may do alone. Picked on 5 December: at the gate it lights, speaks and asks you, and over the gate it sounds its siren, wakes the house and messages you at once. The level reaches the policy in two turns: a first turn can only look and returns a typed verdict that code checks, and a second turn opens with the rule for that level. Added the same day, after an outside review: the sensors must back the verdict, so the rule for a person over the gate opens only when radar and thermal on that camera also show a person in the armed zone, and otherwise the house is woken and you are asked | Part 5 |
@@ -416,14 +416,18 @@ Twelve choices were yours, and you made all of them on 5 December, each on its o
 | 12 | The Rev L pages. Picked on 5 December: the README and the build doc are rewritten from Rev L, the mail and these picks, and the raw pages stay off its main branch. They sit on the branch design/rev-l, which you chose to keep the same day | Part 0 |
 | 13 | How a device knows who is calling. Picked on 5 December, after an outside review: MCP's own way, OAuth. A token server in the brain issues short-lived tokens, and every call to a device carries one. It follows that the framework's client in part 1 fetches and sends a token, the device service in part 2 checks it, and a backup unit needs the token server too. Events over MQTT are outside MCP's rules and get their own answer in part 4. The token server is a new package, put to you when part 1 is planned | Parts 1 and 2 |
 
-Four more things you settled in words on 5 December, without a card.
+Seven more things you settled on 5 December, four of them in words without a card.
 
 - **The relay between farms** runs in your own Azure.
 - **The shape.** The brain is a round disc on a wall indoors and is also the house receiver. It has a microphone, a speaker, its states and a display. Our own camera has its small computer inside and only serves the tools. The outside disc is an adapter for a device you already own. Devices are grouped in areas.
 - **The wall disc's display** is Raspberry Pi's 5 inch Touch Display 2.
 - **The wall disc has no camera.**
 
-The new shape leaves ten choices open, and each comes to you on its own card. They are listed in [how it is built](nagwag-implementation.md), with the place of parts 13 and 14 first.
+- **Our own camera keeps all of Rev L**, picked on a card the same day: the radar, the thermal sensor, the heat sensor, the sonar and the moving eye.
+- **The siren has a board of its own**, picked on a card the same day: a Raspberry Pi Zero 2 W in the wall disc runs the siren and its button. A second card put the event broker on that board too, which changes where pick 4's broker runs.
+- **The two new parts come after the wall**, picked on a card the same day. On 28 February the brain runs on a bare board with a plain siren, and the wall disc's casing, its screen and the outside disc follow in March.
+
+The new shape leaves eight choices open, and each comes to you on its own card. They are listed in [how it is built](nagwag-implementation.md).
 
 Two questions were not picks. The first fell away with your address pick: whether `nagwag.co.za` and `nagwag.com` are yours no longer matters for the plan. The second is still open: who will you ask about the security industry's Act, PSIRA itself or a lawyer?
 
@@ -446,7 +450,7 @@ Each line names the part that settles it.
 - **Who holds the web addresses, the trade mark register, and the fee.** Part 11.
 - **The rivals' looks,** and the body of one article on AI cameras. Part 11.
 - **Solar, battery, the LTE link and any radio interface.** Not researched. Part 12.
-- **The house receiver's hardware.** It is inside the wall disc now, and a siren and a relay were priced on 5 December. How it keeps sounding with the agent stopped is an open pick.
+- **The house receiver's hardware.** It is inside the wall disc now, and a siren and a relay were priced on 5 December. It has a board of its own, by your pick, and the event broker runs on it. Whether the broker fits in that board's 512 MB is measured in part 4's first step.
 - **A voice on the device** that speaks and listens without the internet. Part 6.
 - **Reading an existing alarm panel or electric fence.** Part 12.
 - **Our own camera's prices.** The wall disc and the outside disc were priced on 5 December. The camera's parts were not read again. Part 7.
