@@ -1,4 +1,4 @@
-# 0004. A device's limits live in the device service, never in the model
+# 0004. A device's limits live in the device, never in the model
 
 **Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (From the device contract of Rev L, Louis's earlier design files. Accepted by Louis on 5 December 2026: "The model requests; the device enforces.")
 
@@ -23,7 +23,7 @@ Louis, 5 December 2026: "A device must enforce its own physical and operational 
 
 ## What it costs
 
-A limit that should change needs a new build of the device service, not a new sentence in a prompt. That is the point: nobody changes it by accident, and no picture of a sign can.
+A limit that should change needs a new build of the program that drives that hardware, the device service for a camera or a light and the siren's board's program for the house siren, and not a new sentence in a prompt. That is the point: nobody changes it by accident, and no picture of a sign can.
 
 Every limit is written twice, once for the real device and once for its pretend twin, and the two have to be kept the same.
 
