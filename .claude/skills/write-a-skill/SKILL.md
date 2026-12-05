@@ -46,7 +46,9 @@ once, or when getting it wrong costs a lot.
      `https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices`.
    - Claude Code's *Skills* page, for the header's fields and how skills load:
      `https://code.claude.com/docs/en/skills`.
-   - The skills already in `.claude/skills/`, for the shape this repository uses.
+   - The skills already in `.claude/skills/`, for the shape this repository uses, the framework's in its
+     `.claude/skills/`, and the way of working's table of skills still to come over. A job one of them covers is
+     brought over or changed, never written again under a new name (stop 3).
    - For a skill brought over, the framework's own copy on its `main` branch, and every path, test and skill it
      names, so each is rewritten for Nagwag or taken out.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
@@ -181,7 +183,9 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 
 Show Louis the whole file, the research it rests on with links, and the jobs it was tried on with what happened.
 A choice the research doesn't settle, such as which of two skills a job belongs to, goes to him on its own, with
-three options and the one you recommend. On his word it is committed on its own.
+three options and the one you recommend. When the job turns out not to be a new skill, because it is a hard stop or
+another skill covers it, hand that over the same way, with the draft text for where it does go. On his word it is
+committed on its own.
 
 ## References
 
