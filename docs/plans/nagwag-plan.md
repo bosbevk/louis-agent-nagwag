@@ -363,9 +363,9 @@ Meta charges for each delivered template message, by kind and by the receiver's 
 
 Fifteen parts, each a plan of its own with at most ten steps, its own branch, pull request, done-when and write-up. This document is the parent. A part's own plan is written when that part starts, from the code as it stands that day.
 
-![The parts as bars over time, December 2026 to March 2027, with 28 February marked, and parts 13 and 14 in March, after the wall](pictures/nagwag-parts-over-time.svg)
+![The parts as bars over time, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and up at your home from about 12 April](pictures/nagwag-parts-over-time.svg)
 
-This picture is out of date since 5 December. It shows part 0 as two days and has no part 15. It is redrawn once you have picked what gives way, as *What can go wrong* says.
+This picture was redrawn on 5 December, after your two picks that evening, and it replaces every earlier date in this plan. On 28 February the nights replay and one camera works on your desk. The camera, the siren's board and the brain go up at your home from about 12 April, and that is the earliest: it counts a reviewed step on every day, weekends too, with the bench work beside. The sums are under *Approved during the build*.
 
 The dates are my estimates and not a measurement. They hold only if the parts without hardware move at about one reviewed step a day, beside the framework's other open work. They are checked again each time a part closes.
 
@@ -406,7 +406,7 @@ Part 10 sits after the wall on purpose. The mail promises a prototype at your ho
 
 ### What can go wrong
 
-- **The date no longer adds up, and the picture of the parts over time is out of date.** A seventh outside review on 5 December said so, and the count bears it out. The way of working puts children N0.1 to N0.4 before part 2's first step in this repository, and they are about 30 reviewed steps. At one reviewed step a day that is the whole of December and part of January. After that, parts 2 to 7, part 9 and the proposed part 15 would have about six weeks, and together they are well over 80 steps. The picture still shows part 0 as two days and part 2 starting in December, it has no part 15, and its heading says six parts need no hardware, which the small board on the desk now changes. So 28 February holds only if something gives way, and what gives way is yours to pick. The picture is redrawn once you have picked.
+- **The date no longer adds up, and the picture of the parts over time is out of date.** A seventh outside review on 5 December said so, and the count bears it out. The way of working puts children N0.1 to N0.4 before part 2's first step in this repository, and they are about 30 reviewed steps. At one reviewed step a day that is the whole of December and part of January. After that, parts 2 to 7, part 9 and the proposed part 15 would have about six weeks, and together they are well over 80 steps. The picture still shows part 0 as two days and part 2 starting in December, it has no part 15, and its heading says six parts need no hardware, which the small board on the desk now changes. So 28 February could hold only if something gave way. You picked what on 5 December, and it is under *Approved during the build*.
 - **The pace.** Thirteen parts in twelve weeks was already the largest risk in this plan, and the new shape adds two: the wall disc and the outside disc. Your pick of 5 December puts both after the wall, so they add nothing before 28 February. March now holds four parts, and its dates are the least certain in this plan. If it slips, part 8 can move after the wall, since a camera alone already watches, speaks and wakes the house. The backup unit on the wall by the same date adds to this risk: it needs a second, bigger board and the take-over work before 28 February. So does pick 18: a first small relay moves from March into part 6, which is more work before the wall and less in part 10. Part 6 now holds the app's link, the relay, the keys, commands from away and the alerts, so its dates are estimated again when its own plan is written.
 - **The Pi Zero.** If the device service does not fit in 512 MB beside the camera, part 7 stops for a new pick: a lighter service, or a larger board in the camera.
 - **The first real night.** Radar and heat sensors outdoors are the part an emulator knows least about. Part 9 is seven nights long for that reason.
@@ -625,7 +625,9 @@ Each line names the part that settles it.
 
 ## Approved during the build
 
-Nothing yet.
+- **5 December 2026, in your words: "1", on the card "Pick what gives way so the wall on 28 February still adds up".** Less goes up first: one camera, the siren's board and the brain. The spotlight (part 8), the backup unit (child 9.1, and the last sentence of pick 9) and the first relay (child 6.4, and "before the wall" in pick 18) come after it is up at your home. Part 9 is then the seven nights alone, with no backup unit in them, and part 6 has four children.
+- **5 December 2026, on the card "Pick the date for less on the wall, now that I redid the sums": "28 February, a bench demo".** On 28 February the nights replay on a laptop and one camera of our own works on your desk, which is parts 2, 3 and 7. One reviewed step a day stays the pace. The sums behind the dates: the way of working's first four children are about 33 steps, from 7 December to about 10 January, with part 1 beside them in louis-agent. Then part 2 and part 3 are about 10 steps each, to about 30 January. Part 7 is bench work through February. Part 4 is about 24 steps, part 5 about 10 and part 6 about 24, to about 29 March, with the proposed part 15 on the bench beside part 6. The seven nights with their drill then run to about 12 April. That is the earliest, since it counts a step on every single day. The way of working's last two children, N0.5 and N0.6, wait until after that, because a second stream beside the parts would break the pace. Wherever this plan still says "the wall by 28 February", these two picks replace it.
+- **A correction of mine.** The first card's reason said a smaller wall keeps the date. The sums above show it does not, and I told you so before you picked the second card.
 
 ## Sources
 

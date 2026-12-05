@@ -1,87 +1,79 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 780 540' role='img' aria-label='Six parts need no hardware before the wall on 28 February' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif'>
-<rect width='780' height='540' fill='#ffffff'/>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 462' role='img' aria-label='A demo on your desk on 28 February, up at your home from mid April' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif'>
+<rect width='800' height='462' fill='#ffffff'/>
 <defs><marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='#8c959f'/></marker></defs>
-<text x='24' y='34' font-size='15' font-weight='600' fill='#1f2328' text-anchor='start'>Six parts need no hardware before the wall on 28 February</text>
-<text x='24' y='52' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Estimated dates, December 2026 to March 2027. Parts 13 and 14 come after the wall, by your pick of 5 December.</text>
-<line x1='200.0' x2='200.0' y1='88' y2='520' stroke='#d8dee4'/>
+<text x='24' y='34' font-size='15' font-weight='600' fill='#1f2328' text-anchor='start'>A demo on your desk on 28 February, up at your home from mid April</text>
+<text x='24' y='52' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Estimated from step counts at one reviewed step a day. Bench work runs beside. Parts 8, 10 and 12 to 14 follow after.</text>
+<line x1='200.0' x2='200.0' y1='88' y2='442' stroke='#d8dee4'/>
 <text x='200.0' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Dec 7</text>
-<line x1='250.5' x2='250.5' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='250.5' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Dec 21</text>
-<line x1='300.9' x2='300.9' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='300.9' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Jan 4</text>
-<line x1='351.4' x2='351.4' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='351.4' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Jan 18</text>
-<line x1='401.8' x2='401.8' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='401.8' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Feb 1</text>
-<line x1='452.3' x2='452.3' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='452.3' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Feb 15</text>
-<line x1='502.7' x2='502.7' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='502.7' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Mar 1</text>
-<line x1='553.2' x2='553.2' y1='88' y2='520' stroke='#d8dee4'/>
-<text x='553.2' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Mar 15</text>
+<line x1='244.4' x2='244.4' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='244.4' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Dec 21</text>
+<line x1='288.9' x2='288.9' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='288.9' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Jan 4</text>
+<line x1='333.3' x2='333.3' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='333.3' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Jan 18</text>
+<line x1='377.8' x2='377.8' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='377.8' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Feb 1</text>
+<line x1='422.2' x2='422.2' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='422.2' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Feb 15</text>
+<line x1='466.7' x2='466.7' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='466.7' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Mar 1</text>
+<line x1='511.1' x2='511.1' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='511.1' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Mar 15</text>
+<line x1='555.6' x2='555.6' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='555.6' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Mar 29</text>
+<line x1='600.0' x2='600.0' y1='88' y2='442' stroke='#d8dee4'/>
+<text x='600.0' y='78' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='middle'>Apr 12</text>
 <line x1='200' x2='600' y1='88' y2='88' stroke='#8c959f' stroke-width='1.25'/>
-<text x='24' y='118' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>0 The repository</text>
+<text x='24' y='118' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>0 The way of working</text>
 <line x1='200' x2='200.0' y1='114' y2='114' stroke='#d8dee4'/>
-<rect x='200.0' y='107' width='7.2' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='221.2' y='118' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Dec 9</text>
-<text x='24' y='144' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>1 MCP client, F36</text>
+<rect x='200.0' y='107' width='107.9' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='321.9' y='118' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Jan 10</text>
+<text x='24' y='144' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>1 MCP client, F36, beside</text>
 <line x1='200' x2='200.0' y1='140' y2='140' stroke='#d8dee4'/>
-<rect x='200.0' y='133' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='260.8' y='144' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Dec 20</text>
-<text x='24' y='170' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>2 Tools and emulators</text>
-<line x1='200' x2='225.2' y1='166' y2='166' stroke='#d8dee4'/>
-<rect x='225.2' y='159' width='46.9' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='286.1' y='170' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 14 to Dec 27</text>
-<text x='24' y='196' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>3 The night, replayed</text>
-<line x1='200' x2='275.7' y1='192' y2='192' stroke='#d8dee4'/>
-<rect x='275.7' y='185' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='336.5' y='196' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 28 to Jan 10</text>
-<text x='24' y='222' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>4 Events wake the brain</text>
-<line x1='200' x2='300.9' y1='218' y2='218' stroke='#d8dee4'/>
-<rect x='300.9' y='211' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='361.7' y='222' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 4 to Jan 17</text>
-<text x='24' y='248' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>5 What it may do alone</text>
-<line x1='200' x2='326.1' y1='244' y2='244' stroke='#d8dee4'/>
-<rect x='326.1' y='237' width='46.9' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='387.0' y='248' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 11 to Jan 24</text>
-<text x='24' y='274' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>6 Wake the house</text>
-<line x1='200' x2='351.4' y1='270' y2='270' stroke='#d8dee4'/>
-<rect x='351.4' y='263' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='412.2' y='274' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 18 to Jan 31</text>
-<text x='24' y='300' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>7 Our own camera</text>
-<line x1='200' x2='351.4' y1='296' y2='296' stroke='#d8dee4'/>
-<rect x='351.4' y='289' width='72.0' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='437.4' y='300' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 18 to Feb 7</text>
-<text x='24' y='326' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>8 The spotlight</text>
-<line x1='200' x2='401.8' y1='322' y2='322' stroke='#d8dee4'/>
-<rect x='401.8' y='315' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='462.6' y='326' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Feb 1 to Feb 14</text>
-<text x='24' y='352' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>9 On your wall</text>
-<line x1='200' x2='452.3' y1='348' y2='348' stroke='#d8dee4'/>
-<rect x='452.3' y='341' width='46.8' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='513.1' y='352' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Feb 15 to Feb 28</text>
-<text x='24' y='378' font-size='13' font-weight='600' fill='#1f2328' text-anchor='start'>The promised date</text>
-<line x1='200' x2='499.1' y1='374' y2='374' stroke='#d8dee4'/>
-<path d='M499.1 366l8 8l-8 8l-8 -8z' fill='#2f6fde'/>
-<text x='513.1' y='378' font-size='11.5' font-weight='600' fill='#1f2328' text-anchor='start'>Feb 28</text>
-<text x='24' y='404' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>11 The brand</text>
-<line x1='200' x2='200.0' y1='400' y2='400' stroke='#d8dee4'/>
-<rect x='200.0' y='393' width='198.2' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='412.2' y='404' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Jan 31</text>
-<text x='24' y='430' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>10 Farm to farm</text>
-<line x1='200' x2='502.7' y1='426' y2='426' stroke='#d8dee4'/>
-<rect x='502.7' y='419' width='72.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='588.8' y='430' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 1 to Mar 21</text>
-<text x='24' y='456' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>12 Ready for the pilot</text>
-<line x1='200' x2='502.7' y1='452' y2='452' stroke='#d8dee4'/>
-<rect x='502.7' y='445' width='97.3' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='614.0' y='456' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 1 to Mar 28</text>
-<text x='24' y='482' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>13 The wall disc</text>
-<line x1='200' x2='502.7' y1='478' y2='478' stroke='#d8dee4'/>
-<rect x='502.7' y='471' width='72.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='588.8' y='482' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 1 to Mar 21</text>
-<text x='24' y='508' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>14 The outside disc</text>
-<line x1='200' x2='527.9' y1='504' y2='504' stroke='#d8dee4'/>
-<rect x='527.9' y='497' width='72.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
-<text x='614.0' y='508' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 8 to Mar 28</text>
+<rect x='200.0' y='133' width='107.9' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='321.9' y='144' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Jan 10</text>
+<text x='24' y='170' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>11 The brand, beside</text>
+<line x1='200' x2='200.0' y1='166' y2='166' stroke='#d8dee4'/>
+<rect x='200.0' y='159' width='174.6' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='388.6' y='170' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Dec 7 to Jan 31</text>
+<text x='24' y='196' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>2 Tools and emulators</text>
+<line x1='200' x2='311.1' y1='192' y2='192' stroke='#d8dee4'/>
+<rect x='311.1' y='185' width='28.6' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='353.7' y='196' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 11 to Jan 20</text>
+<text x='24' y='222' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>3 The night, replayed</text>
+<line x1='200' x2='342.9' y1='218' y2='218' stroke='#d8dee4'/>
+<rect x='342.9' y='211' width='28.5' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='385.4' y='222' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 21 to Jan 30</text>
+<text x='24' y='248' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>7 Our own camera, bench</text>
+<line x1='200' x2='377.8' y1='244' y2='244' stroke='#d8dee4'/>
+<rect x='377.8' y='237' width='85.7' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='477.5' y='248' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Feb 1 to Feb 28</text>
+<text x='24' y='274' font-size='13' font-weight='600' fill='#1f2328' text-anchor='start'>The demo on your desk</text>
+<line x1='200' x2='463.5' y1='270' y2='270' stroke='#d8dee4'/>
+<path d='M463.5 262l8 8l-8 8l-8 -8z' fill='#2f6fde'/>
+<text x='477.5' y='274' font-size='11.5' font-weight='600' fill='#1f2328' text-anchor='start'>Feb 28</text>
+<text x='24' y='300' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>4 Events wake the brain</text>
+<line x1='200' x2='374.6' y1='296' y2='296' stroke='#d8dee4'/>
+<rect x='374.6' y='289' width='73.0' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='461.6' y='300' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Jan 31 to Feb 23</text>
+<text x='24' y='326' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>5 What it may do alone</text>
+<line x1='200' x2='450.8' y1='322' y2='322' stroke='#d8dee4'/>
+<rect x='450.8' y='315' width='28.6' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='493.4' y='326' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Feb 24 to Mar 5</text>
+<text x='24' y='352' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>6 Wake the house</text>
+<line x1='200' x2='482.5' y1='348' y2='348' stroke='#d8dee4'/>
+<rect x='482.5' y='341' width='73.1' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='569.6' y='352' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 6 to Mar 29</text>
+<text x='24' y='378' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>15 Brain and siren, bench</text>
+<line x1='200' x2='514.3' y1='374' y2='374' stroke='#d8dee4'/>
+<rect x='514.3' y='367' width='41.3' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='569.6' y='378' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 16 to Mar 29</text>
+<text x='24' y='404' font-size='13' font-weight='400' fill='#1f2328' text-anchor='start'>9 Seven nights at home</text>
+<line x1='200' x2='558.7' y1='400' y2='400' stroke='#d8dee4'/>
+<rect x='558.7' y='393' width='41.3' height='14' rx='7' fill='#8c959f' fill-opacity='0.18' stroke='#8c959f' stroke-width='1.25'/>
+<text x='614.0' y='404' font-size='11.5' font-weight='400' fill='#57606a' text-anchor='start'>Mar 30 to Apr 12</text>
+<text x='24' y='430' font-size='13' font-weight='600' fill='#1f2328' text-anchor='start'>Up at your home, earliest</text>
+<line x1='200' x2='600.0' y1='426' y2='426' stroke='#d8dee4'/>
+<path d='M600.0 418l8 8l-8 8l-8 -8z' fill='#2f6fde'/>
+<text x='614.0' y='430' font-size='11.5' font-weight='600' fill='#1f2328' text-anchor='start'>Apr 12</text>
 </svg>

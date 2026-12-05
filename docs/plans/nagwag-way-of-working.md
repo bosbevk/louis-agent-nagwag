@@ -175,6 +175,7 @@ These are not taken from the investigation, because they are yours alone.
 ## Approved during the build
 
 - **5 December 2026, on the card "Pick how Nagwag's skills and docs are held to their rules from day one": "Wait for part 2".** No test project, no test packages and no GitHub check until part 2. The checks are done by hand in each review until then.
+- **5 December 2026, on the card "Pick the date for less on the wall": "28 February, a bench demo".** One reviewed step a day stays the pace, so children N0.5 and N0.6 no longer run beside parts 2 and 3. They wait until Nagwag is up at your home, about mid April. Children N0.1 to N0.4 run from 7 December to about 10 January.
 - **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
 
 ## Sources
