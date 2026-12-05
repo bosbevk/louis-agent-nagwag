@@ -27,17 +27,18 @@ when it is written.
 | 6 | The agent loop and planning | N4: an event starts a turn with no person involved |
 | 7 | Context engineering | N0: what loads always, for one job, and for one kind of file |
 | 9 | Sessions and state | N4 and N6: an event written down and finished after a restart, the armed state |
+| 10 | Multi-agent orchestration | N10: agents on different farms that owe each other nothing |
 | 11 | Protocols | N1 and N4: a device's tools over MCP, its events over MQTT 5 |
 | 12 | Evaluation | N3 and N9: the nights replayed, then seven real nights counted |
 | 13 | Cost and token economics | N3 and N9: the cost of each night, read from the ledger |
-| 14 | Reliability | N4, N6 and N9: restarts, the internet gone, and the backup unit's lease |
+| 14 | Reliability | N4 and N6: restarts, and the internet gone |
 | 15 | Safety and security | N4, N5, N6 and N10: a device's own name and key, short-lived tokens, no port opened on a farm |
 | 16 | Human in the loop | N5 and N6: what Nagwag may do alone, and an alert with two choices |
 | 17 | Observability | N5 and N9: the record of every call, and each night's counts |
 | 18 | Testing and shipping | N2 and N7: the same tests against the pretend device and the real one |
 | 19 | Multimodal and computer use | N2 and N3: what the camera sees |
 
-Skills 2, 8, 10 and 20 are not exercised by any part as the plan reads today.
+Skills 2, 8 and 20 are not exercised by any part as the plan reads today.
 
 ### The skills only Nagwag teaches
 
@@ -45,7 +46,7 @@ Skills 2, 8, 10 and 20 are not exercised by any part as the plan reads today.
 |---|---|---|
 | Devices as tools | A device on another machine offers its abilities as tools, with its limits inside it and a pretend twin that serves the same tools | N1, N2, N7, N8 and N14 |
 | Events that wake an agent | Something in the world, not a person, starts a turn; a repeated or expired event does not, and every event is written down | N4 |
-| Physical safety | An agent's call can sound a siren or switch a light, so what it may do alone is set beforehand, a device's limits hold whatever the model asks, and the house still wakes with the model gone | N5, N6, N8, N13 and N15, by decision records [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
+| Physical safety | An agent's call can sound a siren or switch a light, so what it may do alone is set beforehand, a device's limits hold whatever the model asks, and the house still wakes with the model gone | N5, N6, N8 and N13, and N15 if Louis says yes to it, by decision records [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
 
 ## When a part is done
 

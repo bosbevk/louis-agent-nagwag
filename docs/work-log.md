@@ -41,12 +41,12 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
 | N5 | What Nagwag may do alone | After N4 |
-| N6 | Wake the house, reach a phone; five children | After N5, to about 29 March |
+| N6 | Wake the house, reach a phone; four children, and the first relay after the wall | 6 to 29 March, after N5 |
 | N7 | Our own camera, on the bench | Before the bench demo of 28 February |
-| N8 | The spotlight | Later |
-| N9 | On your wall: the backup unit and the seven nights; two children | The seven nights, ending about 12 April |
+| N8 | The spotlight | After Nagwag is up at Louis's home |
+| N9 | On your wall: the seven nights; the backup unit comes after the wall | 30 March to about 12 April |
 | N10 | Farm to farm | Later |
-| N11 | The brand | Later |
+| N11 | The brand | Beside N0, to the end of January |
 | N12 | Ready for the pilot | Later |
 | N13 | The wall disc | After the wall |
 | N14 | The outside disc | After the wall |

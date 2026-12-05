@@ -143,7 +143,7 @@ The parts-over-time picture moved its demo to 28 February. Its JSON changed, it 
 
 ## References
 
-- The plan, *Approved during the build*, 5 December 2026: how the pictures are drawn until child N0.4
+- The way of working, *Approved during the build*, 5 December 2026: how the pictures are drawn until child N0.4
 ````
 
 What makes it good, by Anthropic's guide:
