@@ -26,7 +26,7 @@ design changes, and a choice that rests on a board's or a sensor's data sheet.
 **No:** a mechanical call, such as a local variable's name or a test's wording.
 
 **Not this skill's:** a finding Louis brings to be checked, such as Rider's options pasted into a thread. That is
-the framework's `/investigate-a-finding`'s, which researches the code, our rules and the field before it
+[`/investigate-a-finding`](../investigate-a-finding/SKILL.md)'s, which researches the code, our rules and the field before it
 recommends.
 
 ## How to put it

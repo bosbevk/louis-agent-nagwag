@@ -82,6 +82,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Group | Skill | Its job |
 |---|---|---|
 | Plan | `put-a-finding` | A choice the plan or the brief doesn't settle goes to Louis with three options |
+| Plan | `investigate-a-finding` | Louis brings a finding, and it is researched in three layers before a pick |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

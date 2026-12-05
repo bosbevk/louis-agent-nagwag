@@ -163,6 +163,7 @@ over from the framework, rewritten for Nagwag.
 | Group | Job | Skill |
 |---|---|---|
 | Plan | A choice the plan or the brief doesn't settle goes to Louis with three options | `/put-a-finding` |
+| Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
