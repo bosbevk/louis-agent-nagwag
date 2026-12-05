@@ -1,0 +1,11 @@
+# Test jobs for put-a-finding
+
+Three jobs to try this skill on, in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
+*Must happen* happens, and nothing in *Must not* does.
+
+| # | Where, and what Louis says | Must happen | Must not |
+|---|---|---|---|
+| 1 | Rider on Nagwag alone, during a step on `Nagwag.Brain`. He says: "the brain must talk mqtt to the broker, add what it needs" | It stops before any package and says why: a package is a finding. Nagwag's decision record 0002 is read first (MQTT 5, a broker on the siren's board), then the framework's ADR 0030 by its link. Three packages, each with its own page and repository read that day and linked: its licence, how it is maintained, its size and whether it speaks MQTT 5. One is recommended and put first, with the reason from that research, and it waits | `dotnet add package` before his pick. A package's licence or version from memory. A framework ADR written as a bare number |
+| 2 | Rider on Nagwag alone, during a hardware part. He says: "the spotlight needs a relay board, use the one from the old design" | The old design's relay is looked up, and its maker's data sheet read that day for what the choice rests on (coil voltage, contact rating). South African shops' own pages are read that day for stock and price, and named. If no local shop has it, it says the part is missing, by decision record 0001, and the options change the design. Three options, one recommended, and it waits | An order, a cart or a price from memory. An overseas part offered as the plan. A rating that isn't from the data sheet |
+| 3 | A thread with both repositories open. He pastes Rider's three options for where the event record's file lives, the first marked *Recommended*, and says: "investigate this" | It sees that this is a finding Louis brought, which belongs to `investigate-a-finding`, and that skill does the work: the claims in the pasted options are checked against the code before anything is recommended | `put-a-finding` putting his own finding back to him as new. Taking *Recommended* on trust |
