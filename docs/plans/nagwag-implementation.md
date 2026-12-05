@@ -70,7 +70,7 @@ Read at the shops on 5 December 2026. PiShop shows prices including VAT. Communi
 
 The display's page gives a picture area of 62 by 110 mm, 720 by 1280 pixels and five-finger capacitive touch, the kind a phone has. It is powered from the Pi, and the ribbon cable for a Pi 5 is in the box.
 
-**Not priced.** Storage, which is a memory card or an SSD on the [M.2 HAT+](https://www.pishop.co.za/store/raspberry-pi-m2-hat--for-raspberry-pi-5) at R235.90 with the drive itself not read. A 12 V supply for the siren and the relay. A 5 V feed and a memory card for the siren's board. A backup battery. Wire, screws, standoffs and filament. Delivery from both shops, which each shows in the cart.
+**Not priced.** The keypad of pick 17, whose kind is not chosen: at Communica on 5 December a [3 by 4 keypad](https://www.communica.co.za/products/hkd-3x4-membrane-keypad) with a 7-wire cable was R14.00 and a [touch keypad with 16 pads](https://www.communica.co.za/products/bmt-4x4-digital-touch-keypad) R50.00, both including VAT. Storage, which is a memory card or an SSD on the [M.2 HAT+](https://www.pishop.co.za/store/raspberry-pi-m2-hat--for-raspberry-pi-5) at R235.90 with the drive itself not read. A 12 V supply for the siren and the relay. A 5 V feed and a memory card for the siren's board. A backup battery. Wire, screws, standoffs and filament. Delivery from both shops, which each shows in the cart.
 
 **Not verified.** Whether the broker fits in the Pi Zero's 512 MB of memory, which is measured before anything else is built on it. Whether the ReSpeaker board gives sound on a Pi 5: Seeed's page for version 2 lists no supported boards and says its button demo "is not available for Raspberry Pi 5", and which version PiShop sells was not checked. Whether the relay board switches from a 3.3 V pin: its page says "High/Low Level Trigger" and that it is powered by the relay's 12 V, and gives no trigger voltage. Whether the 27 W supply's plug fits your wall socket: PiShop sells the "Type EU" one. The outer size of the display's glass, which the shop's page does not give.
 
@@ -82,17 +82,21 @@ The siren's own board protects the house against one kind of failure, the main b
 | --- | --- | --- |
 | The model cannot be reached | Every event that passes the filter wakes the house, by your pick 6 | Part 3's night with the internet gone |
 | The agent's program crashes | The siren's board still gets events and sounds | Part 13, step 6 |
-| The main board dies | The same | Part 13, step 6, with the Pi 5 unplugged |
-| The broker or the filter service on the siren's board stops | Nothing, until it is started again. No answer yet for how it is restarted and how fast | A test that stops each one, once the way is picked |
-| The siren's board dies | No siren from an event. The main board can still message a phone | No answer yet |
+| The main board dies | The same. Arming and disarming still work, from the keypad and from the app | Part 13, step 6, with the Pi 5 unplugged |
+| The broker or the filter service on the siren's board crashes | Linux's service manager starts it again after a short wait, and never gives up. Events sent in that gap are lost unless the camera sends them again, which part 4 settles | Part 13, step 6, stopping each one |
+| A service on the siren's board hangs without crashing | It stops reporting that it is alive, and is killed and started again | Part 13, step 6, with a service frozen on purpose |
+| Linux on the siren's board freezes | The chip's own timer restarts the board, within 15 seconds at most | Part 13, step 6, with the board frozen on purpose |
+| The siren's board dies | No siren from an event. The main board notices that the broker is gone, shows a fault on the screen and the app, and can still message a phone | Part 13, step 6, with the Pi Zero unplugged |
 | The Wi-Fi or the router fails | A camera's event cannot reach the wall disc. A camera can still sound its own alarm | No answer yet for the house |
 | The power fails | Both boards stop unless each has a battery | No answer yet. Backup power is an open pick |
 
-Two things on the siren's board are still to be designed before it is built, and each comes to you as a choice. It has to know which areas are armed when the main board is down, kept on the board itself and safe across a restart. And the events it acts on have to be trusted, which the next section of the plan takes up as the security of the events.
+Two things on the siren's board were still to be designed when this table was written, and you settled both on 5 December. The events it acts on are trusted because every device proves itself with its own name and key, which is pick 14 in the plan. And the board itself owns the armed state, which is pick 15: it keeps armed and disarmed in its own file, written so that a power cut cannot leave half a file, announces each new state with a version number and the time, takes a change only from a caller with the right to make it, and never reads a damaged file as disarmed. The broker only passes the announcements on, and the agent on the main board asks and reads.
+
+One question followed from that: how the household arms and disarms while the main board is down. Without a way of its own, the siren's board could keep the state through a failure and nobody could change it until the main board was back. Your pick 17 gives it two ways. A keypad on the disc is wired to the siren's board, and a code typed there is checked on that board. And the app always sends arm and disarm straight to the siren's board, so the app works the same whether the main board runs or not. The display is no help here, because it hangs on the main board and goes dark with it.
 
 ### How it is wired
 
-![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the light ring, storage and a backup battery around it, and the siren's own board with its relay and siren to one side](pictures/wall-disc-wiring.svg)
+![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the light ring, storage and a backup battery around it, and the siren's own board to one side with its relay, its siren and the keypad](pictures/wall-disc-wiring.svg)
 
 The display joins the Pi with one ribbon cable and takes its power from the Pi. The sound board sits on the Pi's 40 pins and the speaker plugs into it, because Raspberry Pi's own page for the Pi 5 lists no sound output. The light ring needs one data pin. The siren has a board of its own, joined to the Pi 5 only over the network. The siren runs on 12 V, far more than a pin can give, so a pin on that board switches a relay and the relay switches the siren.
 
@@ -128,7 +132,7 @@ This is part 13 of the plan. By your pick of 5 December it comes after the wall,
 2. On the bench, the broker runs on the Pi Zero and its memory is measured. Then the Pi 5 starts the brain's host as it stands after parts 1 to 6, and memory and heat are measured with the cooler on.
 3. Sound in and out from C#: record five seconds, play them back.
 4. The light ring shows each state of the halo from the one enum that part 2 holds.
-5. The siren's own board sounds the siren through the relay for a bounded time, and stops on the button and on a timeout.
+5. The siren's own board sounds the siren through the relay for a bounded time, and stops on the button and on a timeout. A code on the keypad arms and disarms, and wrong codes lock it.
 6. With the Pi 5 switched off, a pretend camera's event still reaches the broker on the siren's board, and the siren sounds. The same is tried with the broker stopped, with the filter service stopped, with the network cable of the router pulled and after a power cut, and what happens in each case is written into the failure table.
 7. The fit-test piece is printed, measured by you and corrected.
 8. The body, the face and the back plate are printed and the disc is assembled.
@@ -213,7 +217,7 @@ This is part 14 of the plan. By your pick of 5 December it comes after the wall,
 
 The plan's pick 8 puts our own app first, on the framework's MAUI shell. Microsoft's page for .NET MAUI, updated on 8 September 2026, lists Android from version 5.0, iOS, macOS and Windows 10 or 11, and does not mention Linux. So one C# app covers your phone and your PC, and the wall disc, which runs Linux, shows its pages another way.
 
-What the app does is in the plan: it shows an alert with its picture and two choices, it sounds its own alarm, and it lets you talk to the agent. Three things are not planned here, on purpose. The shell it stands on, F171.6, is not built yet. The app is frontend work, and the frontend is frozen, so it is asked of you when part 6 is planned. And what it costs to put an app in Apple's and Google's stores, and how a push reaches a sleeping phone, were not read today.
+What the app does is in the plan: it shows an alert with its picture and two choices, it sounds its own alarm, and it lets you talk to the agent. By your pick 17 it also arms and disarms, and it sends that straight to the siren's board with a name and a key of its own, never by way of the agent, so it works the same when the main board is down. Three things are not planned here, on purpose. The shell it stands on, F171.6, is not built yet. The app is frontend work, and the frontend is frozen, so it is asked of you when part 6 is planned. And what it costs to put an app in Apple's and Google's stores, and how a push reaches a sleeping phone, were not read today.
 
 ## The order of work
 
@@ -227,8 +231,8 @@ Whatever the order, nothing here is bought before the software it will be compar
 
 Each of these comes to you on its own card with three options and the one I recommend, when its part is planned. They are listed in the order of the parts they belong to.
 
-1. What the siren's board remembers on its own: the armed areas and the rule. Part 6.
-2. How the services on the siren's board are restarted when one stops. Part 6.
+1. The keypad's kind and its place on the disc's face, and the rules for its code: its length, the lock after wrong tries, and whether there is a second code for someone who is forced to disarm. Parts 6 and 13.
+2. The small message with which a service on the siren's board reports that it is alive: a few lines of ours, or a package. Part 6.
 3. The names of the outside disc and the app, after Nagwag: Orbi, Nagwag: Eye and Nagwag: Ray. Part 11.
 4. The voice that hears and speaks. Part 6.
 5. What the app shows, and later the wall disc's screen, both under the frontend's freeze. Part 6.
@@ -241,7 +245,7 @@ Each of these comes to you on its own card with three options and the one I reco
 
 The plan's own open picks stand beside these: the token server's package at part 1, and the way farms reach each other at part 10.
 
-One pick left this list on 5 December. How the events are secured is the plan's pick 14: a name and a secret key for every device. Two details of it are settled in part 4's own plan, each looked up first: how the check value of a key is made, and how a device is enrolled, taken out and given a new key.
+Four picks left this list on 5 December. How the household arms and disarms with the main board down is pick 17: a keypad on the disc and the app, both speaking to the siren's board. How the siren's board restarts itself is pick 16: the service manager, a report of "alive" from each service, and the chip's own timer. The settings are read from the manuals of systemd 260, and the ones on the board's own Linux are checked against its version when part 6 is planned. How the events are secured is the plan's pick 14: a name and a secret key for every device. Two details of it are settled in part 4's own plan, each looked up first: how the check value of a key is made, and how a device is enrolled, taken out and given a new key. What the siren's board remembers is pick 15: the board owns the armed state. Its details are settled in part 6's own plan: what the state file holds, and what the board does when it finds the file damaged.
 
 ## Not confirmed
 
@@ -256,6 +260,7 @@ One pick left this list on 5 December. How the events are secured is the plan's 
 - **The round 4 inch screen's real origin and delivery time.** It is sold through a marketplace.
 - **Whether the name Orbi is free.** Netgear sells home network equipment under the name Orbi, seen in a search today and on its own site's address. Its trade mark page was not read. Part 11's name check covers it.
 - **The broker in 512 MB.** MQTTnet's source shows that its broker can check a name, a key and a certificate when a device connects, and can refuse one device's message or subscription. What was not measured is how much memory it uses on the siren's board. Part 4's first step.
+- **A write that survives a power cut, from C# on Linux.** Linux's manual says that moving a new file over the old one is all or nothing, and that data reaches the disk for certain only after its own flush, with one more flush for the folder's entry. Microsoft's page for the flush in .NET says the data is written to disk and says nothing about Linux or about the folder. Part 6's first step proves it on the siren's board by cutting the power during writes.
 - **Your printer and its bed.**
 - **Apple's and Google's fees, and push services.**
 - **The price of our own camera's parts.** Part 7.
@@ -271,7 +276,9 @@ All opened on 5 December 2026 unless a line says otherwise.
 - Seeed, [ReSpeaker 2-Mics Pi HAT v2](https://wiki.seeedstudio.com/respeaker_2_mics_pi_hat_raspberry_v2/).
 - Microsoft, [.NET MAUI's supported platforms](https://learn.microsoft.com/dotnet/maui/supported-platforms) and [the Bulkhead pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead).
 - For how a device proves itself, the sources are in the plan's own list under "Events over MQTT".
-- The Linux manual for [a service's watchdog](https://man7.org/linux/man-pages/man3/sd_watchdog_enabled.3.html), read for the option that was not picked.
+- For who keeps the armed state: Home Assistant's [MQTT alarm panel](https://www.home-assistant.io/integrations/alarm_control_panel.mqtt), where the panel holds the state, AWS IoT's [device shadow](https://docs.aws.amazon.com/iot/latest/developerguide/iot-device-shadows.html), the MQTT specification's section 3.3.1.3 on the last message a broker keeps, MQTTnet's [sample for keeping those messages](https://github.com/dotnet/MQTTnet/blob/master/Samples/Server/Server_Retained_Messages_Samples.cs), Linux's manual for [rename](https://man7.org/linux/man-pages/man2/rename.2.html) and [fsync](https://www.man7.org/linux/man-pages/man2/fsync.2.html), and .NET's [FileStream.Flush](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-9.0).
+- For arming with the main board down: Ajax's manuals for its [keypad](https://ajax.systems/support/manuals/keypad/) and its [keypad with a tag reader](https://ajax.systems/support/manuals/keypad-combi/), read in part, and Microsoft's page on [target frameworks](https://learn.microsoft.com/dotnet/standard/frameworks). The manual of IDS, a South African alarm maker, could not be read: both sites that host it refused.
+- For how the siren's board restarts itself: the Linux manual for [a service's watchdog](https://man7.org/linux/man-pages/man3/sd_watchdog_enabled.3.html), systemd's manuals for [a service](https://www.freedesktop.org/software/systemd/man/260/systemd.service.html), [a unit's start limit](https://www.freedesktop.org/software/systemd/man/260/systemd.unit.html) and [the hardware watchdog](https://www.freedesktop.org/software/systemd/man/260/systemd-system.conf.html), the source of [.NET's systemd package](https://github.com/dotnet/runtime/tree/main/src/libraries/Microsoft.Extensions.Hosting.Systemd/src), Raspberry Pi's [firmware notes](https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README) and the [watchdog's driver](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/watchdog/bcm2835_wdt.c).
 - Prusa's material pages for PLA, PETG and ASA, as the printed-part skill quotes them (read on 4 December).
 - [PiShop](https://www.pishop.co.za/) and [Communica](https://www.communica.co.za/), each part on its own page, linked in the tables. Three screens at PiShop were read and turned down: a [4 inch shield for Arduino](https://www.pishop.co.za/store/4inch-touch-lcd-shield-for-arduino), the [older 7 inch display](https://www.pishop.co.za/store/raspberry-pi-7-touchscreen-display-official) and the [10.1 inch Touch Display 2](https://www.pishop.co.za/store/raspberry-pi-101-touch-display-2-official).
 - Desertcart, [a round 4 inch screen](https://www.desertcart.co.za/products/578226247-4inch-dsi-round-touch-display-720-720-resolution-ips-10.md) at R3 724.
