@@ -1,0 +1,155 @@
+# Nagwag: Development Guide
+
+## How to work with Louis
+
+Nagwag is a night watcher a home, a farm or a business can trust: hardware and software built on the louis-agent
+framework. Louis is a software engineer learning to become an AI engineer, and Nagwag is where the framework meets
+the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](plans/nagwag-plan.md).
+
+1. **Louis drives the code.** Implement only what Louis asks for, one step at a time; planning, reviews and learning
+   write-ups happen in the Claude project, so don't start the next part on your own.
+2. **Small steps, small parts.** Each step is one commit with its test, small enough to review in about ten
+   minutes. A part holds at most about ten steps; anything bigger is a parent with dotted children (`N4.1`), each
+   its own plan, branch, pull request to `main`, done-when and write-up, so `main` moves every few days.
+3. **Plan first, and keep the plan.** Before the first step, the plan Louis approved is saved to [plans/](plans/)
+   and committed on its branch; it changes only under *Approved during the build*. Every plan names the model and
+   the effort for each kind of work (Louis, 5 December 2026). When the work is done the plan goes: its lasting parts
+   move to a decision record, a project doc or a write-up, and the file is deleted.
+4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
+   design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
+   where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
+5. **Stop after each step** and wait for Louis to review and understand it before starting the next one.
+6. **Teach, don't just do.** Name the AI-engineering concept behind each step and where it sits in
+   [the framework's skill map](https://github.com/bosbevk/louis-agent/blob/main/src/docs/GOAL.md).
+7. **Measure, don't assume.** Ask before anything that spends real money and before pushing.
+8. **Write it up, and bring the docs along.** Every part, fix and cleanup ends with its write-up for Louis to read
+   ([learning/](learning/README.md)) and with the docs and pictures of everything it touched matching the code again.
+   A doc talks like a friend, in paragraphs, never a list of dense points; a doc touched that doesn't is rewritten in
+   the same change. A part is done when its done-when is met, its tests pass, its docs match the code and Louis has
+   read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
+   written down (his answer of 5 December 2026).
+9. **Source of truth:** [plans/](plans/) (how we're building it now), [fixes/](fixes/README.md) (what broke and
+   why), [projects/](projects/README.md) (how each project works), [architecture/](architecture/README.md) (how the
+   whole is laid out) and [adr/](adr/README.md) (why). Update them rather than duplicating them.
+10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
+    settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
+    written as asked, a part that doesn't fit), don't choose: put each finding to Louis on its own, with three
+    options, each with what it changes and what it costs, and the one you recommend and why. Wait for his pick.
+    A mechanical call (a local variable's name, a test's wording) is not a finding.
+11. **Look up the pattern, then give three options.** A design choice is never "your call" and never the first
+    pattern that comes to mind: look up the patterns that fit, then put three options to Louis as rule 10 says, each
+    naming its pattern in plain words, with the sources and the one you recommend.
+
+## Nagwag's three standing rules
+
+[Decision record 0001](adr/0001-three-standing-rules.md) holds them, and every step keeps them.
+
+- **All the code we write is C#**, on .NET. A device from another maker sits behind a C# service of ours.
+- **Every part is printed at home or bought in South Africa.** A part no local shop has is said to be missing, and
+  the design changes before an order goes overseas.
+- **Every device tool has a pretend twin**, on one shared contract, and the same tests run against both. The
+  pretend one is built first.
+
+Nagwag also follows many of the framework's decisions by link. A doc here always writes "the framework's ADR"
+before such a number, so a number is never read as one of Nagwag's own.
+
+## The loop of a step
+
+One step is one commit. These waits hold whether or not a skill is loaded.
+
+1. **Do it.** The test comes first and is seen failing for the expected reason, then the code. For a device
+   tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no
+   test first.
+2. **Finish it.** Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
+3. **Show it, and wait.** The files it changes, the commit message and the explanation, with the test failing
+   before the code and passing after. No commit before Louis's ok.
+4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
+
+**Which tests, and when.** Before a commit, run only the tests of what the step touched. Before a pull request,
+merge `main` into the branch first, and then the full suite of unit tests must pass. Until part 2 brings the
+first tests (Louis's pick, 5 December 2026), each step is checked by hand in its review, against the list in
+[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs).
+
+**In Rider, Rider's tools come first** ([the framework's ADR 0052](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md)).
+For any job a Rider tool covers (format, inspect, build, test, rename, find usages, symbol info, git status) use
+that tool, never a hand edit, a script or a search-and-replace that does the same thing less well. A shell
+command is for what no Rider tool does; *Brave mode* stays off.
+
+## Hard stops
+
+Never without Louis's word, each time. His yes for one is not a yes for the next.
+
+- **A push or a merge.** He merges, unless he says "merge" (rule 7).
+- **A merge without its code review.** Before every merge, a docs-only one too, he is asked whether the code
+  review runs on its last push, and asked again before any second review of the fixes. On his yes each finding is
+  fixed or has his word to leave it. The reviewer only reports, and the thread that built the work fixes.
+- **A run that spends real money.** A test call of a model is the exception: run it, and report what it cost
+  after. Still ask before anything much larger, such as a long eval series.
+- **Anything bought.** Nothing is bought without Louis's yes: no board, sensor, cable, filament, tool, service or
+  subscription. A parts list priced at a shop is a proposal, never an order.
+- **A part from anywhere else.** Every part is printed at home or bought in South Africa
+  ([decision record 0001](adr/0001-three-standing-rules.md)). A part that would have to come from overseas is put
+  to Louis as a finding, never ordered.
+- **A change that can sound a siren, switch a relay or disarm, without its boundary review.** Code or
+  configuration that can reach the siren, a relay or the armed state goes in only after its
+  boundary review, on the same push as the code review, with its findings resolved the same way. A boundary is
+  also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
+  [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
+  [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and
+  [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
+- **A new package.** Three options first, with what speaks for and against each.
+- **A new decision record, or a new rule in one.** Propose it in a few lines and wait.
+- **A design choice the plan doesn't settle** (rules 10 and 11).
+- **A commit.** Show the step first, and wait for his ok.
+- **The next step.** Stop after each one (rule 5).
+
+**Every commit is Louis's, and one Claude wrote says so in one line.** The author is
+`Louis Marais <84603591+bosbevk@users.noreply.github.com>`, a merge of `main` too. A commit Claude wrote ends with
+`Co-Authored-By: Claude <noreply@anthropic.com>`, and no commit or pull request carries any other line that names
+Claude.
+
+**"Finish unattended" lifts the shipping stops only.** For the work he named, it covers the stop after each step,
+the commit, the push, the pull request and the merge. It never covers anything bought, a part from overseas, a
+change that can sound a siren, switch a relay or disarm, a new decision record, a new package, a paid run or a
+design choice. Each of those goes to him on a card, and the work that doesn't depend on it carries on.
+
+**The framework's frontend freeze.** No new screen, theme or component is started because it is interesting, and a
+new piece of work starts only for a need that was shown. Whether the freeze covers Nagwag's own app and wall
+display waits for Louis's word; until then it is treated as covering them. When a request would expand a screen,
+say so and ask before planning it.
+
+Five more ways of working, in his words:
+
+- **Research first.** Louis, 2026-11-13: "do research first". Before an answer, a finding, a plan or a doc: read
+  the code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject
+  that lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on
+  the web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said
+  plainly.
+- **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
+  before every batch of work, saying what it does.
+- **Do the work yourself.** Louis, 2026-11-04: "do not pass on the work you do it". No build work is handed to another
+  agent unless he asks for one.
+- **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
+  that says what you are busy with names the skill as it starts, and every reply about work ends with one line
+  naming each skill it followed and what for, or "no skill" when none fit.
+- **Say where a skill fell short.** Louis, 2026-11-21: "if you execute a task and you find the skill lacking then
+  you must suugest an improvement or a new skill". Say which skill, what it lacked, and the change or the new skill
+  proposed. A skill changes only on his word.
+
+## Beside the framework
+
+In Rider, opened on Nagwag alone, only this repository's files load, so every hard stop Nagwag needs is here. In a
+thread with both repositories open, the framework's instructions and skills load beside these, and Claude Code does
+not decide between two that disagree. So nothing written here may contradict the framework's files. Where a skill
+exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files.
+
+## Skills
+
+A skill is a procedure that loads for its job. Use the one that fits. Nagwag has none yet; each adds its row here
+when it comes over from the framework, rewritten for Nagwag.
+
+| Group | Job | Skill |
+|---|---|---|
+
+---
+[The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)
