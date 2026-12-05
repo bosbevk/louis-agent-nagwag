@@ -56,8 +56,8 @@ A whole class, the framework's `ChromeSetup`:
 /// two switches. When Chrome isn't set up it hands back a renderer that explains what's missing, so nothing has to
 /// check for null and the model still gets a useful answer.
 /// </remarks>
-/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">ADR 0024: choices are enums</seealso>
-/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0038-the-browser-says-what-it-is.md">ADR 0038: the browser says what it is</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0038-the-browser-says-what-it-is.md">the framework's ADR 0038: the browser says what it is</seealso>
 internal sealed class ChromeSetup : IPageRendererSetup
 ```
 
