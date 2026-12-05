@@ -145,11 +145,12 @@ exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the on
 
 ## Skills
 
-A skill is a procedure that loads for its job. Use the one that fits. Nagwag has none yet; each adds its row here
-when it comes over from the framework, rewritten for Nagwag.
+A skill is a procedure that loads for its job. Use the one that fits. Each skill adds its row here when it comes
+over from the framework, rewritten for Nagwag.
 
 | Group | Job | Skill |
 |---|---|---|
+| Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
 [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)

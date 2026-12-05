@@ -4,10 +4,16 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
+    <File Path="CLAUDE.md" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/write-a-skill/">
+    <File Path=".claude/skills/write-a-skill/SKILL.md" />
+    <File Path=".claude/skills/write-a-skill/tests.md" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/build.md" />
+    <File Path="docs/CLAUDE.md" />
   </Folder>
   <Folder Name="/docs/adr/">
     <File Path="docs/adr/0001-three-standing-rules.md" />
