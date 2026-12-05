@@ -2,7 +2,7 @@
 
 5 December 2026. A draft for Louis to approve, beside [the plan](nagwag-plan.md). Nothing is bought or built from it yet.
 
-![The wall disc in the middle with the model, people and other farms around it, and four kinds of device below: our own camera, our own spotlight, the outside disc and a camera you already own](pictures/nagwag-system.svg)
+![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](pictures/nagwag-system.svg)
 
 ## The short version
 
@@ -10,13 +10,15 @@ The plan says what Nagwag is and in which order its parts are built. This page s
 
 On 5 December you gave Nagwag a new shape in your own words, and this page is written to it. There are four pieces.
 
-**The wall disc** hangs indoors and is the Farm Brain. In your words: "the farm brain design will be a round disk mounted on a wall", "it will have a mic and speaker", "you will be able to ask it things and it will talk back", "with it's states and display". It is also the house receiver, the thing that wakes you: "the brain and receiver can be one thing mounted on the wall". It has no camera: "we do not need a camera on the brain, the brain has the screen mic and speaker for you to interact with".
+**The wall disc** hangs indoors and is the Farm Brain. Its name is Nagwag: Orbi, in your words of 5 December: "make it Farm Brain can be called Orbi", "nagwag: orbi, nagwag: eye, etc". In your words: "the farm brain design will be a round disk mounted on a wall", "it will have a mic and speaker", "you will be able to ask it things and it will talk back", "with it's states and display". It is also the house receiver, the thing that wakes you: "the brain and receiver can be one thing mounted on the wall". It has no camera: "we do not need a camera on the brain, the brain has the screen mic and speaker for you to interact with".
 
-**Our own camera** stands outside with its small computer built in: "our own camera will have the hardware inside". It holds no agent. It only offers its tools to the brain: "it is to serve the tools only".
+**Our own camera**, Nagwag: Eye, stands outside with its small computer built in: "our own camera will have the hardware inside". It holds no agent. It only offers its tools to the brain: "it is to serve the tools only".
 
 **The outside disc** is an adapter. It makes a device you already own a tool of the agent: "the outside disc is only for making say an eixsting camera a smart AI camera", "or an existing motion detector etc."
 
 **The app** is the fourth: "and then the app on your devices".
+
+Our own spotlight, which the plan already had, is named Nagwag: Ray by your pick of the same day.
 
 Many cameras and lights hang on one agent, and each belongs to an area such as the gate or the yard: "now you can connect multiple cameras and lights to one agent in areas".
 
@@ -30,7 +32,7 @@ Everything priced today comes to R5 470.60 for the wall disc with the 8 GB board
 
 ## How the pieces talk
 
-Nothing here changes what the plan already settled, and this is the short reminder. The brain asks a device to do something with a tool call, which travels as MCP over HTTP and carries a short-lived token from the token server in the brain. A device tells the brain what it noticed with an event, which travels over MQTT 5 through the broker in the brain. A device is named in the brain's settings and a person approves it before it is used.
+Nothing here changes what the plan already settled, and this is the short reminder. The brain asks a device to do something with a tool call, which travels as MCP over HTTP and carries a short-lived token from the token server in the brain. A device tells what it noticed with an event, which travels over MQTT 5 to the broker on the siren's small board inside the wall disc. A small service on that board reads each event and applies the filter rule, and the agent on the main board is one more client of the same broker. The broker only carries messages. The filter and the siren's control are that service's work. Every device proves itself to the broker with its own name and its own secret key, over an encrypted link, and the siren's board checks the key itself, so events keep arriving with the main board down. That is pick 14 in the plan, with its four requirements. A device is named in the brain's settings and a person approves it before it is used.
 
 Areas are new. My reading of your words is that every device gets a name and an area in the brain's settings, every event carries its area, and the agent can ask for "the lights at the gate" and get the tools of that area. How an area is written into an event and a tool's name is a design choice for part 4's own plan.
 
@@ -72,6 +74,22 @@ The display's page gives a picture area of 62 by 110 mm, 720 by 1280 pixels and 
 
 **Not verified.** Whether the broker fits in the Pi Zero's 512 MB of memory, which is measured before anything else is built on it. Whether the ReSpeaker board gives sound on a Pi 5: Seeed's page for version 2 lists no supported boards and says its button demo "is not available for Raspberry Pi 5", and which version PiShop sells was not checked. Whether the relay board switches from a 3.3 V pin: its page says "High/Low Level Trigger" and that it is powered by the relay's 12 V, and gives no trigger voltage. Whether the 27 W supply's plug fits your wall socket: PiShop sells the "Type EU" one. The outer size of the display's glass, which the shop's page does not give.
 
+### What still works when something fails
+
+The siren's own board protects the house against one kind of failure, the main board or the agent stopping. It does not make the alarm independent of everything, and this table says so plainly. A row that says "no answer yet" is a gap in the plan, not a promise.
+
+| What fails | What still happens | Proved by |
+| --- | --- | --- |
+| The model cannot be reached | Every event that passes the filter wakes the house, by your pick 6 | Part 3's night with the internet gone |
+| The agent's program crashes | The siren's board still gets events and sounds | Part 13, step 6 |
+| The main board dies | The same | Part 13, step 6, with the Pi 5 unplugged |
+| The broker or the filter service on the siren's board stops | Nothing, until it is started again. No answer yet for how it is restarted and how fast | A test that stops each one, once the way is picked |
+| The siren's board dies | No siren from an event. The main board can still message a phone | No answer yet |
+| The Wi-Fi or the router fails | A camera's event cannot reach the wall disc. A camera can still sound its own alarm | No answer yet for the house |
+| The power fails | Both boards stop unless each has a battery | No answer yet. Backup power is an open pick |
+
+Two things on the siren's board are still to be designed before it is built, and each comes to you as a choice. It has to know which areas are armed when the main board is down, kept on the board itself and safe across a restart. And the events it acts on have to be trusted, which the next section of the plan takes up as the security of the events.
+
 ### How it is wired
 
 ![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the light ring, storage and a backup battery around it, and the siren's own board with its relay and siren to one side](pictures/wall-disc-wiring.svg)
@@ -111,7 +129,7 @@ This is part 13 of the plan. By your pick of 5 December it comes after the wall,
 3. Sound in and out from C#: record five seconds, play them back.
 4. The light ring shows each state of the halo from the one enum that part 2 holds.
 5. The siren's own board sounds the siren through the relay for a bounded time, and stops on the button and on a timeout.
-6. With the Pi 5 switched off, a pretend camera's event still reaches the broker on the siren's board, and the siren sounds.
+6. With the Pi 5 switched off, a pretend camera's event still reaches the broker on the siren's board, and the siren sounds. The same is tried with the broker stopped, with the filter service stopped, with the network cable of the router pulled and after a power cut, and what happens in each case is written into the failure table.
 7. The fit-test piece is printed, measured by you and corrected.
 8. The body, the face and the back plate are printed and the disc is assembled.
 9. It hears a question and answers it, in the way picked for the voice.
@@ -209,16 +227,21 @@ Whatever the order, nothing here is bought before the software it will be compar
 
 Each of these comes to you on its own card with three options and the one I recommend, when its part is planned. They are listed in the order of the parts they belong to.
 
-1. The voice that hears and speaks. Part 6.
-2. What the app shows, and later the wall disc's screen, both under the frontend's freeze. Part 6.
-3. Whether our own camera's body is still a disc. Part 11.
-4. The sound board for a Pi 5. Part 13.
-5. The wall disc's backup power. Part 13.
-6. The outside disc's power: from a network cable, or from the detector's 12 V. Part 14.
-7. The library that speaks ONVIF and takes a frame from a video stream. A new package. Part 14.
-8. The names of an adapter's tools, such as a plain light that only switches on and off. Part 14.
+1. What the siren's board remembers on its own: the armed areas and the rule. Part 6.
+2. How the services on the siren's board are restarted when one stops. Part 6.
+3. The names of the outside disc and the app, after Nagwag: Orbi, Nagwag: Eye and Nagwag: Ray. Part 11.
+4. The voice that hears and speaks. Part 6.
+5. What the app shows, and later the wall disc's screen, both under the frontend's freeze. Part 6.
+6. Whether our own camera's body is still a disc. Part 11.
+7. The sound board for a Pi 5. Part 13.
+8. The wall disc's backup power. Part 13.
+9. The outside disc's power: from a network cable, or from the detector's 12 V. Part 14.
+10. The library that speaks ONVIF and takes a frame from a video stream. A new package. Part 14.
+11. The names of an adapter's tools, such as a plain light that only switches on and off. Part 14.
 
 The plan's own open picks stand beside these: the token server's package at part 1, and the way farms reach each other at part 10.
+
+One pick left this list on 5 December. How the events are secured is the plan's pick 14: a name and a secret key for every device. Two details of it are settled in part 4's own plan, each looked up first: how the check value of a key is made, and how a device is enrolled, taken out and given a new key.
 
 ## Not confirmed
 
@@ -231,6 +254,8 @@ The plan's own open picks stand beside these: the token server's package at part
 - **An outdoor wired detector.** Only one indoor model's guide was read.
 - **Mains wiring of a light.** Not read. An electrician's work.
 - **The round 4 inch screen's real origin and delivery time.** It is sold through a marketplace.
+- **Whether the name Orbi is free.** Netgear sells home network equipment under the name Orbi, seen in a search today and on its own site's address. Its trade mark page was not read. Part 11's name check covers it.
+- **The broker in 512 MB.** MQTTnet's source shows that its broker can check a name, a key and a certificate when a device connects, and can refuse one device's message or subscription. What was not measured is how much memory it uses on the siren's board. Part 4's first step.
 - **Your printer and its bed.**
 - **Apple's and Google's fees, and push services.**
 - **The price of our own camera's parts.** Part 7.
@@ -245,6 +270,7 @@ All opened on 5 December 2026 unless a line says otherwise.
 - Honeywell's [IS2560 install guide](https://alarmgrid.com/documents/honeywell-is2560-install-guide), as hosted by Alarm Grid.
 - Seeed, [ReSpeaker 2-Mics Pi HAT v2](https://wiki.seeedstudio.com/respeaker_2_mics_pi_hat_raspberry_v2/).
 - Microsoft, [.NET MAUI's supported platforms](https://learn.microsoft.com/dotnet/maui/supported-platforms) and [the Bulkhead pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead).
+- For how a device proves itself, the sources are in the plan's own list under "Events over MQTT".
 - The Linux manual for [a service's watchdog](https://man7.org/linux/man-pages/man3/sd_watchdog_enabled.3.html), read for the option that was not picked.
 - Prusa's material pages for PLA, PETG and ASA, as the printed-part skill quotes them (read on 4 December).
 - [PiShop](https://www.pishop.co.za/) and [Communica](https://www.communica.co.za/), each part on its own page, linked in the tables. Three screens at PiShop were read and turned down: a [4 inch shield for Arduino](https://www.pishop.co.za/store/4inch-touch-lcd-shield-for-arduino), the [older 7 inch display](https://www.pishop.co.za/store/raspberry-pi-7-touchscreen-display-official) and the [10.1 inch Touch Display 2](https://www.pishop.co.za/store/raspberry-pi-101-touch-display-2-official).

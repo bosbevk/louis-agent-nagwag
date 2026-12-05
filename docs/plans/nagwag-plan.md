@@ -62,16 +62,16 @@ The code of both repositories was read as it stands on their main branches today
 
 One Farm Brain per farm runs the agent, in a disc on a wall indoors. Every device is a small server that offers its tools over MCP. Everything a device notices travels as an event over MQTT. Waking the house never depends on the internet.
 
-![The wall disc in the middle with the model, people and other farms around it, and four kinds of device below: our own camera, our own spotlight, the outside disc and a camera you already own](pictures/nagwag-system.svg)
+![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](pictures/nagwag-system.svg)
 
-Solid arrows are questions the brain asks a device. Dashed arrows are things a device tells the brain without being asked. The house receiver is inside the wall disc, so waking the house needs no network at all.
+Solid arrows are questions the brain asks a device. Dashed arrows are things a device tells the brain without being asked. The house receiver is inside the wall disc, so waking the house needs no internet. It does need the house's own network, because a camera's event has to reach the wall disc.
 
 ### The parts
 
-- **The wall disc** is the Farm Brain: a round disc on a wall indoors, in your words of 5 December. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the token server, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway. It has a microphone and a speaker, so you can ask it things and it answers, a light ring for its states and a 5 inch touch display. It has no camera.
+- **The wall disc** is the Farm Brain, named Nagwag: Orbi in your words of 5 December: a round disc on a wall indoors. It runs louis-agent's API host, the Nagwag identity (who the watcher is and how it speaks), one MCP pack per device, the token server, the rules for what it may do alone, and the record of everything it did. It reaches the model over the internet. It is what Rev L calls the site gateway. It has a microphone and a speaker, so you can ask it things and it answers, a light ring for its states and a 5 inch touch display. It has no camera.
 - **The house receiver** is inside the wall disc, by your words of 5 December: a sounder with a button. Rev L makes it the first way the household is woken, ahead of any phone. Because the brain and the receiver now share one box, the sounder has a small board of its own in the disc, by your pick of 5 December, so it keeps working when the agent's program or its board has stopped. The event broker runs on that small board too, so events still arrive with the main board down.
-- **Our own camera** is a Raspberry Pi Zero 2 WH with its sensors, built into the camera. It holds no agent. A device service on it offers the camera, thermal, motion, sonar, infrared and audio tools, and publishes what it senses. Rev L has it keep watching on its own when the brain cannot be reached.
-- **The spotlight** has its own Pi Zero 2 WH, which runs the same C# device service as the camera, and one 20 W light on a pan and tilt yoke. Rev L drew an ESP32 here, and your pick of 5 December replaced it so that everything we write stays C#. It offers aim, brightness and status, and it goes dark when it loses its link.
+- **Our own camera**, named Nagwag: Eye in your words of 5 December, is a Raspberry Pi Zero 2 WH with its sensors, built into the camera. It holds no agent. A device service on it offers the camera, thermal, motion, sonar, infrared and audio tools, and publishes what it senses. Rev L has it keep watching on its own when the brain cannot be reached.
+- **The spotlight**, named Nagwag: Ray by your pick of 5 December, has its own Pi Zero 2 WH, which runs the same C# device service as the camera, and one 20 W light on a pan and tilt yoke. Rev L drew an ESP32 here, and your pick of 5 December replaced it so that everything we write stays C#. It offers aim, brightness and status, and it goes dark when it loses its link.
 - **The outside disc** is an adapter. It makes a device you already own, such as a camera, a motion detector or a light, a tool of the agent. A network camera needs no box at all, since its adapter is software in the brain. A wired device gets the disc, with a small computer inside.
 - **Areas.** Many cameras and lights hang on one agent, and each belongs to an area such as the gate or the yard.
 - **People** reach Nagwag by speaking to the wall disc and through our own app first, by your pick of 5 December, and WhatsApp later.
@@ -80,20 +80,22 @@ Solid arrows are questions the brain asks a device. Dashed arrows are things a d
 ### One event, start to finish
 
 1. The radar and the heat sensor on a camera agree that something moved. The camera publishes a motion event: a few facts, no picture, and a time after which it no longer counts.
-2. The brain receives it. A rule in code, not the model, decides whether it is worth waking the agent. That keeps the cost of a windy night near zero.
+2. The broker on the siren's small board in the wall disc receives it. A small service on that board runs a rule in code, not the model, that decides whether the event passes. That keeps the cost of a windy night near zero. The agent on the main board hears every event that passed, and if the agent is not there, the same service wakes the house.
 3. The agent wakes with the event as its message. It calls `camera.capture_frame` on that camera, and the photo reaches a tool that reads it with a model of its own, the way the framework already does for a photo in a chat.
 4. The agent decides. A cat is written down and it goes back to sleep. A person at the gate gets the spotlight and a spoken question, and you are asked on the panel or the phone. A person over the gate is handled by the standing rules you set beforehand: the siren, the house receiver and a message.
 5. Every tool call is written to the record together with the event that caused it.
 
 ### With the internet gone
 
-The model cannot be reached, so nothing can be judged. What still works has to be a rule in code: the camera keeps sensing, and the brain wakes the house when the radar, the heat sensor and the thermal picture agree that something the size of a person is inside the armed zone at night. That will wake you more often than the agent would. How much more is measured in part 3. Your pick of 5 December makes the rule simpler still: while the model cannot be reached, every event that passes the code filter wakes the house.
+The model cannot be reached, so nothing can be judged. What still works has to be a rule in code: the camera keeps sensing, and the siren's board in the wall disc wakes the house when the radar, the heat sensor and the thermal picture agree that something the size of a person is inside the armed zone at night. That will wake you more often than the agent would. How much more is measured in part 3. Your pick of 5 December makes the rule simpler still: while the model cannot be reached, every event that passes the code filter wakes the house.
 
 ### Two kinds of traffic, two patterns
 
 A tool call is a question with an answer. The pattern is Request-Reply: the brain asks, the device replies. It travels as MCP over HTTP, with the device's server in the SDK's stateless mode, which its documentation recommends for a server that never calls back.
 
 An event is a broadcast. The pattern is a Publish-Subscribe Channel: the device says what happened and whoever cares is listening. It travels as MQTT 5. A device also leaves a last message with the broker, to be sent if it drops off without saying goodbye, which is how the brain learns that a camera has gone quiet. Home Assistant uses the same two messages for the same reason.
+
+A device proves who it is before the broker takes a word from it. By your pick of 5 December it sends its own name and its own secret key over an encrypted link, and it checks the broker's certificate first, so a stranger on the Wi-Fi cannot pose as the broker and collect keys. The broker's code then holds the device to its own topics. Nobody connects without a name and a key. The MQTT specification asks for the same three things: a check of who connects, a check that a client may use the name it gives, and a limit on which topics it may write and read.
 
 One protocol for both was the second option on the card. The reason against pushing events through MCP is in the framework's own notes: the MCP client in the SDK we use never opens the stream that server messages arrive on.
 
@@ -327,7 +329,7 @@ The dates are my estimates and not a measurement. They hold only if the parts wi
 | 1 | The framework uses a device's MCP server (F36) | louis-agent | A host that names a test server over HTTP lists its tools under our prefix. A call goes through the guard. A server that is down at start is shown unavailable with its reason, and a refresh brings it into new chats |
 | 2 | The device tools and their pretend devices | Nagwag | An agent with the pretend camera and the pretend spotlight named can capture a frame and aim the light. A request past a limit is refused with its reason. The tests run on Linux in the checks |
 | 3 | The night, replayed | Nagwag | Five scripted nights replay from recordings for free and the marks hold: the cat wakes nobody, the man at the gate gets light and a question, the man over the gate gets the standing rules, the quiet camera is reported, and with the internet gone the fallback rule fires |
-| 4 | Events wake the brain | louis-agent and Nagwag | A motion event from the pretend camera starts a turn with no person involved. A repeated or expired event does not. Pulling the pretend camera's plug gives a "camera quiet" event within its time limit |
+| 4 | Events wake the brain | louis-agent and Nagwag | A motion event from the pretend camera starts a turn with no person involved. A repeated or expired event does not. Pulling the pretend camera's plug gives a "camera quiet" event within its time limit. A device with a wrong key is refused, and so is a camera that writes as another camera or tries to command the siren |
 | 5 | What Nagwag may do alone | louis-agent and Nagwag | In the night with the man over the gate the siren runs without asking. In the night at the gate it does not. The record shows every call with the event and the rule that allowed it |
 | 6 | Wake the house, reach a phone | Nagwag | With the pretend internet cut, the pretend receiver still sounds. An alert reaches a phone with a picture and two choices. Pressing the receiver's button is recorded |
 | 7 | Our own camera, on the bench | Nagwag | The same tests pass against the real camera and the pretend one, and every difference is written down. Its first step measures memory and speed on the Pi Zero 2 WH |
@@ -398,7 +400,7 @@ Two pieces were priced on 5 December, each part read on its own page at PiShop a
 
 ## Your picks
 
-Twelve choices were yours, and you made all of them on 5 December, each on its own card with three options. They are recorded here. An outside review the same day added a thirteenth, and changed picks 7 and 9 and the halo's fault state.
+Twelve choices were yours, and you made all of them on 5 December, each on its own card with three options. They are recorded here. An outside review the same day added a thirteenth, and changed picks 7 and 9 and the halo's fault state. A second review led to a fourteenth.
 
 | # | The pick | Needed before |
 | --- | --- | --- |
@@ -414,12 +416,14 @@ Twelve choices were yours, and you made all of them on 5 December, each on its o
 | 10 | The eye's travel. Picked on 5 December: 70 degrees, which with the 102 degree lens gives 172 degrees of view from a wall | Part 7 |
 | 11 | The brand's look. Picked on 5 December: a fresh look from research. Part 11 reads the rivals' looks first and draws three directions for you to choose from, and Rev L's page follows the one you choose. The web address, picked the same day: a page under your own domain, nagwag.louis-agent.dev | Part 11 |
 | 12 | The Rev L pages. Picked on 5 December: the README and the build doc are rewritten from Rev L, the mail and these picks, and the raw pages stay off its main branch. They sit on the branch design/rev-l, which you chose to keep the same day | Part 0 |
-| 13 | How a device knows who is calling. Picked on 5 December, after an outside review: MCP's own way, OAuth. A token server in the brain issues short-lived tokens, and every call to a device carries one. It follows that the framework's client in part 1 fetches and sends a token, the device service in part 2 checks it, and a backup unit needs the token server too. Events over MQTT are outside MCP's rules and get their own answer in part 4. The token server is a new package, put to you when part 1 is planned | Parts 1 and 2 |
+| 13 | How a device knows who is calling. Picked on 5 December, after an outside review: MCP's own way, OAuth. A token server in the brain issues short-lived tokens, and every call to a device carries one. It follows that the framework's client in part 1 fetches and sends a token, the device service in part 2 checks it, and a backup unit needs the token server too. Events over MQTT are outside MCP's rules and get their own answer in pick 14. The token server is a new package, put to you when part 1 is planned | Parts 1 and 2 |
+| 14 | How a device proves itself to the event broker. Picked on 5 December, after a second outside review and an investigation of three ways: every device has its own name and its own random secret key, and sends them over an encrypted link after checking the broker's certificate. The siren's board checks the key itself, so it needs neither the main board nor the token server, and this stays apart from the tokens of pick 13. Four requirements of yours go with it. Every device gets a long random key of its own, and there is never one password for the farm. The board keeps a check value of each key where that is practical, not the key itself, and the list of devices stays out of the repository. What a device may write and read follows from who it proved to be, so a camera writes its own events and status, and can neither write as another camera nor command the siren. And there is a way to enrol a device, to take one out and to give one a new key. The check sits behind one small interface (the Strategy pattern, as the framework uses for its model providers), so a certificate for every device can take its place later without touching the rest. Certificates and tokens were the other two options | Part 4 |
 
-Seven more things you settled on 5 December, four of them in words without a card.
+Eight more things you settled on 5 December, five of them in words without a card.
 
 - **The relay between farms** runs in your own Azure.
 - **The shape.** The brain is a round disc on a wall indoors and is also the house receiver. It has a microphone, a speaker, its states and a display. Our own camera has its small computer inside and only serves the tools. The outside disc is an adapter for a device you already own. Devices are grouped in areas.
+- **The names.** The Farm Brain is Nagwag: Orbi and our own camera is Nagwag: Eye, in your words, and our own spotlight is Nagwag: Ray, picked on a card. The outside disc and the app get names in the same pattern, and part 11's name check covers each, Orbi first, because Netgear sells home network equipment under that name.
 - **The wall disc's display** is Raspberry Pi's 5 inch Touch Display 2.
 - **The wall disc has no camera.**
 
@@ -427,7 +431,7 @@ Seven more things you settled on 5 December, four of them in words without a car
 - **The siren has a board of its own**, picked on a card the same day: a Raspberry Pi Zero 2 W in the wall disc runs the siren and its button. A second card put the event broker on that board too, which changes where pick 4's broker runs.
 - **The two new parts come after the wall**, picked on a card the same day. On 28 February the brain runs on a bare board with a plain siren, and the wall disc's casing, its screen and the outside disc follow in March.
 
-The new shape leaves eight choices open, and each comes to you on its own card. They are listed in [how it is built](nagwag-implementation.md).
+The new shape leaves eleven choices open, and each comes to you on its own card. They are listed in [how it is built](nagwag-implementation.md).
 
 Two questions were not picks. The first fell away with your address pick: whether `nagwag.co.za` and `nagwag.com` are yours no longer matters for the plan. The second is still open: who will you ask about the security industry's Act, PSIRA itself or a lawyer?
 
@@ -479,7 +483,8 @@ All opened on 5 December 2026 unless a line says otherwise.
 
 **Events over MQTT**
 
-- [The MQTT 5 specification](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html), in part.
+- [The MQTT 5 specification](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html), in part, and its [security chapter](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html), sections 5.4.1 to 5.4.3.
+- For pick 14: MQTTnet's source for what its broker can check and refuse, AWS IoT's [client authentication](https://docs.aws.amazon.com/iot/latest/developerguide/client-authentication.html) and [security best practices](https://docs.aws.amazon.com/iot/latest/developerguide/security-best-practices.html), [Azure Event Grid's MQTT client authentication](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-client-certificate-authentication), MCP's [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials), [RFC 9431](https://www.rfc-editor.org/rfc/rfc9431.html), a token profile for MQTT, read in part, and .NET's [CertificateRequest](https://learn.microsoft.com/dotnet/api/system.security.cryptography.x509certificates.certificaterequest).
 - [Mosquitto](https://mosquitto.org/) and its [configuration manual](https://mosquitto.org/man/mosquitto-conf-5.html): MQTT 5, client certificates, rules per client, bridges between brokers.
 - [MQTTnet](https://github.com/dotnet/MQTTnet) and its [package page](https://www.nuget.org/packages/MQTTnet): MIT, a client and a broker, MQTT 5, version 5.2.0.1603 of 1 July 2026.
 - [Home Assistant's MQTT page](https://www.home-assistant.io/integrations/mqtt/).
