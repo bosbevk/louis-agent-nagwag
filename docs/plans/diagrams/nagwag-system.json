@@ -1,0 +1,126 @@
+{
+  "kind": "flow",
+  "type": "deployment",
+  "title": "Nagwag: one brain on the wall, and everything else is its tools",
+  "caption": "Two kinds of traffic: a solid arrow is a tool call, MCP over HTTPS with a token, and a dashed arrow is an event, MQTT 5, to the broker on the siren's board.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "people",
+        "label": "People\nat the disc or in the app",
+        "icon": "users",
+        "tone": "blue",
+        "shape": "terminal"
+      },
+      {
+        "id": "model",
+        "label": "The model\nover the internet",
+        "icon": "cloud",
+        "tone": "red"
+      },
+      {
+        "id": "main",
+        "label": "Orbi's main board\nthe agent, its rules, the token server",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "siren",
+        "label": "Orbi's siren board\nbroker, filter, siren, armed state",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "eye",
+        "label": "Nagwag: Eye, our camera\nits own small computer inside",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "ray",
+        "label": "Nagwag: Ray, our light\ndark when its link drops",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "disc",
+        "label": "The outside disc\na wired detector or lamp you own",
+        "icon": "box",
+        "tone": "green"
+      },
+      {
+        "id": "cam",
+        "label": "A camera you own\nits adapter runs in the brain",
+        "icon": "world",
+        "tone": "plain"
+      },
+      {
+        "id": "farms",
+        "label": "Other farms\nthrough a relay in Azure",
+        "icon": "cloud",
+        "tone": "red"
+      }
+    ],
+    "edges": [
+      {
+        "from": "people",
+        "to": "main"
+      },
+      {
+        "from": "main",
+        "to": "model"
+      },
+      {
+        "from": "main",
+        "to": "eye",
+        "word": "tool call"
+      },
+      {
+        "from": "main",
+        "to": "ray",
+        "word": "tool call"
+      },
+      {
+        "from": "main",
+        "to": "disc",
+        "word": "tool call"
+      },
+      {
+        "from": "main",
+        "to": "cam",
+        "word": "tool call"
+      },
+      {
+        "from": "eye",
+        "to": "siren",
+        "word": "event",
+        "style": "dashed"
+      },
+      {
+        "from": "ray",
+        "to": "siren",
+        "word": "event",
+        "style": "dashed"
+      },
+      {
+        "from": "disc",
+        "to": "siren",
+        "word": "event",
+        "style": "dashed"
+      },
+      {
+        "from": "siren",
+        "to": "main",
+        "word": "passed event",
+        "style": "dashed"
+      },
+      {
+        "from": "main",
+        "to": "farms",
+        "word": "events and questions",
+        "style": "dashed"
+      }
+    ],
+    "direction": "right"
+  }
+}

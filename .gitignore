@@ -1,0 +1,45 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+
+# .NET / NuGet
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.pidb
+*.svclog
+*.pdb
+*.cache
+/packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Rider / IntelliJ
+.idea/
+.idea/**
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Secrets and local settings: a device's key, a token, a camera's password never go into the repository
+*.env
+.env.*
+appsettings.*.local.json
+
+# The product film's working files, large and kept on the film's own branch
+/film/edit/

@@ -1,0 +1,85 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The outside disc: a wired detector and a light become tools",
+  "caption": "The long outdoor wire never touches the Pi's pin: an optocoupler stands between them. The contact's rating by Honeywell's manual is 30 mA at 24 V.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "detector",
+        "label": "Motion detector you own\nfed with 12 V, contact opens on alarm",
+        "icon": "search",
+        "tone": "plain"
+      },
+      {
+        "id": "opto",
+        "label": "Optocoupler\nkeeps the outdoor wire apart from the pin",
+        "icon": "shield",
+        "tone": "plain"
+      },
+      {
+        "id": "power",
+        "label": "Power, 5 V\nfrom the network cable or the 12 V\nyour pick",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "zero",
+        "label": "Raspberry Pi Zero 2 W\nserves the tools, holds no agent\npins are 3.3 V, never 5 V",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "relay",
+        "label": "Relay board\none channel, contacts 250 V 10 A",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "light",
+        "label": "Light you own\nthe relay stands in for its switch\nmains wiring is an electrician's work",
+        "icon": "home",
+        "tone": "plain"
+      },
+      {
+        "id": "brain",
+        "label": "The brain\nover Wi-Fi",
+        "icon": "server",
+        "tone": "green"
+      }
+    ],
+    "edges": [
+      {
+        "from": "detector",
+        "to": "opto",
+        "word": "two wires"
+      },
+      {
+        "from": "opto",
+        "to": "zero",
+        "word": "one pin"
+      },
+      {
+        "from": "power",
+        "to": "zero",
+        "word": "micro USB"
+      },
+      {
+        "from": "zero",
+        "to": "relay",
+        "word": "one pin"
+      },
+      {
+        "from": "relay",
+        "to": "light"
+      },
+      {
+        "from": "zero",
+        "to": "brain",
+        "word": "tool calls down, events up",
+        "style": "dashed"
+      }
+    ],
+    "direction": "right"
+  }
+}

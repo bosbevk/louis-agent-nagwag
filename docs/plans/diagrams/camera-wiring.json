@@ -1,0 +1,111 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "Our own camera: Rev L's parts round a Raspberry Pi Zero 2 WH",
+  "caption": "It keeps all of Rev L's sensors and the moving eye, by your pick of 5 December. Pins are read at each part's page in step 1.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Camera Module 3\nNoIR, wide, 102 degrees",
+        "icon": "browser",
+        "tone": "plain"
+      },
+      {
+        "id": "thermal",
+        "label": "Thermal sensor\nMLX90640, 32 by 24 grid",
+        "icon": "chart",
+        "tone": "plain"
+      },
+      {
+        "id": "radar",
+        "label": "Radar\nLD2410C, to about 6 m",
+        "icon": "search",
+        "tone": "plain"
+      },
+      {
+        "id": "pir",
+        "label": "Heat sensor\nHC-SR501, one pin",
+        "icon": "search",
+        "tone": "plain"
+      },
+      {
+        "id": "sonar",
+        "label": "Sonar\nJSN-SR04T, distance",
+        "icon": "search",
+        "tone": "plain"
+      },
+      {
+        "id": "power",
+        "label": "Power, 5 V\nsupply not chosen yet",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "zero",
+        "label": "Raspberry Pi Zero 2 WH\nserves the tools, holds no agent\n512 MB of memory",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "sound",
+        "label": "Sound board\ntwo microphones, speaker out",
+        "icon": "message",
+        "tone": "plain"
+      },
+      {
+        "id": "servos",
+        "label": "Eye servos\npan 70 degrees, and tilt",
+        "icon": "settings",
+        "tone": "plain"
+      },
+      {
+        "id": "ir",
+        "label": "Infrared lights\nsix, 940 nm, switched",
+        "icon": "settings",
+        "tone": "plain"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "zero",
+        "word": "camera ribbon"
+      },
+      {
+        "from": "thermal",
+        "to": "zero"
+      },
+      {
+        "from": "radar",
+        "to": "zero"
+      },
+      {
+        "from": "pir",
+        "to": "zero"
+      },
+      {
+        "from": "sonar",
+        "to": "zero"
+      },
+      {
+        "from": "power",
+        "to": "zero"
+      },
+      {
+        "from": "zero",
+        "to": "sound",
+        "word": "40-pin header"
+      },
+      {
+        "from": "zero",
+        "to": "servos"
+      },
+      {
+        "from": "zero",
+        "to": "ir"
+      }
+    ],
+    "direction": "right"
+  }
+}

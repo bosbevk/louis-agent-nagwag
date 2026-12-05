@@ -1,0 +1,6 @@
+# Shell scripts run on the boards' Linux, so they keep LF endings on a Windows checkout.
+*.sh text eol=lf
+
+# A tool's description is a raw string whose line breaks are the file's own, and the model reads it. C# keeps LF on
+# every checkout, so a Windows build sends the model the same text as a Linux one.
+*.cs text eol=lf

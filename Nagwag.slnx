@@ -31,6 +31,17 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/README.md" />
+    <Project Path="src/Nagwag.Adapter/Nagwag.Adapter.csproj" />
+    <Project Path="src/Nagwag.Brain/Nagwag.Brain.csproj" />
+    <Project Path="src/Nagwag.Devices.Contract/Nagwag.Devices.Contract.csproj" />
+    <Project Path="src/Nagwag.Devices.Emulators/Nagwag.Devices.Emulators.csproj" />
+    <Project Path="src/Nagwag.Devices.Service/Nagwag.Devices.Service.csproj" />
+    <Project Path="src/Nagwag.DocDiagrams/Nagwag.DocDiagrams.csproj" />
+    <Project Path="src/Nagwag.Evals/Nagwag.Evals.csproj" />
+    <Project Path="src/Nagwag.Identities.Watcher/Nagwag.Identities.Watcher.csproj" />
+    <Project Path="src/Nagwag.Packs.Watch/Nagwag.Packs.Watch.csproj" />
+    <Project Path="src/Nagwag.Relay/Nagwag.Relay.csproj" />
+    <Project Path="src/Nagwag.SirenBoard/Nagwag.SirenBoard.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />

@@ -1,0 +1,76 @@
+{
+  "kind": "cards",
+  "title": "The outside disc: what goes in its sealed box",
+  "caption": "One sealed box, 120 by 80 mm and 55 mm deep, holds four parts. Two sizes are still open, and both cables come in from below.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "box",
+            "icon": "box",
+            "title": "A sealed box",
+            "text": "120 by 80 mm, 55 mm deep. Communica, ENL120806P. A printed disc covers it.",
+            "look": "highlight"
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pi",
+            "icon": "chip",
+            "title": "Raspberry Pi Zero 2 W",
+            "text": "65 by 30 mm, by its data sheet."
+          },
+          {
+            "id": "relay",
+            "icon": "box",
+            "title": "Relay board",
+            "text": "53 by 18 mm, read at Communica."
+          },
+          {
+            "id": "opto",
+            "icon": "shield",
+            "title": "Optocoupler board",
+            "text": "Its size is still open."
+          },
+          {
+            "id": "power",
+            "icon": "settings",
+            "title": "Power part",
+            "text": "Its size is still open."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "glands",
+            "icon": "settings",
+            "title": "Two sealed glands",
+            "text": "Both cables come in from below. The glands are not chosen yet."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "box",
+        "to": "pi"
+      },
+      {
+        "from": "box",
+        "to": "relay"
+      },
+      {
+        "from": "box",
+        "to": "opto"
+      },
+      {
+        "from": "box",
+        "to": "power"
+      }
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "kind": "cards",
+  "title": "Nagwag: the parts over time",
+  "caption": "A demo on your desk on 28 February, and up at your home from about 12 April: estimated from step counts at one reviewed step a day, with bench work beside.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "n0",
+            "icon": "folder",
+            "title": "0 The way of working",
+            "text": "7 December to about 10 January. Children N0.1 to N0.4."
+          },
+          {
+            "id": "p1",
+            "icon": "code",
+            "title": "1 MCP client, F36",
+            "text": "Beside it, in louis-agent, to about 10 January."
+          },
+          {
+            "id": "p11",
+            "icon": "tag",
+            "title": "11 The brand",
+            "text": "Beside, to the end of January."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "p2",
+            "icon": "box",
+            "title": "2 Tools and pretend devices",
+            "text": "11 to 20 January."
+          },
+          {
+            "id": "p3",
+            "icon": "play",
+            "title": "3 The night, replayed",
+            "text": "21 to 30 January."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "p7",
+            "icon": "chip",
+            "title": "7 Our own camera, on the bench",
+            "text": "February, by hand."
+          },
+          {
+            "id": "demo",
+            "icon": "checks",
+            "title": "The demo on your desk",
+            "text": "28 February: the nights replay and one camera works."
+          },
+          {
+            "id": "p4",
+            "icon": "message",
+            "title": "4 Events wake the brain",
+            "text": "31 January to 23 February."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "p5",
+            "icon": "shield",
+            "title": "5 What it may do alone",
+            "text": "24 February to 5 March."
+          },
+          {
+            "id": "p6",
+            "icon": "phone",
+            "title": "6 Wake the house",
+            "text": "6 to 29 March."
+          },
+          {
+            "id": "p15",
+            "icon": "server",
+            "title": "15 Brain and siren, on the bench",
+            "text": "16 to 29 March, if you say yes to it."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "p9",
+            "icon": "home",
+            "title": "9 Seven nights at your home",
+            "text": "30 March to about 12 April, the earliest it is up at your home."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "n0",
+        "to": "p2"
+      },
+      {
+        "from": "p1",
+        "to": "p2"
+      },
+      {
+        "from": "p2",
+        "to": "p7"
+      },
+      {
+        "from": "p3",
+        "to": "demo"
+      },
+      {
+        "from": "p3",
+        "to": "p4"
+      },
+      {
+        "from": "p4",
+        "to": "p5"
+      },
+      {
+        "from": "p4",
+        "to": "p6"
+      },
+      {
+        "from": "p5",
+        "to": "p9"
+      },
+      {
+        "from": "p6",
+        "to": "p9"
+      },
+      {
+        "from": "p15",
+        "to": "p9"
+      }
+    ]
+  }
+}

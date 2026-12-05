@@ -1,0 +1,34 @@
+# 0007. A tool call carries a short-lived token from a token server in the brain
+
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 13 of 5 December 2026, after an outside review)
+
+![0007 at a glance: Every call to a device carries a short-lived token that a token server in the brain gives out, which is MCP's own way](diagrams/0007-a-tool-call-carries-a-short-lived-token.svg)
+
+## Context
+
+A camera's MCP server sits on the farm's Wi-Fi. Anyone on that Wi-Fi who could call its tools could aim the eye, sound its alarm or read its pictures. So a device has to know who is calling.
+
+MCP has its own answer for an HTTP server: OAuth, with a token on every call.
+
+## Decision
+
+- **A token server runs in the brain.** It gives out tokens that last a short time.
+- **Every call to a device carries one.** The framework's client fetches and sends it, and the device service checks it before a tool runs.
+- **A backup unit needs the token server too.** Whatever can take over the brain's work must be able to give out tokens.
+- **Events are a separate matter.** MQTT is outside MCP's rules, and [record 0008](0008-a-device-proves-itself-with-its-own-name-and-key.md) answers it.
+
+## What it costs
+
+The token server is a new package, put to Louis when part 1 is planned.
+
+A device needs a clock that is roughly right to judge a token's age.
+
+With the brain down no new token is given out, so tools stop. That is why what must work with the brain down, the siren and arming, never goes through a tool call.
+
+## Links
+
+- [The MCP specification, authorization](https://modelcontextprotocol.io/specification/)
+- [The plan, *Two kinds of traffic, two patterns*](../plans/nagwag-plan.md#two-kinds-of-traffic-two-patterns)
+
+---
+[Decisions](README.md) · [Docs index](../README.md)

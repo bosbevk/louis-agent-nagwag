@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What runs on the main board: the program that starts the agent, the token server and the link to the broker.
+       Empty until part 4 of the plan, whose own plan settles its name and what kind of program it is. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Brain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

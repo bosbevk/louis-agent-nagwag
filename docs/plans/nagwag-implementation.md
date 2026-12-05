@@ -2,7 +2,7 @@
 
 5 December 2026. Approved by Louis on 5 December 2026, 20:49, in his words: "approved go". It stands beside [the plan](nagwag-plan.md). Nothing is bought or built from it yet.
 
-![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](pictures/nagwag-system.svg)
+![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](diagrams/nagwag-system.svg)
 
 ## The short version
 
@@ -108,7 +108,7 @@ The relay carries commands that arm and disarm a farm, so what it may see and do
 
 ### How it is wired
 
-![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the light ring, storage and a backup battery around it, and the siren's own board to one side with its relay, its siren and the keypad](pictures/wall-disc-wiring.svg)
+![The Raspberry Pi 5 in the middle, with the power supply, the display, the sound board and its speaker, the light ring, storage and a backup battery around it, and the siren's own board to one side with its relay, its siren and the keypad](diagrams/wall-disc-wiring.svg)
 
 The display joins the Pi with one ribbon cable and takes its power from the Pi. The sound board sits on the Pi's 40 pins and the speaker plugs into it, because Raspberry Pi's own page for the Pi 5 lists no sound output. The light ring needs one data pin. The siren has a board of its own, joined to the Pi 5 only over the network. The siren runs on 12 V, far more than a pin can give, so a pin on that board switches a relay and the relay switches the siren.
 
@@ -116,7 +116,7 @@ The Pi's pins work at 3.3 V and are not safe at 5 V, by a summary of Raspberry P
 
 ### The casing
 
-![The wall disc's layers from front to back: face, light ring, display, sound board and speaker, the Pi and its cooler, the siren with its own board and relay, back plate, the wall](pictures/wall-disc-assembly.svg)
+![The wall disc's layers from front to back: face, light ring, display, sound board and speaker, the Pi and its cooler, the siren with its own board and relay, back plate, the wall](diagrams/wall-disc-assembly.svg)
 
 The disc is printed at home, by your rule of 4 December. It lives indoors, so plain PLA is fine by Prusa's material page, which warns only about heat over 60 °C and sunlight.
 
@@ -157,7 +157,7 @@ This is part 13 of the plan. By your pick of 5 December it comes after the wall,
 
 Our own camera is the unit Rev L drew, with one change: it holds no agent. Its Raspberry Pi Zero 2 WH runs the device service and nothing else. It serves the camera, thermal, motion, sonar, infrared and audio tools of the plan's contract, and it publishes what it senses.
 
-![The Raspberry Pi Zero 2 WH in the middle, with the camera, the thermal sensor, the radar, the heat sensor, the sonar, the infrared lights, the sound board, the eye servos and the power supply around it](pictures/camera-wiring.svg)
+![The Raspberry Pi Zero 2 WH in the middle, with the camera, the thermal sensor, the radar, the heat sensor, the sonar, the infrared lights, the sound board, the eye servos and the power supply around it](diagrams/camera-wiring.svg)
 
 ### What it keeps, and what is open
 
@@ -189,7 +189,7 @@ Three things are not known. ONVIF's pages do not say which features every camera
 
 A wired motion detector has no network. It has a pair of wires. Honeywell's install guide for one such detector says its alarm contact is closed while all is quiet and opens on an alarm, rated 30 mA at 24 V, and that the detector runs on 8.5 to 15.4 V. That model is made for indoors, so an outdoor detector's own guide is read before it is wired.
 
-![The Raspberry Pi Zero 2 W in the middle, a motion detector through an optocoupler on one side, a relay board and a light on the other, its power below and the brain over Wi-Fi](pictures/adapter-wiring.svg)
+![The Raspberry Pi Zero 2 W in the middle, a motion detector through an optocoupler on one side, a relay board and a light on the other, its power below and the brain over Wi-Fi](diagrams/adapter-wiring.svg)
 
 The outside disc holds a Raspberry Pi Zero 2 W. The detector's two wires reach one of its pins through an optocoupler, a small part that passes the signal with light so that the long outdoor wire is never joined to the Pi electrically. That it belongs there is my judgement and not from a source: the Pi's pins take 3.3 V only, and a wire across a yard can pick up far more. In the other direction a relay stands in for a light's switch. The relay board read today is rated 250 V at 10 A, but joining it to a mains light is an electrician's work, and the rules for that were not read. On the bench it only ever switches a 12 V lamp.
 
@@ -208,7 +208,7 @@ The outside disc holds a Raspberry Pi Zero 2 W. The detector's two wires reach o
 
 ### Its casing
 
-![The sealed box from above, drawn to scale, with the Pi Zero, the relay board, the optocoupler board and the power part inside and two cable glands below](pictures/adapter-assembly.svg)
+![The sealed box from above, drawn to scale, with the Pi Zero, the relay board, the optocoupler board and the power part inside and two cable glands below](diagrams/adapter-assembly.svg)
 
 A printed housing is never called sealed, because a rating is a tested claim and ours is not tested. So the adapter's electronics go in a bought box with a rating, and the printed part is the disc that covers it and carries the brand. Both cables come in from below. The picture is drawn to scale for the three parts whose sizes were read: the box, the Pi Zero at 65 by 30 mm and the relay board at 53 by 18 mm. They fit with room over.
 
@@ -233,7 +233,7 @@ What the app does is in the plan: it shows an alert with its picture and two cho
 
 ## The order of work
 
-![The plan's parts as bars over time from December 2026 to March 2027, with parts 13 and 14 in March, after the wall](pictures/nagwag-parts-over-time.svg)
+![The parts in the order they are built, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and up at your home from about 12 April](diagrams/nagwag-parts-over-time.svg)
 
 The new shape adds two parts to the plan's thirteen: the wall disc as part 13 and the outside disc as part 14. By your pick of 5 December both come after the wall. On 28 February the brain runs on a bare board with a plain siren beside it, which is all that part 9's seven nights need. The disc's casing, its screen, its voice and the outside disc follow in March. That keeps the date clear of new work, and it makes March the crowded month: farm to farm, the pilot's preparation and these two parts all sit in it, and their dates are my estimates.
 

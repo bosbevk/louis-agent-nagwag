@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0013 at a glance",
+  "caption": "Both boards and the app dial out to a relay of ours, so the app reaches the farm from away and no port on the farm is open.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "No port is opened on a farm",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "cloud",
+            "title": "Dial out, never in",
+            "text": "The boards keep a line open to the relay."
+          },
+          {
+            "id": "c1",
+            "icon": "exchange",
+            "title": "The relay only passes on",
+            "text": "The siren's board still checks who is asking."
+          },
+          {
+            "id": "c2",
+            "icon": "home",
+            "title": "Direct at home",
+            "text": "On the farm's Wi-Fi the app needs no relay."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

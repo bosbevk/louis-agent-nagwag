@@ -62,7 +62,7 @@ The code of both repositories was read as it stands on their main branches today
 
 One Farm Brain per farm runs the agent, in a disc on a wall indoors. Every device is a small server that offers its tools over MCP. Everything a device notices travels as an event over MQTT. Waking the house never depends on the internet.
 
-![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](pictures/nagwag-system.svg)
+![Nagwag: Orbi, the wall disc, in the middle with its main board and its siren board, the model, people and other farms around it, and four kinds of device below: Nagwag: Eye, Nagwag: Ray, the outside disc and a camera you already own](diagrams/nagwag-system.svg)
 
 Solid arrows are questions the brain asks a device. Dashed arrows are things a device tells the brain without being asked. The house receiver is inside the wall disc, so waking the house needs no internet. It does need the house's own network, because a camera's event has to reach the wall disc. One pair of arrows is drawn too simply: a camera you already own speaks neither MCP nor MQTT. Its adapter runs in the brain and speaks the camera's own language, ONVIF, so those two lines stand for the adapter's work.
 
@@ -363,7 +363,7 @@ Meta charges for each delivered template message, by kind and by the receiver's 
 
 Fifteen parts, each a plan of its own with at most ten steps, its own branch, pull request, done-when and write-up. This document is the parent. A part's own plan is written when that part starts, from the code as it stands that day.
 
-![The parts as bars over time, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and up at your home from about 12 April](pictures/nagwag-parts-over-time.svg)
+![The parts in the order they are built, December 2026 to April 2027: the way of working first, a demo on your desk on 28 February, and up at your home from about 12 April](diagrams/nagwag-parts-over-time.svg)
 
 This picture was redrawn on 5 December, after your two picks that evening, and it replaces every earlier date in this plan. On 28 February the nights replay and one camera works on your desk. The camera, the siren's board and the brain go up at your home from about 12 April, and that is the earliest: it counts a reviewed step on every day, weekends too, with the bench work beside. The sums are under *Approved during the build*.
 

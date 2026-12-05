@@ -1,0 +1,33 @@
+# 0001. Three standing rules: C#, home-made or South African, and a pretend twin
+
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick of 5 December 2026, "Nagwag's three standing rules")
+
+![0001 at a glance: Nagwag's three rules on one line each: all our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin](diagrams/0001-three-standing-rules.svg)
+
+## Context
+
+Nagwag is hardware and software built on the louis-agent framework. Three rules were in place before any design was drawn, and every later choice has to fit them. They came up one at a time while the product was being shaped, and each one has already turned a design around. The spotlight lost its ESP32 because that board would have needed code in C. A part that could only be ordered from overseas was left off the list. And the plan was laid out so that a whole night can be replayed on a laptop before one real sensor is bought.
+
+A rule that lives only in a conversation gets lost. So the three are written down once, here, as the first record.
+
+## Decision
+
+- **All the code we write is C#.** The agent, the device service on a camera and a spotlight, the siren's board, the relay, the app and the tools that draw the docs are all C# on .NET. A device from another maker that speaks its own language sits behind a C# service of ours, which [record 0003](0003-other-makers-devices-behind-a-csharp-gateway.md) says in full. Scripts that only helped to draw an early picture may stay in the repository as a record of how it was made, and nothing runs them.
+- **Every part is printed at home or bought in South Africa.** Louis, 4 December 2026: everything designed must be 3D-printed at home or sourced in South Africa. A housing, a bracket and a mount are printed. A board, a sensor and a cable are bought at a South African shop, priced on its own page on the day. A part no local shop has is said to be missing, and the design is changed before an order goes overseas.
+- **Every device tool has a pretend twin.** A tool that a real device offers is also offered by a pretend device, on one shared contract, and the same tests run against both. The pretend one is built first. So the agent, its rules and a full night are proved before hardware is bought, and every difference the bench then shows between the two is written down.
+
+## What it costs
+
+The first rule costs us boards that only run C or MicroPython, such as the ESP32, and some ready-made drivers. A sensor with no .NET driver needs one written. It buys one language to read, test and review, and the same device service on every device of ours.
+
+The second rule costs choice and sometimes money, since a local shop's range is smaller. It buys a product that can be built and repaired here, and a parts list a farmer could order from.
+
+The third rule costs a second thing to build for every device. It buys tests that run in the pull request's checks with no hardware, and a night that can be replayed for free.
+
+## Links
+
+- [Record 0003, other makers' devices behind a C# gateway](0003-other-makers-devices-behind-a-csharp-gateway.md)
+- [The plan, *The device tools and their emulators*](../plans/nagwag-plan.md#the-device-tools-and-their-emulators)
+
+---
+[Decisions](README.md) · [Docs index](../README.md)

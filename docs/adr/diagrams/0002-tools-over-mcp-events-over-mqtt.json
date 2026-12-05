@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0002 at a glance",
+  "caption": "Two kinds of traffic: the brain calls a device's tools over MCP, and a device tells what it noticed as an event over MQTT 5, through our own broker on the siren's board.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Tools travel over MCP",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "message",
+            "title": "Tools over MCP",
+            "text": "The brain asks, a device answers. HTTP, with a token."
+          },
+          {
+            "id": "c1",
+            "icon": "mail",
+            "title": "Events over MQTT 5",
+            "text": "A device tells what it noticed, with an id and an expiry."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "Our own broker",
+            "text": "MQTTnet, on the siren's board, so it works with the main board down."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}

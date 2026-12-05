@@ -1,0 +1,130 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The wall disc: what joins what",
+  "caption": "Two boards, apart on purpose: the siren's board has its own power feed and keeps working when the Raspberry Pi 5 stops. Pin numbers are read from each part's own page in step 1.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "psu",
+        "label": "Power supply, 27 W\nmains to 5 V 5 A, USB-C",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "battery",
+        "label": "Backup battery\nnot chosen yet",
+        "icon": "box",
+        "tone": "plain"
+      },
+      {
+        "id": "pi5",
+        "label": "Raspberry Pi 5\nthe agent and the token server",
+        "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "storage",
+        "label": "Storage\na memory card, or an SSD",
+        "icon": "database",
+        "tone": "amber",
+        "shape": "data"
+      },
+      {
+        "id": "display",
+        "label": "Display\nTouch Display 2, 5 inch",
+        "icon": "browser",
+        "tone": "plain"
+      },
+      {
+        "id": "sound",
+        "label": "Sound board\ntwo microphones in, speaker out\nfit on a Pi 5 not confirmed",
+        "icon": "settings",
+        "tone": "plain"
+      },
+      {
+        "id": "speaker",
+        "label": "Speaker\n8 ohm, 5 W",
+        "icon": "message",
+        "tone": "plain"
+      },
+      {
+        "id": "ring",
+        "label": "Light ring\n24 lights, shows the states",
+        "icon": "settings",
+        "tone": "plain"
+      },
+      {
+        "id": "zero",
+        "label": "Siren's board, Pi Zero 2 W\nbroker, siren, armed state",
+        "icon": "shield",
+        "tone": "green"
+      },
+      {
+        "id": "keypad",
+        "label": "Keypad\nits kind is not chosen yet",
+        "icon": "settings",
+        "tone": "plain"
+      },
+      {
+        "id": "relay",
+        "label": "Relay board and siren\n12 V siren, 105 dB at 1 m",
+        "icon": "box",
+        "tone": "plain"
+      }
+    ],
+    "edges": [
+      {
+        "from": "psu",
+        "to": "pi5",
+        "word": "USB-C"
+      },
+      {
+        "from": "battery",
+        "to": "psu",
+        "word": "through the supply",
+        "style": "dashed"
+      },
+      {
+        "from": "pi5",
+        "to": "storage"
+      },
+      {
+        "from": "pi5",
+        "to": "display",
+        "word": "display cable"
+      },
+      {
+        "from": "pi5",
+        "to": "sound",
+        "word": "40-pin header"
+      },
+      {
+        "from": "sound",
+        "to": "speaker"
+      },
+      {
+        "from": "pi5",
+        "to": "ring",
+        "word": "one data pin"
+      },
+      {
+        "from": "pi5",
+        "to": "zero",
+        "word": "network",
+        "style": "dashed"
+      },
+      {
+        "from": "zero",
+        "to": "keypad",
+        "word": "its own pins"
+      },
+      {
+        "from": "zero",
+        "to": "relay",
+        "word": "one pin"
+      }
+    ],
+    "direction": "right"
+  }
+}

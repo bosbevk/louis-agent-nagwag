@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "0011 at a glance",
+  "caption": "A keypad wired to the siren's board and the app, speaking straight to that board, both arm and disarm with the main board down.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Arming never needs the main board",
+            "look": "highlight",
+            "text": "Accepted, 5 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "settings",
+            "title": "A keypad on the disc",
+            "text": "Wired to the siren's board, code checked there."
+          },
+          {
+            "id": "c1",
+            "icon": "phone",
+            "title": "The app, directly",
+            "text": "Its own name, key and right to arm."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "No main board needed",
+            "text": "Arming works when the bigger board is down."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c0"
+      },
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      }
+    ]
+  }
+}
