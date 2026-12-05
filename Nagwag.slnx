@@ -29,6 +29,10 @@
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/do-a-step/">
+    <File Path=".claude/skills/do-a-step/SKILL.md" />
+    <File Path=".claude/skills/do-a-step/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/investigate-a-finding/">
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />

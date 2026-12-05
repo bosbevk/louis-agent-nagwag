@@ -85,6 +85,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Plan | `investigate-a-finding` | Louis brings a finding, and it is researched in three layers before a pick |
 | Plan | `plan-a-feature` | A plan is written, changed or finished |
 | Plan | `review-a-plan` | A plan is reviewed before Louis approves it |
+| Build | `do-a-step` | A step is built, test first |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

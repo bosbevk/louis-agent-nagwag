@@ -58,7 +58,7 @@ before such a number, so a number is never read as one of Nagwag's own.
 
 One step is one commit. These waits hold whether or not a skill is loaded.
 
-1. **Do it.** The test comes first and is seen failing for the expected reason, then the code. For a device
+1. **Do it**, with `/do-a-step`. The test comes first and is seen failing for the expected reason, then the code. For a device
    tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no
    test first.
 2. **Finish it.** Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
@@ -166,6 +166,7 @@ over from the framework, rewritten for Nagwag.
 | Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
 | Plan | A plan is written, changed or finished | `/plan-a-feature` |
 | Plan | A plan is reviewed before Louis approves it | `/review-a-plan` |
+| Build | A step is built, test first | `/do-a-step` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
