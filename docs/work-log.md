@@ -1,0 +1,62 @@
+# Work log
+
+> **Reference.** The one record of Nagwag's work: what is still open, in the order of the plan, and what was
+> finished, every part (`N`), fix (`NFX`) and cleanup (`NCL`), one row each, newest first. **Elsewhere:** the why
+> of each in the [decision records](adr/README.md), an open item's plan in [plans/](plans/), what a fix broke and
+> why in [fixes](fixes/README.md), and the whole in [the plan](plans/nagwag-plan.md).
+>
+> A new item takes the next id of its kind and an open row. When it finishes, its open row goes and its done row is
+> added. The ids carry an N in front, so in a thread with louis-agent open too, a Nagwag id is never read as one of
+> the framework's.
+
+## Counts
+
+| Kind | Done | Open |
+|---|---|---|
+| Parts (`N`) | 0 | 21 |
+| Fixes (`NFX`) | 0 | 0 |
+| Cleanups (`NCL`) | 0 | 0 |
+
+A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
+
+## Open (21)
+
+The parts are in the plan's order, and the phase says when each is built, by Louis's picks of 5 December 2026: one
+reviewed step a day, a bench demo on 28 February, and the seven nights at his home ending about 12 April. A part
+that is the framework's own work keeps its row here and names its framework id, and its plan, branch and pull
+request live in louis-agent. An item's detail lives in its plan, never in its row. Part 15, the brain and the siren
+on the bench, is proposed and waits for Louis's yes, so it has no row yet.
+
+| Id | What | Phase |
+|---|---|---|
+| N0 | The public repository says what the mail says, and the repository's way of working; six children | Now |
+| N0.1 | The foundation: `CLAUDE.md`, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, the hooks | Now, 7 December to about 10 January with N0.2 to N0.4 |
+| N0.2 | The rules: the eight rules files | Now, after N0.1 |
+| N0.3 | The build loop: eight skills, from planning a part to finishing it | Now, after N0.2 |
+| N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now, after N0.3 |
+| N0.5 | Hardware, brand and selling: nine skills | After the seven nights, about mid April |
+| N0.6 | The screens: four skills | After the seven nights, about mid April |
+| N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
+| N2 | The device tools and their pretend devices | Before the bench demo of 28 February |
+| N3 | The night, replayed | Before the bench demo of 28 February |
+| N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
+| N5 | What Nagwag may do alone | After N4 |
+| N6 | Wake the house, reach a phone; five children | After N5, to about 29 March |
+| N7 | Our own camera, on the bench | Before the bench demo of 28 February |
+| N8 | The spotlight | Later |
+| N9 | On your wall: the backup unit and the seven nights; two children | The seven nights, ending about 12 April |
+| N10 | Farm to farm | Later |
+| N11 | The brand | Later |
+| N12 | Ready for the pilot | Later |
+| N13 | The wall disc | After the wall |
+| N14 | The outside disc | After the wall |
+
+## Done
+
+Nothing yet. A done row is added here, newest first, with its date and what it delivered.
+
+| Id | When | What |
+|---|---|---|
+
+---
+[The development guide](CLAUDE.md) · [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md)
