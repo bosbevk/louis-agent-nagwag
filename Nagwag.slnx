@@ -1,0 +1,38 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/build.md" />
+  </Folder>
+  <Folder Name="/docs/adr/">
+    <File Path="docs/adr/README.md" />
+  </Folder>
+  <Folder Name="/docs/architecture/">
+    <File Path="docs/architecture/README.md" />
+  </Folder>
+  <Folder Name="/docs/fixes/">
+    <File Path="docs/fixes/README.md" />
+  </Folder>
+  <Folder Name="/docs/guides/">
+    <File Path="docs/guides/README.md" />
+  </Folder>
+  <Folder Name="/docs/learning/">
+    <File Path="docs/learning/README.md" />
+  </Folder>
+  <Folder Name="/docs/plans/">
+    <File Path="docs/plans/N0.1-the-foundation.md" />
+    <File Path="docs/plans/nagwag-implementation.md" />
+    <File Path="docs/plans/nagwag-plan.md" />
+    <File Path="docs/plans/nagwag-way-of-working.md" />
+  </Folder>
+  <Folder Name="/docs/projects/">
+    <File Path="docs/projects/README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <File Path="src/README.md" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/README.md" />
+  </Folder>
+</Solution>

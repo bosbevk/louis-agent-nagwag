@@ -63,11 +63,32 @@ Nagwag's design rules never repeat the framework's text. They name each framewor
 
 ### Tests that hold the skills and docs
 
-*Taken from the investigation, yours to overturn. The three packages wait for your yes.*
+*Your pick of 5 December: wait for part 2.*
 
-The framework holds its skills and docs to their rules with tests. Nagwag does the same from the first day. The first child adds a solution, one small test project that reads the repository, and a GitHub check that runs it on every pull request. The tests say that every skill is named for its folder, says when it applies, has an example and its references, and is listed in `docs/CLAUDE.md`. They say that no instruction file passes 200 lines, that every file under `.claude` is in the solution, and that the work log's counts add up.
+The framework holds its skills and docs to their rules with tests. The investigation proposed the same here from the first day, with a small test project and three test packages. You picked to wait. So nothing is installed now, there is no test project and no check on GitHub yet, and the carry-over's skills and docs are checked by hand in each review: a skill is named for its folder, says when it applies, has an example and its references and is listed in `docs/CLAUDE.md`, and no instruction file passes 200 lines. When part 2 brings the first C# project and its tests, these checks become tests in the same solution, and the three packages come to you then.
 
-The test project uses the same three test packages as the framework, at the same versions: NUnit, its adapter and the test SDK. They are new to this repository, so they are a package question for you. It targets .NET 10, which a cloud thread has.
+### The solution and its projects
+
+You asked for the solution and the project structure on 5 December, ahead of the rest. The solution is `Nagwag.slnx` at the root. Today it holds no project, only the docs and the folders, so Rider opens the repository as one tree. Each folder has a short README that says what goes in it.
+
+The projects below are what the plan needs, by the part that makes each one. A project is made in the pull request of its part and not before, since an empty project says nothing. Each has a test project in `tests/` named for it with `.Tests` at the end. The names follow the framework's rule that a project is named for its namespace, and each name is settled in its part's own plan, so this table is a proposal and yours to change.
+
+| Project | What it is | Runs on | Part |
+| --- | --- | --- | --- |
+| `Nagwag.Devices.Contract` | The device tools' names, the records they take and give, and the shape of an event. Everything else agrees on it | Everywhere | 2 |
+| `Nagwag.Devices.Emulators` | The pretend camera and the pretend spotlight, which serve the same tools with no hardware | Your PC and the tests | 2 |
+| `Nagwag.Packs.Watch` | The tools the agent gets that are Nagwag's own, such as the one that reads a camera's picture into a typed record | The brain | 2 |
+| `Nagwag.Identities.Watcher` | Who the agent is at night: its two sessions, its prompts and its rules | The brain | 3 and 5 |
+| `Nagwag.Evals` | The nights, replayed, as eval files beside the identity | Your PC and GitHub | 3 |
+| `Nagwag.SirenBoard` | The event broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4 and 6 |
+| `Nagwag.Brain` | The program that starts the agent, the token server and the link to the broker | The main board | 4 |
+| `Nagwag.Relay` | The small relay that lets the app reach the farm from away | The internet | 6 |
+| `Nagwag.App` | The phone app that arms, disarms, answers and shows | Your phone | 6 |
+| `Nagwag.Devices.Service` | The program on a real camera and a real spotlight: the same tools, on real pins | A camera, a spotlight | 7 and 8 |
+| `Nagwag.Adapter` | The outside disc's program, which offers someone else's camera, detector or lamp as tools | The outside disc | 14 |
+| `Nagwag.DocDiagrams` | The small tool that draws the docs' pictures from their JSON | Your PC and GitHub | N0.4 |
+
+Part 1 has no project here. It is the framework's own work, F36, in louis-agent.
 
 ### The work log and its ids
 
@@ -103,7 +124,7 @@ The work is six children of part 0, in the order the work needs them.
 
 | Child | What it brings | Steps |
 | --- | --- | --- |
-| N0.1 The foundation | The folders, `CLAUDE.md` with how we work and the hard stops, the docs index, the work log, the first decision record, a place for your goal, the tests and the GitHub check, the two git hooks, and `write-a-skill` | About 8 |
+| N0.1 The foundation | The folders, `CLAUDE.md` with how we work and the hard stops, the docs index, the work log, the first decision record, a place for your goal, the two git hooks, and `write-a-skill`. The folders and the solution were added on 5 December | About 6 |
 | N0.2 The rules | The eight rules files | About 7 |
 | N0.3 The build loop | `plan-a-feature`, `review-a-plan`, `put-a-finding`, `investigate-a-finding`, `do-a-step`, `finish-a-step`, `fix-a-bug`, `finish-a-feature` | 8 and a trial |
 | N0.4 Ship and write | `ship-it`, `open-a-pull-request`, `review-the-code`, `review-a-boundary`, `write-the-docs`, `write-the-framework`, `draw-a-diagram` with the drawing tool | About 9 and a trial |
@@ -131,13 +152,13 @@ By your picks in [the plan](nagwag-plan.md#which-model-does-which-work). Rewriti
 
 ## Done when
 
-A thread with both repositories open, and a Rider session on Nagwag alone, each plan a step, build it, review it and ship it by Nagwag's own skills and rules. The tests that hold the skills and docs pass in the pull request's checks. Every one of the 29 skills has passed its three trial jobs. Part 0's first aim also still holds: someone arriving from the mail to AfriForum finds what the mail says.
+A thread with both repositories open, and a Rider session on Nagwag alone, each plan a step, build it, review it and ship it by Nagwag's own skills and rules. Every one of the 29 skills has passed its three trial jobs. Part 0's first aim also still holds: someone arriving from the mail to AfriForum finds what the mail says.
 
 ## Waiting for you
 
 These are not taken from the investigation, because they are yours alone.
 
-1. **Four kinds of package.** The three test packages, and the two drawing packages with the feed they come from.
+1. **The two drawing packages**, with the feed they come from. The three test packages wait for part 2, by your pick.
 2. **Every decision record**, starting with 0001.
 3. **The goal's words.** The framework's `GOAL.md` is one aim and a map of twenty skills. Nagwag's needs to answer what Nagwag is for and by when, whether its learning uses the framework's skill map or adds skills it lacks, such as devices, events and physical safety, and how a part counts as done.
 4. **Whether the frontend's freeze covers Nagwag's own app and wall display.** The plan treats it so today. It decides whether the four screen skills say "wait".
@@ -153,7 +174,8 @@ These are not taken from the investigation, because they are yours alone.
 
 ## Approved during the build
 
-Nothing yet.
+- **5 December 2026, on the card "Pick how Nagwag's skills and docs are held to their rules from day one": "Wait for part 2".** No test project, no test packages and no GitHub check until part 2. The checks are done by hand in each review until then.
+- **5 December 2026: "Ja add the solution structure so long and procect structure".** The solution file, the folders with their READMEs and the table of planned projects were added ahead of child N0.1's own plan.
 
 ## Sources
 
