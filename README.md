@@ -14,6 +14,6 @@ Every part is printed at home or bought in South Africa.
 - `Nagwag.slnx` and `src/`: the solution and its eleven projects, all empty until their part is built.
 - [docs/build.md](docs/build.md): the parts with their prices and links, what is printed, what is made, what goes where, how to build one, how to make the dome at home, and what to sell it for.
 - `hardware/pictures/`: the concept pictures and the measured layout.
-- `hardware/scripts/`: the scripts that drew them (Blender's Python package for the pictures, matplotlib for the layout).
+- `hardware/scripts/`: the Python scripts from before decision record 0001: two drew the concept pictures (Blender's Python package) and the measured layout (matplotlib), and `housing.py` generated the first housing's print files and its preview. None is run any more, and none is the current design. Where they stand under record 0001's rule that our code is C# waits for Louis.
 - `hardware/print/`: the first housing's print files, from before the ball form was picked. Kept as a record, not the current design.
 - `film/`: the product film's script, its pages and the scripts that record and cut it. The rendered films themselves are not in the repository.

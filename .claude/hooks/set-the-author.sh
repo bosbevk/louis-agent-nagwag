@@ -1,26 +1,34 @@
 #!/usr/bin/env bash
 # Runs when a Claude Code session starts (.claude/settings.json, SessionStart).
 #
-# Louis, 2026-10-19: "when you make a commit, commit as https://github.com/bosbevk". His PC has that in the
-# repo's own git config. A fresh clone does not, and a cloud thread's machine says the author is Claude. So
-# where no author is set, or Claude is, this sets Louis in the repo's own config. Anyone else's own name is
-# left as it is.
+# Louis, 2026-10-19: "when you make a commit, commit as https://github.com/bosbevk". A fresh clone has no author of
+# its own, and a cloud thread's machine says the author is Claude. So where this repository's own config sets no
+# author, or Claude, this sets Louis in it. Anyone else's own local name is left as it is.
+#
+# It starts from the framework's hook of the same name. Nagwag's copy was changed on 5 December 2026, on Louis's
+# "continue with all", after N0.1's boundary review: it reads the repository's own config, not the global one, since
+# a global personal address had become the committer of commits on a public branch. And it acts only on the
+# repository it sits in, never a parent one.
 #
 # What it prints is added to what Claude reads at the start of the session.
+
+# A git setting inherited from the shell must not point this at another repository.
+unset GIT_DIR GIT_WORK_TREE
 
 # The repo is two folders up from this file, wherever the session was started from.
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$repo" || exit 0
-git rev-parse --git-dir > /dev/null 2>&1 || exit 0
+top="$(git rev-parse --show-toplevel 2> /dev/null)" || exit 0
+[ "$(cd "$top" && pwd -P)" = "$(pwd -P)" ] || exit 0
 
-email="$(git config user.email || true)"
+email="$(git config --local user.email || true)"
 case "$email" in
     "" | *@anthropic.com)
-        git config user.name "Louis Marais"
-        git config user.email "84603591+bosbevk@users.noreply.github.com"
+        git config --local user.name "Louis Marais"
+        git config --local user.email "84603591+bosbevk@users.noreply.github.com"
         ;;
 esac
 
 echo "Commits in this repo are authored as $(git config user.name) <$(git config user.email)>." \
     "A commit Claude wrote ends with Co-Authored-By: Claude <noreply@anthropic.com>, and no other line in a" \
-    "commit or a pull request names Claude (/ship-it)."
+    "commit or a pull request names Claude (docs/CLAUDE.md, Hard stops)."
