@@ -1,5 +1,5 @@
 ---
-paths: ["**/agents/**/*.md", "src/**/skills/**/SKILL.md", "**/*ToolMessage.cs"]
+paths: ["src/**/agents/**/*.md", "src/**/skills/**/SKILL.md", "**/*ToolMessage.cs"]
 ---
 
 # Prompts and tool texts: the how of every rule
@@ -11,9 +11,9 @@ watcher's voice, its subagents and its skills in `Nagwag.Identities.Watcher`, an
 embedded) and [the framework's ADR 0063][f0063] (a prompt says what it is).
 
 The framework's `**/shared/**/*.md` pattern is left out: Nagwag ships no shared prompt, and a part that adds one
-adds the pattern. A skill loads this file only under `src/`, so Claude Code's development skills in
-`.claude/skills/`, which are instructions for Claude and not for Nagwag's agent, never do; their header and their
-words follow `write-a-skill`.
+adds the pattern. An agent's prompt and a skill load this file only under `src/`, so Claude Code's own
+agents and skills in `.claude/`, which are instructions for Claude and not for Nagwag's agent, never do; a skill's
+header and words follow `write-a-skill`.
 
 - **Only what the model needs to read.** Louis, 2026-11-04, of a name and a date in a line of Puls's voice: "this
   should never happen". A prompt goes to the model on every request, so a developer's note in it costs tokens
