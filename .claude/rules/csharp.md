@@ -5,7 +5,7 @@ paths: ["**/*.cs"]
 # C#: the how of every rule
 
 Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, and how a lock
-is held in `csharp-locks.md`; both load beside this file, from N0.2's step 4. Every ADR below is the framework's,
+is held in `csharp-locks.md`; both load alongside this file. Every ADR below is the framework's,
 linked. A type named as the framework's is in one of its packages, and which one a project takes is settled in its part.
 
 The rules come in this order: what "fix as you touch" covers, a choice between outcomes, regular expressions, values
