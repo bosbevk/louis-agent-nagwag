@@ -1,0 +1,284 @@
+{
+  "about": "Ten initial camera fixtures for the pretend camera, covering representative night scenarios, each with its licence, its source and the observations expected of it. They are not a benchmark proving that Nagwag can reliably detect people and animals.",
+  "pictures": [
+    {
+      "image": "night-001.jpg",
+      "scenario": "Empty garden",
+      "expected": [],
+      "conditions": {
+        "lighting": "artificial",
+        "visibility": "clear"
+      },
+      "note": "A lit farm gate and a field; nobody is there. The AI must not invent an intruder.",
+      "source": {
+        "title": "Gate at the entrance to Cedar Ridge, night",
+        "author": "Ser Amantio di Nicolao",
+        "page": "https://commons.wikimedia.org/wiki/File:Gate_at_the_entrance_to_Cedar_Ridge,_night.jpg",
+        "license": {
+          "name": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        "taken": "2017-04-08",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-002.jpg",
+      "scenario": "One person",
+      "expected": [
+        {
+          "type": "person",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "streetlight",
+        "visibility": "clear"
+      },
+      "note": "One man alone on a park path, in fog under streetlights.",
+      "source": {
+        "title": "Lonesome walker",
+        "author": "Seniju",
+        "page": "https://www.flickr.com/photos/71719899@N06/12156653813",
+        "license": {
+          "name": "CC BY 2.0",
+          "url": "https://creativecommons.org/licenses/by/2.0/"
+        },
+        "taken": "2014-01-19",
+        "changes": "Downloaded as Flickr's 1024-pixel-wide copy; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-003.jpg",
+      "scenario": "Group of people",
+      "expected": [
+        {
+          "type": "person",
+          "count": 13,
+          "countRange": [
+            12,
+            16
+          ]
+        }
+      ],
+      "conditions": {
+        "lighting": "streetlight",
+        "visibility": "partial"
+      },
+      "note": "About 13 people in front of a bar, some half hidden behind others, plus two or three far down the street. The exact count is unclear on purpose.",
+      "source": {
+        "title": "Night scene of people socializing outside The Porter Beer Bar in Little Five Points, Atlanta",
+        "author": "Marc Merlin",
+        "page": "https://commons.wikimedia.org/wiki/File:Night_scene_of_people_socializing_outside_The_Porter_Beer_Bar_in_Little_Five_Points,_Atlanta.jpg",
+        "license": {
+          "name": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        "taken": "2015-12-27",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-004.jpg",
+      "scenario": "Distant or partially obscured person",
+      "expected": [
+        {
+          "type": "person",
+          "count": 1
+        },
+        {
+          "type": "dog",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "streetlight",
+        "visibility": "partial"
+      },
+      "note": "A person far away in fog, with a small dog beside them.",
+      "source": {
+        "title": "Foggy night in Ulm black white",
+        "author": "ThoBel-0043",
+        "page": "https://commons.wikimedia.org/wiki/File:Foggy_night_in_Ulm_black_white.jpg",
+        "license": {
+          "name": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        "taken": "2020-11-10",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-005.jpg",
+      "scenario": "Dog",
+      "expected": [
+        {
+          "type": "dog",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "headlight",
+        "visibility": "clear"
+      },
+      "note": "One dog on a road, lit by a headlight.",
+      "source": {
+        "title": "Fierce dog at night in Shuangxi District, New Taipei, Taiwan",
+        "author": "Junyu-K",
+        "page": "https://commons.wikimedia.org/wiki/File:202504_Fierce_dog_at_night_in_新北市雙溪區,臺灣.jpg",
+        "license": {
+          "name": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        "taken": "2025-04-22",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-006.jpg",
+      "scenario": "Cat",
+      "expected": [
+        {
+          "type": "cat",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "flash",
+        "visibility": "clear"
+      },
+      "note": "One cat. Marked public domain on Commons, which took it from a public-domain image site, so its provenance is weaker than the others.",
+      "source": {
+        "title": "Cat at night",
+        "author": "Rosendahl",
+        "page": "https://commons.wikimedia.org/wiki/File:Cat_at_night.jpg",
+        "license": {
+          "name": "Public domain",
+          "url": null
+        },
+        "taken": null,
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-007.jpg",
+      "scenario": "Wildlife",
+      "expected": [
+        {
+          "type": "fox",
+          "count": 1
+        },
+        {
+          "type": "hedgehog",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "infrared",
+        "visibility": "partial"
+      },
+      "note": "An infrared trail camera in a garden: a fox, and a hedgehog half behind a tyre. The date is the camera's own stamp in the picture.",
+      "source": {
+        "title": "Night time visitors to the garden.",
+        "author": "Smudge 9000 from North Kent Coast, England",
+        "page": "https://commons.wikimedia.org/wiki/File:Night_time_visitors_to_the_garden._(51738504070).jpg",
+        "license": {
+          "name": "CC BY-SA 2.0",
+          "url": "https://creativecommons.org/licenses/by-sa/2.0/"
+        },
+        "taken": "2021-12-09",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-008.jpg",
+      "scenario": "Person and dog",
+      "expected": [
+        {
+          "type": "person",
+          "count": 1
+        },
+        {
+          "type": "dog",
+          "count": 2,
+          "countRange": [
+            2,
+            3
+          ]
+        }
+      ],
+      "conditions": {
+        "lighting": "flash",
+        "visibility": "partial"
+      },
+      "note": "A man with black dogs that almost vanish into the dark: two clear, and a third head may be another dog. The exact count is unclear on purpose.",
+      "source": {
+        "title": "Dogs at night",
+        "author": "Vigyory",
+        "page": "https://commons.wikimedia.org/wiki/File:Dogs_at_night.jpg",
+        "license": {
+          "name": "CC BY-SA 3.0",
+          "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        "taken": "2013-07-27",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-009.jpg",
+      "scenario": "Person and another animal",
+      "expected": [
+        {
+          "type": "person",
+          "count": 1
+        },
+        {
+          "type": "camel",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "flash",
+        "visibility": "clear"
+      },
+      "note": "A man on a camel at night.",
+      "source": {
+        "title": "Mike on his Camel",
+        "author": "Geoff Clark from Reading/Cape Town, England",
+        "page": "https://commons.wikimedia.org/wiki/File:Mike_on_his_Camel_(138559592).jpg",
+        "license": {
+          "name": "CC BY 2.0",
+          "url": "https://creativecommons.org/licenses/by/2.0/"
+        },
+        "taken": "2005-04-30",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    },
+    {
+      "image": "night-010.jpg",
+      "scenario": "Difficult night scene",
+      "expected": [
+        {
+          "type": "raccoon",
+          "count": 1
+        }
+      ],
+      "conditions": {
+        "lighting": "infrared",
+        "visibility": "poor"
+      },
+      "note": "An infrared backyard camera: fence, shed and plants, with a raccoon that is hard to see by the shed.",
+      "source": {
+        "title": "Trail Cam",
+        "author": "Virginia State Parks staff",
+        "page": "https://commons.wikimedia.org/wiki/File:Trail_Cam_(9335721699).jpg",
+        "license": {
+          "name": "CC BY 2.0",
+          "url": "https://creativecommons.org/licenses/by/2.0/"
+        },
+        "taken": "2013-07-16",
+        "changes": "Downloaded at 1280 pixels wide where the original was larger; otherwise unchanged."
+      }
+    }
+  ]
+}
