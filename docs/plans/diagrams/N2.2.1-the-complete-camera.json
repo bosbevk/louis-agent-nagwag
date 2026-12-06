@@ -1,0 +1,84 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1 at a glance",
+  "caption": "The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its alarm, and N2.2.1 is done only when every part of it has its contract, its pretend driver, its tool and its tests. PR 29 was its first delivery; seven children finish it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "chip",
+            "title": "N2.2.1 The complete camera unit",
+            "look": "highlight",
+            "text": "Rev L's camera module, fifteen tools, nine states."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "settings",
+            "title": "1 State and health",
+            "text": "The nine states, what each allows, every part's health."
+          },
+          {
+            "id": "c2",
+            "icon": "search",
+            "title": "2 Tilt and infrared",
+            "text": "Pan and tilt on one head, the 940 nm lights."
+          },
+          {
+            "id": "c3",
+            "icon": "chart",
+            "title": "3 The other senses",
+            "text": "The thermal grid and the sonar."
+          },
+          {
+            "id": "c4",
+            "icon": "message",
+            "title": "4 and 5 Hearing",
+            "text": "Voice events, status, the physical mute, bounded listening."
+          },
+          {
+            "id": "c5",
+            "icon": "shield",
+            "title": "6 The alarm",
+            "text": "Its own tool, bounded in the device, with its boundary review."
+          },
+          {
+            "id": "c6",
+            "icon": "checks",
+            "title": "7 The whole unit",
+            "text": "State changes proved across every tool."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "q1",
+            "icon": "branch",
+            "title": "Already built, PR 29",
+            "text": "Pan, the picture by reference, presence, hotspots, speech."
+          },
+          {
+            "id": "q2",
+            "icon": "info",
+            "title": "Waiting for your picks",
+            "text": "Seven findings, each investigated."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" },
+      { "from": "top", "to": "c3" },
+      { "from": "top", "to": "c4" },
+      { "from": "top", "to": "c5" },
+      { "from": "top", "to": "c6" }
+    ]
+  }
+}
