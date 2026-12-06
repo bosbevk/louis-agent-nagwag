@@ -13,7 +13,7 @@
       { "id": "same", "label": "Same as\nthe SVG?", "icon": "branch", "tone": "green", "shape": "decision" },
       { "id": "check", "label": "A check\nrun?", "icon": "branch", "tone": "green", "shape": "decision" },
       { "id": "write", "label": "Write the SVG", "icon": "file", "tone": "green" },
-      { "id": "stale", "label": "Name it stale", "icon": "info", "tone": "red" },
+      { "id": "stale", "label": "Name it stale", "icon": "info", "tone": "green" },
       { "id": "end", "label": "Counts; exit 1 if\nstale or failed", "icon": "checks", "tone": "blue", "shape": "terminal" }
     ],
     "edges": [
