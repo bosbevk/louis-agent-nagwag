@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 4 | 17 |
+| Parts (`N`) | 4 | 22 |
 | Fixes (`NFX`) | 0 | 0 |
 | Cleanups (`NCL`) | 0 | 1 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (18)
+## Open (23)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -34,7 +34,12 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N0.5 | Hardware, brand and selling: nine skills | After the seven nights, about mid April |
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
-| N2 | The device tools and their pretend devices | Before the bench demo of 28 February |
+| [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
+| [N2.1](plans/N2.1-the-first-tool.md) | The contract, the tests, the check on GitHub and the first tool, `camera_set_pan` | Now |
+| N2.2 | The night's tools and the pretend spotlight | After N2.1 |
+| N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
+| N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
+| N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
 | N5 | What Nagwag may do alone | After N4 |

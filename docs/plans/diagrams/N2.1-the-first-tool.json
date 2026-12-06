@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N2.1 at a glance",
+  "caption": "One tool, built the way all eighteen will be: its name in the contract, its limit checked in the device's own code, its pretend twin first, served over MCP and tested on GitHub.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "chip",
+            "title": "The contract and the first tool",
+            "look": "highlight",
+            "text": "camera_set_pan, on the pretend camera."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "book",
+            "title": "The contract",
+            "text": "The tool's name and the pan's limits, in one shared project."
+          },
+          {
+            "id": "c2",
+            "icon": "box",
+            "title": "The pretend camera",
+            "text": "Holds an angle, with no hardware."
+          },
+          {
+            "id": "c3",
+            "icon": "server",
+            "title": "The device service",
+            "text": "Serves the tool over MCP, and refuses a pan past the limit."
+          },
+          {
+            "id": "c4",
+            "icon": "checks",
+            "title": "The tests and the check",
+            "text": "Three test projects, run on Linux on GitHub."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" },
+      { "from": "top", "to": "c3" },
+      { "from": "top", "to": "c4" }
+    ]
+  }
+}

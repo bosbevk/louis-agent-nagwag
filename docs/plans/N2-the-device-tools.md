@@ -1,0 +1,93 @@
+# N2: the device tools and their pretend devices
+
+6 December 2026. A draft for Louis to approve. Nothing is built from it yet. It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. Only N2.1's plan is written now; each other child's is written when it starts, from the code as it stands that day.
+
+![N2 at a glance](diagrams/N2-the-device-tools.svg)
+
+## Context
+
+Part 0 is done: on 6 December N0.4 closed, and Nagwag has its own way of working, fifteen skills and its own drawing tool. Part 2 is the first part with product code in it. The plan says what it is for: "A device is one service with two sets of drivers behind the same tools: the real ones, and pretend ones. The brain cannot tell which it is talking to, and that is the point." Its done-when in the parts table is "An agent with the pretend camera and the pretend spotlight named can capture a frame and aim the light. A request past a limit is refused with its reason. The tests run on Linux in the checks." After N0.4 merged you said "merged nxt", and this plan was drafted in this thread on Opus 5.5 at high effort, with Nagwag's own `plan-a-feature`.
+
+Part 2 holds far more than ten steps. The plan's contract has eighteen tools on two servers, and part 2 also owns the device's certificate, its check of the token, a camera's picture handed over as a reference, how long pictures of people are kept, each sensor's reach and the halo's states. So on 6 December you picked five children, the night's tools first.
+
+### What was looked up
+
+The plan's *The device tools and their emulators*, its parts table, its *Taken from the investigations* table and picks 3, 13 and 14, read on `main` at `e90104f`. The framework's MCP server, `LouisAgent.Mcp`, and its tests' `InMemoryMcp`, which joins a real MCP server and a real client with two in-memory pipes, read on louis-agent's `main` at `d4f13bd`. The framework's `ToolEffectAttribute`, which is MCP's four hints. The MCP C# SDK 2.2.0's own package, for `McpServerTool.Create` with `McpServerToolCreateOptions` (its `Name`, `Title` and four hints), `WithHttpTransport`, `MapMcp` and `CallToolResult.IsError`. The current versions on nuget.org that day. GitHub's docs on reading a package from another repository in a workflow.
+
+### Not confirmed
+
+- **The agent-level proof waits on part 1.** "An agent with the pretend camera named" needs the framework's MCP client, F36, which is not built. So part 2's own children prove each tool with a test that is an MCP client, and the agent-level done-when is met when part 1 lands. N2 closes then, not before.
+- **The token check waits on part 1's pick.** Pick 13 puts the token server in the brain, as a new package put to you when part 1 is planned. N2.4 starts after that pick.
+
+## Design
+
+### The five children
+
+| Child | What it builds | Starts |
+| --- | --- | --- |
+| [N2.1](N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
+| N2.2 The night's tools | The tools part 3's first two nights call: `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak`, `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up. A frame is handed over as a reference from the start, as the plan's investigation picked | After N2.1 |
+| N2.3 The rest | The other eleven tools of the contract, each with its pretend twin, its limit and its effect; each sensor's reach as its maker gives it; the halo's states as one enum | After N2.2, beside part 3 |
+| N2.4 Who may call | HTTPS with the device's own certificate, the device's check of the brain's short-lived token (pick 13), and its address opened past loopback | After part 1's token-server pick, before part 7 |
+| N2.5 The picture | The reading tool in `Nagwag.Packs.Watch` that reads a frame's reference into a typed record, and pictures of people deleted after a set number of days | After N2.2 |
+
+N2.2 is cut so that part 3 can start the moment it is done: the cat and the man at the gate need a frame, the radar, the heat sensor, the light and a spoken question, and nothing else.
+
+### What holds every child
+
+Every tool is built the way N2.1 builds the first. Its name is in the contract's enum, and its limit is checked in the device service's own code before a driver is asked, whatever the caller sends (decision record 0004). Its pretend twin's test comes first (decision record 0001). It declares MCP's four hints, so the brain's policy can say run, ask or refuse. Its description and its parameters' say what a model must know to call it, and a refusal is an MCP tool error,
+marked `isError`, never a plain answer. Its name keeps the framework's rule, at most 64 letters, digits, `_` or
+`-`. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
+
+Until N2.4, a device service listens on the loopback address only, written in its code and guarded against an
+endpoint given in its configuration, and serves only pretend drivers, because decision record 0007 says every call to a device carries a token the device checks, and that check
+is N2.4's. So part 7's real camera starts only after N2.4, and N2.4 is what opens the address, behind HTTPS and the
+token.
+
+No child reaches the house siren, a relay or the armed state: only the siren's board switches the siren (decision record 0014). But a device tool is a boundary, so each child's pull request has its boundary review beside its code review. A tool heard by everyone, the camera's own alarm in N2.3, says so in its plan.
+
+## Steps
+
+The children, in the order above. Each child's steps are in its own plan.
+
+### Which model does which work
+
+| Work | Model and effort | Why |
+| --- | --- | --- |
+| This plan, each child's plan and their reviews | Opus 5.5, high | Your pick for planning and plan reviews |
+| A step that holds a limit, a refusal, a certificate or a token | Opus 5.5, high | Your pick of 5 December for a step that holds a safety rule |
+| Every other step | Opus 5.5, medium | Your table for a build |
+| Each child's code review and boundary review | Opus 5.5, high | Your picks |
+
+## Verification
+
+**Done when:** the eighteen tools of the plan's contract each have a pretend twin and pass their tests on Linux in Nagwag's check on GitHub; a call past a limit is refused with its reason and the pretend device is not moved; a device answers only over HTTPS and only to a call with a valid token; and, once part 1 lands, an agent with the pretend camera and the pretend spotlight named captures a frame and aims the light, and a call past a limit through that agent comes back to the model as a failed tool result, not as text. Each child has its write-up, and the work log moves N2 to its done table.
+
+## Concepts
+
+Tools and how an agent acts on the world, the goal's skills on tools and on safety and security: a tool's limit lives in the device, never in the prompt, so a model that asks for too much is refused by code. And testing with fakes: a pretend device is Fowler's fake, a working object that takes a shortcut, so every tool is proved before any hardware is bought.
+
+## Waiting for you
+
+1. **Your approval of this plan**, with N2.1's.
+
+## Your answers
+
+- **How part 2 is cut: "Five children, the night's tools first"** (6 December 2026).
+- **Which test packages: "The framework's pins"** (6 December 2026): NUnit 4.3.2, NUnit3TestAdapter 5.0.0, Microsoft.NET.Test.Sdk 17.14.0, NUnit.Analyzers 4.7.0, as every test project of the framework's uses them.
+- **Which MCP C# SDK: "The framework's 2.2.0"** (6 December 2026): `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.2.0, as `LouisAgent.Mcp` uses them.
+- **Your second review of PR 21** (6 December 2026, 8.8 of 10): a guard refuses an endpoint past loopback given in configuration; a device's driver is asynchronous with a cancellation token; the agent-level proof includes a refused call.
+- **Your review of PR 21** (6 December 2026, 8.0 of 10): every tool keeps the framework's 64-character name rule, has its two descriptions and refuses with an MCP tool error, and, of three ways to guard a device before N2.4, the one you recommended: loopback only and pretend drivers only until N2.4.
+
+## Approved during the build
+
+## Sources
+
+- [The plan](nagwag-plan.md): *The device tools and their emulators*, the parts table, *Taken from the investigations*, picks 3, 13 and 14, on `main` at `e90104f`, read on 6 December 2026
+- The framework at `d4f13bd`: `src/hosts/LouisAgent.Mcp` (`LouisAgent.Mcp.csproj`, `Tools/EngineToolSync.cs`), `src/tests/hosts/LouisAgent.Mcp.Tests/InMemoryMcp.cs`, `src/engine/LouisAgent.Abstractions/Tools/ToolEffectAttribute.cs`, and the test projects' package versions, read on 6 December 2026
+- The MCP C# SDK 2.2.0's packages on nuget.org and their XML docs, read on 6 December 2026
+- nuget.org's version lists for NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk, NUnit.Analyzers and ModelContextProtocol, read on 6 December 2026
+- Martin Fowler, [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html), for the fake
+
+---
+[The plan](nagwag-plan.md) · [The work log](../work-log.md)
