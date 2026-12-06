@@ -10,5 +10,17 @@ namespace Nagwag.Devices.Contract.Tools;
 public enum DeviceTool
 {
     /// <summary>Turns the camera to face an angle.</summary>
-    [WireName("camera_set_pan")] CameraSetPan
+    [WireName("camera_set_pan")] CameraSetPan,
+
+    /// <summary>Takes one picture with the camera.</summary>
+    [WireName("camera_capture_frame")] CameraCaptureFrame,
+
+    /// <summary>Reads the radar and the heat sensor, each on its own.</summary>
+    [WireName("motion_get_presence")] MotionGetPresence,
+
+    /// <summary>Finds the warm places on the thermal sensor's grid.</summary>
+    [WireName("thermal_get_hotspots")] ThermalGetHotspots,
+
+    /// <summary>Says one short sentence aloud.</summary>
+    [WireName("audio_speak")] AudioSpeak
 }

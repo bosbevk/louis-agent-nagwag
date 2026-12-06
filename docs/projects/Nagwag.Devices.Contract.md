@@ -4,19 +4,20 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend camera
 > that keeps this contract is [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: a tool's name, a range of angles and a camera that turns, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera that turns and takes pictures, a presence sensor, a thermal sensor and a speaker, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
 
 ## Purpose
 
-When two programs talk about a camera, they have to agree on the words. What is the tool called? How far may the
-camera turn? What can you ask a camera to do? This library answers those three questions once, in C#, so nobody
-answers them twice and gets them different.
+When two programs talk about a device, they have to agree on the words. What is each tool called? How far may the
+camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
+C#, so nobody answers them twice and gets them different.
 
-Today it holds what the first tool needs: the tool's name, a range of angles, and the interface a camera that turns
-keeps. The story below takes them in that order, and the table after it is the place to look things up.
+Today it holds what five tools need. The story below starts with the tools' names, then the camera, which turns and
+takes pictures, then the radar and heat sensor, the thermal sensor and the speaker. The table after it is the place
+to look things up.
 
 ## How it works
 
@@ -24,7 +25,8 @@ keeps. The story below takes them in that order, and the table after it is the p
 
 A tool travels between programs by its name, as text. If the device spelled it one way and the brain another, the
 call would miss. So each tool is a member of the enum `DeviceTool`, marked with the name it travels by.
-`CameraSetPan` travels as `camera_set_pan`.
+`CameraSetPan` travels as `camera_set_pan`, `CameraCaptureFrame` as `camera_capture_frame`, `MotionGetPresence` as
+`motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots` and `AudioSpeak` as `audio_speak`.
 
 The mark is the framework's `[WireName]`, from its `LouisAgent.Choices` package. Code reads the name from the enum,
 never from a string of its own. So the device service, the brain and the tests all take it from here. That a name
@@ -62,17 +64,63 @@ the camera. When it starts, it checks that range against the camera's reach, so 
 do. That a device's limits live in the device is
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 4. A camera that takes pictures, and a picture that is its own
+
+`ICamera` is a camera that turns and takes pictures. It extends `ICameraPan`, so one camera object does both, and
+adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
+taken, the way a pan completes only once the motor has stopped.
+
+The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
+driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
+array of its own when it's built, and hands them out only as read-only memory, `Jpeg`. The driver may reuse its
+buffer the moment `CaptureAsync` returns, and the picture kept is still the one that was taken. A frame of no bytes
+can't be made: the constructor refuses it, naming `Jpeg`.
+
+### 5. Two readings that say whether someone is there
+
+`IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. It answers a `PresenceReading` that
+holds the two side by side: a `RadarReading`, whether the radar saw something and how far away it is in metres, and
+a `HeatReading`, whether the heat sensor felt a body's warmth. They stay two readings, never one verdict, so a later
+check can see which of them agreed. A radar's distance is never negative: the constructor refuses one, naming
+`Metres`, and 0 means right at the sensor.
+
+### 6. Warm places on a grid
+
+`IThermalSensor` finds warm places with `FindHotspotsAsync`, and answers a list of `Hotspot`s, empty when nothing is
+warm. The sensor sees a grid of cells, 32 across and 24 down, and `ThermalGrid` names those two numbers, so no check
+writes them bare. A hotspot says the first column and row it covers, its width and height in cells, and its warmest
+temperature in degrees Celsius. It lies wholly on the grid, or it can't be made: one that starts at a negative
+place, covers less than a cell, or reaches past the last column or row is refused, naming the value that's wrong.
+
+### 7. A speaker that answers once it is silent
+
+`ISpeaker` says a sentence aloud with `SpeakAsync`, given the text and a volume in percent. It completes only once
+playback has stopped, and a cancelled one stops the sound before it returns, the way `PanToAsync` ends only once the
+motor has stopped. So whoever waits on it knows the speaker is really quiet when it returns. How much may be said,
+and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
+they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, the ICameraPan interface, and the PanLimits record it states its reach as](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over ICameraPan with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot and ThermalGrid, and ISpeaker](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by; today `CameraSetPan`, `camera_set_pan` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
 | `Camera/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
 | `Camera/ICameraPan.cs` | A camera that turns: `Degrees`, `Reach` and `PanToAsync(degrees, cancellationToken)` |
+| `Camera/ICamera.cs` | A camera that turns and takes pictures: `ICameraPan` and `CaptureAsync(cancellationToken)` |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
+| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)` |
+| `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
+| `Presence/RadarReading.cs` | `Detected`, and `Metres`, never negative |
+| `Presence/HeatReading.cs` | `Detected` |
+| `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)` |
+| `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius` |
+| `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
+| `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped |
 
 ## Configuration
 
@@ -83,19 +131,27 @@ framework's GitHub Packages feed. The framework comes only as released packages,
 ## Extending it
 
 A new tool is a new member of `DeviceTool`, marked with its `[WireName]`, and the name test checks it at once. A
-new kind of device gets its interface here, beside `ICameraPan`, so its pretend twin and its real driver keep the same
-one. Nothing here may reference another project of Nagwag's.
+new kind of device part gets its interface here, in a folder of its own beside `Camera/`, so its pretend twin and its
+real driver keep the same one. Nothing here may reference another project of Nagwag's.
 
 ## Tests
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that turning the camera travels
-as `camera_set_pan`. `PanLimitsTests` works on the range -35 to 35. It holds that both ends and straight ahead are
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
+its own name, turning the camera as `camera_set_pan` among them. `PanLimitsTests` works on the range -35 to 35. It holds that both ends and straight ahead are
 allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
+
+`CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
+leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
+holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
+a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong.
+`RadarReadingTests` holds that a distance of 0 or more is kept, and a negative one refused.
 
 ## Limits and plans
 
-It holds one tool's name and one kind of device, a camera that turns. The name the agent will see has the device's
+It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
+emulators and the device service keep only the camera's pan so far. The other tools of the plan's eighteen, such as
+listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
 next is in [the work log](../work-log.md).

@@ -21,19 +21,31 @@
             "id": "tool",
             "icon": "tag",
             "title": "DeviceTool",
-            "text": "Each tool's name, as it travels: camera_set_pan."
-          },
-          {
-            "id": "limits",
-            "icon": "scales",
-            "title": "PanLimits",
-            "text": "A range of angles, asked whether one is allowed."
+            "text": "Five tools' names, as they travel."
           },
           {
             "id": "camera",
             "icon": "box",
-            "title": "ICameraPan",
-            "text": "A camera that turns: its angle, its reach, PanToAsync."
+            "title": "ICamera",
+            "text": "Turns within PanLimits, and takes a CameraFrame it owns."
+          },
+          {
+            "id": "presence",
+            "icon": "users",
+            "title": "IPresenceSensor",
+            "text": "The radar and the heat sensor, two readings."
+          },
+          {
+            "id": "thermal",
+            "icon": "chart",
+            "title": "IThermalSensor",
+            "text": "Hotspots, each wholly on the 32 by 24 grid."
+          },
+          {
+            "id": "speaker",
+            "icon": "message",
+            "title": "ISpeaker",
+            "text": "Says a sentence, and answers once it is silent."
           }
         ]
       },
@@ -50,8 +62,10 @@
     ],
     "links": [
       { "from": "top", "to": "tool" },
-      { "from": "top", "to": "limits" },
-      { "from": "top", "to": "camera" }
+      { "from": "top", "to": "camera" },
+      { "from": "top", "to": "presence" },
+      { "from": "top", "to": "thermal" },
+      { "from": "top", "to": "speaker" }
     ]
   }
 }

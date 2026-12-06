@@ -32,6 +32,26 @@ public class DeviceToolTests
     public void CameraSetPan_TravelsAsCameraSetPan() =>
         Assert.That(WireNameOf(DeviceTool.CameraSetPan), Is.EqualTo("camera_set_pan"));
 
+    /// <summary>Taking a picture travels as camera_capture_frame.</summary>
+    [Test]
+    public void CameraCaptureFrame_TravelsAsCameraCaptureFrame() =>
+        Assert.That(WireNameOf(DeviceTool.CameraCaptureFrame), Is.EqualTo("camera_capture_frame"));
+
+    /// <summary>Reading the radar and the heat sensor travels as motion_get_presence.</summary>
+    [Test]
+    public void MotionGetPresence_TravelsAsMotionGetPresence() =>
+        Assert.That(WireNameOf(DeviceTool.MotionGetPresence), Is.EqualTo("motion_get_presence"));
+
+    /// <summary>Finding the warm places travels as thermal_get_hotspots.</summary>
+    [Test]
+    public void ThermalGetHotspots_TravelsAsThermalGetHotspots() =>
+        Assert.That(WireNameOf(DeviceTool.ThermalGetHotspots), Is.EqualTo("thermal_get_hotspots"));
+
+    /// <summary>Speaking a sentence travels as audio_speak.</summary>
+    [Test]
+    public void AudioSpeak_TravelsAsAudioSpeak() =>
+        Assert.That(WireNameOf(DeviceTool.AudioSpeak), Is.EqualTo("audio_speak"));
+
     /// <summary>Reads the name a tool is marked with, or nothing when it isn't marked.</summary>
     private static string? WireNameOf(DeviceTool tool) =>
         typeof(DeviceTool).GetField(tool.ToString())!.GetCustomAttribute<WireNameAttribute>()?.Name;
