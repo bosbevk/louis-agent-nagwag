@@ -15,11 +15,11 @@
 |---|---|---|
 | Parts (`N`) | 4 | 22 |
 | Fixes (`NFX`) | 0 | 0 |
-| Cleanups (`NCL`) | 0 | 1 |
+| Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (23)
+## Open (24)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -52,6 +52,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N12 | Ready for the pilot | Later |
 | N13 | The wall disc | After the wall |
 | N14 | The outside disc | After the wall |
+| NCL2 | Move out to the framework: what Nagwag wrote that any product could use, such as the in-memory MCP test helper, looked at whole and moved as released packages | After Nagwag is done, last of all |
 | NCL1 | `write-a-skill`'s trial: a path rule loads once per session, so each kind of file is read in a session where its rule hasn't loaded | With the next change to `write-a-skill` |
 
 ## Done
