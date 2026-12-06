@@ -28,7 +28,9 @@ change adds. The camera's range is read as an option, one set the wrong way roun
 refused before the service serves, and a narrower one is the range the tool keeps.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
-pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped. Then
+pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
+With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
+service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
 loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
 the same machine makes those two fail. Run them with

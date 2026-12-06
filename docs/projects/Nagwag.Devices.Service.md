@@ -60,6 +60,11 @@ nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
 name it doesn't know, such as `*` or `+`, as every address.
 
+Once refused, the service stops whatever its caller does. The stop doesn't take the caller's cancellation token, so a
+caller who gives up can't cut the stop short or swap the refusal for a cancellation. The host's own shutdown timeout
+still bounds it. If stopping fails, the caller still gets the refusal, with the failure to stop as its inner
+exception.
+
 The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
 service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
@@ -143,7 +148,7 @@ This is the place to look things up.
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithWebHost`, `Build`: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
-| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only |
+| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only, whether or not its caller still waits |
 | `Hosting/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |

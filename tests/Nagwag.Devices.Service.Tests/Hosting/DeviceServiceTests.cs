@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
@@ -47,6 +48,51 @@ public class DeviceServiceTests
         var refused = await CaughtAsync(service.StartAsync());
 
         Assert.That(refused?.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
+    }
+
+    /// <summary>
+    /// A caller who gives up as the service finishes starting can't cut a refusal short: work inside the service is
+    /// still given its time to stop, and the service still says why it stopped.
+    /// </summary>
+    [Test]
+    public async Task ARefusal_StopsTheService_EvenWhenTheCallerCancels()
+    {
+        var work = new StoppingWork(token => token.ThrowIfCancellationRequested());
+        await using var service = ServiceWith(work);
+        using var cancel = new CancellationTokenSource();
+        var lifetime = service.Services.GetRequiredService<IHostApplicationLifetime>();
+
+        // The caller cancels the moment the server has started, before the service reads back its addresses.
+        lifetime.ApplicationStarted.Register(cancel.Cancel);
+        var refused = await CaughtAsync(service.StartAsync(cancel.Token));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(refused?.Message,
+                Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
+            Assert.That(lifetime.ApplicationStopped.IsCancellationRequested, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// When stopping fails, the refusal is still what the caller hears, with the failure to stop beneath it, so a
+    /// refused service is never taken for one that only failed to stop.
+    /// </summary>
+    [Test]
+    public async Task ARefusalWhoseStopFails_StillSaysWhy_WithTheFailureBeneath()
+    {
+        var work = new StoppingWork(_ => throw new TimeoutException());
+        await using var service = ServiceWith(work);
+
+        var refused = await CaughtAsync(service.StartAsync());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message,
+                Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
+            Assert.That(refused?.InnerException, Is.InstanceOf<TimeoutException>());
+        });
     }
 
     /// <summary>A pan cancelled on the client over HTTP reaches the camera, which stops where it got to.</summary>
@@ -101,6 +147,17 @@ public class DeviceServiceTests
         Assert.That(refused?.Message,
             Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.AddressNotLoopback, notLoopback)));
     }
+
+    /// <summary>
+    /// The service in memory with this work running inside it, and no address told, so it is refused as it starts.
+    /// </summary>
+    private static DeviceService ServiceWith(StoppingWork work) =>
+        DeviceServiceBuilder.Create([])
+            .WithCamera(new PretendCamera())
+            .WithWebHost(web => web
+                .UseTestServer()
+                .ConfigureServices(services => services.AddSingleton<IHostedService>(work)))
+            .Build();
 
     /// <summary>What a call threw, or nothing when it finished.</summary>
     private static async Task<Exception?> CaughtAsync(Task call)

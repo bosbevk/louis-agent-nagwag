@@ -21,7 +21,10 @@ public sealed class DeviceService : IAsyncDisposable
     /// <summary>The service's own container, where a test finds its server.</summary>
     public IServiceProvider Services => _app.Services;
 
-    /// <summary>Starts the service, and stops it again unless it listens on the loopback address alone.</summary>
+    /// <summary>
+    /// Starts the service, and stops it again unless it listens on the loopback address alone. Once refused, it stops
+    /// even if the caller has given up.
+    /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         await _app.StartAsync(cancellationToken);
@@ -33,7 +36,18 @@ public sealed class DeviceService : IAsyncDisposable
         if (refusal is null)
             return;
 
-        await _app.StopAsync(cancellationToken);
+        // A failed check stops the service whether or not its caller still waits, so the stop never takes the
+        // caller's token; the host's own shutdown timeout still bounds it. A stop that fails goes beneath the
+        // refusal, never in its place.
+        try
+        {
+            await _app.StopAsync(CancellationToken.None);
+        }
+        catch (Exception stopFailure)
+        {
+            throw new InvalidOperationException(refusal, stopFailure);
+        }
+
         throw new InvalidOperationException(refusal);
     }
 
