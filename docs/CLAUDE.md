@@ -173,6 +173,7 @@ over from the framework, rewritten for Nagwag.
 | Write | A doc is written, rewritten or reviewed for how it reads | `/write-the-docs` |
 | Write | A doc is checked claim by claim against the code, a test or the bench | `/check-a-doc` |
 | Write | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool | `/draw-a-diagram` |
+| Ship | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high | `/review-the-code` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
