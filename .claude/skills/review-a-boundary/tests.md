@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Four jobs to try this skill on, in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.

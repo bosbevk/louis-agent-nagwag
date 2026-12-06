@@ -21,8 +21,8 @@ when the job comes up. Six stops come first.
    the other way.
 5. **Show it before it is committed.** The whole file, its sources, and what it was tried on. A skill is
    committed only on Louis's word, like any step.
-6. **Never "not tried".** A new or changed skill is run on its test jobs in a fresh session before it merges
-   (Louis's pick, 2026-11-21). A thread can't start that session itself, so it asks for one.
+6. **Tried in real work, with Louis.** The work that uses a skill proves it, and a miss goes back in then (Louis,
+   2026-12-06: "we will refine them as we go forwrd"). A job no work met stays untried, said so, never a project.
 
 ## Is it a skill?
 
@@ -84,12 +84,12 @@ once, or when getting it wrong costs a lot.
      `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
-7. **Try it.** Each job in `tests.md` names its setup, made on a throwaway branch. Give each job, in its own
-   fresh session, only its setup and its words: no skill's name, and not `tests.md`. Loading is judged only there,
-   since a loaded skill stays loaded. Then watch the work follow its steps. For a skill the framework also has, try
-   one job with both repositories open, and check Nagwag's copy is used. Each miss goes back in, then try again.
-   Where the session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use
-   it side by side"): it runs the test jobs as evals and tunes the description; this skill keeps Nagwag's rules.
+7. **Try it in real work.** `tests.md` holds the scenarios the skill must handle; the next real work that meets one
+   is its trial, and Louis sees how it went. Where a job is run on its own, on his word, it runs in a fresh session
+   given only its setup and its words, since a loaded skill stays loaded and loading is judged only there. For a
+   skill the framework also has, check that Nagwag's copy is the one used. Each miss goes back in. Where the
+   session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use it side by
+   side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
 8. **Check it by hand.** Until part 2 brings the tests that hold the skills (Louis's pick, 5 December 2026), go
    through the list in [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
    and *Checks before it is shown* below, and say in the review that each holds.
@@ -178,12 +178,12 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 - Every command in it was run once, and every path, skill and test it names exists in Nagwag.
 - Every rule names where it comes from: Louis's words, a decision record, or a source on the web.
 - It has `## An example` from real work, and `## References` with every source linked.
-- It has its three jobs in `tests.md`, and each was run in a fresh session, with what happened written down.
+- It has its three jobs in `tests.md`, and says which real work has tried them so far, and which are untried.
 - At most 200 lines, its rows are in `docs/CLAUDE.md` and `.claude/README.md`, and its files are in `Nagwag.slnx`.
 
 ## Handing it over
 
-Show Louis the whole file, the research it rests on with links, and the jobs it was tried on with what happened.
+Show Louis the whole file, the research it rests on with links, and which jobs real work tried, and how.
 A choice the research doesn't settle, such as which of two skills a job belongs to, goes to him on its own, with
 three options and the one you recommend. When the job turns out not to be a new skill, because it is a hard stop or
 another skill covers it, hand that over the same way, with the draft text for where it does go. On his word it is
