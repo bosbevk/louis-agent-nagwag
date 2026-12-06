@@ -85,10 +85,17 @@ the empty section replaced Kestrel's loader, a list in code beat `AllowedHosts`,
 request with no `Host`. The friction was in the tools.
 Rider's refactoring through its MCP server moves a type's namespace but not its file, so the move to `Guards/` was
 Rider's namespace move followed by `git mv`. Rider's formatter pushed a test's raw JSON string far past 120 columns
-until the string started on its own line. And .NET's `Uri` can't tell an origin with no path from one ending in `/`,
-so `http://127.0.0.1:5100/` passes the guard as the service's own origin. A browser never sends that form, and it
-isn't another site. A real browser rebinding a name to 127.0.0.1 wasn't tried; the fix doesn't rest on it, since
-MCP's rule holds either way.
+until the string started on its own line.
+
+The pull request's review found two more things, and both are closed. The gate could be opened from outside: it was
+public, and so was the service's container, so a program using the service could open it before the check. Both are
+internal now, and a test holds that neither is part of the public API. And the first `OriginGuard` read the header
+through .NET's `Uri`, which can't tell an origin with no path from one ending in `/`, so `http://127.0.0.1:5100/`
+passed. It wasn't another site, but it was a looser match than the rule. The guard now compares the header character
+for character with the service's own three, the form a browser sends, and a trailing slash or capitals get 403.
+
+A real browser rebinding a name to 127.0.0.1 wasn't tried; the fix doesn't rest on it, since MCP's rule holds either
+way.
 
 ## For the framework
 

@@ -39,15 +39,8 @@ public sealed class OriginGuard
     }
 
     /// <summary>
-    /// Exactly one Origin, holding a scheme, a host and a port and nothing else, which put back together is one of
-    /// the service's own. Nothing passes for only looking like this machine.
+    /// Exactly one Origin, written character for character as one of the service's own, the way a browser sends it.
+    /// Nothing passes for only looking like this machine.
     /// </summary>
-    private bool IsOwn(StringValues origins)
-    {
-        if (origins.Count != 1 || !Uri.TryCreate(origins[0], UriKind.Absolute, out var origin))
-            return false;
-
-        var bare = origin is { UserInfo.Length: 0, AbsolutePath: "/", Query.Length: 0, Fragment.Length: 0 };
-        return bare && _origins.Contains(origin.GetLeftPart(UriPartial.Authority));
-    }
+    private bool IsOwn(StringValues origins) => origins.Count == 1 && _origins.Contains(origins[0] ?? string.Empty);
 }

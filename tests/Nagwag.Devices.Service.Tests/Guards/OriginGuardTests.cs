@@ -45,13 +45,15 @@ public class OriginGuardTests
 
     /// <summary>
     /// Any other origin is answered 403: a foreign one, null, one that doesn't parse or carries more than scheme, host
-    /// and port, and one that only looks like this service.
+    /// and port, a trailing slash or capitals too, and one that only looks like this service.
     /// </summary>
     [TestCase("http://evil.example")]
     [TestCase("null")]
     [TestCase("")]
     [TestCase("http://")]
     [TestCase("127.0.0.1:5100")]
+    [TestCase("http://127.0.0.1:5100/")]
+    [TestCase("HTTP://LOCALHOST:5100")]
     [TestCase("http://127.0.0.1:5100/path")]
     [TestCase("http://127.0.0.1:5100?query=1")]
     [TestCase("http://127.0.0.1:5100#fragment")]

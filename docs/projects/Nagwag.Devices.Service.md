@@ -118,12 +118,13 @@ The second is `OriginGuard`, a middleware that stands in front of `/mcp`. A brow
 from in its `Origin` header, and MCP's
 [transport rules](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) say a server must check
 it, to prevent DNS rebinding attacks. A request with no `Origin` goes on, since a native MCP client sends none. One
-with an `Origin` goes on only when it holds exactly one value, a scheme, a host and a port and nothing else, that is
-one of the service's own three: `http://127.0.0.1:5100`, `http://[::1]:5100` or `http://localhost:5100`. The guard
-builds them from the same three names and the service's port.
+with an `Origin` goes on only when it holds exactly one value, written character for character as one of the
+service's own three: `http://127.0.0.1:5100`, `http://[::1]:5100` or `http://localhost:5100`. That's the form a
+browser sends, so nothing is parsed or tidied first. The guard builds the three from the same three names and the
+service's port.
 
-Anything else is answered 403, with no body, and never reaches the tool: another site, `null`, a value that doesn't
-parse, two values, a path, a query, a user name, another port or `https`. Nothing passes for only looking like this
+Anything else is answered 403, with no body, and never reaches the tool: another site, `null`, a value that isn't an
+origin, two values, a path, a trailing slash, capitals, a query, a user name, another port or `https`. Nothing passes for only looking like this
 machine, so `http://localhost.evil.example:5100` is another site too.
 
 Neither check is authentication. They say where a request came from, not who sent it; the token every call will

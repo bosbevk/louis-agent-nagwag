@@ -28,9 +28,9 @@ is never bound: the service still lists the two loopback addresses, and 127.0.0.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names. They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served,
 and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
-with no `Origin`, or one of the service's own three, is served; every other `Origin`, `null`, two values, one that
-doesn't parse or carries more than a scheme, a host and a port, and one that only looks like this machine, is
-answered 403. A refused pan never moves the camera. `StartupGateTests` hold the service's start with `HeldStart`, work
+with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
+403: `null`, two values, one with a trailing slash or capitals, one that isn't an origin or carries more than a
+scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera. `StartupGateTests` hold the service's start with `HeldStart`, work
 in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
 same pan is served once the check passes; and that when the check refuses an address, the service is refused as
