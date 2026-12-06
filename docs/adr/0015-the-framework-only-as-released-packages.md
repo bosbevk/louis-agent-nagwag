@@ -24,7 +24,7 @@ Each developer and each cloud thread needs read access to the feed, through a to
 
 - [The framework's ADR 0074](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md), the folders say what ships
 - [The framework's ADR 0130](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0130-the-framework-is-published-as-packages-one-tag-each.md), the framework ships as packages, one tag each
-- [N0.4's plan](../plans/N0.4-ship-and-write.md), where it first applied
+- [N0.4's write-up](../learning/N0.4-ship-and-write.md), where it first applied
 
 ---
 [Decisions](README.md) · [Architecture](../architecture/README.md)

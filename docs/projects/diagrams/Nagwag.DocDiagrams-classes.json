@@ -1,0 +1,62 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.DocDiagrams: its types",
+  "caption": "The program asks DiagramSync for the pictures and syncs each, counting what happened by SyncOutcome; its words are DocDiagramsUserText, each filled from its holes record.",
+  "classes": {
+    "types": [
+      {
+        "id": "program",
+        "name": "Program",
+        "kind": "class",
+        "members": [
+          "--check",
+          "Report(outcome, path)",
+          "FindRepoRoot()"
+        ]
+      },
+      {
+        "id": "sync",
+        "name": "DiagramSync",
+        "kind": "class",
+        "members": [
+          "+Find(docsRoot)",
+          "+Sync(json, check)"
+        ]
+      },
+      {
+        "id": "outcome",
+        "name": "SyncOutcome",
+        "kind": "enum",
+        "members": [
+          "Written",
+          "Unchanged",
+          "Stale"
+        ]
+      },
+      {
+        "id": "text",
+        "name": "DocDiagramsUserText",
+        "kind": "enum",
+        "members": [
+          "Written, Stale",
+          "Unreadable, Summary"
+        ]
+      },
+      {
+        "id": "holes",
+        "name": "…Holes",
+        "kind": "record",
+        "members": [
+          "Written, Stale, Unreadable",
+          "Summary"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "program", "to": "sync", "kind": "uses" },
+      { "from": "sync", "to": "outcome", "kind": "creates" },
+      { "from": "program", "to": "text", "kind": "uses" },
+      { "from": "program", "to": "holes", "kind": "creates" }
+    ]
+  }
+}

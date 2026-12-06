@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N0.4 at a glance",
+  "caption": "Seven skills to write, review and ship, and Nagwag's own drawing tool on the framework's released packages.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N0.4, ship and write",
+            "look": "highlight",
+            "text": "Seven skills and one tool. Skills 7, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "write",
+            "icon": "file",
+            "title": "Write",
+            "text": "write-the-docs, check-a-doc, draw-a-diagram."
+          },
+          {
+            "id": "ship",
+            "icon": "shield",
+            "title": "Review and ship",
+            "text": "review-the-code, review-a-boundary, open-a-pull-request, ship-it."
+          },
+          {
+            "id": "tool",
+            "icon": "chart",
+            "title": "The drawing tool",
+            "text": "Nagwag.DocDiagrams, on the framework's packages from its feed."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "close",
+            "icon": "stack",
+            "title": "Closed on Louis's word",
+            "text": "Without the trial: the skills are refined as the work uses them."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "write" },
+      { "from": "top", "to": "ship" },
+      { "from": "top", "to": "tool" }
+    ]
+  }
+}

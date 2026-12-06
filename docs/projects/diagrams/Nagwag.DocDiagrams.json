@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.DocDiagrams at a glance",
+  "caption": "A console tool that keeps every picture in the docs what its JSON draws, on the framework's released drawing packages.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "file",
+            "title": "Nagwag.DocDiagrams",
+            "look": "highlight",
+            "text": "A console tool, run by hand. Never on a board of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "find",
+            "icon": "stack",
+            "title": "Find",
+            "text": "Every JSON in a diagrams folder under docs/."
+          },
+          {
+            "id": "draw",
+            "icon": "chart",
+            "title": "Draw",
+            "text": "Each one with the framework's drawing packages, from its feed."
+          },
+          {
+            "id": "check",
+            "icon": "checks",
+            "title": "Write or check",
+            "text": "Write an SVG that changed, or with --check name each stale one."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "find" },
+      { "from": "top", "to": "draw" },
+      { "from": "top", "to": "check" }
+    ]
+  }
+}
