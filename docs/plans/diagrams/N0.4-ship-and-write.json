@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N0.4 at a glance",
-  "caption": "Seven skills come over from the framework, rewritten for Nagwag: three that write and draw the docs, two that review a change, and two that ship it. The drawing tool waits for your pick.",
+  "caption": "Seven skills come over from the framework, rewritten for Nagwag, and Nagwag gets its own drawing tool: three skills that write and draw the docs, two that review a change, and two that ship it.",
   "cards": {
     "rows": [
       {
@@ -21,7 +21,7 @@
             "id": "write",
             "icon": "book",
             "title": "Write",
-            "text": "write-the-docs, the doc checked claim by claim, draw-a-diagram."
+            "text": "write-the-docs, check-a-doc, draw-a-diagram and Nagwag's own drawing tool."
           },
           {
             "id": "review",
@@ -39,9 +39,18 @@
       }
     ],
     "links": [
-      { "from": "top", "to": "write" },
-      { "from": "top", "to": "review" },
-      { "from": "top", "to": "ship" }
+      {
+        "from": "top",
+        "to": "write"
+      },
+      {
+        "from": "top",
+        "to": "review"
+      },
+      {
+        "from": "top",
+        "to": "ship"
+      }
     ]
   }
 }
