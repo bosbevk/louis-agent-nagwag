@@ -30,6 +30,7 @@ A dead siren's board takes the armed state with it. Nothing in this record bring
 
 - [The plan's picks, 15, 19, 20 and 22](../plans/nagwag-plan.md#your-picks)
 - [Record 0011, arming never needs the main board](0011-arming-never-needs-the-main-board.md)
+- [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's own operating state apart from the farm's safety state
 
 ---
 [Decisions](README.md) · [Architecture](../architecture/README.md)

@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "0018 at a glance",
+  "caption": "The camera listens in bounded windows it owns, and only voice events and transcripts leave it. The physical mute overrides every request, and each engine sits behind its own contract.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Raw audio never leaves the camera by default", "look": "highlight", "text": "Accepted, 7 December 2026." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "clock", "title": "Bounded windows", "text": "Only speech ending commits; every other close clears." },
+        { "id": "c1", "icon": "message", "title": "Events and transcripts", "text": "Never sound, unless a retention setting allows it." },
+        { "id": "c2", "icon": "shield", "title": "The physical mute", "text": "Overrides software; the speaker keeps working." },
+        { "id": "c3", "icon": "box", "title": "Three contracts", "text": "Microphone, voice detector, transcriber, each replaceable." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

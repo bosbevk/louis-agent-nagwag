@@ -36,8 +36,8 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
-| [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; seven children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan waits for Louis's approval | Now |
-| N2.2.1.1 | The camera's states and health: its own actions, `Allows(state, tool)`, leases, the health register, Fault | After N2.2.1's plan is approved |
+| [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; seven children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
+| N2.2.1.1 | The camera's states and health: its own actions, `Allows(state, tool)`, leases, the health register, Fault | Next |
 | N2.2.1.2 | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination` | After N2.2.1.1 |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |
 | N2.2.1.4 | Hearing: the microphone and voice-activity contracts, `audio_get_events`, `audio_get_status`, the mute | After N2.2.1.3 |

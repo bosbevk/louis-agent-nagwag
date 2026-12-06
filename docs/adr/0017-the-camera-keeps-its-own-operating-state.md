@@ -1,0 +1,42 @@
+# 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
+
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.")
+
+![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, tool) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, and the siren's board keeps the armed state, the events, the verdict's check and the house siren](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
+
+## Context
+
+Rev L gives the camera nine operating states, Boot, Watching, Detection, Verification, Tracking, Interaction, Alert, Recovery and Fault, and runs them on the camera. Records [0009](0009-an-event-is-written-down-before-it-is-answered.md), [0010](0010-the-sirens-board-owns-the-armed-state.md) and [0014](0014-only-the-sirens-board-switches-the-house-siren.md) give each area's armed state, the record of every event, the check of the agent's verdict and the house siren to the siren's board, and [0006](0006-what-nagwag-may-do-alone.md) gives the agent its two turns. The two kinds of state were never told apart, so either could be read as the other's: the board could be read as running the camera's body, or the camera as owning whether a farm is armed.
+
+The camera's body is also moved and sounded from two places. Its own code does what each state says it does, and an outside caller, the agent today, asks through MCP tools. If the two were one permission system, the camera sweeping in Watching would make an agent's pan allowed in Watching too.
+
+And the camera's own alarm must hold when the board or the agent fails, which is why 0009 exists. Deciding it from whatever the camera heard last would let a later announcement, or an event that was handled, silence an alarm another event still needs.
+
+## Decision
+
+- **The camera's nine operating states belong to the camera's local controller**, inside its device service. The camera enforces them on its own tools and its own physical behaviour.
+- **What the controller does in a state, it does as its own action. What a caller may ask is one `Allows(state, tool)` policy** the device service checks on every call, before any tool runs. The one never widens the other. A tool is allowed only where Rev L's words for that state name what the tool does, and refused where Rev L is silent until that behaviour is settled.
+- **A state change moves to a new generation, cancels what the old state started, and runs that state's own exit and entry actions.** A call admitted under the old generation can't start after it. A stop or an *off* is always allowed and never stale.
+- **A transition takes the camera's own sensor evidence and the outcomes of the event flow.** Where Rev L's words name a judgement, such as "candidate confirmed" or "authorised stop", the input is the event flow's outcome, never the camera's guess.
+- **The siren's board keeps each area's armed state, every event until its final word, the verdict's check and the house siren.** The agent judges and acts as 0006 says, never owns the armed state, and never sets the camera's state directly.
+- **The camera's fail-safe alarm is decided per event.** When the camera makes an event, it stamps it with the area's armed state as it held it, with the version of the board's announcement it came from, or *assumed armed* when it has heard nothing for longer than its set time or nothing since a restart. **An explicit Fault announcement from the board is stamped assumed armed, never disarmed**, because the board acts as if every area is armed while it is in Fault (0010). The stamp never changes for that event, even when a later valid announcement arrives.
+- **Both of 0009's paths use that stamp.** A "written down" that never comes, after the camera has sent the event again with the same id, and a final word that never comes, after it has asked the board by the event's id, each sound the alarm if the stamp says armed or assumed armed.
+- **The alarm keeps a list of the causes that need it**, one per event and the agent's request in Alert. One event's final state releases only its own cause, and the output sounds while any cause is left. The hard limit runs from its first start and is never extended.
+- **Fault is a state the camera reports, never a switch that turns it off.** In Fault the camera keeps sensing with every healthy part, keeps making and stamping events, keeps its retries and asks, and keeps each event's fail-safe, while it holds the head still and refuses the tools whose parts have failed.
+
+## What it costs
+
+A camera whose link to the board is lost moves only on its own evidence and its fail-safe, so its state may lag the board's, and it may sound for an event the board would have handled. Every new tool needs its row in the permission table, and every silent cell stays refused until someone settles it. The camera keeps a small record of its own events and their stamps, beside the board's.
+
+This record uses 0009's names for an event's final states. The plan's more exact names for two of them, "alarm output switched on" and "alarm ended", still wait for Louis under item 6 of the plan's *Waiting for you*, and 0009 is not rewritten here.
+
+## Links
+
+- [Record 0004](0004-a-devices-limits-live-in-the-device.md), a device's limits live in the device, and [record 0006](0006-what-nagwag-may-do-alone.md), what Nagwag may do alone
+- [Record 0009](0009-an-event-is-written-down-before-it-is-answered.md), [record 0010](0010-the-sirens-board-owns-the-armed-state.md) and [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md), what the siren's board keeps
+- [N2.2.1's plan](../plans/N2.2.1-the-complete-camera.md), the permission table, the controller's own actions and the alarm's lifecycle
+- Rev L, [`design/rev-l/nagwag-camera-design-rev-l.html` at `f7039ac`](https://github.com/bosbevk/louis-agent-nagwag/blob/f7039acd7ef4eb23aebc849889c3151a8842dd29/design/rev-l/nagwag-camera-design-rev-l.html), its state model, first drawn in Rev E
+- Martin Fowler, [Lease](https://martinfowler.com/articles/patterns-of-distributed-systems/lease.html)
+
+---
+[Decisions](README.md) · [Architecture](../architecture/README.md)

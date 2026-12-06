@@ -120,6 +120,8 @@
     <File Path="docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md" />
     <File Path="docs/adr/0015-the-framework-only-as-released-packages.md" />
     <File Path="docs/adr/0016-camera-captures-are-returned-by-reference.md" />
+    <File Path="docs/adr/0017-the-camera-keeps-its-own-operating-state.md" />
+    <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">

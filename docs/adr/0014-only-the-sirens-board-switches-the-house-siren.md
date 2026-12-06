@@ -26,6 +26,7 @@ The deadline is one number to set, above how long a first turn takes, which is m
 - [The plan, *How the agent and the siren's board share one event*](../plans/nagwag-plan.md#how-the-agent-and-the-sirens-board-share-one-event)
 - [Record 0005](0005-a-filter-in-code-then-the-agent-judges.md)
 - [Record 0009](0009-an-event-is-written-down-before-it-is-answered.md)
+- [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's own operating state apart from the farm's safety state
 
 ---
 [Decisions](README.md) · [Architecture](../architecture/README.md)

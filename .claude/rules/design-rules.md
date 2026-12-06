@@ -111,6 +111,11 @@ join this list when Louis picks what the app and the wall display show.
   released as a new version first: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
   `resources/read`, which is checked like a tool call, and the address grants nothing: [record 0016][n0016].
+- The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
+  one `Allows(state, tool)` the controller's own actions never widen, and the fail-safe alarm is decided per event
+  from its stamp, a board in Fault stamped assumed armed: [record 0017][n0017].
+- Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
+  a physical mute over every request: [record 0018][n0018].
 
 [f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
 [f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
@@ -167,3 +172,5 @@ join this list when Louis picks what the app and the wall display show.
 [n0014]: ../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
 [n0015]: ../../docs/adr/0015-the-framework-only-as-released-packages.md
 [n0016]: ../../docs/adr/0016-camera-captures-are-returned-by-reference.md
+[n0017]: ../../docs/adr/0017-the-camera-keeps-its-own-operating-state.md
+[n0018]: ../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
