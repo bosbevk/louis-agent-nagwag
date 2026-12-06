@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, and makes the tools; the service checks its real addresses once started.",
+  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, makes the tools, and puts OriginGuard before /mcp; the service checks its real addresses once started.",
   "classes": {
     "types": [
       {
@@ -40,6 +40,14 @@
         "members": [
           "+TryFindOpeningSetting(configuration)",
           "+TryFindOutsideAddress(addresses)"
+        ]
+      },
+      {
+        "id": "origin",
+        "name": "OriginGuard",
+        "kind": "class",
+        "members": [
+          "+InvokeAsync(context)"
         ]
       },
       {
@@ -120,6 +128,7 @@
       { "from": "builder", "to": "service", "kind": "creates" },
       { "from": "builder", "to": "tools", "kind": "creates" },
       { "from": "builder", "to": "guard", "kind": "uses" },
+      { "from": "builder", "to": "origin", "kind": "uses" },
       { "from": "builder", "to": "options", "kind": "uses" },
       { "from": "builder", "to": "validator", "kind": "uses" },
       { "from": "validator", "to": "options", "kind": "uses" },

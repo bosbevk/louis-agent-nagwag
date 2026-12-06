@@ -21,7 +21,7 @@
             "id": "start",
             "icon": "shield",
             "title": "Start on loopback",
-            "text": "Built once, and stopped on any address but 127.0.0.1 and [::1]."
+            "text": "127.0.0.1 and [::1] alone; a foreign Host or Origin is refused."
           },
           {
             "id": "tool",

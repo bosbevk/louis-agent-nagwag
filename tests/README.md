@@ -25,6 +25,12 @@ Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, 
 and that a setting there but empty is refused too. `ReloadTests` starts the service on Kestrel from a settings folder
 of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint
 is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
+`HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
+`Host` and `Origin` each test names. They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served,
+and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
+with no `Origin`, or one of the service's own three, is served; every other `Origin`, `null`, two values, one that
+doesn't parse or carries more than a scheme, a host and a port, and one that only looks like this machine, is
+answered 403. A refused pan never moves the camera.
 
 Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
 builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses

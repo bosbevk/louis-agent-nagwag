@@ -1,5 +1,6 @@
 using System.Net;
 using LouisAgent.Abstractions.Messages;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
@@ -29,6 +30,9 @@ public sealed class DeviceServiceBuilder
 
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
+
+    /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
+    private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 
     private readonly WebApplicationBuilder _web;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
@@ -101,7 +105,17 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
         _web.Services.AddOptions<McpServerOptions>().Configure<CameraTools>(AddCameraTools);
 
+        // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
+        // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
+        _web.Services.Configure<HostFilteringOptions>(filter =>
+        {
+            filter.AllowedHosts = [.. LoopbackHosts];
+            filter.AllowEmptyHosts = false;
+        });
+
+        // A page in a browser reaches /mcp only from the service's own origin; a native client sends none.
         var app = _web.Build();
+        app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
         return new DeviceService(app);
     }

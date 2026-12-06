@@ -34,6 +34,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # put together by DeviceServiceBuilder, on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
+                               # answering only this machine's names and, by
+                               # Guards/OriginGuard, no page's Origin but its own,
                                # started by DeviceService,
                                # with the camera's range an option from its settings
                                # (CameraOptions, checked by CameraOptionsValidator)

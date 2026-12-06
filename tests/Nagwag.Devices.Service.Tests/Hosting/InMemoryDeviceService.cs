@@ -20,11 +20,15 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     private readonly DeviceService _service;
 
     /// <summary>Keeps the service running while the client talks to it.</summary>
-    private InMemoryDeviceService(DeviceService service, McpClient client)
+    private InMemoryDeviceService(DeviceService service, TestServer server, McpClient client)
     {
         _service = service;
+        Server = server;
         Client = client;
     }
+
+    /// <summary>The test server the service runs on, for a request whose every header the test sets.</summary>
+    public TestServer Server { get; }
 
     /// <summary>The client, connected to the service's /mcp.</summary>
     public McpClient Client { get; }
@@ -56,7 +60,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
         var transport = new HttpClientTransport(http, server.CreateClient(), loggerFactory: null, ownsHttpClient: true);
         var client = await McpClient.CreateAsync(transport);
 
-        return new InMemoryDeviceService(service, client);
+        return new InMemoryDeviceService(service, server, client);
     }
 
     /// <summary>Closes the client, then stops the service.</summary>

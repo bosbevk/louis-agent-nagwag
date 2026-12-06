@@ -36,12 +36,23 @@ replaces the loader `WebApplication.CreateBuilder` gave it, which the plan hadn'
 longer logs `Config changed. Starting the following endpoints` when the file changes. `LoopbackGuard` and its tests
 moved to `Guards/`.
 
+The second is built. The builder gives ASP.NET Core's host filter its list in code, `localhost`, `127.0.0.1` and
+`[::1]`, with `AllowEmptyHosts` false, and puts `OriginGuard` in front of `/mcp`. The guard lets a request with no
+`Origin` through, and one with exactly one `Origin` whose scheme, host and port are one of the service's own three;
+anything else gets 403 with no body. A list in code wins over `AllowedHosts` in the settings, which the plan hadn't
+confirmed: with `--AllowedHosts=*` a foreign `Host` is still answered 400.
+
 ## Tests
 
 One set per step, each seen failing first, as the plan lists them. Step 1's is `ReloadTests`: the service on
 Kestrel, an endpoint for `127.0.0.2:5102` written into its settings file while it runs. Before the fix, Kestrel bound
 it, the service listed `http://127.0.0.2:5102` beside the two loopback addresses, and the address accepted a
 connection. After it, the two alone, and the connection is refused.
+
+Step 2's are `HostFilterTests` and `OriginGuardTests`, a pan sent to `/mcp` in memory with the headers each names.
+Before the fix, all eighteen refusals were answered 200 and the camera turned to 20; the seven requests that must be
+served were served. After it, a foreign, missing or empty `Host` gets 400, every other `Origin` 403, and the camera
+stays straight ahead.
 
 ## Confirmed
 
