@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N2.2.1 at a glance",
-  "caption": "The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its alarm, and N2.2.1 is done only when every part of it has its contract, its pretend driver, its tool and its tests. PR 29 was its first delivery; seven children finish it.",
+  "caption": "The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its own alarm, and it runs its own nine operating states. The siren's board keeps the armed state, the events and the house siren. PR 29 was the first partial delivery; seven children finish the unit, and the hardware gates are measured on the bench.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "chip",
             "title": "N2.2.1 The complete camera unit",
             "look": "highlight",
-            "text": "Rev L's camera module, fifteen tools, nine states."
+            "text": "Rev L's camera module, fifteen tools, nine operating states."
           }
         ]
       },
@@ -20,14 +20,14 @@
           {
             "id": "c1",
             "icon": "settings",
-            "title": "1 State and health",
-            "text": "The nine states, what each allows, every part's health."
+            "title": "1 States and health",
+            "text": "The camera's own states, Allows(state, tool), each part's health, Fault."
           },
           {
             "id": "c2",
             "icon": "search",
             "title": "2 Tilt and infrared",
-            "text": "Pan and tilt on one head, the 940 nm lights."
+            "text": "One two-axis head, the 940 nm lights."
           },
           {
             "id": "c3",
@@ -39,19 +39,19 @@
             "id": "c4",
             "icon": "message",
             "title": "4 and 5 Hearing",
-            "text": "Voice events, status, the physical mute, bounded listening."
+            "text": "Microphone, voice activity, transcription, the mute, bounded windows."
           },
           {
             "id": "c5",
             "icon": "shield",
-            "title": "6 The alarm",
-            "text": "Its own tool, bounded in the device, with its boundary review."
+            "title": "6 The camera's alarm",
+            "text": "Its own output, bounded in code, the agent's request or the fail-safe."
           },
           {
             "id": "c6",
             "icon": "checks",
             "title": "7 The whole unit",
-            "text": "State changes proved across every tool."
+            "text": "Every state change proved on the pretend unit."
           }
         ]
       },
@@ -60,14 +60,20 @@
           {
             "id": "q1",
             "icon": "branch",
-            "title": "Already built, PR 29",
+            "title": "PR 29, first delivery",
             "text": "Pan, the picture by reference, presence, hotspots, speech."
           },
           {
             "id": "q2",
-            "icon": "info",
-            "title": "Waiting for your picks",
-            "text": "Seven findings, each investigated."
+            "icon": "home",
+            "title": "The siren's board keeps",
+            "text": "Armed state, events, verdict checks, the house siren."
+          },
+          {
+            "id": "q3",
+            "icon": "clock",
+            "title": "Bench gates",
+            "text": "Mute wiring, engines on 512 MB, thermal view, day and night, loudness."
           }
         ]
       }

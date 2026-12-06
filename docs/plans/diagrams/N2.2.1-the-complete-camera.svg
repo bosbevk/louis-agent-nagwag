@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 736" width="944" height="736" role="img" aria-label="N2.2.1 at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 792" width="944" height="792" role="img" aria-label="N2.2.1 at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>N2.2.1 at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="736" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="792" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">N2.2.1 at a glance</text>
@@ -242,22 +242,23 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M10 21v-2" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">N2.2.1 The complete camera unit</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">Rev L's camera module, fifteen tools, nine states.</text>
-      <rect class="mrq-glass" x="0" y="186" width="131" height="217" rx="14" />
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">Rev L's camera module, fifteen tools, nine operating states.</text>
+      <rect class="mrq-glass" x="0" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
         <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
         <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
       </g>
-      <text class="crd-name" x="18" y="262" text-anchor="start">1 State and</text>
-      <text class="crd-name" x="18" y="283" text-anchor="start">health</text>
-      <text class="pic-text" x="18" y="311" text-anchor="start">The nine</text>
-      <text class="pic-text" x="18" y="329" text-anchor="start">states, what</text>
-      <text class="pic-text" x="18" y="347" text-anchor="start">each allows,</text>
-      <text class="pic-text" x="18" y="365" text-anchor="start">every part's</text>
-      <text class="pic-text" x="18" y="383" text-anchor="start">health.</text>
-      <rect class="mrq-glass" x="153" y="186" width="131" height="217" rx="14" />
+      <text class="crd-name" x="18" y="262" text-anchor="start">1 States</text>
+      <text class="crd-name" x="18" y="283" text-anchor="start">and health</text>
+      <text class="pic-text" x="18" y="311" text-anchor="start">The camera's</text>
+      <text class="pic-text" x="18" y="329" text-anchor="start">own states,</text>
+      <text class="pic-text" x="18" y="347" text-anchor="start">Allows(state,</text>
+      <text class="pic-text" x="18" y="365" text-anchor="start">tool), each</text>
+      <text class="pic-text" x="18" y="383" text-anchor="start">part's health,</text>
+      <text class="pic-text" x="18" y="401" text-anchor="start">Fault.</text>
+      <rect class="mrq-glass" x="153" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="181" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="171" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(179 212) scale(0.75)">
@@ -266,10 +267,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="171" y="262" text-anchor="start">2 Tilt and</text>
       <text class="crd-name" x="171" y="283" text-anchor="start">infrared</text>
-      <text class="pic-text" x="171" y="311" text-anchor="start">Pan and tilt on</text>
-      <text class="pic-text" x="171" y="329" text-anchor="start">one head, the</text>
-      <text class="pic-text" x="171" y="347" text-anchor="start">940 nm lights.</text>
-      <rect class="mrq-glass" x="306" y="186" width="131" height="217" rx="14" />
+      <text class="pic-text" x="171" y="311" text-anchor="start">One two-axis</text>
+      <text class="pic-text" x="171" y="329" text-anchor="start">head, the 940</text>
+      <text class="pic-text" x="171" y="347" text-anchor="start">nm lights.</text>
+      <rect class="mrq-glass" x="306" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="334" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(332 212) scale(0.75)">
@@ -283,7 +284,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="324" y="311" text-anchor="start">The thermal</text>
       <text class="pic-text" x="324" y="329" text-anchor="start">grid and the</text>
       <text class="pic-text" x="324" y="347" text-anchor="start">sonar.</text>
-      <rect class="mrq-glass" x="459" y="186" width="131" height="217" rx="14" />
+      <rect class="mrq-glass" x="459" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(485 212) scale(0.75)">
@@ -293,24 +294,28 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="477" y="262" text-anchor="start">4 and 5</text>
       <text class="crd-name" x="477" y="283" text-anchor="start">Hearing</text>
-      <text class="pic-text" x="477" y="311" text-anchor="start">Voice events,</text>
-      <text class="pic-text" x="477" y="329" text-anchor="start">status, the</text>
-      <text class="pic-text" x="477" y="347" text-anchor="start">physical mute,</text>
-      <text class="pic-text" x="477" y="365" text-anchor="start">bounded</text>
-      <text class="pic-text" x="477" y="383" text-anchor="start">listening.</text>
-      <rect class="mrq-glass" x="612" y="186" width="131" height="217" rx="14" />
+      <text class="pic-text" x="477" y="311" text-anchor="start">Microphone,</text>
+      <text class="pic-text" x="477" y="329" text-anchor="start">voice activity,</text>
+      <text class="pic-text" x="477" y="347" text-anchor="start">transcription,</text>
+      <text class="pic-text" x="477" y="365" text-anchor="start">the mute,</text>
+      <text class="pic-text" x="477" y="383" text-anchor="start">bounded</text>
+      <text class="pic-text" x="477" y="401" text-anchor="start">windows.</text>
+      <rect class="mrq-glass" x="612" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="640" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(638 212) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="crd-name" x="630" y="262" text-anchor="start">6 The alarm</text>
-      <text class="pic-text" x="630" y="290" text-anchor="start">Its own tool,</text>
-      <text class="pic-text" x="630" y="308" text-anchor="start">bounded in the</text>
-      <text class="pic-text" x="630" y="326" text-anchor="start">device, with</text>
-      <text class="pic-text" x="630" y="344" text-anchor="start">its boundary</text>
-      <text class="pic-text" x="630" y="362" text-anchor="start">review.</text>
-      <rect class="mrq-glass" x="765" y="186" width="131" height="217" rx="14" />
+      <text class="crd-name" x="630" y="262" text-anchor="start">6 The</text>
+      <text class="crd-name" x="630" y="283" text-anchor="start">camera's</text>
+      <text class="crd-name" x="630" y="304" text-anchor="start">alarm</text>
+      <text class="pic-text" x="630" y="332" text-anchor="start">Its own output,</text>
+      <text class="pic-text" x="630" y="350" text-anchor="start">bounded in</text>
+      <text class="pic-text" x="630" y="368" text-anchor="start">code, the</text>
+      <text class="pic-text" x="630" y="386" text-anchor="start">agent's request</text>
+      <text class="pic-text" x="630" y="404" text-anchor="start">or the</text>
+      <text class="pic-text" x="630" y="422" text-anchor="start">fail-safe.</text>
+      <rect class="mrq-glass" x="765" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="793" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="783" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(791 212) scale(0.75)">
@@ -319,11 +324,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="783" y="262" text-anchor="start">7 The whole</text>
       <text class="crd-name" x="783" y="283" text-anchor="start">unit</text>
-      <text class="pic-text" x="783" y="311" text-anchor="start">State changes</text>
-      <text class="pic-text" x="783" y="329" text-anchor="start">proved across</text>
-      <text class="pic-text" x="783" y="347" text-anchor="start">every tool.</text>
-      <rect class="crd-quiet" x="0" y="429" width="437" height="74" rx="14" />
-      <g class="crd-icon quiet" transform="translate(20 449) scale(0.75)">
+      <text class="pic-text" x="783" y="311" text-anchor="start">Every state</text>
+      <text class="pic-text" x="783" y="329" text-anchor="start">change proved</text>
+      <text class="pic-text" x="783" y="347" text-anchor="start">on the pretend</text>
+      <text class="pic-text" x="783" y="365" text-anchor="start">unit.</text>
+      <rect class="crd-quiet" x="0" y="468" width="284" height="91" rx="14" />
+      <g class="crd-icon quiet" transform="translate(20 488) scale(0.75)">
         <path d="M7 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M7 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M17 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
@@ -331,35 +337,45 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M9 18h6a2 2 0 0 0 2 -2v-5" />
         <path d="M14 14l3 -3l3 3" />
       </g>
-      <text class="crd-name quiet" x="50" y="463" text-anchor="start">Already built, PR 29</text>
-      <text class="pic-text" x="20" y="489" text-anchor="start">Pan, the picture by reference, presence, hotspots, speech.</text>
-      <rect class="crd-quiet" x="459" y="429" width="437" height="74" rx="14" />
-      <g class="crd-icon quiet" transform="translate(479 449) scale(0.75)">
-        <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
-        <path d="M12 9h.01" />
-        <path d="M11 12h1v4h1" />
+      <text class="crd-name quiet" x="50" y="502" text-anchor="start">PR 29, first delivery</text>
+      <text class="pic-text" x="20" y="528" text-anchor="start">Pan, the picture by reference, presence,</text>
+      <text class="pic-text" x="20" y="545" text-anchor="start">hotspots, speech.</text>
+      <rect class="crd-quiet" x="306" y="468" width="284" height="91" rx="14" />
+      <g class="crd-icon quiet" transform="translate(326 488) scale(0.75)">
+        <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
+        <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+        <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
       </g>
-      <text class="crd-name quiet" x="509" y="463" text-anchor="start">Waiting for your picks</text>
-      <text class="pic-text" x="479" y="489" text-anchor="start">Seven findings, each investigated.</text>
+      <text class="crd-name quiet" x="356" y="502" text-anchor="start">The siren's board keeps</text>
+      <text class="pic-text" x="326" y="528" text-anchor="start">Armed state, events, verdict checks, the</text>
+      <text class="pic-text" x="326" y="545" text-anchor="start">house siren.</text>
+      <rect class="crd-quiet" x="612" y="468" width="284" height="91" rx="14" />
+      <g class="crd-icon quiet" transform="translate(632 488) scale(0.75)">
+        <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+        <path d="M12 7v5l3 3" />
+      </g>
+      <text class="crd-name quiet" x="662" y="502" text-anchor="start">Bench gates</text>
+      <text class="pic-text" x="632" y="528" text-anchor="start">Mute wiring, engines on 512 MB, thermal</text>
+      <text class="pic-text" x="632" y="545" text-anchor="start">view, day and night, loudness.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="567" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="623" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="589" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="645" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="617" width="896" height="71" rx="8" />
-  <g class="note-icon" transform="translate(12 627) scale(0.6667)">
+  <rect class="notebar" x="0" y="673" width="896" height="71" rx="8" />
+  <g class="note-icon" transform="translate(12 683) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="639">
-    <tspan class="note-rest">The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its alarm, and N2.2.1 is done</tspan>
+  <text class="notes" x="38" y="695">
+    <tspan class="note-rest">The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its own alarm, and it runs its</tspan>
   </text>
-  <text class="notes" x="38" y="656">
-    <tspan class="note-rest">only when every part of it has its contract, its pretend driver, its tool and its tests. PR 29 was its first</tspan>
+  <text class="notes" x="38" y="712">
+    <tspan class="note-rest">own nine operating states. The siren's board keeps the armed state, the events and the house siren. PR 29 was the</tspan>
   </text>
-  <text class="notes" x="38" y="673">
-    <tspan class="note-rest">delivery; seven children finish it.</tspan>
+  <text class="notes" x="38" y="729">
+    <tspan class="note-rest">first partial delivery; seven children finish the unit, and the hardware gates are measured on the bench.</tspan>
   </text>
 </svg>
