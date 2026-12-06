@@ -4,4 +4,11 @@ One test project for each project in `src/`, named for it with `.Tests` at the e
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named. Its tests run offline, on NUnit, with
-`dotnet test tests/Nagwag.Devices.Contract.Tests`. The other projects get theirs as their parts fill them.
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
+
+The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
+through the contract both keep: today, that the pretend camera starts straight ahead and faces the angle it was
+turned to. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+
+The other projects get theirs as their parts fill them.
