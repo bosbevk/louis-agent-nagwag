@@ -28,14 +28,21 @@ The plan's *The device tools and their emulators*, its parts table, its *Taken f
 | [N2.1](N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
 | N2.2 The night's tools | The tools part 3's first two nights call: `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak`, `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up. A frame is handed over as a reference from the start, as the plan's investigation picked | After N2.1 |
 | N2.3 The rest | The other eleven tools of the contract, each with its pretend twin, its limit and its effect; each sensor's reach as its maker gives it; the halo's states as one enum | After N2.2, beside part 3 |
-| N2.4 Who may call | HTTPS with the device's own certificate, and the device's check of the brain's short-lived token (pick 13) | After part 1's token-server pick |
+| N2.4 Who may call | HTTPS with the device's own certificate, the device's check of the brain's short-lived token (pick 13), and its address opened past loopback | After part 1's token-server pick, before part 7 |
 | N2.5 The picture | The reading tool in `Nagwag.Packs.Watch` that reads a frame's reference into a typed record, and pictures of people deleted after a set number of days | After N2.2 |
 
 N2.2 is cut so that part 3 can start the moment it is done: the cat and the man at the gate need a frame, the radar, the heat sensor, the light and a spoken question, and nothing else.
 
 ### What holds every child
 
-Every tool is built the way N2.1 builds the first. Its name is in the contract's enum, and its limit is checked in the device service's own code before a driver is asked, whatever the caller sends (decision record 0004). Its pretend twin's test comes first (decision record 0001). It declares MCP's four hints, so the brain's policy can say run, ask or refuse. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
+Every tool is built the way N2.1 builds the first. Its name is in the contract's enum, and its limit is checked in the device service's own code before a driver is asked, whatever the caller sends (decision record 0004). Its pretend twin's test comes first (decision record 0001). It declares MCP's four hints, so the brain's policy can say run, ask or refuse. Its description and its parameters' say what a model must know to call it, and a refusal is an MCP tool error,
+marked `isError`, never a plain answer. Its name keeps the framework's rule, at most 64 letters, digits, `_` or
+`-`. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
+
+Until N2.4, a device service listens on the loopback address only, written in its code, and serves only pretend
+drivers, because decision record 0007 says every call to a device carries a token the device checks, and that check
+is N2.4's. So part 7's real camera starts only after N2.4, and N2.4 is what opens the address, behind HTTPS and the
+token.
 
 No child reaches the house siren, a relay or the armed state: only the siren's board switches the siren (decision record 0014). But a device tool is a boundary, so each child's pull request has its boundary review beside its code review. A tool heard by everyone, the camera's own alarm in N2.3, says so in its plan.
 
@@ -69,6 +76,7 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
 - **How part 2 is cut: "Five children, the night's tools first"** (6 December 2026).
 - **Which test packages: "The framework's pins"** (6 December 2026): NUnit 4.3.2, NUnit3TestAdapter 5.0.0, Microsoft.NET.Test.Sdk 17.14.0, NUnit.Analyzers 4.7.0, as every test project of the framework's uses them.
 - **Which MCP C# SDK: "The framework's 2.2.0"** (6 December 2026): `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.2.0, as `LouisAgent.Mcp` uses them.
+- **Your review of PR 21** (6 December 2026, 8.0 of 10): every tool keeps the framework's 64-character name rule, has its two descriptions and refuses with an MCP tool error, and, of three ways to guard a device before N2.4, the one you recommended: loopback only and pretend drivers only until N2.4.
 
 ## Approved during the build
 

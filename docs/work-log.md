@@ -38,7 +38,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | [N2.1](plans/N2.1-the-first-tool.md) | The contract, the tests, the check on GitHub and the first tool, `camera_set_pan` | Now |
 | N2.2 | The night's tools and the pretend spotlight | After N2.1 |
 | N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
-| N2.4 | Who may call: the device's certificate and its check of the token | After N1's token-server pick |
+| N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
