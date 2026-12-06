@@ -1,8 +1,8 @@
 # Nagwag.Devices.Contract
 
 > **Explanation.** What every device, the device service and the tests agree on, and where to look in it.
-> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend camera
-> that keeps this contract is [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
+> that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
 ![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor and a speaker, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
@@ -150,7 +150,8 @@ real driver keep the same one. Nothing here may reference another project of Nag
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
 its own name, turning the camera as `camera_set_pan` among them. `PanLimitsTests`, in `Aim/`, works on the camera
-eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
+eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, and that one degree past either end
+is refused. And it holds that a backwards range can't be made.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
@@ -163,8 +164,8 @@ are refused, naming `Metres`.
 ## Limits and plans
 
 It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators and the device service keep only the camera's pan so far. The other tools of the plan's eighteen, such as
-listening, aren't named here yet. The name the agent will see has the device's
+emulators have a pretend part for each of the four, and the device service serves all five tools on them. The other
+tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
 next is in [the work log](../work-log.md).
@@ -172,7 +173,7 @@ next is in [the work log](../work-log.md).
 ## Related docs
 
 [Nagwag.Devices.Service](Nagwag.Devices.Service.md), which serves the tool and asks the range;
-[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend camera that keeps `ICamera`;
+[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend parts that keep these interfaces;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md), a device's limits;
 [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects.
 

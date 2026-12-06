@@ -2,7 +2,7 @@
 
 ![A camera's event is written down by the siren's board, filtered, judged by the agent in two turns, checked against the sensors, and the siren sounds](diagrams/06-runtime-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Almost none of it is built yet: so far the device service offers a camera's tools, and hands a picture over as a link, as [its page](../projects/Nagwag.Devices.Service.md) tells. As each part is built, its page here is checked against the code and this note goes.
 
 The picture follows one event on a night when everything works. The words below follow the same path, and then the ways it can go wrong.
 

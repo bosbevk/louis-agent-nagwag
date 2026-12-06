@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "component",
   "title": "The projects, and what each is built on",
-  "caption": "Green is a program that runs on a board. Teal is the contract they share. Violet is the framework. Amber proves the watcher.",
+  "caption": "Green is a program that runs on a board. Teal is the contract they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the device service and the drawing tool.",
   "flow": {
     "direction": "right",
     "nodes": [
@@ -109,6 +109,11 @@
       {
         "from": "service",
         "to": "contract"
+      },
+      {
+        "from": "service",
+        "to": "emu",
+        "word": "serves today"
       },
       {
         "from": "emu",

@@ -145,8 +145,8 @@ kept.
 ## Limits and plans
 
 Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
-device service doesn't serve the new parts' tools yet, and nothing in the product reads `pictures.json`. What comes
-next is in [the work log](../work-log.md).
+device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. What comes next
+is in [the work log](../work-log.md).
 
 ## Related docs
 

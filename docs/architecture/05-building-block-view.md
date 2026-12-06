@@ -1,6 +1,6 @@
 # 5. Building block view
 
-![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, the pretend devices and the adapter all on one shared contract, and the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
+![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices today, the pretend devices and the adapter all on one shared contract, and the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
 
 > This page describes the design the plan approved on 5 December 2026. Four projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, and the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
@@ -24,7 +24,8 @@ The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because i
 
 ## Who may reference whom
 
-The contract references nothing of ours. A device, real or pretend, references the contract and never the brain. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
+The contract references nothing of ours. A device, real or pretend, references the contract and never the brain. Today
+the device service's program also references the pretend devices, since it gives them to its builder to serve. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
 
 ## What each board holds
 

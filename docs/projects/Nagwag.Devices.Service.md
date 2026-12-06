@@ -1,8 +1,8 @@
 # Nagwag.Devices.Service
 
-> **Explanation.** How the device service offers a device's tools over MCP, for the camera and the sensors it is
-> given, refuses what the camera mustn't do, serves back the pictures it took, and keeps to this machine, and where
-> to look in it. **Elsewhere:** the names and the interfaces it serves are
+> **Explanation.** How the device service offers a device's tools over MCP, for the camera, the sensors and the
+> speaker it is given, refuses what they mustn't do, serves back the pictures it took, and keeps to this machine, and
+> where to look in it. **Elsewhere:** the names and the interfaces it serves are
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
@@ -399,12 +399,18 @@ are, never a bare list.
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
-its hints and descriptions, a pan that turns, the two refusals in their exact words, and a cancelled pan.
+its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't a whole
+number refused before the camera is asked, and a cancelled pan.
 `HeldCamera` is a camera those tests keep mid-turn, or mid-picture. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
-and a cancelled picture that frees the camera. `FrameResourceTests` proves first, with a resource of its own, that the
+and a cancelled picture that frees the camera. `FrameStoreTests` holds the store's limits on a clock the test
+moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
+fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
+nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. `FrameIdTests` holds
+that ids differ, are 22 URL-safe characters and read back only from that one text, and `FrameAddressTests` that an
+address reads back only when it rebuilds to itself, with sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the
 SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
 the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
 as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
@@ -432,9 +438,9 @@ gate nor the service's container is part of the public API.
 `DeviceServiceBuilderTests` holds the builder's refusals, a builder with no part among them, and that a service given
 only a presence sensor lists only its tool and declares no resources, while one given only a camera lists the
 camera's two, and one given only a speaker, as the wall disc will be, lists only `audio_speak`. It holds that the
-range is read as an option, and that a narrower
-range is the one the tool keeps. It holds that the device's id is read as an option, that the default starts the
-service, and that seven ids that aren't plain names are refused by name, beside four plain ones that start.
+range is read as an option, and that a narrower range is the one the tool keeps. It holds that the device's id is
+read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
+name, beside four plain ones that start.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
@@ -446,10 +452,9 @@ runs them with every other unit test.
 
 It offers five tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
 parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker. It checks no
-token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory only, so a restart
-loses them. The tests hold a second job while one is held mid-turn or mid-picture, but not two that arrive at almost
-the same instant. What comes next is in
-[the work log](../work-log.md).
+token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory
+only, so a restart loses them. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

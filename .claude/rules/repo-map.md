@@ -19,8 +19,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # that turns, IPanMount, with its own Reach as PanLimits;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
-                               # Presence/, Thermal/ and Speech/, each part's interface and
-                               # its readings
+                               # Presence/, Thermal/ and Speech/, each part's interface and,
+                               # for the two sensors, its readings, which refuse a number
+                               # that isn't finite
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which turns at once,
                                # refuses past its reach of -35 to 35, and takes the picture a
@@ -52,7 +53,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # started by DeviceService, which opens
                                # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
-                               # (CameraOptions, checked by CameraOptionsValidator)
+                               # (CameraOptions, checked by CameraOptionsValidator) and the
+                               # device's id another (DeviceOptions, DeviceOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -60,7 +62,7 @@ src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from the
 tests/                         # one test project per project in src/; today the three
                                # device projects' .Tests: the contract's names, range and
                                # readings, the pretend devices and the pictures' manifest, and
-                               # the service's tool, guards and hosting over MCP
+                               # the service's tools, guards and hosting over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in
