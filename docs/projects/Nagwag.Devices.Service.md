@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame and two readings as records, does one camera job at a time, keeps its pictures in memory to be read back, and serves the pretend parts it is given](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, and serves the pretend parts it is given](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -14,15 +14,18 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers four tools.
+the tools its device offers, and when one is called it does the job or says why not. Today it offers five tools.
 `camera_set_pan` turns a camera to face an angle. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
-radar and the heat sensor apart, and `thermal_get_hotspots` reads where the heat camera sees warmth. Each part behind
-them is a pretend one. A device is given only the parts it has, and serves only their tools.
+radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
+`audio_speak` says one plain sentence aloud. Each part behind them is a pretend one. A device is given only the parts
+it has, and serves only their tools.
 
 What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
-a picture, while the camera is busy with another. Each is refused in its own code, before the camera is asked. So
-whatever a model asks, and whatever its prompt says, the camera can't be told to do what it mustn't. That's
+a picture, while the camera is busy with another. It turns down a sentence too long, not plain, or asked while the
+speaker speaks or rests, and cuts off one that runs past its deadline. Each is refused in its own code, before the
+part is asked. So whatever a model asks, and whatever its prompt says, the device can't be told to do what it
+mustn't. That's
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md): a device's limits live in the device.
 
 The service also keeps to this machine. A tool call to a device must carry a token the device checks, by
@@ -32,26 +35,28 @@ answers only a request addressed to this machine, from no web page but its own.
 
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
-an address that finds no picture is answered not found. Last, the two sensors are read, each answer a typed record.
-The types and the settings come after it, to look things up.
+an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
+Last, the speaker says a sentence, refuses what it won't say, and is cut off past its deadline. The types and the
+settings come after it, to look things up.
 
 ## How it works
 
 ### 1. Starting on loopback, and shut until it's checked
 
-![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor and thermal sensor in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
+![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
-The program makes the pretend camera, presence sensor and heat sensor, and hands them to `DeviceServiceBuilder`. You
-put the service together in three moves: `Create` with the program's arguments, a `With` for each part the device
-has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one object that both turns and takes pictures.
-`WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together, and `WithThermalSensor` an
-`IThermalSensor`, the heat camera. Each part is optional, so a device with no camera, such as one that only senses,
-is given only what it has. A builder given no part at all refuses to build, saying it has no part to serve and
-naming the three it could be given.
+The program makes the pretend camera, presence sensor, thermal sensor and speaker, and hands them to
+`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the program's arguments, a `With`
+for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one object that both
+turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together,
+`WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`. Each part is optional, so a device is given
+only what it has: one that only senses gets no camera, and the wall disc only its speaker. A builder given no part at
+all refuses to build, saying it has no part to serve and naming the four it could be given.
 
 What a part brings is registered only when it is given. The camera brings its range, its pictures' store, their
 address and the resource that reads them, and its two tools. The sensors bring their readings' tools, one for each
-sensor given. A device with no camera lists no camera tool and declares no resources at all.
+sensor given. The speaker brings its limits, its turn and its tool. A device with no camera lists no camera tool and
+declares no resources at all.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
 `internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
@@ -160,10 +165,11 @@ carry is what says who.
 
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
-A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all three parts, so the
-service answers with four tools: the camera's `camera_set_pan` and `camera_capture_frame`, and the sensors'
-`motion_get_presence` and `thermal_get_hotspots`, which part 10 tells. Their names come from the contract's `DeviceTool`, so the service, the
-brain and the tests can't spell them differently.
+A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all four parts, so the
+service answers with five tools: the camera's `camera_set_pan` and `camera_capture_frame`, the sensors'
+`motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, and the speaker's `audio_speak`, which part 11
+tells. Their names come from the contract's `DeviceTool`, so the service, the brain and the tests can't spell them
+differently.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
@@ -286,16 +292,43 @@ world outside the program).
 A call cancelled by its caller passes its cancellation on to the sensor. Each tool is served only when its sensor was
 given, so a device with only a presence sensor lists `motion_get_presence` alone.
 
+### 11. One plain sentence at a time: the speaker
+
+The client calls `audio_speak` with one input, `text`, the words to say. There is no volume to ask for: the device
+speaks at its own, 70 percent. The tool's title is `audio.speak`. Its hints say it isn't read-only, it destroys
+nothing, it isn't idempotent (each sentence is heard again) and it's open-world. Its description says plain words
+only, at most 200 characters, one sentence at a time with a short rest after each, and that the device checks it.
+
+`SpeechTools` checks the text against `SpeechLimits` first, held in code as the port is, so no setting can make the
+device say more or louder. A blank text is refused, saying there is nothing to say. A text of more than 200
+characters is refused, naming how many it had and the most. Characters are counted as a person counts them, as text
+elements, so an emoji or a letter with its accent is one, however many units the string spends on it. A `<` or a
+`>` is refused, so no markup such as SSML reaches the speech engine, and so is a control character, a new line or a
+tab among them. Each refusal is marked `isError`, and the speaker is never asked. These numbers are picked to be
+safe rather than measured.
+
+Then the speaker's turn, `SpeechTurn`. One sentence plays at a time: a second while the first plays is refused at
+once, saying the speaker is speaking, and never queued, the same Balking as the camera's work. After each sentence
+the speaker rests five seconds, counted from when it fell silent. A sentence in that rest is refused, saying how many
+whole seconds are left, rounded up.
+
+With the turn taken, the speaker is asked to say the text at its volume, with a token that the caller's cancellation
+and a 15-second deadline both cancel. The contract's `ISpeaker` returns only once playback has stopped, cancelled or
+not, so the turn is freed, and the rest starts, only when the speaker is really silent. Past the deadline the answer
+is `isError`, saying the speaker was cut off after 15 seconds, so not all of it was said. While a cut-off sentence
+still plays on, a new one is still refused as speaking. A caller who cancels gets the cancellation back, as with a
+pan. A sentence said in full answers "The sentence was said in full."
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the frame store, the address and the frame resource, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Makes the pretend camera, presence sensor and thermal sensor, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `Build`, and `WithWebHost` for the tests alone: no part refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, and for the sensors their readings' tools; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor and speaker, builds the service with `DeviceServiceBuilder`, and runs it |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: no part refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, for the sensors their readings' tools, and for a speaker its limits, its turn on the system's clock unless one is given, and its tool; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
@@ -309,6 +342,9 @@ This is the place to look things up.
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
+| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: the limits first, then the turn, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
+| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one sentence at a time, refused at once otherwise, then the rest from when it fell silent |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
 | `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
@@ -318,6 +354,8 @@ This is the place to look things up.
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, a picture too large, when and where one was taken, and not found |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
+| `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, resting, cut off, and said in full |
+| `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -347,8 +385,10 @@ the camera asks the device's limits and takes it through `CameraWork` before the
 Then the pretend device and the real one refuse alike.
 
 A new part is a new `With` method on the builder, taking the part's interface from the contract, and its tools are
-registered in `Build` only when it's given, as the camera's and the sensors' are. A tool that only reads answers a
-record of the contract, made with `UseStructuredContent` as the two readings are, never a bare list.
+registered in `Build` only when it's given, as the camera's, the sensors' and the speaker's are. A limit on what a
+part does lives in the service's code, checked before the part is asked, as the pan's range and the speech limits
+are. A tool that only reads answers a record of the contract, made with `UseStructuredContent` as the two readings
+are, never a bare list.
 
 ## Tests
 
@@ -367,6 +407,14 @@ as the SDK answers an address nothing serves, under the default version and unde
 and object schemas, a presence reading answered as its record with the radar and the heat apart and the same JSON as
 text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
 cancelled call that reaches the sensor's token. `HeldSensor` is a sensor those tests keep mid-reading.
+`SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
+its one input, a sentence that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the
+speaker never asked. With `HeldSpeaker`, a speaker that plays on until the test lets it stop, cancelled or not, it
+holds a second sentence refused while the first plays, a sentence cut off at 15 seconds and refused again until the
+speaker is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only
+once it stops, and a sentence in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
+the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
+counted from silence, and one turn given when many ask at once.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
@@ -378,7 +426,8 @@ passes, and that a service the check refuses still answers 503 after its refusal
 gate nor the service's container is part of the public API.
 `DeviceServiceBuilderTests` holds the builder's refusals, a builder with no part among them, and that a service given
 only a presence sensor lists only its tool and declares no resources, while one given only a camera lists the
-camera's two. It holds that the range is read as an option, and that a narrower
+camera's two, and one given only a speaker, as the wall disc will be, lists only `audio_speak`. It holds that the
+range is read as an option, and that a narrower
 range is the one the tool keeps. It holds that the device's id is read as an option, that the default starts the
 service, and that seven ids that aren't plain names are refused by name, beside four plain ones that start.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
@@ -390,9 +439,9 @@ runs them with every other unit test.
 
 ## Limits and plans
 
-It offers four tools, for one camera, one presence sensor and one thermal sensor, and only the pretend parts stand
-behind them. It checks no token and speaks
-no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory only, so a restart
+It offers five tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
+parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker. It checks no
+token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory only, so a restart
 loses them. The tests hold a second job while one is held mid-turn or mid-picture, but not two that arrive at almost
 the same instant. What comes next is in
 [the work log](../work-log.md).

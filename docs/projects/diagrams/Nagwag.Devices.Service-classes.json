@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork.",
+  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one sentence at a time through SpeechTurn.",
   "classes": {
     "types": [
       {
@@ -9,9 +9,10 @@
         "name": "Program",
         "kind": "class",
         "members": [
-          "the three pretend parts, then Create,",
+          "the four pretend parts, then Create,",
           "WithCamera, WithPresenceSensor,",
-          "WithThermalSensor, Build, RunAsync"
+          "WithThermalSensor, WithSpeaker,",
+          "Build, RunAsync"
         ]
       },
       {
@@ -23,6 +24,7 @@
           "+WithCamera(camera)",
           "+WithPresenceSensor(presence)",
           "+WithThermalSensor(thermal)",
+          "+WithSpeaker(speaker)",
           "WithWebHost(change), internal, for the tests",
           "+Build()"
         ]
@@ -141,6 +143,51 @@
         ]
       },
       {
+        "id": "speech",
+        "name": "SpeechTools",
+        "kind": "class",
+        "members": [
+          "+ServerTools",
+          "+SpeakAsync(text, token)"
+        ]
+      },
+      {
+        "id": "speechLimits",
+        "name": "SpeechLimits",
+        "kind": "record",
+        "members": [
+          "MaxCharacters 200, Deadline 15 s",
+          "Cooldown 5 s, VolumePercent 70",
+          "+TryAccept(text, out refusal)"
+        ]
+      },
+      {
+        "id": "turn",
+        "name": "SpeechTurn",
+        "kind": "class",
+        "members": [
+          "+TryTake(out refusal)",
+          "+Free()"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker",
+        "kind": "interface",
+        "members": [
+          "+SpeakAsync(text, volume, token)"
+        ]
+      },
+      {
+        "id": "spoken",
+        "name": "SpeechToolMessage",
+        "kind": "enum",
+        "members": [
+          "TooLong, Blank, NotPlain, ControlCharacter",
+          "Speaking, CoolingDown, CutOff, Spoken"
+        ]
+      },
+      {
         "id": "motion",
         "name": "CameraWork",
         "kind": "class",
@@ -240,6 +287,13 @@
       { "from": "builder", "to": "service", "kind": "creates" },
       { "from": "builder", "to": "tools", "kind": "creates" },
       { "from": "builder", "to": "sensors", "kind": "creates" },
+      { "from": "builder", "to": "speech", "kind": "creates" },
+      { "from": "speech", "to": "speechLimits", "kind": "holds" },
+      { "from": "speech", "to": "turn", "kind": "holds" },
+      { "from": "speech", "to": "speaker", "kind": "holds" },
+      { "from": "speech", "to": "spoken", "kind": "uses" },
+      { "from": "speechLimits", "to": "spoken", "kind": "uses" },
+      { "from": "turn", "to": "spoken", "kind": "uses" },
       { "from": "sensors", "to": "presence", "kind": "holds" },
       { "from": "sensors", "to": "thermal", "kind": "holds" },
       { "from": "sensors", "to": "reading", "kind": "creates" },

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, and answers the sensors' readings as records.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain sentence at a time within the speaker's limits.",
   "cards": {
     "rows": [
       {
@@ -36,6 +36,12 @@
             "text": "motion_get_presence and thermal_get_hotspots, each a typed record with its schema."
           },
           {
+            "id": "speech",
+            "icon": "message",
+            "title": "One sentence",
+            "text": "audio_speak: plain, at most 200 characters, one at a time, a rest after, cut off at 15 s."
+          },
+          {
             "id": "motion",
             "icon": "clock",
             "title": "One job at a time",
@@ -45,7 +51,7 @@
             "id": "camera",
             "icon": "box",
             "title": "Its parts",
-            "text": "Each optional, at least one: the pretend camera, presence and thermal sensors today."
+            "text": "Each optional, at least one: the pretend camera, two sensors and speaker today."
           }
         ]
       },
@@ -76,6 +82,7 @@
       { "from": "top", "to": "start" },
       { "from": "top", "to": "tool" },
       { "from": "top", "to": "readings" },
+      { "from": "top", "to": "speech" },
       { "from": "top", "to": "motion" },
       { "from": "top", "to": "camera" }
     ]

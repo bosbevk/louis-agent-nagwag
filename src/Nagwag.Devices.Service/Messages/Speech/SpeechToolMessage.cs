@@ -40,5 +40,8 @@ public enum SpeechToolMessage
 
     [Description("The speaker was cut off after {Seconds} seconds, so not all of it was said.")]
     [Holes(typeof(CutOffHoles))]
-    CutOff
+    CutOff,
+
+    [Description("The sentence was said in full.")]
+    Spoken
 }

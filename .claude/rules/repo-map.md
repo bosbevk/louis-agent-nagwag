@@ -40,6 +40,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (CameraWork), and its pictures kept in Frames/FrameStore
                                # and read back through Frames/FrameResource; the two
                                # sensors' readings, SensorTools, each a typed record;
+                               # the speaker's audio_speak, SpeechTools, within
+                               # Speech/SpeechLimits, one sentence at a time by
+                               # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
                                # device has, refusing one with none, on the loopback
                                # address only, with Kestrel given no settings to read

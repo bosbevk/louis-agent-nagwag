@@ -40,6 +40,17 @@ nothing sensed comes back as nothing detected, not an error; that two hotspots c
 `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
 reaches the sensor's token.
 
+Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
+with its title, four hints and the text as its one input; that a sentence reaches the pretend speaker at 70 and is
+answered as said; that a text too long, blank, with markup or with a control character is refused with its reason
+and the speaker never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a
+second sentence is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
+speaker is silent, then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn
+only once it stops. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
+characters as a person counts them, emoji and accents included, and gives each refusal its own text;
+`SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
+and one turn given when fifty ask at once.
+
 Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
 resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
 read to the resource's match and read with the address just as sent. Then, on a `FrameStore` whose clock the test
@@ -68,7 +79,7 @@ nor the service's container is public.
 Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
 builder refuses to build with no part, saying it has none to serve, and that its web host change is internal, for
 the tests alone. A service given only a presence sensor lists only `motion_get_presence` and declares no resources,
-and one given only a camera lists the camera's two tools. It refuses
+one given only a camera lists the camera's two tools, and one given only a speaker lists only `audio_speak`. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
 is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id

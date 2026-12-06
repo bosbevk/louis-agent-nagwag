@@ -1,0 +1,262 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Time.Testing;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Service.Messages.Speech;
+using Nagwag.Devices.Service.Messages.Speech.Holes;
+using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Tests.Tools;
+
+/// <summary>
+/// The speaker's tool, listed and called through a real MCP client on a pretend clock. It says one plain sentence
+/// at a time at the device's volume, refuses before the speaker is asked, and cuts off speech past its deadline.
+/// </summary>
+public class SpeechToolsTests
+{
+    private const string Speak = "audio_speak";
+    private const string Hello = "Hello, this is Nagwag. You are on camera.";
+
+    /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private static readonly SpeechLimits Limits = SpeechLimits.Default;
+
+    private FakeTimeProvider _clock = null!;
+
+    /// <summary>A clock that moves only when a test moves it.</summary>
+    [SetUp]
+    public void SetUp() => _clock = new FakeTimeProvider();
+
+    /// <summary>
+    /// The tool is listed under its title: it changes the world outside, destroys nothing, is heard again each time,
+    /// and takes the text alone, never a volume.
+    /// </summary>
+    [Test]
+    public async Task AudioSpeak_IsListed_WithItsTitleHintsAndTheTextAlone()
+    {
+        await using var mcp = await ServedAsync(new PretendSpeaker());
+
+        var tools = await mcp.Client.ListToolsAsync();
+        var tool = tools.SingleOrDefault(listed => listed.Name == Speak);
+
+        Assert.That(tool, Is.Not.Null, $"{Speak} isn't listed");
+        var hints = tool!.ProtocolTool.Annotations;
+        var inputs = tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject()
+            .Select(input => input.Name);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tool.ProtocolTool.Title, Is.EqualTo("audio.speak"));
+            Assert.That(hints?.ReadOnlyHint, Is.False);
+            Assert.That(hints?.DestructiveHint, Is.False);
+            Assert.That(hints?.IdempotentHint, Is.False);
+            Assert.That(hints?.OpenWorldHint, Is.True);
+            Assert.That(inputs, Is.EqualTo(new[] { "text" }));
+        });
+    }
+
+    /// <summary>A plain sentence reaches the speaker at the device's volume, and the answer says it was said.</summary>
+    [Test]
+    public async Task APlainSentence_ReachesTheSpeakerAtSeventy_AndIsSpoken()
+    {
+        var speaker = new PretendSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+
+        var result = await CallAsync(mcp.Client, Hello);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(speaker.Said, Is.EqualTo(new[] { new Utterance(Hello, 70) }));
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.Spoken)));
+        });
+    }
+
+    /// <summary>A blank text, markup and a control character are each refused with their reason, never said.</summary>
+    [TestCase("   ", SpeechToolMessage.Blank)]
+    [TestCase("<speak>Hello</speak>", SpeechToolMessage.NotPlain)]
+    [TestCase("Hello\nthere", SpeechToolMessage.ControlCharacter)]
+    public async Task ATextTheDeviceWontSay_IsRefused_AndTheSpeakerIsNeverAsked(string text, SpeechToolMessage why)
+    {
+        var speaker = new PretendSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+
+        var result = await CallAsync(mcp.Client, text);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(why)));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
+
+    /// <summary>A text of 201 characters is refused, saying how many and the most, and is never said.</summary>
+    [Test]
+    public async Task ATextTooLong_IsRefused_AndTheSpeakerIsNeverAsked()
+    {
+        var speaker = new PretendSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        var tooLong = new TooLongHoles(201, 200);
+
+        var result = await CallAsync(mcp.Client, new string('a', 201));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(SpeechToolMessage.TooLong, tooLong)));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
+
+    /// <summary>A second sentence while the first plays is refused, and the speaker isn't asked again.</summary>
+    [Test]
+    public async Task ASecondSentence_WhileTheFirstPlays_IsRefused()
+    {
+        var speaker = new HeldSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        var first = CallAsync(mcp.Client, Hello);
+        await speaker.Speaking.WaitAsync(Patience);
+
+        var second = await CallAsync(mcp.Client, "Please step back.");
+
+        speaker.LetGo();
+        await first;
+        Assert.Multiple(() =>
+        {
+            Assert.That(second.IsError, Is.True);
+            Assert.That(TextOf(second), Is.EqualTo(MessageText.Template(SpeechToolMessage.Speaking)));
+            Assert.That(speaker.Said, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// Past its 15 seconds the speaker's token is cancelled, but the turn holds until it is silent: a sentence is
+    /// refused while it plays on, the cut-off answer comes once it stops, then the rest, then the next is said.
+    /// </summary>
+    [Test]
+    public async Task PastTheDeadline_TheSpeakerIsCutOff_AndTheTurnWaitsForSilence()
+    {
+        var speaker = new HeldSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        var first = CallAsync(mcp.Client, Hello);
+        await speaker.Speaking.WaitAsync(Patience);
+
+        _clock.Advance(Limits.Deadline - TimeSpan.FromSeconds(1));
+        var cancelledEarly = speaker.Cancelled.IsCompleted;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await speaker.Cancelled.WaitAsync(Patience);
+        var whilePlayingOn = await CallAsync(mcp.Client, "Please step back.");
+        var answeredWhilePlaying = first.IsCompleted;
+        speaker.LetGo();
+        var cutOff = await first;
+        var resting = await CallAsync(mcp.Client, "Please step back.");
+        _clock.Advance(Limits.Cooldown);
+        var rested = await CallAsync(mcp.Client, "Please step back.");
+
+        var seconds = new CutOffHoles(15);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cancelledEarly, Is.False);
+            Assert.That(TextOf(whilePlayingOn), Is.EqualTo(MessageText.Template(SpeechToolMessage.Speaking)));
+            Assert.That(answeredWhilePlaying, Is.False);
+            Assert.That(cutOff.IsError, Is.True);
+            Assert.That(TextOf(cutOff), Is.EqualTo(MessageText.Format(SpeechToolMessage.CutOff, seconds)));
+            Assert.That(TextOf(resting), Is.EqualTo(CoolingDown(5)));
+            Assert.That(rested.IsError, Is.Not.True);
+            Assert.That(TextOf(rested), Is.EqualTo(MessageText.Template(SpeechToolMessage.Spoken)));
+        });
+    }
+
+    /// <summary>
+    /// A call its caller cancels cancels the speaker's token, and the turn is freed only once the speaker has
+    /// stopped: until then a sentence is refused as speaking, after it as resting.
+    /// </summary>
+    [Test]
+    public async Task ACancelledCall_CancelsTheSpeaker_AndFreesTheTurnOnlyOnceItStops()
+    {
+        var speaker = new HeldSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        using var cancel = new CancellationTokenSource();
+        var first = CallAsync(mcp.Client, Hello, cancel.Token);
+        await speaker.Speaking.WaitAsync(Patience);
+
+        await cancel.CancelAsync();
+        await speaker.Cancelled.WaitAsync(Patience);
+        var whilePlayingOn = await CallAsync(mcp.Client, "Please step back.");
+        speaker.LetGo();
+        var once = await AnswerOnceSilentAsync(mcp.Client, "Please step back.");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(async () => await first, Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(TextOf(whilePlayingOn), Is.EqualTo(MessageText.Template(SpeechToolMessage.Speaking)));
+            Assert.That(TextOf(once), Is.EqualTo(CoolingDown(5)));
+        });
+    }
+
+    /// <summary>A sentence in the rest after an ordinary one is refused, saying how long is left.</summary>
+    [Test]
+    public async Task ASentenceInTheRest_AfterAnOrdinaryOne_IsRefused()
+    {
+        var speaker = new PretendSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        await CallAsync(mcp.Client, Hello);
+        _clock.Advance(TimeSpan.FromSeconds(2));
+
+        var resting = await CallAsync(mcp.Client, "Please step back.");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resting.IsError, Is.True);
+            Assert.That(TextOf(resting), Is.EqualTo(CoolingDown(3)));
+            Assert.That(speaker.Said, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>A server with the tool for this speaker, on the test's clock, and a client connected.</summary>
+    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker)
+    {
+        var turn = new SpeechTurn(Limits, _clock);
+        return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools);
+    }
+
+    /// <summary>Asks for a sentence to be said; a call that never answers fails the test.</summary>
+    private static async Task<CallToolResult> CallAsync(
+        McpClient client, string text, CancellationToken cancellationToken = default)
+    {
+        var arguments = new Dictionary<string, object?> { ["text"] = text };
+        return await client.CallToolAsync(Speak, arguments, cancellationToken: cancellationToken).AsTask()
+            .WaitAsync(Patience);
+    }
+
+    /// <summary>
+    /// Asks until the speaker no longer says it is speaking, since the turn is freed on the server's side a moment
+    /// after the speaker stops, and answers the first other answer.
+    /// </summary>
+    private static async Task<CallToolResult> AnswerOnceSilentAsync(McpClient client, string text)
+    {
+        var speaking = MessageText.Template(SpeechToolMessage.Speaking);
+        using var patience = new CancellationTokenSource(Patience);
+        while (true)
+        {
+            var answer = await CallAsync(client, text);
+            if (TextOf(answer) != speaking)
+                return answer;
+            await Task.Delay(TimeSpan.FromMilliseconds(10), patience.Token);
+        }
+    }
+
+    /// <summary>The refusal that says how many whole seconds of rest are left.</summary>
+    private static string CoolingDown(int secondsLeft)
+    {
+        var left = new CoolingDownHoles(secondsLeft);
+        return MessageText.Format(SpeechToolMessage.CoolingDown, left);
+    }
+
+    /// <summary>The answer's one line of text.</summary>
+    private static string TextOf(CallToolResult result) => result.Content.OfType<TextContentBlock>().Single().Text;
+}

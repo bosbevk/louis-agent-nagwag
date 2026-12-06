@@ -9,8 +9,8 @@ namespace Nagwag.Devices.Service.Messages.Start;
 public enum DeviceServiceStartMessage
 {
     [Description("""
-        The device service was built with no part to serve. Give it at least one, a camera, a presence sensor or a
-        heat sensor, before Build, so it did not start.
+        The device service was built with no part to serve. Give it at least one, a camera, a presence sensor, a heat
+        sensor or a speaker, before Build, so it did not start.
         """)]
     NoParts,
 

@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
@@ -61,6 +62,19 @@ public class DeviceServiceBuilderTests
         var tools = await device.Client.ListToolsAsync();
 
         Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(new[] { "motion_get_presence" }));
+        Assert.That(device.Client.ServerCapabilities.Resources, Is.Null);
+    }
+
+    /// <summary>A service given only a speaker, as the wall disc will be, serves only its one tool.</summary>
+    [Test]
+    public async Task AServiceWithOnlyASpeaker_ListsOnlyAudioSpeak()
+    {
+        await using var device =
+            await InMemoryDeviceService.StartAsync(parts => parts.WithSpeaker(new PretendSpeaker()));
+
+        var tools = await device.Client.ListToolsAsync();
+
+        Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(new[] { "audio_speak" }));
         Assert.That(device.Client.ServerCapabilities.Resources, Is.Null);
     }
 

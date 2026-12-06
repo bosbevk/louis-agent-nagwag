@@ -7,12 +7,13 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting;
@@ -45,6 +46,7 @@ public sealed class DeviceServiceBuilder
     private ICamera? _camera;
     private IPresenceSensor? _presence;
     private IThermalSensor? _thermal;
+    private ISpeaker? _speaker;
 
     /// <summary>A builder for the service, reading the program's settings.</summary>
     private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
@@ -75,6 +77,13 @@ public sealed class DeviceServiceBuilder
         return this;
     }
 
+    /// <summary>The speaker the service says sentences through: the pretend one, or a real one's driver.</summary>
+    public DeviceServiceBuilder WithSpeaker(ISpeaker speaker)
+    {
+        _speaker = speaker;
+        return this;
+    }
+
     /// <summary>
     /// Changes the web host before the service is built, such as to serve it in memory for a test. Only this project
     /// and its tests can call it, so a program using the builder can't add a listener of its own.
@@ -91,7 +100,7 @@ public sealed class DeviceServiceBuilder
     public DeviceService Build()
     {
         // A service with no part has nothing to serve, so it refuses here rather than start with no tool.
-        if (_camera is null && _presence is null && _thermal is null)
+        if (_camera is null && _presence is null && _thermal is null && _speaker is null)
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoParts));
 
         foreach (var change in _webHostChanges)
@@ -129,6 +138,8 @@ public sealed class DeviceServiceBuilder
             AddCamera(camera);
         if (_presence is not null || _thermal is not null)
             AddSensors();
+        if (_speaker is { } speaker)
+            AddSpeaker(speaker);
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
@@ -179,6 +190,21 @@ public sealed class DeviceServiceBuilder
     {
         var sensorTools = new SensorTools(_presence, _thermal);
         _web.Services.AddOptions<McpServerOptions>().Configure(server => AddTools(server, sensorTools.ServerTools));
+    }
+
+    /// <summary>
+    /// Serves the speaker: its limits held in code, one turn for it, on the system's clock unless a test gives its own
+    /// first, and its tool.
+    /// </summary>
+    private void AddSpeaker(ISpeaker speaker)
+    {
+        _web.Services.TryAddSingleton(TimeProvider.System);
+        _web.Services.AddSingleton(speaker);
+        _web.Services.AddSingleton(SpeechLimits.Default);
+        _web.Services.AddSingleton<SpeechTurn>();
+        _web.Services.AddSingleton<SpeechTools>();
+        _web.Services.AddOptions<McpServerOptions>()
+            .Configure<SpeechTools>((server, speechTools) => AddTools(server, speechTools.ServerTools));
     }
 
     /// <summary>The camera's tools, within the range its checked settings give.</summary>
