@@ -26,9 +26,10 @@ src/Nagwag.Brain               # program: the agent, the token server, the link 
 src/Nagwag.SirenBoard          # program: the broker, the filter, the event record, the armed state, the
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
-                               # (parts 2, 7, 8 and 13); today the camera's pan tool,
-                               # CameraTools, with its refusals past the limit and while
-                               # turning (CameraMotion)
+                               # (parts 2, 7, 8 and 13); today a web program serving the
+                               # camera's pan tool, CameraTools, over MCP at /mcp on the
+                               # loopback address, with its refusals past the limit and
+                               # while turning (CameraMotion)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

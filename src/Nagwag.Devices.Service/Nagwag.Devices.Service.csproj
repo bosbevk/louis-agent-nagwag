@@ -1,8 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- What runs on a camera or a spotlight and offers its tools over MCP: the same tools on a pretend device or a
-       real one. Today it holds the camera's pan tool, on the pretend camera. It takes the MCP SDK, and the framework
-       only as released packages from its feed (decision record 0015): its wire names and its message texts. -->
+  <!-- The program that runs on a camera or a spotlight and offers its tools over MCP, at /mcp over Streamable HTTP:
+       the same tools on a pretend device or a real one. Today it serves the camera's pan tool, on the pretend camera,
+       to this machine alone. It takes the MCP SDK and its ASP.NET Core transport, and the framework only as released
+       packages from its feed (decision record 0015): its wire names and its message texts. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Service</RootNamespace>
   </PropertyGroup>
@@ -10,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="LouisAgent.Abstractions" Version="0.1.0" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 
   <ItemGroup>

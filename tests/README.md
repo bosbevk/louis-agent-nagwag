@@ -18,7 +18,10 @@ pan inside the camera's range turns the pretend camera and answers its angle; an
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
-and once a pan ends, however it ends, the camera takes the next. Run them with
+and once a pan ends, however it ends, the camera takes the next. Its `ProgramTests` starts the program itself, put
+together as it runs, on ASP.NET Core's test server, and holds that it serves MCP at `/mcp` with `camera_set_pan` in
+its list. The test server opens no socket, so it proves the route, not the address the program listens on. Run them
+with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The other projects get theirs as their parts fill them.
