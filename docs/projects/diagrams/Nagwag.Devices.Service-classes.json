@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one utterance at a time through SpeechTurn.",
+  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one utterance at a time through SpeechTurn. AdmittedCall carries the StateTicket a call was admitted under, from a call filter to its tool, in the call's own request context; no filter or tool uses it yet.",
   "classes": {
     "types": [
       {
@@ -280,53 +280,252 @@
           "PanPastLimit, CameraTurning, CameraCapturing",
           "FrameTooLarge, FrameTaken, FrameNotFound"
         ]
+      },
+      {
+        "id": "admitted",
+        "name": "AdmittedCall",
+        "kind": "static",
+        "members": [
+          "+Admit(call, ticket)",
+          "+TicketOf(call)"
+        ]
+      },
+      {
+        "id": "ticket",
+        "name": "StateTicket",
+        "kind": "record",
+        "members": [
+          "+Generation",
+          "+Lease: CancellationToken"
+        ]
       }
     ],
     "relations": [
-      { "from": "program", "to": "builder", "kind": "uses" },
-      { "from": "builder", "to": "service", "kind": "creates" },
-      { "from": "builder", "to": "tools", "kind": "creates" },
-      { "from": "builder", "to": "sensors", "kind": "creates" },
-      { "from": "builder", "to": "speech", "kind": "creates" },
-      { "from": "speech", "to": "speechLimits", "kind": "holds" },
-      { "from": "speech", "to": "turn", "kind": "holds" },
-      { "from": "speech", "to": "speaker", "kind": "holds" },
-      { "from": "speech", "to": "spoken", "kind": "uses" },
-      { "from": "speechLimits", "to": "spoken", "kind": "uses" },
-      { "from": "turn", "to": "spoken", "kind": "uses" },
-      { "from": "sensors", "to": "presence", "kind": "holds" },
-      { "from": "sensors", "to": "thermal", "kind": "holds" },
-      { "from": "sensors", "to": "reading", "kind": "creates" },
-      { "from": "builder", "to": "guard", "kind": "uses" },
-      { "from": "builder", "to": "origin", "kind": "uses" },
-      { "from": "builder", "to": "gate", "kind": "uses" },
-      { "from": "service", "to": "gate", "kind": "uses" },
-      { "from": "builder", "to": "options", "kind": "uses" },
-      { "from": "builder", "to": "validator", "kind": "uses" },
-      { "from": "validator", "to": "options", "kind": "uses" },
-      { "from": "validator", "to": "camera", "kind": "holds" },
-      { "from": "builder", "to": "deviceOptions", "kind": "uses" },
-      { "from": "builder", "to": "deviceValidator", "kind": "uses" },
-      { "from": "deviceValidator", "to": "deviceOptions", "kind": "uses" },
-      { "from": "deviceValidator", "to": "start", "kind": "uses" },
-      { "from": "builder", "to": "start", "kind": "uses" },
-      { "from": "service", "to": "guard", "kind": "uses" },
-      { "from": "service", "to": "start", "kind": "uses" },
-      { "from": "tools", "to": "limits", "kind": "holds" },
-      { "from": "tools", "to": "camera", "kind": "holds" },
-      { "from": "tools", "to": "motion", "kind": "holds" },
-      { "from": "tools", "to": "store", "kind": "holds" },
-      { "from": "tools", "to": "address", "kind": "holds" },
-      { "from": "tools", "to": "said", "kind": "uses" },
-      { "from": "motion", "to": "job", "kind": "holds" },
-      { "from": "motion", "to": "busy", "kind": "creates" },
-      { "from": "busy", "to": "said", "kind": "uses" },
-      { "from": "builder", "to": "store", "kind": "creates" },
-      { "from": "builder", "to": "address", "kind": "creates" },
-      { "from": "builder", "to": "resource", "kind": "creates" },
-      { "from": "resource", "to": "store", "kind": "holds" },
-      { "from": "resource", "to": "address", "kind": "holds" },
-      { "from": "resource", "to": "said", "kind": "uses" }
+      {
+        "from": "program",
+        "to": "builder",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "service",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "tools",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "sensors",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "speech",
+        "kind": "creates"
+      },
+      {
+        "from": "speech",
+        "to": "speechLimits",
+        "kind": "holds"
+      },
+      {
+        "from": "speech",
+        "to": "turn",
+        "kind": "holds"
+      },
+      {
+        "from": "speech",
+        "to": "speaker",
+        "kind": "holds"
+      },
+      {
+        "from": "speech",
+        "to": "spoken",
+        "kind": "uses"
+      },
+      {
+        "from": "speechLimits",
+        "to": "spoken",
+        "kind": "uses"
+      },
+      {
+        "from": "turn",
+        "to": "spoken",
+        "kind": "uses"
+      },
+      {
+        "from": "sensors",
+        "to": "presence",
+        "kind": "holds"
+      },
+      {
+        "from": "sensors",
+        "to": "thermal",
+        "kind": "holds"
+      },
+      {
+        "from": "sensors",
+        "to": "reading",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "guard",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "origin",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "gate",
+        "kind": "uses"
+      },
+      {
+        "from": "service",
+        "to": "gate",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "validator",
+        "kind": "uses"
+      },
+      {
+        "from": "validator",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "validator",
+        "to": "camera",
+        "kind": "holds"
+      },
+      {
+        "from": "builder",
+        "to": "deviceOptions",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "deviceValidator",
+        "kind": "uses"
+      },
+      {
+        "from": "deviceValidator",
+        "to": "deviceOptions",
+        "kind": "uses"
+      },
+      {
+        "from": "deviceValidator",
+        "to": "start",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "start",
+        "kind": "uses"
+      },
+      {
+        "from": "service",
+        "to": "guard",
+        "kind": "uses"
+      },
+      {
+        "from": "service",
+        "to": "start",
+        "kind": "uses"
+      },
+      {
+        "from": "tools",
+        "to": "limits",
+        "kind": "holds"
+      },
+      {
+        "from": "tools",
+        "to": "camera",
+        "kind": "holds"
+      },
+      {
+        "from": "tools",
+        "to": "motion",
+        "kind": "holds"
+      },
+      {
+        "from": "tools",
+        "to": "store",
+        "kind": "holds"
+      },
+      {
+        "from": "tools",
+        "to": "address",
+        "kind": "holds"
+      },
+      {
+        "from": "tools",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "motion",
+        "to": "job",
+        "kind": "holds"
+      },
+      {
+        "from": "motion",
+        "to": "busy",
+        "kind": "creates"
+      },
+      {
+        "from": "busy",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "builder",
+        "to": "store",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "address",
+        "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "resource",
+        "kind": "creates"
+      },
+      {
+        "from": "resource",
+        "to": "store",
+        "kind": "holds"
+      },
+      {
+        "from": "resource",
+        "to": "address",
+        "kind": "holds"
+      },
+      {
+        "from": "resource",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "admitted",
+        "to": "ticket",
+        "kind": "uses"
+      }
     ]
   }
 }

@@ -32,10 +32,13 @@ internal sealed class InMemoryMcp : IAsyncDisposable
 
     /// <summary>
     /// Starts a server with these tools and resources, and connects a client to it, with the client's own options
-    /// when a test sets them, such as the protocol version it asks for.
+    /// when a test sets them, such as the protocol version it asks for, and the request filters a test adds.
     /// </summary>
     public static async Task<InMemoryMcp> StartAsync(
-        IEnumerable<McpServerTool> tools, IEnumerable<McpServerResource> resources, McpClientOptions? client = null)
+        IEnumerable<McpServerTool> tools,
+        IEnumerable<McpServerResource> resources,
+        McpClientOptions? client = null,
+        Action<McpRequestFilters>? filters = null)
     {
         // Two one-way pipes: what the client writes, the server reads, and the other way round.
         var toServer = new Pipe();
@@ -49,6 +52,7 @@ internal sealed class InMemoryMcp : IAsyncDisposable
         var served = resources.ToList();
         if (served.Count > 0)
             options.ResourceCollection = [.. served];
+        filters?.Invoke(options.Filters.Request);
 
         var serverTransport = new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
         var server = McpServer.Create(serverTransport, options);

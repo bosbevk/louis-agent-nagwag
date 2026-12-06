@@ -348,7 +348,7 @@ is the watcher's identity's to hold, in part 3.
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums, and the admitted call with the ticket it carries](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -362,6 +362,8 @@ This is the place to look things up.
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
+| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from a call filter to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none. No filter or tool uses it yet |
+| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, and its lease, a token cancelled when that state ends |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
