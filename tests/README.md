@@ -20,9 +20,13 @@ it also holds one move at a time: a second pan while the camera turns answers an
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next.
 
-Its `Hosting/` tests hold the service as its builder puts it together. `LoopbackGuardTests` holds, offline, that only
-127.0.0.1 and [::1] pass, that every other address and every setting that would give the service an address is
-refused and named, and that a setting there but empty is refused too. `DeviceServiceBuilderTests` holds that the
+Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
+[::1] pass, that every other address and every setting that would give the service an address is refused and named,
+and that a setting there but empty is refused too. `ReloadTests` starts the service on Kestrel from a settings folder
+of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint
+is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
+
+Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
 builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
@@ -34,7 +38,7 @@ With `StoppingWork`, work inside the service that does as the test says when it 
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
 loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
-the same machine makes those two fail. Run them with
+the same machine makes those two fail, and `ReloadTests` too. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The other projects get theirs as their parts fill them.

@@ -52,14 +52,21 @@ An address can reach Kestrel, ASP.NET Core's web server, in more ways than code.
 [Configure endpoints for Kestrel](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/endpoints) names
 them. The host's `urls` key is set by `ASPNETCORE_URLS`, `--urls` or `UseUrls`. The `http_ports` and `https_ports`
 keys stand for every address on a port. And Kestrel reads named endpoints from its `Kestrel:Endpoints` section, from
-any settings source, an environment variable too. Those endpoints are added beside the ones written in code.
+any settings source, an environment variable too. Those endpoints are added beside the ones written in code. Left to
+its defaults, Kestrel reads that section again whenever a settings file changes, and binds a new endpoint while the
+service runs.
 
-So the guard checks twice. Before anything is built, `LoopbackGuard` looks for any of those settings: any entry
-under `Kestrel:Endpoints`, a loopback one too, or `urls`, `http_ports` or `https_ports`. A key that's there but empty
-counts as well. If it finds one, the program stops with a message that names the key. Then the builder writes the
-two addresses in code, `127.0.0.1` and `[::1]`, both on port 5100.
+So the listener is held three ways. First, the builder hands Kestrel a settings section of its own, empty and never
+read again. Kestrel then takes no endpoint from the program's settings, at start or later, whatever a file, an
+environment variable or an argument says. Settings may change what the service does, never where it listens.
 
-The second check comes once the server has started. `DeviceService` reads back the addresses the server really
+Kestrel's section doesn't cover the host's `urls`, `http_ports` and `https_ports`, so the second wall is the guard.
+Before anything is built, `LoopbackGuard`, in the `Guards` folder, looks for any of those settings: any entry under
+`Kestrel:Endpoints`, a loopback one too, or `urls`, `http_ports` or `https_ports`. A key that's there but empty counts
+as well. If it finds one, the program stops with a message that names the key. Then the builder writes the two
+addresses in code, `127.0.0.1` and `[::1]`, both on port 5100.
+
+The last check comes once the server has started. `DeviceService` reads back the addresses the server really
 listens on, so an address that came by any way at all is caught. If the list is missing or empty, it proves
 nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::1]`, the service stops and names it.
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
@@ -152,11 +159,11 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only, whether or not its caller still waits |
-| `Hosting/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
+| `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
 | `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
@@ -177,8 +184,9 @@ only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
-environment variable and no argument can open it. A setting that tries stops the program, naming the key. The port,
-5100, is written in code beside it.
+environment variable and no argument can open it. A setting that tries at start stops the program, naming the key,
+and a Kestrel endpoint written into a settings file while the service runs is never read. The port, 5100, is written
+in code beside it.
 
 ## Extending it
 
@@ -193,10 +201,13 @@ before the hardware, as `camera_set_pan` does. Then the pretend device and the r
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
 its hints and descriptions, a pan that turns, the two refusals in their exact words, and a cancelled pan.
 `HeldCamera` is a camera those tests keep mid-turn. `LoopbackGuardTests` checks addresses and settings offline.
+`ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
+is never bound.
 `DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
 range is the one the tool keeps.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port
-5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail.
+5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
+`ReloadTests` too.
 [The tests' README](../../tests/README.md) says what each holds.
 
 ## Limits and plans

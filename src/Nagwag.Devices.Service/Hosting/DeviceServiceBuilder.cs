@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Holes;
 using Nagwag.Devices.Service.Tools;
@@ -81,6 +82,9 @@ public sealed class DeviceServiceBuilder
         // written here, where no setting can change it.
         _web.WebHost.ConfigureKestrel(kestrel =>
         {
+            // Kestrel reads no settings, at start or on a reload: settings may change what the service does, never
+            // where it listens.
+            kestrel.Configure(new ConfigurationBuilder().Build(), reloadOnChange: false);
             kestrel.Listen(IPAddress.Loopback, Port);
             kestrel.Listen(IPAddress.IPv6Loopback, Port);
         });

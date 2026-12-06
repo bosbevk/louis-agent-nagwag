@@ -195,6 +195,10 @@ Nothing waits. You approved the plan on 6 December with "last fixes and merge".
 
 ## Approved during the build
 
+- 6 December 2026, your pick 'Run it in the check': a test that binds a real loopback socket carries no Integration
+  category, like N2.1's OnKestrel_ tests, so the check on GitHub runs it; What is reused's line about the Integration
+  category no longer holds.
+
 ## Sources
 
 - The boundary review of N2.1, `/mnt/project-files/reviews/N2.1-boundary-review.md`, 6 December 2026

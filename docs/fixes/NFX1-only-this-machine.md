@@ -26,13 +26,22 @@ serving. The workflow was written with the common defaults. Found by `/review-a-
 
 ## Fix
 
-Not built yet. The plan holds the four fixes Louis picked: Kestrel reads no endpoints from settings; a host filter
-and an `Origin` check, both lists in code; a startup gate that answers 503 until the bound addresses are checked;
-and the workflow pinned by commit, without stored credentials, the token on the restore alone.
+The plan holds the four fixes Louis picked: Kestrel reads no endpoints from settings; a host filter and an `Origin`
+check, both lists in code; a startup gate that answers 503 until the bound addresses are checked; and the workflow
+pinned by commit, without stored credentials, the token on the restore alone.
+
+The first is built. `DeviceServiceBuilder.Build` hands Kestrel an empty settings section with no reload,
+`kestrel.Configure(new ConfigurationBuilder().Build(), reloadOnChange: false)`, before its two `Listen` calls. That
+replaces the loader `WebApplication.CreateBuilder` gave it, which the plan hadn't confirmed: with it, Kestrel no
+longer logs `Config changed. Starting the following endpoints` when the file changes. `LoopbackGuard` and its tests
+moved to `Guards/`.
 
 ## Tests
 
-To come, one set per step, each seen failing first, as the plan lists them.
+One set per step, each seen failing first, as the plan lists them. Step 1's is `ReloadTests`: the service on
+Kestrel, an endpoint for `127.0.0.2:5102` written into its settings file while it runs. Before the fix, Kestrel bound
+it, the service listed `http://127.0.0.2:5102` beside the two loopback addresses, and the address accepted a
+connection. After it, the two alone, and the connection is refused.
 
 ## Confirmed
 
