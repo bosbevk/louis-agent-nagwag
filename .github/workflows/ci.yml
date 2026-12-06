@@ -26,20 +26,25 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      # The two variables nuget.config reads for the framework's feed, filled from the run itself: the account that
-      # started it and the run's own token. So no secret is stored for the check.
-      GITHUB_PACKAGES_USERNAME: ${{ github.actor }}
-      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    # Each action is pinned to its release's commit, with the tag beside it: a tag can be moved, and a commit SHA can't.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout runs git with the token, so it isn't left on disk.
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
 
       # Its own step, so a feed that can't be read fails here, by name, before anything is built.
       - name: Restore
         run: dotnet restore Nagwag.slnx
+        # The two variables nuget.config reads for the framework's feed, filled from the run itself: the account that
+        # started it and the run's own token, so no secret is stored for the check. Only the restore needs the feed.
+        env:
+          GITHUB_PACKAGES_USERNAME: ${{ github.actor }}
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
         run: dotnet build Nagwag.slnx --no-restore

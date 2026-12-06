@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
-using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Guards;
 
-namespace Nagwag.Devices.Service.Tests.Hosting;
+namespace Nagwag.Devices.Service.Tests.Guards;
 
 /// <summary>
 /// The loopback guard, offline: only 127.0.0.1 and [::1] pass, every other address and every setting that would

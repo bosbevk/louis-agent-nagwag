@@ -14,12 +14,12 @@
 | Kind | Done | Open |
 |---|---|---|
 | Parts (`N`) | 5 | 23 |
-| Fixes (`NFX`) | 0 | 1 |
+| Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (26)
+## Open (25)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -35,7 +35,6 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
-| [NFX1](plans/NFX1-only-this-machine.md) | Only this machine, and only once it is checked: the four findings of N2.1's boundary review | Now, before N2.2.1's build |
 | N2.2 | The night's tools and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-cameras-night-tools.md) | The camera's night tools: the picture by reference, presence, hotspots and speech | After NFX1 |
 | N2.2.2 | The pretend spotlight: aim, brightness, travel and warm-up | After N2.2.1 |
@@ -63,6 +62,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| NFX1 | 6 December 2026 | Only this machine, and only once it is checked: Kestrel reads no endpoints from settings, a foreign or missing `Host` and a foreign `Origin` are refused, a startup gate answers 503 until the bound addresses are checked, and the check on GitHub pins its actions and keeps its tokens to where they're needed; its [write-up](learning/NFX1-only-this-machine.md) |
 | N2.1 | 6 December 2026 | The contract and the first tool: `camera_set_pan` over MCP on the pretend camera, refused past its range and while turning, a cancelled pan stopping the camera, the device service on loopback alone until N2.4, three test projects and the check on GitHub ([#24](https://github.com/bosbevk/louis-agent-nagwag/pull/24)); its [write-up](learning/N2.1-the-first-tool.md) |
 | N0.4 | 6 December 2026 | Ship and write: seven skills, from writing a doc to shipping a merge, each rewritten from the framework's for Nagwag with its three test jobs, and `Nagwag.DocDiagrams`, Nagwag's own drawing tool on the framework's released packages (decision record 0015); its [write-up](learning/N0.4-ship-and-write.md). Closed on Louis's word without the trial or the check in a project cloud thread |
 | N0.3 | 6 December 2026 | The build loop: eight skills, from putting a choice to Louis to closing a part, each rewritten from the framework's for Nagwag with its three test jobs, and the first trial's fixes; its [write-up](learning/N0.3-the-build-loop.md) ([#16](https://github.com/bosbevk/louis-agent-nagwag/pull/16)). Closed on Louis's word without a second trial or the check in a project cloud thread |
