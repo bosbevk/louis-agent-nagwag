@@ -8,3 +8,6 @@ One page for each thing that broke: what happened, what caused it, and the test 
 
 When a fix is done, its page's lasting parts move to the project's design doc, its row keeps what broke and why, and
 its page is deleted.
+
+---
+[Docs index](../README.md) · Related: [the work log](../work-log.md)
