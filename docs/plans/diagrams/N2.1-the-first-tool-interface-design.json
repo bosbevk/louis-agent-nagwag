@@ -52,13 +52,14 @@
         "name": "DeviceServiceToolMessage",
         "kind": "enum, step 5",
         "members": [
-          "PanPastLimit"
+          "PanPastLimit",
+          "CameraTurning"
         ]
       },
       {
         "id": "Program",
         "name": "Program",
-        "kind": "step 6",
+        "kind": "step 7",
         "members": [
           "MCP over HTTP at /mcp"
         ]
@@ -66,7 +67,7 @@
       {
         "id": "LoopbackGuard",
         "name": "LoopbackGuard",
-        "kind": "step 7",
+        "kind": "step 8",
         "members": [
           "+RefusesConfigured(configuration)",
           "+RefusesBound(addresses)"
@@ -75,9 +76,18 @@
       {
         "id": "DeviceServiceStartMessage",
         "name": "DeviceServiceStartMessage",
-        "kind": "enum, step 7",
+        "kind": "enum, step 8",
         "members": [
           "ListenerPastLoopback"
+        ]
+      },
+      {
+        "id": "CameraMotion",
+        "name": "CameraMotion",
+        "kind": "step 6",
+        "members": [
+          "one move at a time",
+          "refuses the next while turning"
         ]
       }
     ],
@@ -126,6 +136,11 @@
         "from": "LoopbackGuard",
         "to": "DeviceServiceStartMessage",
         "kind": "uses"
+      },
+      {
+        "from": "CameraTools",
+        "to": "CameraMotion",
+        "kind": "holds"
       }
     ]
   }
