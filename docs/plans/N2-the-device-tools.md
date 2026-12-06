@@ -36,7 +36,7 @@ N2.2 is cut so that part 3 can start the moment it is done: the cat and the man 
 ### What holds every child
 
 Every tool is built the way N2.1 builds the first. Its name is in the contract's enum, and its limit is checked in the device service's own code before a driver is asked, whatever the caller sends (decision record 0004). Its pretend twin's test comes first (decision record 0001). It declares MCP's four hints, so the brain's policy can say run, ask or refuse. Its description and its parameters' say what a model must know to call it, and a refusal is an MCP tool error,
-marked `isError`, never a plain answer. Its name keeps the framework's rule, at most 64 letters, digits, `_` or
+marked `isError`, never a plain answer. A tool that moves something takes one move at a time and refuses the next while it moves, with `isError`, and a cancelled move stops the driver where it reached (your pick of 6 December, "Refuse it while turning"). Its name keeps the framework's rule, at most 64 letters, digits, `_` or
 `-`. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
 
 Until N2.4, a device service listens on the loopback address only, written in its code and guarded against an
