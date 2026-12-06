@@ -1,24 +1,55 @@
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, and refuses past it.
+/// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, refuses past it,
+/// and takes its pictures from a folder: the first by name, until a test shows another.
 /// </summary>
 /// <remarks>
-/// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor. It keeps
-/// the same contract as the real camera's driver, so the tool and its tests are proved before any hardware exists,
-/// and the same tests later run on the real one.
+/// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor and a
+/// picture read from a file instead of a sensor. It keeps the same contract as the real camera's driver, so the tools
+/// and their tests are proved before any hardware exists, and the same tests later run on the real one.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed class PretendCamera : ICameraPan
+public sealed class PretendCamera : ICamera
 {
+    /// <summary>The only kind of picture the camera takes.</summary>
+    private const string JpegExtension = ".jpg";
+
+    private readonly Lock _gate = new();
+    private readonly Lazy<IReadOnlyList<string>> _pictures;
+    private string? _shown;
+
+    /// <summary>A camera that faces straight ahead and shows the first of its pictures.</summary>
+    public PretendCamera() => _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
+
+    /// <summary>The folder it takes its pictures from: its own night pictures beside the program, unless set.</summary>
+    public string PicturesFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
+
+    /// <summary>The clock a picture is stamped with.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <inheritdoc />
     public int Degrees { get; private set; }
 
     /// <inheritdoc />
     public PanLimits Reach { get; } = new(-35, 35);
+
+    /// <summary>
+    /// Shows this picture from the folder at the next capture. Only the exact name of one of its pictures is taken.
+    /// </summary>
+    public void Show(string fileName)
+    {
+        // Only a name from the folder's own list, so no path can lead the camera out of its folder.
+        if (!_pictures.Value.Contains(fileName, StringComparer.Ordinal))
+            throw new ArgumentException(null, nameof(fileName));
+
+        lock (_gate)
+            _shown = fileName;
+    }
 
     /// <inheritdoc />
     public Task PanToAsync(int degrees, CancellationToken cancellationToken)
@@ -34,4 +65,36 @@ public sealed class PretendCamera : ICameraPan
         Degrees = degrees;
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
+        return new CameraFrame(jpeg, Clock.GetUtcNow());
+    }
+
+    /// <summary>
+    /// The picture a capture takes: the one shown, or the first by name. A folder with none is refused.
+    /// </summary>
+    private string Shown()
+    {
+        var pictures = _pictures.Value;
+        if (pictures.Count == 0)
+            throw new InvalidOperationException();
+
+        lock (_gate)
+            return _shown ?? pictures[0];
+    }
+
+    /// <summary>The folder's pictures, by name, read once on first use.</summary>
+    private IReadOnlyList<string> ListPictures() =>
+    [
+        .. Directory.EnumerateFiles(PicturesFolder)
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .Where(name => name.EndsWith(JpegExtension, StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+    ];
 }

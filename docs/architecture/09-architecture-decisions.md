@@ -1,12 +1,12 @@
 # 9. Architecture decisions
 
-![Fourteen decision records in three groups: how it is built, what it may do, and what must hold](diagrams/09-architecture-decisions.svg)
+![Sixteen decision records in three groups: how it is built, what it may do, and what must hold](diagrams/09-architecture-decisions.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
 Every lasting decision has its own record in [docs/adr/](../adr/README.md), with what forced the choice, what was decided and what it costs. This page only groups them.
 
-**How it is built.** [0001](../adr/0001-three-standing-rules.md) holds the three standing rules. [0002](../adr/0002-tools-over-mcp-events-over-mqtt.md) splits the traffic into tool calls over MCP and events over MQTT 5. [0003](../adr/0003-other-makers-devices-behind-a-csharp-gateway.md) puts another maker's device behind a gateway. [0004](../adr/0004-a-devices-limits-live-in-the-device.md) keeps a device's limits in the device.
+**How it is built.** [0001](../adr/0001-three-standing-rules.md) holds the three standing rules. [0002](../adr/0002-tools-over-mcp-events-over-mqtt.md) splits the traffic into tool calls over MCP and events over MQTT 5. [0003](../adr/0003-other-makers-devices-behind-a-csharp-gateway.md) puts another maker's device behind a gateway. [0004](../adr/0004-a-devices-limits-live-in-the-device.md) keeps a device's limits in the device. [0015](../adr/0015-the-framework-only-as-released-packages.md) takes the framework only as released packages. [0016](../adr/0016-camera-captures-are-returned-by-reference.md) has a camera's capture answer a reference to the picture, read through `resources/read`, never the picture itself.
 
 **What Nagwag may do.** [0005](../adr/0005-a-filter-in-code-then-the-agent-judges.md) puts a filter in code before the agent. [0006](../adr/0006-what-nagwag-may-do-alone.md) gives the agent two turns and a verdict the sensors must back. [0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md) says only the siren's board switches the house siren.
 

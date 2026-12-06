@@ -10,7 +10,8 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
 
 namespace Nagwag.Devices.Service.Tests.Guards;

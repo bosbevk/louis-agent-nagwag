@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, makes the tools, and puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate.",
+  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one utterance at a time through SpeechTurn.",
   "classes": {
     "types": [
       {
@@ -9,7 +9,10 @@
         "name": "Program",
         "kind": "class",
         "members": [
-          "a PretendCamera, then Create, WithCamera, Build, RunAsync"
+          "the four pretend parts, then Create,",
+          "WithCamera, WithPresenceSensor,",
+          "WithThermalSensor, WithSpeaker,",
+          "Build, RunAsync"
         ]
       },
       {
@@ -19,6 +22,9 @@
         "members": [
           "+Create(args)",
           "+WithCamera(camera)",
+          "+WithPresenceSensor(presence)",
+          "+WithThermalSensor(thermal)",
+          "+WithSpeaker(speaker)",
           "WithWebHost(change), internal, for the tests",
           "+Build()"
         ]
@@ -77,31 +83,174 @@
         ]
       },
       {
+        "id": "deviceOptions",
+        "name": "DeviceOptions",
+        "kind": "record",
+        "members": [
+          "+Id = \"camera\""
+        ]
+      },
+      {
+        "id": "deviceValidator",
+        "name": "DeviceOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)"
+        ]
+      },
+      {
         "id": "tools",
         "name": "CameraTools",
         "kind": "class",
         "members": [
           "+ServerTools",
-          "+SetPanAsync(degrees, token)"
+          "+SetPanAsync(degrees, token)",
+          "+CaptureFrameAsync(token)"
         ]
       },
       {
-        "id": "motion",
-        "name": "CameraMotion",
+        "id": "sensors",
+        "name": "SensorTools",
         "kind": "class",
         "members": [
-          "+TryTake(degrees, out turningTo)",
+          "+ServerTools, one per sensor given",
+          "+GetPresenceAsync(token)",
+          "+GetHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token): PresenceReading"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor",
+        "kind": "interface",
+        "members": [
+          "+FindHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "reading",
+        "name": "ThermalReading",
+        "kind": "record",
+        "members": [
+          "+Hotspots"
+        ]
+      },
+      {
+        "id": "speech",
+        "name": "SpeechTools",
+        "kind": "class",
+        "members": [
+          "+ServerTools",
+          "+SpeakAsync(text, token)"
+        ]
+      },
+      {
+        "id": "speechLimits",
+        "name": "SpeechLimits",
+        "kind": "record",
+        "members": [
+          "MaxCharacters 200, Deadline 15 s",
+          "Cooldown 5 s, VolumePercent 70",
+          "+TryAccept(text, out refusal)"
+        ]
+      },
+      {
+        "id": "turn",
+        "name": "SpeechTurn",
+        "kind": "class",
+        "members": [
+          "+TryTake(out refusal)",
           "+Free()"
         ]
       },
       {
-        "id": "camera",
-        "name": "ICameraPan",
+        "id": "speaker",
+        "name": "ISpeaker",
         "kind": "interface",
         "members": [
-          "+Degrees",
-          "+Reach",
-          "+PanToAsync(degrees, token)"
+          "+SpeakAsync(text, volume, token)"
+        ]
+      },
+      {
+        "id": "spoken",
+        "name": "SpeechToolMessage",
+        "kind": "enum",
+        "members": [
+          "TooLong, Blank, NotPlain, ControlCharacter",
+          "Speaking, CoolingDown, CutOff, Spoken"
+        ]
+      },
+      {
+        "id": "motion",
+        "name": "CameraWork",
+        "kind": "class",
+        "members": [
+          "+TryTake(job, out busy)",
+          "+Free()"
+        ]
+      },
+      {
+        "id": "job",
+        "name": "CameraJob",
+        "kind": "record",
+        "members": [
+          "+Capture",
+          "+TurnTo(degrees)",
+          "+TurningTo"
+        ]
+      },
+      {
+        "id": "busy",
+        "name": "CameraBusy",
+        "kind": "record",
+        "members": [
+          "+UnderWay",
+          "+Refusal()"
+        ]
+      },
+      {
+        "id": "camera",
+        "name": "ICamera",
+        "kind": "interface",
+        "members": [
+          "extends IPanMount: Degrees, Reach, PanToAsync",
+          "+CaptureAsync(token)"
+        ]
+      },
+      {
+        "id": "store",
+        "name": "FrameStore",
+        "kind": "class",
+        "members": [
+          "+Limits",
+          "+TryKeep(frame, out id)",
+          "+TryFind(id, out frame)"
+        ]
+      },
+      {
+        "id": "address",
+        "name": "FrameAddress",
+        "kind": "record",
+        "members": [
+          "+Template",
+          "+Write(id)",
+          "+TryRead(uri, out id)"
+        ]
+      },
+      {
+        "id": "resource",
+        "name": "FrameResource",
+        "kind": "class",
+        "members": [
+          "+IsMatch(uri)",
+          "+ReadAsync(request, token)"
         ]
       },
       {
@@ -117,18 +266,19 @@
         "name": "DeviceServiceStartMessage",
         "kind": "enum",
         "members": [
-          "NoCamera, OpeningSetting, AddressNotLoopback",
+          "NoParts, OpeningSetting, AddressNotLoopback",
           "NoAddressToCheck",
-          "CameraRangeBackwards, CameraRangeBeyondReach"
+          "CameraRangeBackwards, CameraRangeBeyondReach",
+          "DeviceIdNotPlain"
         ]
       },
       {
         "id": "said",
-        "name": "DeviceServiceToolMessage",
+        "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
-          "PanPastLimit",
-          "CameraTurning"
+          "PanPastLimit, CameraTurning, CameraCapturing",
+          "FrameTooLarge, FrameTaken, FrameNotFound"
         ]
       }
     ],
@@ -136,6 +286,17 @@
       { "from": "program", "to": "builder", "kind": "uses" },
       { "from": "builder", "to": "service", "kind": "creates" },
       { "from": "builder", "to": "tools", "kind": "creates" },
+      { "from": "builder", "to": "sensors", "kind": "creates" },
+      { "from": "builder", "to": "speech", "kind": "creates" },
+      { "from": "speech", "to": "speechLimits", "kind": "holds" },
+      { "from": "speech", "to": "turn", "kind": "holds" },
+      { "from": "speech", "to": "speaker", "kind": "holds" },
+      { "from": "speech", "to": "spoken", "kind": "uses" },
+      { "from": "speechLimits", "to": "spoken", "kind": "uses" },
+      { "from": "turn", "to": "spoken", "kind": "uses" },
+      { "from": "sensors", "to": "presence", "kind": "holds" },
+      { "from": "sensors", "to": "thermal", "kind": "holds" },
+      { "from": "sensors", "to": "reading", "kind": "creates" },
       { "from": "builder", "to": "guard", "kind": "uses" },
       { "from": "builder", "to": "origin", "kind": "uses" },
       { "from": "builder", "to": "gate", "kind": "uses" },
@@ -144,13 +305,28 @@
       { "from": "builder", "to": "validator", "kind": "uses" },
       { "from": "validator", "to": "options", "kind": "uses" },
       { "from": "validator", "to": "camera", "kind": "holds" },
+      { "from": "builder", "to": "deviceOptions", "kind": "uses" },
+      { "from": "builder", "to": "deviceValidator", "kind": "uses" },
+      { "from": "deviceValidator", "to": "deviceOptions", "kind": "uses" },
+      { "from": "deviceValidator", "to": "start", "kind": "uses" },
       { "from": "builder", "to": "start", "kind": "uses" },
       { "from": "service", "to": "guard", "kind": "uses" },
       { "from": "service", "to": "start", "kind": "uses" },
       { "from": "tools", "to": "limits", "kind": "holds" },
       { "from": "tools", "to": "camera", "kind": "holds" },
       { "from": "tools", "to": "motion", "kind": "holds" },
-      { "from": "tools", "to": "said", "kind": "uses" }
+      { "from": "tools", "to": "store", "kind": "holds" },
+      { "from": "tools", "to": "address", "kind": "holds" },
+      { "from": "tools", "to": "said", "kind": "uses" },
+      { "from": "motion", "to": "job", "kind": "holds" },
+      { "from": "motion", "to": "busy", "kind": "creates" },
+      { "from": "busy", "to": "said", "kind": "uses" },
+      { "from": "builder", "to": "store", "kind": "creates" },
+      { "from": "builder", "to": "address", "kind": "creates" },
+      { "from": "builder", "to": "resource", "kind": "creates" },
+      { "from": "resource", "to": "store", "kind": "holds" },
+      { "from": "resource", "to": "address", "kind": "holds" },
+      { "from": "resource", "to": "said", "kind": "uses" }
     ]
   }
 }

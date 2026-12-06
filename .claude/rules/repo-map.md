@@ -15,12 +15,19 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today the first tool's name, DeviceTool.CameraSetPan, the
-                               # pan's limits, PanLimits, and a camera that turns, ICameraPan,
-                               # with its own Reach
+                               # today five tools' names in DeviceTool; in Aim/, a mount
+                               # that turns, IPanMount, with its own Reach as PanLimits;
+                               # a camera on one that takes pictures, ICamera, as a
+                               # CameraFrame; and
+                               # Presence/, Thermal/ and Speech/, each part's interface and,
+                               # for the two sensors, its readings, which refuse a number
+                               # that isn't finite
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
-                               # today the pretend camera, PretendCamera, which turns at once
-                               # and refuses past its reach of -35 to 35
+                               # today the pretend camera, PretendCamera, which turns at once,
+                               # refuses past its reach of -35 to 35, and takes the picture a
+                               # test shows from Camera/Pictures, ten night pictures with
+                               # their manifest; and the pretend presence sensor, thermal
+                               # sensor and speaker, in their own folders
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -29,9 +36,16 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
-                               # camera's pan tool, CameraTools, over MCP at /mcp, with its
-                               # refusals past the limit and while turning (CameraMotion);
-                               # put together by DeviceServiceBuilder, on the loopback
+                               # camera's pan and picture tools, CameraTools, over MCP at
+                               # /mcp, with a refusal past the limit and one job at a time
+                               # (CameraWork), and its pictures kept in Frames/FrameStore
+                               # and read back through Frames/FrameResource; the two
+                               # sensors' readings, SensorTools, each a typed record;
+                               # the speaker's audio_speak, SpeechTools, within
+                               # Speech/SpeechLimits, one utterance at a time by
+                               # Speech/SpeechTurn;
+                               # put together by DeviceServiceBuilder from the parts a
+                               # device has, refusing one with none, on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by
@@ -39,15 +53,16 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # started by DeviceService, which opens
                                # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
-                               # (CameraOptions, checked by CameraOptionsValidator)
+                               # (CameraOptions, checked by CameraOptionsValidator) and the
+                               # device's id another (DeviceOptions, DeviceOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names and range, the
-                               # pretend camera, and the service's tool, guards and hosting
-                               # over MCP
+                               # device projects' .Tests: the contract's names, range and
+                               # readings, the pretend devices and the pictures' manifest, and
+                               # the service's tools, guards and hosting over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

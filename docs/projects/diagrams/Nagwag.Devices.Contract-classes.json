@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name. A camera that turns says how far it can turn at all as PanLimits, the record that answers whether an angle is allowed.",
+  "caption": "A tool's name is an enum member with its wire name. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent.",
   "classes": {
     "types": [
       {
@@ -9,17 +9,30 @@
         "name": "DeviceTool",
         "kind": "enum",
         "members": [
-          "CameraSetPan = camera_set_pan"
+          "CameraSetPan = camera_set_pan",
+          "CameraCaptureFrame = camera_capture_frame",
+          "MotionGetPresence = motion_get_presence",
+          "ThermalGetHotspots = thermal_get_hotspots",
+          "AudioSpeak = audio_speak"
         ]
       },
       {
-        "id": "camera",
-        "name": "ICameraPan",
+        "id": "pan",
+        "name": "IPanMount",
         "kind": "interface",
         "members": [
           "+Degrees",
           "+Reach",
           "+PanToAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "camera",
+        "name": "ICamera",
+        "kind": "interface",
+        "members": [
+          "+CaptureAsync(token): CameraFrame",
+          "  completes once the picture is taken"
         ]
       },
       {
@@ -31,10 +44,105 @@
           "+MaxDegrees",
           "+Allows(degrees)"
         ]
+      },
+      {
+        "id": "frame",
+        "name": "CameraFrame",
+        "kind": "record",
+        "members": [
+          "+Jpeg: read-only, its own copy, never empty",
+          "+TakenAtUtc"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token): PresenceReading"
+        ]
+      },
+      {
+        "id": "reading",
+        "name": "PresenceReading",
+        "kind": "record",
+        "members": [
+          "+Radar",
+          "+Heat"
+        ]
+      },
+      {
+        "id": "radar",
+        "name": "RadarReading",
+        "kind": "record",
+        "members": [
+          "+Detected",
+          "+Metres, finite and never negative"
+        ]
+      },
+      {
+        "id": "heat",
+        "name": "HeatReading",
+        "kind": "record",
+        "members": [
+          "+Detected"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor",
+        "kind": "interface",
+        "members": [
+          "+FindHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "hotspot",
+        "name": "Hotspot",
+        "kind": "record",
+        "members": [
+          "+Column, Row, Width, Height",
+          "  wholly on the grid",
+          "+PeakCelsius, finite"
+        ]
+      },
+      {
+        "id": "thermalReading",
+        "name": "ThermalReading",
+        "kind": "record",
+        "members": [
+          "+Hotspots, in the order found"
+        ]
+      },
+      {
+        "id": "grid",
+        "name": "ThermalGrid",
+        "kind": "static",
+        "members": [
+          "+Columns = 32",
+          "+Rows = 24"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker",
+        "kind": "interface",
+        "members": [
+          "+SpeakAsync(text, volumePercent, token)",
+          "  completes once playback has stopped"
+        ]
       }
     ],
     "relations": [
-      { "from": "camera", "to": "limits", "kind": "holds" }
+      { "from": "camera", "to": "pan", "kind": "inherits" },
+      { "from": "pan", "to": "limits", "kind": "holds" },
+      { "from": "camera", "to": "frame", "kind": "creates" },
+      { "from": "presence", "to": "reading", "kind": "creates" },
+      { "from": "reading", "to": "radar", "kind": "holds" },
+      { "from": "reading", "to": "heat", "kind": "holds" },
+      { "from": "thermal", "to": "hotspot", "kind": "creates" },
+      { "from": "hotspot", "to": "grid", "kind": "uses" },
+      { "from": "thermalReading", "to": "hotspot", "kind": "holds" }
     ]
   }
 }

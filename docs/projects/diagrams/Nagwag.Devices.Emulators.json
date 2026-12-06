@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Emulators at a glance",
-  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it. Today it holds the pretend camera.",
+  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it, and a test sets what it senses through methods of its own.",
   "cards": {
     "rows": [
       {
@@ -18,40 +18,53 @@
       {
         "cards": [
           {
-            "id": "turn",
+            "id": "camera",
             "icon": "play",
-            "title": "Turns at once",
-            "text": "The pretend camera keeps its angle in memory, straight ahead to start."
+            "title": "PretendCamera",
+            "text": "Turns at once within -35 to 35, and takes the picture a test shows from its folder."
           },
           {
-            "id": "reach",
-            "icon": "shield",
-            "title": "Its own reach",
-            "text": "-35 to 35 degrees. Past it, it refuses on its own."
+            "id": "presence",
+            "icon": "users",
+            "title": "PretendPresenceSensor",
+            "text": "Nothing sensed, until a test says what."
           },
           {
-            "id": "cancel",
-            "icon": "clock",
-            "title": "A caller that gave up",
-            "text": "An already cancelled token: no turn, it stays put."
+            "id": "thermal",
+            "icon": "chart",
+            "title": "PretendThermalSensor",
+            "text": "No hotspots, until a test says which."
+          },
+          {
+            "id": "speaker",
+            "icon": "message",
+            "title": "PretendSpeaker",
+            "text": "Plays at once, and keeps each utterance with its volume."
           }
         ]
       },
       {
         "cards": [
           {
+            "id": "pictures",
+            "icon": "folder",
+            "title": "Ten night pictures",
+            "text": "Each with its licence and expected observations in pictures.json."
+          },
+          {
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "It keeps ICameraPan from Nagwag.Devices.Contract."
+            "text": "ICamera, IPresenceSensor, IThermalSensor and ISpeaker."
           }
         ]
       }
     ],
     "links": [
-      { "from": "top", "to": "turn" },
-      { "from": "top", "to": "reach" },
-      { "from": "top", "to": "cancel" }
+      { "from": "top", "to": "camera" },
+      { "from": "top", "to": "presence" },
+      { "from": "top", "to": "thermal" },
+      { "from": "top", "to": "speaker" }
     ]
   }
 }

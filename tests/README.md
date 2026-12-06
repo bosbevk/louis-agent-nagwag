@@ -3,12 +3,18 @@
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
-every model provider accept, so a tool is checked the moment it is named. Its tests run offline, on NUnit, with
+every model provider accept, so a tool is checked the moment it is named. It also holds the contract's records to
+their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
+grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. Its
+tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
-through the contract both keep: today, that the pretend camera starts straight ahead and faces the angle it was
-turned to. Run them with
+through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
+the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
+nothing and answer what a test set. It also holds that every one of the camera's night pictures has its entry in
+`pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
+terms' link), and every entry its picture. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
@@ -19,6 +25,41 @@ an error naming the range, while the camera stays where it was. With `HeldCamera
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next.
+
+Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
+four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type
+`image/jpeg` and the picture's size, with a line saying when, in UTC, and at what angle it was taken; and that
+reading the link gives the very picture the pretend camera showed. With `ReusingCamera`, a camera that writes every
+picture into one buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its
+size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
+camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
+and a cancelled picture frees the camera for the next job.
+
+Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
+sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
+presence reading comes back as its record, the radar and the heat as two parts, with the same JSON as text; that
+nothing sensed comes back as nothing detected, not an error; that two hotspots come back in order, inside a
+`ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
+reaches the sensor's token.
+
+Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
+with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is
+answered as said; that a text too long, blank, with markup or with a control character is refused with its reason
+and the speaker never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a
+second utterance is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
+speaker is silent, then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn
+only once it stops. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
+characters as a person counts them, emoji and accents included, and gives each refusal its own text;
+`SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
+and one turn given when fifty ask at once.
+
+Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
+resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
+read to the resource's match and read with the address just as sent. Then, on a `FrameStore` whose clock the test
+moves, a picture is read as its own bytes twice, and seven addresses that find no picture, three malformed, another
+device's, a guessed id, a picture pushed out and one past ten minutes, are each answered with the same code and words
+as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
+asks for `2025-11-25`.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
@@ -38,13 +79,19 @@ before and still answers 503 afterwards. They also hold that only the service ca
 nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
-builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
+builder refuses to build with no part, saying it has none to serve, and that its web host change is internal, for
+the tests alone. A service given only a presence sensor lists only `motion_get_presence` and declares no resources,
+one given only a camera lists the camera's two tools, and one given only a speaker lists only `audio_speak`. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
-is the range the tool keeps.
+is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
+that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
+`CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach even when
+another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
-pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
+picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
+over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
 With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two

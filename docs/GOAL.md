@@ -23,19 +23,19 @@ when it is written.
 | 1 | Models and providers | N3: the cheapest model that passes the replayed nights |
 | 3 | Prompt design | N3 and N5: the watcher's prompts and its rules |
 | 4 | Tool design | N2: the device tools, each with its limit and its refusal |
-| 5 | Structured outputs | N2: a camera's picture read into a typed record |
+| 5 | Structured outputs | N2: a camera's picture read into a typed record. N2.2.1: presence and hotspots answered as typed records in MCP's structured content, with their schemas |
 | 6 | The agent loop and planning | N4: an event starts a turn with no person involved |
-| 7 | Context engineering | N0: what loads always, for one job, and for one kind of file |
+| 7 | Context engineering | N0: what loads always, for one job, and for one kind of file. N2.2.1: a picture returned by reference, so only a caller that reads it pays for it |
 | 9 | Sessions and state | N4 and N6: an event written down and finished after a restart, the armed state |
 | 10 | Multi-agent orchestration | N10: agents on different farms that owe each other nothing |
-| 11 | Protocols | N1 and N4: a device's tools over MCP, its events over MQTT 5. N2.1: a tool's error marked `isError`, and a cancellation that reaches the device, over Streamable HTTP |
+| 11 | Protocols | N1 and N4: a device's tools over MCP, its events over MQTT 5. N2.1: a tool's error marked `isError`, and a cancellation that reaches the device, over Streamable HTTP. N2.2.1: a `resource_link` read through `resources/read`, and a not-found answer that follows the protocol version agreed |
 | 12 | Evaluation | N3 and N9: the nights replayed, then seven real nights counted |
 | 13 | Cost and token economics | N3 and N9: the cost of each night, read from the ledger |
-| 14 | Reliability | N4 and N6: restarts, and the internet gone |
-| 15 | Safety and security | N1 and N2: short-lived tokens on every call to a device. N2.1: the device service on loopback alone until N2.4, held before it builds and again once it binds. N4, N5, N6 and N10: a device's own name and key, the rules set beforehand, no port opened on a farm |
+| 14 | Reliability | N4 and N6: restarts, and the internet gone. N2.2.1: a store of pictures bounded in count, bytes and age, that lets go on its own timer |
+| 15 | Safety and security | N1 and N2: short-lived tokens on every call to a device. N2.1: the device service on loopback alone until N2.4, held before it builds and again once it binds. N2.2.1: speech limited by the device whatever is asked, an address read only when it rebuilds to itself, and readings that refuse a number that isn't finite. N4, N5, N6 and N10: a device's own name and key, the rules set beforehand, no port opened on a farm |
 | 16 | Human in the loop | N5 and N6: what Nagwag may do alone, and an alert with two choices |
 | 17 | Observability | N5 and N9: the record of every call, and each night's counts |
-| 18 | Testing and shipping | N0.3: a skill tried on its jobs in fresh sessions. N0.4: a change goes out by one path, a commit as Louis held by git's own hook, a review, his word before the merge. N2 and N7: the same tests against the pretend device and the real one. N2.1: the first test projects, and the check on GitHub on every pull request |
+| 18 | Testing and shipping | N0.3: a skill tried on its jobs in fresh sessions. N0.4: a change goes out by one path, a commit as Louis held by git's own hook, a review, his word before the merge. N2 and N7: the same tests against the pretend device and the real one. N2.1: the first test projects, and the check on GitHub on every pull request. N2.2.1: a fake clock, so every limit that turns on time is proved without waiting |
 | 19 | Multimodal and computer use | N2 and N3: what the camera sees |
 
 Skills 2, 8 and 20 are not exercised by any part as the plan reads today.

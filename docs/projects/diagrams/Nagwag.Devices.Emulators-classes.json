@@ -1,41 +1,98 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "The pretend camera keeps the contract's ICameraPan, and its reach is a PanLimits of -35 to 35.",
+  "caption": "Each pretend device keeps one of the contract's interfaces. What a test sets, Show, Sense and Said, belongs to the pretend class alone, so the device service can't reach it.",
   "classes": {
     "types": [
       {
-        "id": "pretend",
+        "id": "pcamera",
         "name": "PretendCamera",
         "kind": "class",
         "members": [
-          "+Degrees, 0 to start",
+          "+PicturesFolder, its own by default",
+          "+Clock",
           "+Reach = -35 to 35",
-          "+PanToAsync(degrees, token)"
+          "+Show(fileName)",
+          "+PanToAsync(degrees, token)",
+          "+CaptureAsync(token)"
         ]
       },
       {
         "id": "camera",
-        "name": "ICameraPan",
+        "name": "ICamera",
         "kind": "interface",
         "members": [
-          "+Degrees",
-          "+Reach",
-          "+PanToAsync(degrees, token)"
+          "extends IPanMount",
+          "+CaptureAsync(token)"
         ]
       },
       {
-        "id": "limits",
-        "name": "PanLimits",
+        "id": "ppresence",
+        "name": "PretendPresenceSensor",
+        "kind": "class",
+        "members": [
+          "+Sense(reading)",
+          "+ReadAsync(token)"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token)"
+        ]
+      },
+      {
+        "id": "pthermal",
+        "name": "PretendThermalSensor",
+        "kind": "class",
+        "members": [
+          "+Sense(hotspots), kept as a copy",
+          "+FindHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor",
+        "kind": "interface",
+        "members": [
+          "+FindHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "pspeaker",
+        "name": "PretendSpeaker",
+        "kind": "class",
+        "members": [
+          "+Said, a copy",
+          "+SpeakAsync(text, volumePercent, token)"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker",
+        "kind": "interface",
+        "members": [
+          "+SpeakAsync(text, volumePercent, token)"
+        ]
+      },
+      {
+        "id": "utterance",
+        "name": "Utterance",
         "kind": "record",
         "members": [
-          "+Allows(degrees)"
+          "+Text",
+          "+VolumePercent"
         ]
       }
     ],
     "relations": [
-      { "from": "pretend", "to": "camera", "kind": "implements" },
-      { "from": "pretend", "to": "limits", "kind": "holds" }
+      { "from": "pcamera", "to": "camera", "kind": "implements" },
+      { "from": "ppresence", "to": "presence", "kind": "implements" },
+      { "from": "pthermal", "to": "thermal", "kind": "implements" },
+      { "from": "pspeaker", "to": "speaker", "kind": "implements" },
+      { "from": "pspeaker", "to": "utterance", "kind": "holds" }
     ]
   }
 }

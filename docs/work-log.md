@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 5 | 23 |
+| Parts (`N`) | 6 | 22 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (25)
+## Open (24)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -36,7 +36,6 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
 | N2.2 | The night's tools and the pretend spotlight; two children | After N2.1 |
-| [N2.2.1](plans/N2.2.1-the-cameras-night-tools.md) | The camera's night tools: the picture by reference, presence, hotspots and speech | After NFX1 |
 | N2.2.2 | The pretend spotlight: aim, brightness, travel and warm-up | After N2.2.1 |
 | N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
@@ -62,6 +61,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| N2.2.1 | 6 December 2026 | The camera's four night tools over MCP: a picture as a `nagwag://` link read by `resources/read` (decision record 0016), the frame store, presence and hotspots as records, `audio_speak` within the device's limits, finite readings, and the pretend parts with ten night photographs ([#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29)); its [write-up](learning/N2.2.1-the-cameras-night-tools.md) |
 | NFX1 | 6 December 2026 | Only this machine, and only once it is checked: Kestrel reads no endpoints from settings, a foreign or missing `Host` and a foreign `Origin` are refused, a startup gate answers 503 until the bound addresses are checked, and the check on GitHub pins its actions and keeps its tokens to where they're needed; its [write-up](learning/NFX1-only-this-machine.md) |
 | N2.1 | 6 December 2026 | The contract and the first tool: `camera_set_pan` over MCP on the pretend camera, refused past its range and while turning, a cancelled pan stopping the camera, the device service on loopback alone until N2.4, three test projects and the check on GitHub ([#24](https://github.com/bosbevk/louis-agent-nagwag/pull/24)); its [write-up](learning/N2.1-the-first-tool.md) |
 | N0.4 | 6 December 2026 | Ship and write: seven skills, from writing a doc to shipping a merge, each rewritten from the framework's for Nagwag with its three test jobs, and `Nagwag.DocDiagrams`, Nagwag's own drawing tool on the framework's released packages (decision record 0015); its [write-up](learning/N0.4-ship-and-write.md). Closed on Louis's word without the trial or the check in a project cloud thread |

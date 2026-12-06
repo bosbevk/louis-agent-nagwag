@@ -10,8 +10,8 @@ the others is for is in [the building block view](../architecture/05-building-bl
 
 | Project | Kind | What it is for |
 |---|---|---|
-| [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md) | Contracts library | What every device and its callers agree on: a tool's name, a range of angles, a camera that turns |
-| [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) | Library | The pretend devices, each its real twin's contract with no hardware: today the pretend camera |
+| [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md) | Contracts library | What every device and its callers agree on: a tool's name, a range of angles, a camera that turns and takes pictures, two sensors and a speaker |
+| [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) | Library | The pretend devices, each its real twin's contract with no hardware: today the pretend camera, presence sensor, thermal sensor and speaker |
 | [Nagwag.Devices.Service](Nagwag.Devices.Service.md) | Program | Offers a device's tools over MCP at `/mcp`, refuses what the device mustn't do, and listens on loopback only |
 | [Nagwag.DocDiagrams](Nagwag.DocDiagrams.md) | Console tool | Keeps every picture in the docs what its JSON draws, and with `--check` fails on one that isn't |
 

@@ -118,6 +118,8 @@
     <File Path="docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md" />
     <File Path="docs/adr/0013-no-port-is-opened-on-a-farm.md" />
     <File Path="docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md" />
+    <File Path="docs/adr/0015-the-framework-only-as-released-packages.md" />
+    <File Path="docs/adr/0016-camera-captures-are-returned-by-reference.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
@@ -149,11 +151,11 @@
     <File Path="docs/learning/N0.3-the-build-loop.md" />
     <File Path="docs/learning/N0.4-ship-and-write.md" />
     <File Path="docs/learning/N2.1-the-first-tool.md" />
+    <File Path="docs/learning/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
-    <File Path="docs/plans/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The decisions, by what they protect",
-  "caption": "Fourteen records, in three groups.",
+  "caption": "Sixteen records, in three groups.",
   "cards": {
     "rows": [
       {
@@ -21,7 +21,7 @@
             "id": "c0",
             "icon": "code",
             "title": "How it is built",
-            "text": "0001 the three rules, 0002 two kinds of traffic, 0003 gateways, 0004 limits."
+            "text": "0001 the three rules, 0002 two kinds of traffic, 0003 gateways, 0004 limits, 0015 packages, 0016 pictures by reference."
           },
           {
             "id": "c1",

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers a camera's pan tool over MCP at /mcp, to this machine alone, and refuses what the camera mustn't do before the camera is asked.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits.",
   "cards": {
     "rows": [
       {
@@ -26,25 +26,43 @@
           {
             "id": "tool",
             "icon": "settings",
-            "title": "camera_set_pan",
-            "text": "An angle past the range is refused, marked isError."
+            "title": "The camera's tools",
+            "text": "camera_set_pan, refused past the range, and camera_capture_frame, answered as a link."
+          },
+          {
+            "id": "readings",
+            "icon": "search",
+            "title": "Two readings",
+            "text": "motion_get_presence and thermal_get_hotspots, each a typed record with its schema."
+          },
+          {
+            "id": "speech",
+            "icon": "message",
+            "title": "One utterance",
+            "text": "audio_speak: plain, at most 200 characters, one at a time, a rest after, cut off at 15 s."
           },
           {
             "id": "motion",
             "icon": "clock",
-            "title": "One pan at a time",
-            "text": "A pan while the camera turns is refused, never queued."
+            "title": "One job at a time",
+            "text": "A pan or a picture while the camera is busy is refused, never queued."
           },
           {
             "id": "camera",
             "icon": "box",
-            "title": "The camera",
-            "text": "The pretend camera today, behind the contract's ICameraPan."
+            "title": "Its parts",
+            "text": "Each optional, at least one: the pretend camera, two sensors and speaker today."
           }
         ]
       },
       {
         "cards": [
+          {
+            "id": "frames",
+            "icon": "database",
+            "title": "Its pictures",
+            "text": "Kept in memory, at most 20 and 16 MiB for ten minutes, and read back with resources/read."
+          },
           {
             "id": "words",
             "icon": "message",
@@ -55,7 +73,7 @@
             "id": "settings",
             "icon": "file",
             "title": "Its settings",
-            "text": "The log levels, and a camera range that may only narrow."
+            "text": "The log levels, a camera range that may only narrow, and the device's id."
           }
         ]
       }
@@ -63,6 +81,8 @@
     "links": [
       { "from": "top", "to": "start" },
       { "from": "top", "to": "tool" },
+      { "from": "top", "to": "readings" },
+      { "from": "top", "to": "speech" },
       { "from": "top", "to": "motion" },
       { "from": "top", "to": "camera" }
     ]
