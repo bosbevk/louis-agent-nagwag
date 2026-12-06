@@ -319,9 +319,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="1202">
-    <tspan class="note-rest">Every arrow is a row of the transition table, named with its input, and the table has no row the picture leaves out. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same</tspan>
+    <tspan class="note-head">Every arrow is a row of the transition table that changes the state, named with its input. Rows 14 and 20 keep the camera in Alert, changing only its causes, so the picture draws no arrow for them:</tspan>
+    <tspan class="note-rest">DangerConfirmed and AlertRequested in Alert, and an AlertCleared that leaves another cause. RequiredLost reaches Fault from every state but Boot and Fault;</tspan>
   </text>
   <text class="notes" x="38" y="1219">
-    <tspan class="note-rest">arrows, and an input with no row moves nothing.</tspan>
+    <tspan class="note-rest">Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.</tspan>
   </text>
 </svg>

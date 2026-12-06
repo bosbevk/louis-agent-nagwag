@@ -40,7 +40,7 @@
         "members": [
           "step 4",
           "+TryFind(state, input, out Transition)",
-          "19 rows; no row, no change"
+          "20 rows; no row, no change"
         ]
       },
       {
