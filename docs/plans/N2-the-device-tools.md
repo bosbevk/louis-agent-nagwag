@@ -39,8 +39,8 @@ Every tool is built the way N2.1 builds the first. Its name is in the contract's
 marked `isError`, never a plain answer. Its name keeps the framework's rule, at most 64 letters, digits, `_` or
 `-`. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
 
-Until N2.4, a device service listens on the loopback address only, written in its code, and serves only pretend
-drivers, because decision record 0007 says every call to a device carries a token the device checks, and that check
+Until N2.4, a device service listens on the loopback address only, written in its code and guarded against an
+endpoint given in its configuration, and serves only pretend drivers, because decision record 0007 says every call to a device carries a token the device checks, and that check
 is N2.4's. So part 7's real camera starts only after N2.4, and N2.4 is what opens the address, behind HTTPS and the
 token.
 
@@ -61,7 +61,7 @@ The children, in the order above. Each child's steps are in its own plan.
 
 ## Verification
 
-**Done when:** the eighteen tools of the plan's contract each have a pretend twin and pass their tests on Linux in Nagwag's check on GitHub; a call past a limit is refused with its reason and the pretend device is not moved; a device answers only over HTTPS and only to a call with a valid token; and, once part 1 lands, an agent with the pretend camera and the pretend spotlight named captures a frame and aims the light. Each child has its write-up, and the work log moves N2 to its done table.
+**Done when:** the eighteen tools of the plan's contract each have a pretend twin and pass their tests on Linux in Nagwag's check on GitHub; a call past a limit is refused with its reason and the pretend device is not moved; a device answers only over HTTPS and only to a call with a valid token; and, once part 1 lands, an agent with the pretend camera and the pretend spotlight named captures a frame and aims the light, and a call past a limit through that agent comes back to the model as a failed tool result, not as text. Each child has its write-up, and the work log moves N2 to its done table.
 
 ## Concepts
 
@@ -76,6 +76,7 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
 - **How part 2 is cut: "Five children, the night's tools first"** (6 December 2026).
 - **Which test packages: "The framework's pins"** (6 December 2026): NUnit 4.3.2, NUnit3TestAdapter 5.0.0, Microsoft.NET.Test.Sdk 17.14.0, NUnit.Analyzers 4.7.0, as every test project of the framework's uses them.
 - **Which MCP C# SDK: "The framework's 2.2.0"** (6 December 2026): `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.2.0, as `LouisAgent.Mcp` uses them.
+- **Your second review of PR 21** (6 December 2026, 8.8 of 10): a guard refuses an endpoint past loopback given in configuration; a device's driver is asynchronous with a cancellation token; the agent-level proof includes a refused call.
 - **Your review of PR 21** (6 December 2026, 8.0 of 10): every tool keeps the framework's 64-character name rule, has its two descriptions and refuses with an MCP tool error, and, of three ways to guard a device before N2.4, the one you recommended: loopback only and pretend drivers only until N2.4.
 
 ## Approved during the build
