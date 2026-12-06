@@ -1,11 +1,12 @@
 # Nagwag.Devices.Service
 
-> **Explanation.** How the device service offers a camera's tools over MCP, refuses what the camera mustn't do,
-> serves back the pictures it took, and keeps to this machine, and where to look in it. **Elsewhere:** the names and
-> the interface it serves are [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the camera it serves today
-> is [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> **Explanation.** How the device service offers a device's tools over MCP, for the camera and the sensors it is
+> given, refuses what the camera mustn't do, serves back the pictures it took, and keeps to this machine, and where
+> to look in it. **Elsewhere:** the names and the interfaces it serves are
+> [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
+> [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, does one job at a time, keeps its pictures in memory to be read back, and serves the pretend camera](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame and two readings as records, does one camera job at a time, keeps its pictures in memory to be read back, and serves the pretend parts it is given](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -13,9 +14,11 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers two tools.
+the tools its device offers, and when one is called it does the job or says why not. Today it offers four tools.
 `camera_set_pan` turns a camera to face an angle. `camera_capture_frame` takes a picture and answers a link, which
-the caller reads back through MCP's `resources/read`. The camera behind both is the pretend one.
+the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
+radar and the heat sensor apart, and `thermal_get_hotspots` reads where the heat camera sees warmth. Each part behind
+them is a pretend one. A device is given only the parts it has, and serves only their tools.
 
 What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
 a picture, while the camera is busy with another. Each is refused in its own code, before the camera is asked. So
@@ -29,19 +32,26 @@ answers only a request addressed to this machine, from no web page but its own.
 
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
-an address that finds no picture is answered not found. The types and the settings come after it, to look things
-up.
+an address that finds no picture is answered not found. Last, the two sensors are read, each answer a typed record.
+The types and the settings come after it, to look things up.
 
 ## How it works
 
 ### 1. Starting on loopback, and shut until it's checked
 
-![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
+![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor and thermal sensor in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
-The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in three
-moves: `Create` with the program's arguments, `WithCamera` with the camera, then `Build`. The camera is an `ICamera`
-from the contract: one object that both turns and takes pictures. A builder given no camera
-refuses to build, naming `WithCamera`. `Program.cs` is three lines: the camera, the build and the run.
+The program makes the pretend camera, presence sensor and heat sensor, and hands them to `DeviceServiceBuilder`. You
+put the service together in three moves: `Create` with the program's arguments, a `With` for each part the device
+has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one object that both turns and takes pictures.
+`WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together, and `WithThermalSensor` an
+`IThermalSensor`, the heat camera. Each part is optional, so a device with no camera, such as one that only senses,
+is given only what it has. A builder given no part at all refuses to build, saying it has no part to serve and
+naming the three it could be given.
+
+What a part brings is registered only when it is given. The camera brings its range, its pictures' store, their
+address and the resource that reads them, and its two tools. The sensors bring their readings' tools, one for each
+sensor given. A device with no camera lists no camera tool and declares no resources at all.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
 `internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
@@ -150,8 +160,9 @@ carry is what says who.
 
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
-A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The service answers with two tools,
-`camera_set_pan` and `camera_capture_frame`. Their names come from the contract's `DeviceTool`, so the service, the
+A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all three parts, so the
+service answers with four tools: the camera's `camera_set_pan` and `camera_capture_frame`, and the sensors'
+`motion_get_presence` and `thermal_get_hotspots`, which part 10 tells. Their names come from the contract's `DeviceTool`, so the service, the
 brain and the tests can't spell them differently.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
@@ -251,16 +262,40 @@ protocol version the client and the server agreed. From `2026-07-28`, the versio
 So a caller can't tell a guessed id from a picture pushed out or past its ten minutes, nor from an address that was
 never the device's.
 
+### 10. Who is there, and where it's warm: two readings as records
+
+The client calls `motion_get_presence`, which takes no input. `SensorTools` asks the presence sensor for a reading
+with the call's token, and answers it as it came. The answer is the contract's `PresenceReading`, a typed record, sent
+as MCP's structured content: a JSON object with two parts, `radar` and `heat`. The radar says whether it saw
+something move and how far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never
+folded into one verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts
+saying no, and never an error.
+
+`thermal_get_hotspots` works the same way on the thermal sensor. Its answer is the contract's `ThermalReading`, which
+holds the warm regions in the order the sensor found them. Each has its first column and row on the 32 by 24 grid,
+its width and height in cells, and its peak temperature in degrees Celsius. With nothing warm, the list is empty, and
+that isn't an error either. The list sits inside a record because MCP's structured content is always a JSON object,
+never a bare list.
+
+Both tools are made with the SDK's `UseStructuredContent`, so each lists an output schema, the shape of its record,
+of type `object`, beside its input. The SDK also writes the same JSON as the answer's text, so a client that reads
+only text still gets the whole reading. Their titles are `motion.get_presence` and `thermal.get_hotspots`. Their hints
+say each is read-only, destroys nothing, is idempotent (reading twice changes nothing) and is open-world (it reads the
+world outside the program).
+
+A call cancelled by its caller passes its cancellation on to the sensor. Each tool is served only when its sensor was
+given, so a device with only a presence sensor lists `motion_get_presence` alone.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the tools with the camera's work, its job and why it is busy, the frame store, the address and the frame resource, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the frame store, the address and the frame resource, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range and the device's id as checked options, the frame store on the system's clock unless one is given, the address and the frame resource, MCP with the camera's tools and the resource, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Program.cs` | Makes the pretend camera, presence sensor and thermal sensor, builds the service with `DeviceServiceBuilder`, and runs it |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `Build`, and `WithWebHost` for the tests alone: no part refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, and for the sensors their readings' tools; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
@@ -273,6 +308,7 @@ This is the place to look things up.
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
 | `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
@@ -310,6 +346,10 @@ is a new member of the contract's `DeviceTool`. Its words to the caller go in `C
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
 Then the pretend device and the real one refuse alike.
 
+A new part is a new `With` method on the builder, taking the part's interface from the contract, and its tools are
+registered in `Build` only when it's given, as the camera's and the sensors' are. A tool that only reads answers a
+record of the contract, made with `UseStructuredContent` as the two readings are, never a bare list.
+
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
@@ -323,6 +363,10 @@ and a cancelled picture that frees the camera. `FrameResourceTests` proves first
 SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
 the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
 as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
+`SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
+and object schemas, a presence reading answered as its record with the radar and the heat apart and the same JSON as
+text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
+cancelled call that reaches the sensor's token. `HeldSensor` is a sensor those tests keep mid-reading.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
@@ -332,7 +376,9 @@ origins are served, and that every other `Host` gets 400 and every other `Origin
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
 passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
 gate nor the service's container is part of the public API.
-`DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
+`DeviceServiceBuilderTests` holds the builder's refusals, a builder with no part among them, and that a service given
+only a presence sensor lists only its tool and declares no resources, while one given only a camera lists the
+camera's two. It holds that the range is read as an option, and that a narrower
 range is the one the tool keeps. It holds that the device's id is read as an option, that the default starts the
 service, and that seven ids that aren't plain names are refused by name, beside four plain ones that start.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
@@ -344,7 +390,8 @@ runs them with every other unit test.
 
 ## Limits and plans
 
-It offers two tools, for one camera, and only the pretend camera stands behind them. It checks no token and speaks
+It offers four tools, for one camera, one presence sensor and one thermal sensor, and only the pretend parts stand
+behind them. It checks no token and speaks
 no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory only, so a restart
 loses them. The tests hold a second job while one is held mid-turn or mid-picture, but not two that arrive at almost
 the same instant. What comes next is in
@@ -352,8 +399,8 @@ the same instant. What comes next is in
 
 ## Related docs
 
-[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the tools' names, the range, the camera's interface and its picture;
-[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend camera; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
+[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the tools' names, the range, the parts' interfaces and their
+readings; [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend parts; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 a device's limits; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
 call will carry; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's
 projects.

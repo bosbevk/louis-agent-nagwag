@@ -2,18 +2,22 @@
   "kind": "flow",
   "type": "deployment",
   "title": "Nagwag.Devices.Service: where it runs today",
-  "caption": "One developer's machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The camera is the pretend one, in the same process.",
+  "caption": "One developer's machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The camera, the presence sensor and the thermal sensor are the pretend ones, in the same process.",
   "flow": {
     "direction": "down",
     "nodes": [
       { "id": "client", "label": "An MCP client\na test, or the MCP Inspector", "icon": "user", "tone": "blue" },
       { "id": "service", "label": "Nagwag.Devices.Service\n127.0.0.1:5100 and [::1]:5100", "icon": "server", "tone": "green" },
       { "id": "camera", "label": "PretendCamera\nin the same process", "icon": "box", "tone": "green" },
+      { "id": "presence", "label": "PretendPresenceSensor\nin the same process", "icon": "box", "tone": "green" },
+      { "id": "thermal", "label": "PretendThermalSensor\nin the same process", "icon": "box", "tone": "green" },
       { "id": "other", "label": "Another machine\non the network", "icon": "world", "tone": "red" }
     ],
     "edges": [
       { "from": "client", "to": "service", "word": "MCP at /mcp, loopback" },
       { "from": "service", "to": "camera", "word": "ICamera" },
+      { "from": "service", "to": "presence", "word": "IPresenceSensor" },
+      { "from": "service", "to": "thermal", "word": "IThermalSensor" },
       { "from": "other", "to": "service", "word": "no address to reach", "style": "dashed" }
     ]
   }

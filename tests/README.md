@@ -33,6 +33,13 @@ size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a pictur
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
 and a cancelled picture frees the camera for the next job.
 
+Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
+sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
+presence reading comes back as its record, the radar and the heat as two parts, with the same JSON as text; that
+nothing sensed comes back as nothing detected, not an error; that two hotspots come back in order, inside a
+`ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
+reaches the sensor's token.
+
 Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
 resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
 read to the resource's match and read with the address just as sent. Then, on a `FrameStore` whose clock the test
@@ -59,7 +66,9 @@ before and still answers 503 afterwards. They also hold that only the service ca
 nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
-builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
+builder refuses to build with no part, saying it has none to serve, and that its web host change is internal, for
+the tests alone. A service given only a presence sensor lists only `motion_get_presence` and declares no resources,
+and one given only a camera lists the camera's two tools. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
 is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
@@ -16,9 +17,9 @@ using Nagwag.Devices.Service.Messages.Start.Holes;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The builder refuses a builder with no camera, and before anything is built a setting that would give the service
-/// an address. The camera's range is an option, refused before the service serves when it runs backwards or is wider
-/// than the camera turns; a narrower one is the one the tool keeps.
+/// The builder serves the tools of the parts it is given and refuses one given none, and before anything is built a
+/// setting that would give the service an address. The camera's range is an option, refused when it runs backwards
+/// or is wider than the camera turns; a narrower one is the one the tool keeps.
 /// </summary>
 public class DeviceServiceBuilderTests
 {
@@ -38,15 +39,41 @@ public class DeviceServiceBuilderTests
         Assert.That(refused.Message, Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening)));
     }
 
-    /// <summary>A builder given no camera is refused: the service would have nothing to serve.</summary>
+    /// <summary>A builder given no part at all is refused: the service would have nothing to serve.</summary>
     [Test]
-    public void ABuilderWithNoCamera_IsRefused()
+    public void ABuilderWithNoParts_IsRefused_SayingItHasNoPartToServe()
     {
         var builder = DeviceServiceBuilder.Create([]);
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoCamera)));
+        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoParts)));
+        Assert.That(refused.Message, Does.StartWith("The device service was built with no part to serve."));
+    }
+
+    /// <summary>A service given only a presence sensor serves only its tool, and declares no resources.</summary>
+    [Test]
+    public async Task AServiceWithOnlyAPresenceSensor_ListsOnlyItsTool_AndNoResources()
+    {
+        await using var device =
+            await InMemoryDeviceService.StartAsync(parts => parts.WithPresenceSensor(new PretendPresenceSensor()));
+
+        var tools = await device.Client.ListToolsAsync();
+
+        Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(new[] { "motion_get_presence" }));
+        Assert.That(device.Client.ServerCapabilities.Resources, Is.Null);
+    }
+
+    /// <summary>A service given only a camera serves the camera's two tools, as before.</summary>
+    [Test]
+    public async Task AServiceWithOnlyACamera_ListsTheCamerasTwoTools()
+    {
+        await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
+
+        var tools = await device.Client.ListToolsAsync();
+
+        Assert.That(tools.Select(tool => tool.Name),
+            Is.EquivalentTo(new[] { "camera_set_pan", "camera_capture_frame" }));
     }
 
     /// <summary>

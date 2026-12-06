@@ -38,8 +38,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # camera's pan and picture tools, CameraTools, over MCP at
                                # /mcp, with a refusal past the limit and one job at a time
                                # (CameraWork), and its pictures kept in Frames/FrameStore
-                               # and read back through Frames/FrameResource;
-                               # put together by DeviceServiceBuilder, on the loopback
+                               # and read back through Frames/FrameResource; the two
+                               # sensors' readings, SensorTools, each a typed record;
+                               # put together by DeviceServiceBuilder from the parts a
+                               # device has, refusing one with none, on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by

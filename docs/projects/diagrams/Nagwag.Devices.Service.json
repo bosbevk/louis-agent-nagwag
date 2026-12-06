@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers a camera's tools over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, and serves back the pictures it took.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, and answers the sensors' readings as records.",
   "cards": {
     "rows": [
       {
@@ -26,8 +26,14 @@
           {
             "id": "tool",
             "icon": "settings",
-            "title": "Two tools",
+            "title": "The camera's tools",
             "text": "camera_set_pan, refused past the range, and camera_capture_frame, answered as a link."
+          },
+          {
+            "id": "readings",
+            "icon": "search",
+            "title": "Two readings",
+            "text": "motion_get_presence and thermal_get_hotspots, each a typed record with its schema."
           },
           {
             "id": "motion",
@@ -38,8 +44,8 @@
           {
             "id": "camera",
             "icon": "box",
-            "title": "The camera",
-            "text": "The pretend camera today, behind the contract's ICamera."
+            "title": "Its parts",
+            "text": "Each optional, at least one: the pretend camera, presence and thermal sensors today."
           }
         ]
       },
@@ -69,6 +75,7 @@
     "links": [
       { "from": "top", "to": "start" },
       { "from": "top", "to": "tool" },
+      { "from": "top", "to": "readings" },
       { "from": "top", "to": "motion" },
       { "from": "top", "to": "camera" }
     ]

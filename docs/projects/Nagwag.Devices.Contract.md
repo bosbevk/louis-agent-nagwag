@@ -94,6 +94,10 @@ writes them bare. A hotspot says the first column and row it covers, its width a
 temperature in degrees Celsius. It lies wholly on the grid, or it can't be made: one that starts at a negative
 place, covers less than a cell, or reaches past the last column or row is refused, naming the value that's wrong.
 
+When a tool answers the hotspots, it answers a `ThermalReading`: a record that holds the list, in the order the
+sensor found them. A tool's structured answer over MCP is always a JSON object, never a bare list, so the list sits
+inside one, and a caller reads `hotspots` from it.
+
 ### 7. A speaker that answers once it is silent
 
 `ISpeaker` says a sentence aloud with `SpeakAsync`, given the text and a volume in percent. It completes only once
@@ -106,7 +110,7 @@ they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-devi
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot and ThermalGrid, and ISpeaker](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, and ISpeaker](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -122,6 +126,7 @@ This is the place to look things up.
 | `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)` |
 | `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius` |
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
+| `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped |
 
 ## Configuration

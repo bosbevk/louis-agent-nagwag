@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Messages;
@@ -16,13 +18,13 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// Puts the device service together for one camera: its tools over MCP at /mcp, on the loopback address only, and
-/// the camera's range from its settings. A setting that would open an address or widen the range stops it here.
+/// Puts the device service together for the parts a device has: their tools over MCP at /mcp, on the loopback
+/// address only. A setting that would open an address or widen the camera's range stops it here.
 /// </summary>
 /// <remarks>
-/// Builder: the program and a test take the same steps, Create, WithCamera, then Build, and a test adds its web host
-/// change between. Build refuses a service with no camera, and alone writes what keeps the service safe, so no
-/// caller can leave a step out or put a change after it. The service it builds owns starting and running.
+/// Builder: the program and a test take the same steps, Create, a With for each part, then Build, and a test adds
+/// its web host change between. Build refuses a service with no part, and alone writes what keeps the service safe,
+/// so no caller can leave a step out or put a change after it. The service it builds owns starting and running.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
@@ -41,6 +43,8 @@ public sealed class DeviceServiceBuilder
     private readonly WebApplicationBuilder _web;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private ICamera? _camera;
+    private IPresenceSensor? _presence;
+    private IThermalSensor? _thermal;
 
     /// <summary>A builder for the service, reading the program's settings.</summary>
     private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
@@ -54,6 +58,20 @@ public sealed class DeviceServiceBuilder
     public DeviceServiceBuilder WithCamera(ICamera camera)
     {
         _camera = camera;
+        return this;
+    }
+
+    /// <summary>The radar and heat sensor that say who is there: the pretend pair, or later a real one.</summary>
+    public DeviceServiceBuilder WithPresenceSensor(IPresenceSensor presence)
+    {
+        _presence = presence;
+        return this;
+    }
+
+    /// <summary>The thermal sensor the service reads warm regions from: the pretend one, or later a real one.</summary>
+    public DeviceServiceBuilder WithThermalSensor(IThermalSensor thermal)
+    {
+        _thermal = thermal;
         return this;
     }
 
@@ -72,9 +90,9 @@ public sealed class DeviceServiceBuilder
     /// </summary>
     public DeviceService Build()
     {
-        // A service with no camera has nothing to serve, so it refuses here rather than fail on its first call.
-        if (_camera is not { } camera)
-            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoCamera));
+        // A service with no part has nothing to serve, so it refuses here rather than start with no tool.
+        if (_camera is null && _presence is null && _thermal is null)
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoParts));
 
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
@@ -99,31 +117,18 @@ public sealed class DeviceServiceBuilder
             kestrel.Listen(IPAddress.IPv6Loopback, Port);
         });
 
-        // The camera's range is an option from its settings, checked against the camera's reach as the service
-        // starts, so a range the camera can't keep stops it before it serves a call.
-        _web.Services.AddSingleton(camera);
-        _web.Services.AddSingleton<IPanMount>(camera);
-        _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
-        _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
-
-        // The device's id is an option too, checked as the service starts to be a plain name, since every address
-        // the device hands out carries it.
+        // The device's id is an option, checked as the service starts to be a plain name, since every address the
+        // device hands out carries it.
         _web.Services.AddSingleton<IValidateOptions<DeviceOptions>, DeviceOptionsValidator>();
         _web.Services.AddOptions<DeviceOptions>().BindConfiguration(DeviceOptions.Section).ValidateOnStart();
 
-        // The pictures are kept in one store on the system's clock, which a test may give its own first, and each is
-        // read back at an address that carries the device's id.
-        _web.Services.TryAddSingleton(TimeProvider.System);
-        _web.Services.AddSingleton(CreateFrameStore);
-        _web.Services.AddSingleton(CreateFrameAddress);
-        _web.Services.AddSingleton<FrameResource>();
-        _web.Services.AddSingleton(CreateCameraTools);
-
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
-        // camera's token. The tools join the server's list once the range is known, and the pictures' resource too.
+        // part's token. Each part given adds its own tools, and the camera its pictures' resource.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
-        _web.Services.AddOptions<McpServerOptions>().Configure<CameraTools>(AddCameraTools);
-        _web.Services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
+        if (_camera is { } camera)
+            AddCamera(camera);
+        if (_presence is not null || _thermal is not null)
+            AddSensors();
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
@@ -142,6 +147,38 @@ public sealed class DeviceServiceBuilder
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
         return new DeviceService(app);
+    }
+
+    /// <summary>
+    /// Serves the camera: its range checked against its reach, its pictures' store, address and resource, and its
+    /// tools once the range is known.
+    /// </summary>
+    private void AddCamera(ICamera camera)
+    {
+        // The camera's range is an option from its settings, checked against the camera's reach as the service
+        // starts, so a range the camera can't keep stops it before it serves a call.
+        _web.Services.AddSingleton(camera);
+        _web.Services.AddSingleton<IPanMount>(camera);
+        _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
+        _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+
+        // The pictures are kept in one store on the system's clock, which a test may give its own first, and each is
+        // read back at an address that carries the device's id.
+        _web.Services.TryAddSingleton(TimeProvider.System);
+        _web.Services.AddSingleton(CreateFrameStore);
+        _web.Services.AddSingleton(CreateFrameAddress);
+        _web.Services.AddSingleton<FrameResource>();
+        _web.Services.AddSingleton(CreateCameraTools);
+        _web.Services.AddOptions<McpServerOptions>()
+            .Configure<CameraTools>((server, cameraTools) => AddTools(server, cameraTools.ServerTools));
+        _web.Services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
+    }
+
+    /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>
+    private void AddSensors()
+    {
+        var sensorTools = new SensorTools(_presence, _thermal);
+        _web.Services.AddOptions<McpServerOptions>().Configure(server => AddTools(server, sensorTools.ServerTools));
     }
 
     /// <summary>The camera's tools, within the range its checked settings give.</summary>
@@ -170,11 +207,11 @@ public sealed class DeviceServiceBuilder
         server.ResourceCollection.Add(frames);
     }
 
-    /// <summary>Puts the camera's tools in the list the MCP server offers.</summary>
-    private static void AddCameraTools(McpServerOptions server, CameraTools cameraTools)
+    /// <summary>Puts a part's tools in the list the MCP server offers, beside any other part's.</summary>
+    private static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
     {
         server.ToolCollection ??= new McpServerPrimitiveCollection<McpServerTool>();
-        foreach (var tool in cameraTools.ServerTools)
+        foreach (var tool in tools)
             server.ToolCollection.Add(tool);
     }
 }
