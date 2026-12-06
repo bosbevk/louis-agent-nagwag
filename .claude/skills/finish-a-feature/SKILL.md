@@ -29,7 +29,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    framework's `WorkLogTests` holds the counts; here they are checked by hand until part 2 brings the tests.
 2. **The bench**, for a hardware part: the done-when is checked on the bench as well as in the tests. Each way the
    real device differed from its pretend twin is written down, in the write-up and in the project's design doc
-   ([decision record 0001][n0001]). A part the bench needs and doesn't have is said, never bought.
+   ([decision record 0001][n0001]). A part the bench needs and doesn't have is said, never bought. The differences
+   come from what the bench steps wrote down or from Louis, never from a data sheet or a guess. With none on
+   record, stop and ask him before the work log changes; "no differences" is written only on his word.
 3. **Measure:** for a part that changes cost or quality, run its eval on Louis's go, and the write-up names the run
    and its numbers. Until a part brings Nagwag's evals, the write-up says plainly that no eval measured it.
 4. **The docs of every project it touched** (Louis, 2026-11-13): list the projects the part's commits changed
@@ -39,7 +41,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    the code is changed in its JSON and redrawn by the framework's diagram tool until N0.4 brings Nagwag's, never by
    hand. Then the lists no single part owns, when it adds a project, a pack or a program: the indexes
    ([docs](../../../docs/README.md), [projects](../../../docs/projects/README.md),
-   [guides](../../../docs/guides/README.md)) and the map in [repo-map.md](../../rules/repo-map.md).
+   [guides](../../../docs/guides/README.md)) and the map in [repo-map.md](../../rules/repo-map.md). Then search
+   `docs/` and `.claude/` for the part's id, and fix every sentence that still speaks of it as coming.
 5. **The `hosts.md` check** ([repo-map.md](../../rules/repo-map.md)): every program folder in `src/` is in the
    `paths` of [hosts.md](../../rules/hosts.md), and every folder named there exists. A part that added, removed or
    renamed a program changed it in the same commit; one that missed it is fixed here.
@@ -51,13 +54,15 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
 8. **Write-up** (Louis, 2026-11-13): every part, fix and cleanup ends with one, its own file in
    [docs/learning/](../../../docs/learning/README.md), named for the part, with its row in that list: what was
    built, what was measured, the trade-offs, what didn't work. It names the skills it exercised from Nagwag's
-   [GOAL.md](../../../docs/GOAL.md): the framework's map by number, and Nagwag's own three by name. Claude writes it, for
-   Louis to read afterwards. The framework's `WriteUpsTests` holds that a done row has its write-up; here it is
-   checked by hand until part 2 brings the tests.
+   [GOAL.md](../../../docs/GOAL.md): the framework's map by number, and Nagwag's own three by name. Claude writes
+   it, for Louis to read afterwards. It opens with its overview picture, drawn from its JSON, and its files go into
+   `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. The framework's
+   `WriteUpsTests` holds that a done row has its write-up; here it is checked by hand until part 2 brings the tests.
 9. **Fold and delete** (Louis, 2026-10-28), as [docs.md](../../rules/docs.md) holds it: move what lasts in the
    plan into a decision record (on Louis's yes only), its project's design doc or the write-up, and any open item
    into the work log's open table; then delete the plan file and its pictures in the pull request that finishes the
-   work. Plans are listed only in the work log, so there is no index row to remove. The work log's done row
+   work, with `git rm`. If the session refuses it, stop and give Louis the command; the commit waits until they
+   are gone. Plans are listed only in the work log, so there is no index row to remove. The work log's done row
    (item 1) is what stays.
 
 ## Checks before the pull request

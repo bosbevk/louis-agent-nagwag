@@ -25,6 +25,10 @@ design changes, and a choice that rests on a board's or a sensor's data sheet.
 
 **No:** a mechanical call, such as a local variable's name or a test's wording.
 
+**Already picked:** when a decision record or the plan already names the answer, say so first, with its link. A
+package still waits for his yes: the one he picked goes first, marked as his earlier pick, and each other option
+says which record it would change.
+
 **Not this skill's:** a finding Louis brings to be checked, such as Rider's options pasted into a thread. That is
 [`/investigate-a-finding`](../investigate-a-finding/SKILL.md)'s, which researches the code, our rules and the field before it
 recommends.
@@ -37,13 +41,18 @@ The order matters. The research comes before anything is said, so the recommenda
    - Read the code for what is there already, and how the repo solved the nearest problem.
    - Read Nagwag's own decision records in [docs/adr/](../../../docs/adr/README.md) first, then the framework's
      decisions Nagwag keeps, which [design-rules.md](../../rules/design-rules.md) lists, each by its full link.
-     A finding names a framework decision as "the framework's ADR 0030", never a bare number.
+     Everything Louis can see names a framework decision as "the framework's ADR 0030", never a bare number:
+     the finding, the line saying what you are busy with, a command's description and a subagent's label.
    - Look up the patterns that fit, on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
      .NET guidance. Never the first pattern that comes to mind.
    - For a package, read its own page and its repository that day: its licence (MIT, Apache or BSD preferred),
      how it is maintained, its size, and how well it fits.
-   - For a part, read its maker's data sheet that day for every value the choice rests on, and a South African
-     shop's own page that day for its stock and price, named with its link.
+   - For a part, first find it where he says it is (`docs/build.md`, `hardware/`, the plan), and when what is
+     there isn't what he called it, say so before the options. Read its maker's data sheet that day for every
+     value the choice rests on, and a South African shop's own page that day for its stock and price, named with
+     its link. A shop page that refuses is not asked again: try another South African shop, and say which page
+     could not be read. A value that came only from a shop or a search result is written with that source and
+     "no data sheet read", never as a settled rating.
    - For anything else outside the repo, such as a platform's rule, a price or how others do it, read the source
      itself that day.
 

@@ -27,13 +27,14 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 1. **Read what the plan answers to.** The plan as it stands in git (its commit) or in the project's files, its
    pictures, Louis's words in its *Context* and every pick he made since (the thread, the cards), its open row in
    the work log, and `/plan-a-feature` for the shape a plan must have.
-2. **Pass one, proofread.** Read it top to bottom and list what is untrue or out of step (*What pass one checks*
-   and *What Nagwag's plans must hold*).
+2. **Pass one, proofread.** Every ask runs both passes, "proofread" alone too. Read it top to bottom and list
+   what is untrue or out of step (*What pass one checks* and *What Nagwag's plans must hold*).
 3. **Check the names in the code.** Every type, file, project, test and setting the plan says exists today, opened
-   in `origin/main` after `git fetch origin main`. Every one it adds is marked new and absent today, and held to
-   [the framework's ADR 0126][f0126]: a method a verb, a factory named by what it is made from, a type a noun with
-   no empty word, and plain enough that a reader knows what it is without looking it up. A doubtful name is a
-   finding (Louis, 2026-11-23, of `Tally`: "tally of what?").
+   in `origin/main` after `git fetch origin main`. Finding that a path exists is not opening it: read the part of
+   the file the plan leans on, and put a name left unopened under *Could not check*. Every one it adds is marked
+   new and absent today, and held to [the framework's ADR 0126][f0126]: a method a verb, a factory named by what
+   it is made from, a type a noun with no empty word, and plain enough that a reader knows what it is without
+   looking it up. A doubtful name is a finding (Louis, 2026-11-23, of `Tally`: "tally of what?").
 4. **Pass two, gaps.** Walk the main case end to end as the person it is for, then the cross-cutting concerns
    (*What pass two asks*), then run the pre-mortem.
 5. **Research each gap**: what we found with its source, three ways to close it with the pattern each follows, and
@@ -106,7 +107,8 @@ plan's author would rather not hear.
 
 It is never in the repo. In a project thread it goes beside the plan in the project's files,
 `/mnt/project-files/plans/{id}/{id}-review-{date}.md`. In Rider, which has no project files, it goes in the
-session's scratchpad, and its whole text is posted. It talks, as every doc here does, and opens with one paragraph:
+session's scratchpad: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
+going to Louis on its own. It talks, as every doc here does, and opens with one paragraph:
 what was read, at which commit, which names were checked in the code, and whether it reviews its own thread's plan.
 
 Then two sections, in this order. *A. Out of step* is pass one's findings, numbered, each with where it is and the
@@ -128,8 +130,8 @@ record a later thread reads.
 
 ## Handing it over
 
-Post the review file with a few lines: how many findings are out of step, how many gaps, and the one gap that
-matters most. The mechanical fixes of *A* can be made in the plan on Louis's word, as one change. Each gap in *B*
+Post *A* and the review file's path with a few lines: how many findings are out of step, how many gaps, and the
+one gap that matters most. The mechanical fixes of *A* can be made in the plan on Louis's word, as one change. Each gap in *B*
 then goes to him on its own through `/put-a-finding`, the one that changes the most first. A plan already approved
 takes each pick under *Approved during the build*, with the date and his words.
 

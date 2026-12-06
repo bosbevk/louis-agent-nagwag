@@ -65,8 +65,10 @@ will confirm it.
 One file in `docs/plans/`, named for what it plans: `Nn-name.md` for a part (`N0.3-the-build-loop.md` for a
 child), `NFXn-name.md` for a fix, `NCLn-name.md` for a cleanup. A one-step fix has no plan.
 
-Its id is the next free number of its kind. Take it from `docs/work-log.md` on `origin/main`, after
-`git fetch origin main`, since another branch may have taken one since this clone was made. A plan drafted in the
+A part or child that already has a row in the work log keeps that id, as part 2 keeps `N2` or a child of it. Only
+new work takes the next free number of its kind, and a number the plan names with no row yet is not free. Take it
+from `docs/work-log.md` on `origin/main`, after `git fetch origin main`, since another branch may have taken one
+since this clone was made. A plan drafted in the
 project's files takes its id the same way, so two plans never share one.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in the

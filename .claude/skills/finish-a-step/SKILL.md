@@ -21,7 +21,8 @@ The step's test passes. This takes it to a commit. Four stops come first.
    <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. Until
    part 2 brings the first tests, the step is checked by hand instead, against the list in
    [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), and
-   that check is shown to Louis with the step. A build that fails in files the step didn't touch is read about in
+   that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
+   is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
    the framework's [Common errors][errors] first, before any code is read or changed.
 2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
    `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff. How one is
@@ -41,7 +42,8 @@ The step's test passes. This takes it to a commit. Four stops come first.
    for in the tests, since a test may still hold the old number. And a name Rider's rename can't reach, such as a
    local, is changed by hand and built.
 4. **Format** every C# file in the commit, in this order and once:
-   1. the commit's files (`git diff --name-only`, or Rider's git status tool);
+   1. the commit's files (Rider's git status tool, or `git status --short --untracked-files=all`;
+      `git diff --name-only` alone leaves out new files);
    2. Rider's own formatter on each, through its MCP server: it is the one that wraps lines to 120, which
       `dotnet format` never does. Leave out a file whose layout Rider breaks and wrap it by hand: an enum whose
       members carry `[Description]` and `[Holes]` (Rider folds them onto one line, which `dotnet format` refuses),
@@ -54,7 +56,9 @@ The step's test passes. This takes it to a commit. Four stops come first.
       `dotnet format` in a loop.
 
    Only the files in the commit are formatted, whole; untouched files keep their old layout, never a big reformat of
-   its own.
+   its own. A build, test or format that can't run, because its tool is refused or missing, is said first when the
+   step is shown, in the tool's own words. The step isn't offered for commit until it has run, and no other shell
+   or tool is used to get round a refusal.
 5. **Show the step** before committing (Louis, 2026-10-28): the files it changes, the commit message (what changed and
    why) and the explanation (what it means, why this design, the test failing before the code and passing after),
    and wait for Louis's ok. He reviews the step while it can still change; a commit is harder to reshape than a diff.
@@ -79,7 +83,8 @@ Item 5, part by part.
   the check by hand instead, each item with what it found.
 - **The bench**, for a step on a real device: what the bench showed, and each way the device differed from its
   pretend twin, written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8, and
-  [decision record 0001][n0001]).
+  [decision record 0001][n0001]). With no record of what the bench showed, ask Louis for it, and say the step isn't
+  ready to commit. "No differences" is never written without that record.
 - **The concept** behind the step, and where it sits in the skills of Nagwag's [GOAL.md](../../../docs/GOAL.md).
 
 ## After a Rider reformat

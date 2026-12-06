@@ -47,10 +47,11 @@ A fix goes alone when it changes behaviour people depend on, or when it needs it
 2. **An open fix has one row, in the work log's open table**, with the open count, and nowhere else: the fixes
    table holds only done fixes. Keep the symptom as it was seen, the exact error, for the fixes table's row when it
    is done.
-3. **Its doc**, `docs/fixes/NFXn-short-name.md`, with the sections [docs.md](../../rules/docs.md) names: *Symptom*
-   (what was seen, with the exact error), *Cause* (proved, and how it was found), *Fix* (what changed and why this
-   way), *Tests*, *Confirmed* (the real run that shows it works). A fix that is found and finished in one pull
-   request is folded at once, by step 5 of the list below, so its row is what is left.
+3. **Its doc**, `docs/fixes/NFXn-short-name.md`, written when the fix is opened, with the sections
+   [docs.md](../../rules/docs.md) names: *Symptom* (what was seen, with the exact error), *Cause* (proved, and how
+   it was found), *Fix* (what changed and why this way), *Tests*, *Confirmed* (the real run that shows it works). A
+   fix that is found and finished in one pull request is folded at once, by step 5 of the list below, so its row
+   is what is left.
 4. **A plan**, only when the fix takes more than one step. Use [`/plan-a-feature`](../plan-a-feature/SKILL.md).
 
 ## Building it
@@ -62,6 +63,11 @@ Each step is built with [`/do-a-step`](../do-a-step/SKILL.md) and finished with
 ([decision record 0001][n0001]). A fault only the real device shows is written down, with what the pretend twin did
 instead, and the twin is changed to show it too, its test seen failing first. Then the fix, with the same test
 passing on both. So the next fault of that kind is caught with no hardware.
+
+**When the pretend twin, or the code the fault names, is not built yet**, no test can be seen failing. Read the
+project first and say that it is empty. A fault seen on a real device is opened, with its row and its doc, and stays
+open. A fault in something nothing has run gets no id yet. Either way, put it to Louis with
+[`/put-a-finding`](../put-a-finding/SKILL.md) before building any of the missing part.
 
 **A failure seen only where it broke**, in the checks on GitHub or on the bench, is reproduced there, or in
 something shaped like it, before it is fixed. A fix is never pushed only to see whether the checks turn green.

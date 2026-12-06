@@ -26,7 +26,8 @@ A step is one commit with its test, small enough for Louis to review in about te
 - **The step in the plan**: what it builds, its test, and the types its namespace map names. Hold each name you
   are about to write, the plan's too, to [the framework's ADR 0126][f0126] and ask whether a reader would know what
   it is without looking it up. A doubtful one goes to Louis as a finding before it is written, never quietly
-  renamed.
+  renamed. If the plan, the step, or a file or folder it names isn't in the repository, stop and say what is
+  missing. Never make up a stand-in to work on.
 - **The code the step touches**, and how the repo solved the nearest problem.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
   before the change, and change every reader in the same step.
@@ -47,7 +48,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
 
 1. **Write the test** for the behaviour the step adds, in `tests/`, in the folder that mirrors the source:
    `tests/Nagwag.Devices.Emulators.Tests/Camera/` tests `src/Nagwag.Devices.Emulators/Camera/`. A fix starts with
-   a test that reproduces the bug.
+   a test that reproduces the bug. With no test project yet, adding one adds packages, so the step stops before
+   the test is written and puts the packages to Louis with [`/put-a-finding`](../put-a-finding/SKILL.md).
 2. **See it fail for the right reason.** Run just that test, with
    `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
    `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
@@ -84,7 +86,8 @@ A refactor that changes no behaviour has no new test first either. Fowler define
 code's inside "without changing its observable behavior", so the tests already there are what hold it, and they
 must pass before and after, unchanged. When it is shown, name those tests and what they assert, and say that no
 new one was written. Logic that only moves, into a new class too, stays held by them. A refactor that adds logic the
-old code didn't have, or changes what a caller sees, is not pure: that part gets its test first.
+old code didn't have, or changes what a caller sees, is not pure: that part gets its test first. If no test holds
+the behaviour that moves, say so before moving it, and put it to Louis with `/put-a-finding`.
 
 The shared fakes and how a test project is added are in the framework's [Write and run tests][guide], which
 [tests.md](../../rules/tests.md) names part by part.

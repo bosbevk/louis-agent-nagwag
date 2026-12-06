@@ -38,7 +38,8 @@ come first.
    about what a running container or process sees, look there too, free and by hand, as the user the code runs as,
    never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
    (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
-   `docker volume ls --filter name=nfx3` before the answer is handed back.
+   `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
+   in the session's scratchpad and is removed before the answer; if it can't be removed, the answer names its path.
 3. **Read our own rules.** [docs/CLAUDE.md](../../../docs/CLAUDE.md) and its hard stops; the rules in
    [.claude/rules/](../../rules/) for the kind of file the options touch; Nagwag's decision records in
    [docs/adr/](../../../docs/adr/README.md); the plan and its *Approved during the build*, so an option doesn't undo
@@ -76,13 +77,15 @@ A recommendation that rests on one layer only is half an answer. When the layers
 - Every outside source is linked and was read that day. Nothing is from memory.
 - The decision records and the framework's ADRs an option would break are named.
 - The paste block stands on its own, one for each finding.
-- No probe container or volume is left, and no real siren, relay or armed state was touched.
+- No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
+  state was touched.
 - No code changed.
 
 ## Handing it over
 
 Post the answer in plain words: the pick, then why, then what was checked, then the paste block, then the sources.
-Then a card with `request_decision`: the options as Louis put them (corrected where a claim was false), each with
+Then a card with `request_decision` (where the session has no such tool, the same options as a numbered list at
+the end of the reply, then wait): the options as Louis put them (corrected where a claim was false), each with
 its pro and its con, the recommended one marked. When he taps, say in one line what follows: the paste block goes
 to Rider, and the pick goes under the plan's *Approved during the build*. The skills line closes the reply.
 
