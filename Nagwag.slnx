@@ -65,6 +65,10 @@
     <File Path=".claude/skills/put-a-finding/SKILL.md" />
     <File Path=".claude/skills/put-a-finding/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/review-a-boundary/">
+    <File Path=".claude/skills/review-a-boundary/SKILL.md" />
+    <File Path=".claude/skills/review-a-boundary/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/review-a-plan/">
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />

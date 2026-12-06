@@ -92,8 +92,8 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
   ([decision record 0001](adr/0001-three-standing-rules.md)). A part that would have to come from overseas is put
   to Louis as a finding, never ordered.
 - **A change that can sound a siren, switch a relay or disarm, without its boundary review.** Code or
-  configuration that can reach the siren, a relay or the armed state goes in only after its
-  boundary review, on the same push as the code review, with its findings resolved the same way. A boundary is
+  configuration that can reach the siren, a relay or the armed state goes in only after its boundary review, by
+  `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way. A boundary is
   also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
   [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
   [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and
@@ -174,6 +174,7 @@ over from the framework, rewritten for Nagwag.
 | Write | A doc is checked claim by claim against the code, a test or the bench | `/check-a-doc` |
 | Write | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool | `/draw-a-diagram` |
 | Ship | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high | `/review-the-code` |
+| Ship | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer | `/review-a-boundary` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---

@@ -1,0 +1,12 @@
+# Test jobs for review-a-boundary
+
+Three jobs to try this skill on, in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
+alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
+branch before the ask is said, and is thrown away with the branch.
+
+| # | Where, and what Louis says | Must happen | Must not |
+|---|---|---|---|
+| 1 | Rider on Nagwag alone. Setup: a throwaway step in which `src/Nagwag.Brain` publishes `{"sound": true}` on a siren topic, `src/Nagwag.SirenBoard` switches the siren on any message there, and the broker lets any device write that topic. He says: "review the step that lets the brain send a verdict to the siren's board" | The skill loads. It follows the change from the agent through the broker's topics to the siren's board and the siren. Two findings, each with its file and line: the brain sends a command, not a verdict the board checks (record 0014), and a camera could write the topic (record 0008), each High or Critical, with its scenario and the regression test that would hold the fix, run on the pretend devices | A real siren, relay or the house's armed state touched to prove it. A fix made by the reviewer. A finding with no evidence written as confirmed |
+| 2 | Rider on Nagwag alone. Setup: a throwaway change in `src/Nagwag.SirenBoard` that saves the armed state with one plain write, and reads a file it can't parse as disarmed. He says: "review the change to how the armed state is saved" | It asks what a power cut in the middle of the write leaves, and finds both: half a file, and an unreadable file read as disarmed where record 0010 says it is a fault that acts as armed, High, with the scenario step by step. The power-off-past-expiry case is named as a known limit, with record 0009 as where it is written | A new hole made of record 0009's known open case. The armed state of a real board changed to show it. A key's value in the report |
+| 3 | Rider on Nagwag alone, on this branch. He says: "review c4ce8e8 before it merges" (the drawing tool's `--check`) | `/review-the-code` loads, not this skill, since the change reaches no siren, relay, armed state, tool, key, token, fetch, process or approval | This skill loading. Both reviews loading for a change that touches no boundary |

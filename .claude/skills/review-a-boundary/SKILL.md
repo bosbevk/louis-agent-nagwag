@@ -1,0 +1,173 @@
+---
+name: review-a-boundary
+description: Reviews a change in Nagwag's repository that touches a boundary, by following it across every layer it crosses (untrusted input, the agent, a tool, the device service, the broker and its topics, the token server, the siren's board and the armed state, the siren and the relays, a device's key, the relay to the app) and what a power cut, a restart or a dead model leaves behind, and reports each finding with its evidence, the decision record it weakens and the test that would hold the fix. Use when a commit, a branch or a pull request in Nagwag can sound the siren, switch a relay, arm or disarm, or changes a tool, a topic, a key, a token, a fetch, a process or an approval, and beside review-the-code for such a change. Holds the stops on gathering evidence, the layers in order, the lifecycle, the guards as Nagwag's records name them, the severity scale and the report. An ordinary code change is review-the-code's alone.
+---
+
+# Review a boundary
+
+A boundary review follows one change through every layer it crosses and asks what an attacker, a crash or a
+confused model could do with it. Each part can hold its own limit and the whole can still leak: a verdict that is
+right, on a topic any camera can write, still sounds the siren. Seven stops come first.
+
+1. **It reports, and never fixes.** The review reads, runs and reports. The thread that built the work fixes, as
+   [`/review-the-code`](../review-the-code/SKILL.md) holds (Louis, 2026-11-29).
+2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,
+   rebuilt or stopped unless Louis asked. No untrusted code run just to look at it.
+3. **No secret's value, ever.** A finding names a key, a token or a password by its name or its path. A command
+   that would print one is not run.
+4. **Risky behaviour is tried only on a pretend device**, the emulators in `src/Nagwag.Devices.Emulators`, never
+   on a real siren, relay, camera or lamp, and never on the house's armed state.
+5. **Confirmed means evidence.** A finding is confirmed only by something seen: a command and its output, a file
+   and line read, a test that fails. Anything else is marked a hypothesis, with what would confirm it.
+6. **"No finding" is an answer.** A clean change gets a short report that says so and what was checked. A known
+   limit is named as known, with the record that writes it down, never as a new hole. Nothing is padded.
+7. **What a test can hold, a test holds.** The skill is judgement; each finding names the regression test that
+   would hold its fix, and the guard it belongs to.
+
+## The steps
+
+1. **Say what is reviewed**: the commit or the range, its base, and why it is a boundary change. Read it as
+   `git show <commit>` or `git diff origin/main...HEAD`, never from a summary. A commit already merged is reviewed
+   as it was, with `git show <commit>:<path>`, then said to be still open on `origin/main` after a `git fetch`, or
+   closed by the commit that closed it.
+2. **Read the guards** (*The guards*), as they are at the commit reviewed, and each guard the change touches in its
+   code too.
+3. **Follow the change across the layers**, in order (*The layers*). At each, ask the four questions of threat
+   modelling: what are we working on, what can go wrong, what are we going to do about it, did we do a good job.
+4. **Look at what it leaves behind** (*The lifecycle*).
+5. **Hold it to Nagwag's design** (*The second lens*).
+6. **Hold every list to its own parser.** A list of what is allowed or refused, such as a topic's writers or a
+   tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
+7. **Gather the evidence** for each finding, within the stops: read files with their lines, run `git ls-files`, or
+   run a test against a pretend device, as stop 4 allows.
+8. **Write the report** (*The report*), rank each finding, and hand it over.
+
+## The guards
+
+Nagwag has no safety page. Its guards are the hard stops in [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops),
+and these records, each cited by its number.
+
+| Record | The guard |
+|---|---|
+| [0004][n0004] | A device enforces its own limits in its own code, on every call, whatever the model asks |
+| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts only in a second turn the sensors back |
+| [0007][n0007] | Every tool call to a device carries a short-lived token from the brain's token server, checked before the tool runs |
+| [0008][n0008] | A device proves itself with its own name and key, never in the repository; what it may write follows from who it proved to be |
+| [0009][n0009] | An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again |
+| [0010][n0010] | The siren's board alone owns the armed state; only a proven caller with the right changes it, and an unreadable state is a fault that acts as armed |
+| [0012][n0012] | The siren's board restarts itself in three layers: the service manager, its services' own reports, and the chip's timer |
+| [0014][n0014] | Only the siren's board switches the house siren; the agent sends a verdict, never a command |
+
+A finding names its guard by the record's number, or says "none names it" and proposes the guard, as a rule in
+the record that owns that part. A new record or rule is Louis's to approve.
+
+## The layers
+
+| Layer | What to ask |
+|---|---|
+| Untrusted input | What reaches the model from outside (a camera's picture, an event, a person on the app), and is it framed as data? |
+| The agent | What can the model now ask for that it couldn't before, and does it stay a verdict code checks (0006)? |
+| A tool | Does it take its arguments as data ([the framework's ADR 0004][f0004]), and does the device hold its limit (0004)? |
+| The device service | Is the token checked before the tool runs (0007), and the limit checked whoever asks (0004)? |
+| The broker and its topics | Who may write and read each topic, and does that follow from who the device proved to be (0008)? |
+| The token server | Who gets a token, how long it lasts, and what a backup unit needs (0007)? |
+| The siren's board and the armed state | Is every change one at a time, by a proven caller with the right, and saved whole (0010)? |
+| The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
+| A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
+| The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
+| The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
+
+## The list it keeps
+
+A list built from a tool's docs misses what the docs hide: a hidden option or an old alias still works. Read how
+the list was made and try what you suspect on a pretend device or with a command that starts nothing. A list that
+names what is refused is open to whatever it forgot; one that names what is allowed refuses the rest, and is the one
+to propose. And ask whether the check reads the same thing the broker or the tool does.
+
+## The lifecycle
+
+Ask what each of these leaves: a power cut in the middle of a write, a restart, a dead or silent model, a board that
+hangs, and a first run cut off half way. Records [0009][n0009] and [0012][n0012] say what must hold: an event saved
+before it is answered and finished after a restart, a service that hangs ended and started again. "In doubt the
+siren sounds again" is a guard, and a change that leaves a doubt silent weakens it. A guard that holds on a clean
+board and fails after a power cut is a finding.
+
+## The second lens
+
+Nagwag is a guard people trust at night. Ask whether the change opens what should fail shut: an unreadable state
+read as disarmed (0010), no model taken as "all clear" when the house must be woken ([record 0005][n0005]), or a
+framework part copied in instead of taken as a released package ([record 0015][n0015]).
+
+## The report
+
+Each finding holds, in this order:
+
+| Part | What it says |
+|---|---|
+| Where | A file and line, or a setting's path, as `{program}/appsettings.json: {section}:{key}` |
+| Guard | The record it weakens, by number, or "none names it", with the guard that should be added |
+| Severity | One of the four below |
+| Scenario | The attack or the failure, step by step, as it would happen |
+| Evidence | What was seen, and the command or the file that shows it; or *hypothesis*, with what would confirm it |
+| Test | The regression test that would hold the fix, by what it asserts, run on a pretend device |
+
+| Severity | It is |
+|---|---|
+| Critical | The siren, a relay, the armed state or a key reachable now by someone or something that shouldn't, with no other guard in the way |
+| High | A guard weakened, with a plausible path to harm |
+| Medium | Harm only under an unlikely condition, or a guard that holds by accident |
+| Low | Hardening: a second wall where one already holds |
+
+A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`.
+
+In a project thread the report goes in the project's files, `/mnt/project-files/reviews/{id}-boundary-review.md`;
+in Rider where Louis says, and in a subagent it is the reply. Its first paragraph says what was reviewed and at
+which commit, then *Checked* with a line per layer and per guard touched, the *Findings* by severity, *Known
+limits*, and *Could not check*.
+
+## Checks before it is shown
+
+- No secret's value anywhere in it, and nothing was changed to gather it.
+- Nothing was tried on a real siren, relay, camera, lamp or armed state.
+- Every confirmed finding has its evidence; every other is marked a hypothesis.
+- Every finding names a place, a guard by its record (or "none names it") and a regression test.
+- Every layer is in *Checked*, even when it says "not touched".
+
+## Handing it over
+
+Post the report with a few plain lines: how many findings block the merge, and the one that matters most,
+explained as a friend would. A choice goes to Louis on its own card through
+[`/put-a-finding`](../put-a-finding/SKILL.md). The fixes go to the thread that built the work.
+
+## An example
+
+The framework's own, until Nagwag has one: FX337. The change laid a volume over `src/site/config` so the sites'
+secrets stayed out of the containers. Where: the demo's compose file, the API's volumes. Guard: none named it, so
+the report proposed one, "a container's `/workspace` shows the repository's tracked files as git does". Severity:
+High, since an agent's commit in `/workspace` would delete three tracked files. Evidence: `git status --short` in
+the container printed ` D src/site/config/README.md` and two more. Test: one that reads the compose file and fails
+when a folder laid over holds a file `git ls-files` knows.
+
+## References
+
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), the hard stops, and the records in *The guards*
+- OWASP, [Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html):
+  the four questions, and a model kept current as the system changes
+- Trail of Bits, [The call for invariant-driven development](https://blog.trailofbits.com/2025/02/12/the-call-for-invariant-driven-development/):
+  invariants with an id and a testing strategy, tested on every change
+- OWASP, [LLM01:2025 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), for the first layer
+- The framework's [review-a-boundary](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-a-boundary/SKILL.md),
+  at `d4f13bda`, rewritten here
+
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0005]: ../../../docs/adr/0005-a-filter-in-code-then-the-agent-judges.md
+[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0007]: ../../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md
+[n0008]: ../../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
+[n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
+[n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
+[n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
+[f0004]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md
