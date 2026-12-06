@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1176 1167" width="1176" height="1167" role="img" aria-label="The camera's nine states" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 2666 1282" width="2666" height="1282" role="img" aria-label="The camera's nine states" xmlns="http://www.w3.org/2000/svg">
   <title>The camera's nine states</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -132,11 +132,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
       <path class="arrow tone-blue" d="M 0 0 L 10 5 L 0 10 z" />
     </marker>
-    <marker id="arrow-red" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
-      <path class="arrow tone-red" d="M 0 0 L 10 5 L 0 10 z" />
-    </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
       <path class="arrow tone-amber" d="M 0 0 L 10 5 L 0 10 z" />
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path class="arrow tone-red" d="M 0 0 L 10 5 L 0 10 z" />
     </marker>
     <radialGradient id="mrq-light">
       <stop class="mrq-light-0" offset="0" />
@@ -149,141 +149,179 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-edge-2" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1176" height="1167" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="2666" height="1282" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a588 190 0 1 0 1176 0a588 190 0 1 0 -1176 0Z" />
+    <path class="mrq-light" d="M-24 74a1333 190 0 1 0 2666 0a1333 190 0 1 0 -2666 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">The camera's nine states</text>
-    <text class="pic-group" x="1112" y="14" text-anchor="end">State machine diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1128" height="1" rx="0" />
+    <text class="pic-group" x="2602" y="14" text-anchor="end">State machine diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="2618" height="1" rx="0" />
     <g class="flow" transform="translate(0 44)">
-      <path class="pic-line pic-edge" d="M461 52L461 64Q461 76 449 76L294 76Q273 76 273 97L273 118" marker-end="url(#arrow)" />
-      <path class="pic-march" d="M461 52L461 64Q461 76 449 76L294 76Q273 76 273 97L273 118" />
-      <path class="pic-line pic-edge" d="M461 52L461 118L461 170L461 236" marker-end="url(#arrow)" />
-      <path class="pic-march" d="M461 52L461 118L461 170L461 236" />
-      <path class="pic-line pic-edge tone-green" d="M273 170L273 236" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M273 170L273 236" />
-      <path class="pic-line pic-edge tone-teal" d="M273 288L273 354" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M273 288L273 354" />
-      <path class="pic-line pic-edge tone-teal" d="M273 288L273 300Q273 312 285 312L458 312Q479 312 479 333L479 354L479 406L479 472L479 524L479 590L479 642L479 708L479 760L479 826" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M273 288L273 300Q273 312 285 312L458 312Q479 312 479 333L479 354L479 406L479 472L479 524L479 590L479 642L479 708L479 760L479 826" />
-      <path class="pic-line pic-edge tone-teal" d="M273 406L273 418Q273 430 261 430L106 430Q85 430 85 451L85 472" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M273 406L273 418Q273 430 261 430L106 430Q85 430 85 451L85 472" />
-      <path class="pic-line pic-edge tone-teal" d="M273 406L273 418Q273 430 285 430L476 430Q497 430 497 451L497 472L497 524L497 590L497 642L497 708L497 760L497 826" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M273 406L273 418Q273 430 285 430L476 430Q497 430 497 451L497 472L497 524L497 590L497 642L497 708L497 760L497 826" />
-      <path class="pic-line pic-edge tone-teal" d="M85 524L85 590" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M85 524L85 590" />
-      <path class="pic-line pic-edge tone-teal" d="M85 524L85 536Q85 548 97 548L422 548Q443 548 443 569L443 590L443 642L443 708L443 760L443 826" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M85 524L85 536Q85 548 97 548L422 548Q443 548 443 569L443 590L443 642L443 708L443 760L443 826" />
-      <path class="pic-line pic-edge tone-blue" d="M85 642L85 654Q85 666 97 666L440 666Q461 666 461 687L461 708L461 760L461 826" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M85 642L85 654Q85 666 97 666L440 666Q461 666 461 687L461 708L461 760L461 826" />
-      <path class="pic-line pic-edge tone-teal" d="M85 524L85 536Q85 548 97 548L261 548Q282 548 282 569L282 590L282 642L282 708" marker-end="url(#arrow-teal)" />
-      <path class="pic-march" d="M85 524L85 536Q85 548 97 548L261 548Q282 548 282 569L282 590L282 642L282 708" />
-      <path class="pic-line pic-edge tone-blue" d="M85 642L85 654Q85 666 97 666L243 666Q264 666 264 687L264 708" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M85 642L85 654Q85 666 97 666L243 666Q264 666 264 687L264 708" />
-      <path class="pic-line pic-edge tone-red" d="M273 760L273 781Q273 802 294 802L413 802Q425 802 425 814L425 826" marker-end="url(#arrow-red)" />
-      <path class="pic-march" d="M273 760L273 781Q273 802 294 802L413 802Q425 802 425 814L425 826" />
-      <path class="pic-line pic-edge tone-green" d="M273 170L273 182Q273 194 285 194L422 194Q443 194 443 215L443 236" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M273 170L273 182Q273 194 285 194L422 194Q443 194 443 215L443 236" />
-      <path class="pic-line pic-edge tone-amber" d="M546 852L928 852Q952 852 952 828L952 168Q952 144 928 144L358 144" marker-end="url(#arrow-amber)" />
-      <path class="pic-march" d="M546 852L928 852Q952 852 952 828L952 168Q952 144 928 144L358 144" />
-      <path class="pic-line pic-edge tone-amber" d="M461 878L461 887Q461 896 470 896L982 896Q1006 896 1006 872L1006 330Q1006 306 982 306L282 306Q273 306 273 297L273 288" marker-end="url(#arrow-amber)" />
-      <path class="pic-march" d="M461 878L461 887Q461 896 470 896L982 896Q1006 896 1006 872L1006 330Q1006 306 982 306L282 306Q273 306 273 297L273 288" />
-      <path class="pic-line pic-edge tone-red" d="M546 262L964 262Q988 262 988 238L988 50Q988 26 964 26L546 26" marker-end="url(#arrow-red)" />
-      <path class="pic-march" d="M546 262L964 262Q988 262 988 238L988 50Q988 26 964 26L546 26" />
-      <rect class="pic-pill pic-edge" x="279" y="80" width="78" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink" x="318" y="92" text-anchor="middle">PartsReady</text>
-      <rect class="pic-pill pic-edge" x="467" y="80" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink" x="513" y="92" text-anchor="middle">RequiredLost</text>
-      <rect class="pic-pill pic-edge tone-green" x="49" y="198" width="218" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="158" y="210" text-anchor="middle">PresenceSensed, PendingWaiting</text>
-      <rect class="pic-pill pic-edge tone-teal" x="279" y="316" width="64" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="311" y="328" text-anchor="middle">Accepted</text>
-      <rect class="pic-pill pic-edge tone-teal" x="485" y="316" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="531" y="328" text-anchor="middle">PresenceGone</text>
-      <rect class="pic-pill pic-edge tone-teal" x="91" y="434" width="71" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="126.5" y="446" text-anchor="middle">Confirmed</text>
-      <rect class="pic-pill pic-edge tone-teal" x="503" y="434" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="549" y="446" text-anchor="middle">NotConfirmed</text>
-      <rect class="pic-pill pic-edge tone-teal" x="91" y="552" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="137" y="564" text-anchor="middle">TargetInZone</text>
-      <rect class="pic-pill pic-edge tone-teal" x="345" y="552" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="391" y="564" text-anchor="middle">PresenceGone</text>
-      <rect class="pic-pill pic-edge tone-blue" x="467" y="670" width="78" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-blue" x="506" y="682" text-anchor="middle">TargetLeft</text>
-      <rect class="pic-pill pic-edge tone-teal" x="288" y="552" width="225" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-teal" x="400.5" y="564" text-anchor="middle">DangerConfirmed, AlertRequested</text>
-      <rect class="pic-pill pic-edge tone-blue" x="33" y="670" width="225" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-blue" x="145.5" y="682" text-anchor="middle">DangerConfirmed, AlertRequested</text>
-      <rect class="pic-pill pic-edge tone-red" x="63" y="764" width="204" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-red" x="165" y="776" text-anchor="middle">AlertCleared, the last cause</text>
-      <rect class="pic-pill pic-edge tone-green" x="449" y="198" width="218" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="558" y="210" text-anchor="middle">RequiredLost, from every state</text>
-      <rect class="pic-pill pic-edge tone-amber" x="830" y="476" width="120" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-amber" x="890" y="488" text-anchor="middle">ClearPeriodEnded</text>
-      <rect class="pic-pill pic-edge tone-amber" x="1016" y="579" width="106" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-amber" x="1069" y="591" text-anchor="middle">PresenceSensed</text>
-      <rect class="pic-pill pic-edge tone-red" x="998" y="122" width="92" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-red" x="1044" y="134" text-anchor="middle">FaultCleared</text>
-      <rect class="pic-panel" x="376" y="0" width="170" height="52" rx="10" />
-      <text class="pic-name" x="461" y="31" text-anchor="middle">Boot</text>
-      <rect class="pic-panel" x="188" y="118" width="170" height="52" rx="10" />
-      <text class="pic-name" x="273" y="149" text-anchor="middle">Watching</text>
-      <rect class="pic-panel" x="188" y="236" width="170" height="52" rx="10" />
-      <text class="pic-name" x="273" y="267" text-anchor="middle">Detection</text>
-      <rect class="pic-panel" x="376" y="236" width="170" height="52" rx="10" />
-      <text class="pic-name" x="461" y="267" text-anchor="middle">Fault</text>
-      <rect class="pic-panel" x="188" y="354" width="170" height="52" rx="10" />
-      <text class="pic-name" x="273" y="385" text-anchor="middle">Verification</text>
-      <rect class="pic-panel" x="0" y="472" width="170" height="52" rx="10" />
-      <text class="pic-name" x="85" y="503" text-anchor="middle">Tracking</text>
-      <rect class="pic-panel" x="0" y="590" width="170" height="52" rx="10" />
-      <text class="pic-name" x="85" y="621" text-anchor="middle">Interaction</text>
-      <rect class="pic-panel" x="188" y="708" width="170" height="52" rx="10" />
-      <text class="pic-name" x="273" y="739" text-anchor="middle">Alert</text>
-      <rect class="pic-panel" x="376" y="826" width="170" height="52" rx="10" />
-      <text class="pic-name" x="461" y="857" text-anchor="middle">Recovery</text>
-      <circle class="pic-port pic-edge" cx="461" cy="52" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="273" cy="170" r="4" />
-      <circle class="pic-port pic-edge tone-teal" cx="273" cy="288" r="4" />
-      <circle class="pic-port pic-edge tone-teal" cx="273" cy="406" r="4" />
-      <circle class="pic-port pic-edge tone-teal" cx="85" cy="524" r="4" />
-      <circle class="pic-port pic-edge tone-blue" cx="85" cy="642" r="4" />
-      <circle class="pic-port pic-edge tone-red" cx="273" cy="760" r="4" />
-      <circle class="pic-port pic-edge tone-amber" cx="546" cy="852" r="4" />
-      <circle class="pic-port pic-edge tone-amber" cx="461" cy="878" r="4" />
-      <circle class="pic-port pic-edge tone-red" cx="546" cy="262" r="4" />
+      <path class="pic-line pic-edge" d="M1213 52L1213 64Q1213 76 1201 76L1046 76Q1025 76 1025 97L1025 118" marker-end="url(#arrow)" />
+      <path class="pic-march" d="M1213 52L1213 64Q1213 76 1201 76L1046 76Q1025 76 1025 97L1025 118" />
+      <path class="pic-line pic-edge" d="M1213 52L1213 64Q1213 76 1225 76L1443 76Q1464 76 1464 97L1464 118L1464 170L1464 236L1464 288L1464 354L1464 406L1464 472L1464 524L1464 608L1464 660L1464 744L1464 796L1464 862L1464 914L1464 980" marker-end="url(#arrow)" />
+      <path class="pic-march" d="M1213 52L1213 64Q1213 76 1225 76L1443 76Q1464 76 1464 97L1464 118L1464 170L1464 236L1464 288L1464 354L1464 406L1464 472L1464 524L1464 608L1464 660L1464 744L1464 796L1464 862L1464 914L1464 980" />
+      <path class="pic-line pic-edge tone-green" d="M1025 170L1025 182Q1025 194 1013 194L858 194Q837 194 837 215L837 236" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M1025 170L1025 182Q1025 194 1013 194L858 194Q837 194 837 215L837 236" />
+      <path class="pic-line pic-edge tone-teal" d="M837 288L837 300Q837 312 825 312L670 312Q649 312 649 333L649 354" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M837 288L837 300Q837 312 825 312L670 312Q649 312 649 333L649 354" />
+      <path class="pic-line pic-edge tone-teal" d="M837 288L837 354L837 406L837 472L837 524L837 608L837 660L837 672Q837 684 825 684L521 684Q497 684 497 708L497 744" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M837 288L837 354L837 406L837 472L837 524L837 608L837 660L837 672Q837 684 825 684L521 684Q497 684 497 708L497 744" />
+      <path class="pic-line pic-edge tone-teal" d="M649 406L649 418Q649 430 637 430L482 430Q461 430 461 451L461 472" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M649 406L649 418Q649 430 637 430L482 430Q461 430 461 451L461 472" />
+      <path class="pic-line pic-edge tone-teal" d="M649 406L649 472L649 524L649 536Q649 548 637 548L503 548Q479 548 479 572L479 608L479 660L479 744" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M649 406L649 472L649 524L649 536Q649 548 637 548L503 548Q479 548 479 572L479 608L479 660L479 744" />
+      <path class="pic-line pic-edge tone-teal" d="M461 524L461 545Q461 566 482 566L619 566Q640 566 640 587L640 608" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M461 524L461 545Q461 566 482 566L619 566Q640 566 640 587L640 608" />
+      <path class="pic-line pic-edge tone-teal" d="M461 524L461 608L461 660L461 744" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M461 524L461 608L461 660L461 744" />
+      <path class="pic-line pic-edge tone-blue" d="M649 660L649 681Q649 702 628 702L536 702Q515 702 515 723L515 744" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M649 660L649 681Q649 702 628 702L536 702Q515 702 515 723L515 744" />
+      <path class="pic-line pic-edge tone-green" d="M1025 170L1025 182Q1025 194 1037 194L1049 194Q1070 194 1070 215L1070 236L1070 288L1070 354L1070 406L1070 472L1070 524L1070 608L1070 660L1070 744L1070 796L1070 862" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M1025 170L1025 182Q1025 194 1037 194L1049 194Q1070 194 1070 215L1070 236L1070 288L1070 354L1070 406L1070 472L1070 524L1070 608L1070 660L1070 744L1070 796L1070 862" />
+      <path class="pic-line pic-edge tone-teal" d="M837 288L837 300Q837 312 849 312L1031 312Q1052 312 1052 333L1052 354L1052 406L1052 472L1052 524L1052 608L1052 660L1052 744L1052 796L1052 862" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M837 288L837 300Q837 312 849 312L1031 312Q1052 312 1052 333L1052 354L1052 406L1052 472L1052 524L1052 608L1052 660L1052 744L1052 796L1052 862" />
+      <path class="pic-line pic-edge tone-teal" d="M649 406L649 418Q649 430 661 430L995 430Q1016 430 1016 451L1016 472L1016 524L1016 608L1016 660L1016 744L1016 796L1016 862" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M649 406L649 418Q649 430 661 430L995 430Q1016 430 1016 451L1016 472L1016 524L1016 608L1016 660L1016 744L1016 796L1016 862" />
+      <path class="pic-line pic-edge tone-teal" d="M461 524L461 545Q461 566 482 566L977 566Q998 566 998 587L998 608L998 660L998 744L998 796L998 862" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M461 524L461 545Q461 566 482 566L977 566Q998 566 998 587L998 608L998 660L998 744L998 796L998 862" />
+      <path class="pic-line pic-edge tone-blue" d="M649 660L649 681Q649 702 670 702L1013 702Q1034 702 1034 723L1034 744L1034 796L1034 862" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M649 660L649 681Q649 702 670 702L1013 702Q1034 702 1034 723L1034 744L1034 796L1034 862" />
+      <path class="pic-line pic-edge tone-amber" d="M461 796L461 808Q461 820 473 820L959 820Q980 820 980 841L980 862" marker-end="url(#arrow-amber)" />
+      <path class="pic-march" d="M461 796L461 808Q461 820 473 820L959 820Q980 820 980 841L980 862" />
+      <path class="pic-line pic-edge tone-green" d="M1025 170L1025 182Q1025 194 1037 194L1425 194Q1446 194 1446 215L1446 236L1446 288L1446 354L1446 406L1446 472L1446 524L1446 608L1446 660L1446 744L1446 796L1446 862L1446 914L1446 980" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M1025 170L1025 182Q1025 194 1037 194L1425 194Q1446 194 1446 215L1446 236L1446 288L1446 354L1446 406L1446 472L1446 524L1446 608L1446 660L1446 744L1446 796L1446 862L1446 914L1446 980" />
+      <path class="pic-line pic-edge tone-teal" d="M837 288L837 300Q837 312 849 312L1407 312Q1428 312 1428 333L1428 354L1428 406L1428 472L1428 524L1428 608L1428 660L1428 744L1428 796L1428 862L1428 914L1428 980" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M837 288L837 300Q837 312 849 312L1407 312Q1428 312 1428 333L1428 354L1428 406L1428 472L1428 524L1428 608L1428 660L1428 744L1428 796L1428 862L1428 914L1428 980" />
+      <path class="pic-line pic-edge tone-teal" d="M649 406L649 418Q649 430 661 430L1371 430Q1392 430 1392 451L1392 472L1392 524L1392 608L1392 660L1392 744L1392 796L1392 862L1392 914L1392 980" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M649 406L649 418Q649 430 661 430L1371 430Q1392 430 1392 451L1392 472L1392 524L1392 608L1392 660L1392 744L1392 796L1392 862L1392 914L1392 980" />
+      <path class="pic-line pic-edge tone-teal" d="M461 524L461 545Q461 566 482 566L1335 566Q1356 566 1356 587L1356 608L1356 660L1356 744L1356 796L1356 862L1356 914L1356 980" marker-end="url(#arrow-teal)" />
+      <path class="pic-march" d="M461 524L461 545Q461 566 482 566L1335 566Q1356 566 1356 587L1356 608L1356 660L1356 744L1356 796L1356 862L1356 914L1356 980" />
+      <path class="pic-line pic-edge tone-blue" d="M649 660L649 681Q649 702 670 702L1389 702Q1410 702 1410 723L1410 744L1410 796L1410 862L1410 914L1410 980" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M649 660L649 681Q649 702 670 702L1389 702Q1410 702 1410 723L1410 744L1410 796L1410 862L1410 914L1410 980" />
+      <path class="pic-line pic-edge tone-red" d="M1025 914L1025 935Q1025 956 1046 956L1326 956Q1338 956 1338 968L1338 980" marker-end="url(#arrow-red)" />
+      <path class="pic-march" d="M1025 914L1025 935Q1025 956 1046 956L1326 956Q1338 956 1338 968L1338 980" />
+      <path class="pic-line pic-edge tone-amber" d="M461 796L461 808Q461 820 473 820L1353 820Q1374 820 1374 841L1374 862L1374 914L1374 980" marker-end="url(#arrow-amber)" />
+      <path class="pic-march" d="M461 796L461 808Q461 820 473 820L1353 820Q1374 820 1374 841L1374 862L1374 914L1374 980" />
+      <path class="pic-line pic-edge tone-red" d="M1110 888L2432 888Q2456 888 2456 864L2456 799.2Q2456 775.2 2432 775.2L546 775.2" marker-end="url(#arrow-red)" />
+      <path class="pic-march" d="M1110 888L2432 888Q2456 888 2456 864L2456 799.2Q2456 775.2 2432 775.2L546 775.2" />
+      <path class="pic-line pic-edge tone-amber" d="M546 764.8L2450 764.8Q2474 764.8 2474 740.8L2474 168Q2474 144 2450 144L1110 144" marker-end="url(#arrow-amber)" />
+      <path class="pic-march" d="M546 764.8L2450 764.8Q2474 764.8 2474 740.8L2474 168Q2474 144 2450 144L1110 144" />
+      <path class="pic-line pic-edge tone-amber" d="M546 764.8L2468 764.8Q2492 764.8 2492 740.8L2492 286Q2492 262 2468 262L922 262" marker-end="url(#arrow-amber)" />
+      <path class="pic-march" d="M546 764.8L2468 764.8Q2492 764.8 2492 740.8L2492 286Q2492 262 2468 262L922 262" />
+      <path class="pic-line pic-edge tone-red" d="M1486 1006L2486 1006Q2510 1006 2510 982L2510 50Q2510 26 2486 26L1298 26" marker-end="url(#arrow-red)" />
+      <path class="pic-march" d="M1486 1006L2486 1006Q2510 1006 2510 982L2510 50Q2510 26 2486 26L1298 26" />
+      <rect class="pic-pill pic-edge" x="1031" y="80" width="78" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink" x="1070" y="92" text-anchor="middle">PartsReady</text>
+      <rect class="pic-pill pic-edge" x="1470" y="80" width="253" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink" x="1596.5" y="92" text-anchor="middle">RequiredLost, after the first check</text>
+      <rect class="pic-pill pic-edge tone-green" x="843" y="198" width="218" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="952" y="210" text-anchor="middle">PresenceSensed, PendingWaiting</text>
+      <rect class="pic-pill pic-edge tone-teal" x="655" y="316" width="64" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="687" y="328" text-anchor="middle">Accepted</text>
+      <rect class="pic-pill pic-edge tone-teal" x="843" y="316" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="889" y="328" text-anchor="middle">PresenceGone</text>
+      <rect class="pic-pill pic-edge tone-teal" x="467" y="434" width="71" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="502.5" y="446" text-anchor="middle">Confirmed</text>
+      <rect class="pic-pill pic-edge tone-teal" x="655" y="434" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="701" y="446" text-anchor="middle">NotConfirmed</text>
+      <rect class="pic-pill pic-edge tone-teal" x="646" y="570" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="692" y="582" text-anchor="middle">TargetInZone</text>
+      <rect class="pic-pill pic-edge tone-teal" x="363" y="570" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="409" y="582" text-anchor="middle">PresenceGone</text>
+      <rect class="pic-pill pic-edge tone-blue" x="521" y="706" width="78" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-blue" x="560" y="718" text-anchor="middle">TargetLeft</text>
+      <rect class="pic-pill pic-edge tone-green" x="1076" y="198" width="106" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="1129" y="210" text-anchor="middle">AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1058" y="316" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1170.5" y="328" text-anchor="middle">DangerConfirmed, AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1022" y="434" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1134.5" y="446" text-anchor="middle">DangerConfirmed, AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1004" y="570" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1116.5" y="582" text-anchor="middle">DangerConfirmed, AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-blue" x="1040" y="706" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-blue" x="1152.5" y="718" text-anchor="middle">DangerConfirmed, AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-amber" x="749" y="824" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-amber" x="861.5" y="836" text-anchor="middle">DangerConfirmed, AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-green" x="1348" y="198" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="1394" y="210" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1330" y="316" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1376" y="328" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1294" y="434" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1340" y="446" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-teal" x="1258" y="570" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-teal" x="1304" y="582" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-blue" x="1416" y="706" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-blue" x="1462" y="718" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-red" x="1031" y="918" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-red" x="1077" y="930" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-amber" x="1380" y="824" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-amber" x="1426" y="836" text-anchor="middle">RequiredLost</text>
+      <rect class="pic-pill pic-edge tone-red" x="2250" y="809.6" width="204" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-red" x="2352" y="821.6" text-anchor="middle">AlertCleared, the last cause</text>
+      <rect class="pic-pill pic-edge tone-amber" x="2352" y="432.4" width="120" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-amber" x="2412" y="444.4" text-anchor="middle">ClearPeriodEnded</text>
+      <rect class="pic-pill pic-edge tone-amber" x="2502" y="491.4" width="106" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-amber" x="2555" y="503.4" text-anchor="middle">PresenceSensed</text>
+      <rect class="pic-pill pic-edge tone-red" x="2520" y="494" width="92" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-red" x="2566" y="506" text-anchor="middle">FaultCleared</text>
+      <rect class="pic-panel" x="1128" y="0" width="170" height="52" rx="10" />
+      <text class="pic-name" x="1213" y="31" text-anchor="middle">Boot</text>
+      <rect class="pic-panel" x="940" y="118" width="170" height="52" rx="10" />
+      <text class="pic-name" x="1025" y="149" text-anchor="middle">Watching</text>
+      <rect class="pic-panel" x="752" y="236" width="170" height="52" rx="10" />
+      <text class="pic-name" x="837" y="267" text-anchor="middle">Detection</text>
+      <rect class="pic-panel" x="564" y="354" width="170" height="52" rx="10" />
+      <text class="pic-name" x="649" y="385" text-anchor="middle">Verification</text>
+      <rect class="pic-panel" x="376" y="472" width="170" height="52" rx="10" />
+      <text class="pic-name" x="461" y="503" text-anchor="middle">Tracking</text>
+      <rect class="pic-panel" x="564" y="608" width="170" height="52" rx="10" />
+      <text class="pic-name" x="649" y="639" text-anchor="middle">Interaction</text>
+      <rect class="pic-panel" x="376" y="744" width="170" height="52" rx="10" />
+      <text class="pic-name" x="461" y="775" text-anchor="middle">Recovery</text>
+      <rect class="pic-panel" x="940" y="862" width="170" height="52" rx="10" />
+      <text class="pic-name" x="1025" y="893" text-anchor="middle">Alert</text>
+      <rect class="pic-panel" x="1316" y="980" width="170" height="52" rx="10" />
+      <text class="pic-name" x="1401" y="1011" text-anchor="middle">Fault</text>
+      <circle class="pic-port pic-edge" cx="1213" cy="52" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="1025" cy="170" r="4" />
+      <circle class="pic-port pic-edge tone-teal" cx="837" cy="288" r="4" />
+      <circle class="pic-port pic-edge tone-teal" cx="649" cy="406" r="4" />
+      <circle class="pic-port pic-edge tone-teal" cx="461" cy="524" r="4" />
+      <circle class="pic-port pic-edge tone-blue" cx="649" cy="660" r="4" />
+      <circle class="pic-port pic-edge tone-amber" cx="461" cy="796" r="4" />
+      <circle class="pic-port pic-edge tone-red" cx="1025" cy="914" r="4" />
+      <circle class="pic-port pic-edge tone-red" cx="1110" cy="888" r="4" />
+      <circle class="pic-port pic-edge tone-amber" cx="546" cy="764.8" r="4" />
+      <circle class="pic-port pic-edge tone-red" cx="1486" cy="1006" r="4" />
     </g>
-    <rect class="mrq-rule" x="0" y="970" width="1128" height="1" rx="0" />
-    <text class="pic-group" x="0" y="992" text-anchor="start">How to read it</text>
-    <rect class="pic-fill tone-blue" x="0" y="1009" width="18" height="18" rx="6" />
-    <text class="pic-means" x="28" y="1022.5" text-anchor="start">starts it</text>
-    <rect class="pic-fill tone-green" x="117.4" y="1009" width="18" height="18" rx="6" />
-    <text class="pic-means" x="145.4" y="1022.5" text-anchor="start">this project</text>
-    <rect class="pic-fill tone-teal" x="254.6" y="1009" width="18" height="18" rx="6" />
-    <text class="pic-means" x="282.6" y="1022.5" text-anchor="start">contracts and state</text>
-    <rect class="pic-fill tone-red" x="438" y="1009" width="18" height="18" rx="6" />
-    <text class="pic-means" x="466" y="1022.5" text-anchor="start">outside the process</text>
-    <rect class="pic-fill tone-amber" x="621.4" y="1009" width="18" height="18" rx="6" />
-    <text class="pic-means" x="649.4" y="1022.5" text-anchor="start">files and data</text>
-    <path class="flow-key pic-line pic-edge" d="M771.8 1018H801.8" marker-end="url(#arrow)" />
-    <text class="pic-means" x="811.8" y="1022.5" text-anchor="start">a line has the colour of the box it leaves</text>
+    <rect class="mrq-rule" x="0" y="1102" width="2618" height="1" rx="0" />
+    <text class="pic-group" x="0" y="1124" text-anchor="start">How to read it</text>
+    <rect class="pic-fill tone-blue" x="0" y="1141" width="18" height="18" rx="6" />
+    <text class="pic-means" x="28" y="1154.5" text-anchor="start">starts it</text>
+    <rect class="pic-fill tone-green" x="117.4" y="1141" width="18" height="18" rx="6" />
+    <text class="pic-means" x="145.4" y="1154.5" text-anchor="start">this project</text>
+    <rect class="pic-fill tone-teal" x="254.6" y="1141" width="18" height="18" rx="6" />
+    <text class="pic-means" x="282.6" y="1154.5" text-anchor="start">contracts and state</text>
+    <rect class="pic-fill tone-red" x="438" y="1141" width="18" height="18" rx="6" />
+    <text class="pic-means" x="466" y="1154.5" text-anchor="start">outside the process</text>
+    <rect class="pic-fill tone-amber" x="621.4" y="1141" width="18" height="18" rx="6" />
+    <text class="pic-means" x="649.4" y="1154.5" text-anchor="start">files and data</text>
+    <path class="flow-key pic-line pic-edge" d="M771.8 1150H801.8" marker-end="url(#arrow)" />
+    <text class="pic-means" x="811.8" y="1154.5" text-anchor="start">a line has the colour of the box it leaves</text>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1112" y="992" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="2602" y="1124" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1048" width="1128" height="71" rx="8" />
-  <g class="note-icon" transform="translate(12 1058) scale(0.6667)">
+  <rect class="notebar" x="0" y="1180" width="2618" height="54" rx="8" />
+  <g class="note-icon" transform="translate(12 1190) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="1070">
-    <tspan class="note-rest">Each arrow is a row of the transition table, named with its input. Danger and an authorised alert request also reach Alert from Detection,</tspan>
+  <text class="notes" x="38" y="1202">
+    <tspan class="note-rest">Every arrow is a row of the transition table, named with its input, and the table has no row the picture leaves out. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same</tspan>
   </text>
-  <text class="notes" x="38" y="1087">
-    <tspan class="note-rest">Verification and Recovery, and an alert request from Watching; whether danger reaches it from Watching too is finding W2. RequiredLost reaches Fault</tspan>
-  </text>
-  <text class="notes" x="38" y="1104">
-    <tspan class="note-rest">from every state but Fault. A promoted event's Replayed outcomes take the same arrows. An input with no row moves nothing.</tspan>
+  <text class="notes" x="38" y="1219">
+    <tspan class="note-rest">arrows, and an input with no row moves nothing.</tspan>
   </text>
 </svg>

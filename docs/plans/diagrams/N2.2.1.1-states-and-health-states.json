@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "state-machine",
   "title": "The camera's nine states",
-  "caption": "Each arrow is a row of the transition table, named with its input. Danger and an authorised alert request also reach Alert from Detection, Verification and Recovery, and an alert request from Watching; whether danger reaches it from Watching too is finding W2. RequiredLost reaches Fault from every state but Fault. A promoted event's Replayed outcomes take the same arrows. An input with no row moves nothing.",
+  "caption": "Every arrow is a row of the transition table, named with its input, and the table has no row the picture leaves out. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -61,7 +61,7 @@
       {
         "from": "boot",
         "to": "fault",
-        "word": "RequiredLost"
+        "word": "RequiredLost, after the first check"
       },
       {
         "from": "watching",
@@ -104,12 +104,32 @@
         "word": "TargetLeft"
       },
       {
+        "from": "watching",
+        "to": "alert",
+        "word": "AlertRequested"
+      },
+      {
+        "from": "detection",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "verification",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
         "from": "tracking",
         "to": "alert",
         "word": "DangerConfirmed, AlertRequested"
       },
       {
         "from": "interaction",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "recovery",
         "to": "alert",
         "word": "DangerConfirmed, AlertRequested"
       },
@@ -129,14 +149,44 @@
         "word": "PresenceSensed"
       },
       {
-        "from": "watching",
-        "to": "fault",
-        "word": "RequiredLost, from every state"
-      },
-      {
         "from": "fault",
         "to": "boot",
         "word": "FaultCleared"
+      },
+      {
+        "from": "watching",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "detection",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "verification",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "tracking",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "interaction",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "alert",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "recovery",
+        "to": "fault",
+        "word": "RequiredLost"
       }
     ]
   }
