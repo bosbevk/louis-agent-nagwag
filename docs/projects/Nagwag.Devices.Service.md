@@ -252,10 +252,22 @@ as 22 URL-safe characters. A picture keeps its own copy of its bytes, so a camer
 same buffer can't change one already kept. A picture larger than the store's 16 MiB is refused, marked `isError`,
 naming its size and the cap, and nothing is kept.
 
+A capture, a read and the store's timer can all come at once, since MCP serves requests side by side. So every look
+at the store and every change to it, the limits checked, the oldest pushed out, the new picture put in and the total
+kept, runs inside one short lock. The id's random bits are drawn before the lock, and no picture's bytes are copied
+or encoded inside it. Letting go of a picture drops the store's only reference to its bytes, and .NET's garbage
+collector frees the memory later; the bytes aren't wiped first.
+
 The answer is two parts. The first is a `resource_link`, MCP's way of pointing at a resource without sending it, to
 `nagwag://camera/{deviceId}/frames/{captureId}`. It carries the type `image/jpeg` and the picture's size in bytes.
 The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing 20 degrees.", the time in UTC as ISO 8601 to
 the second.
+
+The picture itself never travels in the tool's answer. Whoever needs it reads it through the link, so a caller that
+only needs to know a picture was taken doesn't pay for moving its bytes. The address names a picture and grants
+nothing: the token check that comes in N2.4 guards `resources/read` as it guards a tool call.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
 ### 9. Reading a picture back, or not found
 
@@ -323,6 +335,11 @@ not, so the turn is freed, and the rest starts, only when the speaker is really 
 is `isError`, saying the speaker was cut off after 15 seconds, so not all of it was said. While a cut-off sentence
 still plays on, a new one is still refused as speaking. A caller who cancels gets the cancellation back, as with a
 pan. A sentence said in full answers "The sentence was said in full."
+
+The device holds only how much it may say, never what. What the agent should say, polite, brief and never a threat,
+is the watcher's identity's to hold, in part 3.
+
+*Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ## Structure
 
@@ -451,16 +468,20 @@ runs them with every other unit test.
 ## Limits and plans
 
 It offers five tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
-parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker. It checks no
-token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory
-only, so a restart loses them. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker, and the 16 MiB
+for twenty pictures isn't measured on a real camera's pictures either: part 7 measures both on the real device. It
+checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in
+memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
+how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
+client, part 1, isn't built. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
 two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the tools' names, the range, the parts' interfaces and their
 readings; [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend parts; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
-a device's limits; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
+a device's limits; [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md), a picture
+returned by reference; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
 call will carry; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's
 projects.
 

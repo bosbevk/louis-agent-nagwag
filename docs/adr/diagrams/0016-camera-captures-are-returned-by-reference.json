@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "0016 at a glance",
+  "caption": "A capture tool answers a reference to the picture, not the picture. Whoever needs the bytes reads them through resources/read, under the same token check as a tool call.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Camera captures are returned by reference",
+            "look": "highlight",
+            "text": "Accepted, 6 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "tag",
+            "title": "A nagwag:// reference",
+            "text": "The capture tool's answer carries no image."
+          },
+          {
+            "id": "c1",
+            "icon": "file",
+            "title": "Read through resources/read",
+            "text": "Only a caller that needs the picture pays for it."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "The address grants nothing",
+            "text": "A read is checked like a tool call."
+          },
+          {
+            "id": "c3",
+            "icon": "database",
+            "title": "Bounded memory",
+            "text": "Kept for a while, then let go; N2.5 sets the longer rules."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c0" },
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" },
+      { "from": "top", "to": "c3" }
+    ]
+  }
+}

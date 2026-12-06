@@ -1,0 +1,64 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1 at a glance",
+  "caption": "The camera's four night tools, each on its pretend twin: a picture returned by reference and kept in a bounded store, two readings as records, and speech the device limits.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N2.2.1, the camera's night tools",
+            "look": "highlight",
+            "text": "Twelve steps and a refactor. Skills 4, 5, 7, 11, 14, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "picture",
+            "icon": "tag",
+            "title": "A picture by reference",
+            "text": "A nagwag:// link, read through resources/read. Record 0016."
+          },
+          {
+            "id": "store",
+            "icon": "database",
+            "title": "The frame store",
+            "text": "Twenty pictures, 16 MiB, ten minutes, its own timer, one lock."
+          },
+          {
+            "id": "readings",
+            "icon": "chart",
+            "title": "Two readings as records",
+            "text": "Radar and heat apart, hotspots on 32 by 24, only finite numbers."
+          },
+          {
+            "id": "speech",
+            "icon": "message",
+            "title": "Speech the device limits",
+            "text": "200 characters, plain, one at a time, a rest, cut off at 15 seconds."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pretends",
+            "icon": "box",
+            "title": "The pretend parts",
+            "text": "Set only through their own methods; ten night photographs with their licences."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "picture" },
+      { "from": "top", "to": "store" },
+      { "from": "top", "to": "readings" },
+      { "from": "top", "to": "speech" }
+    ]
+  }
+}
