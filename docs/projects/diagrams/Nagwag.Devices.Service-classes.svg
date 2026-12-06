@@ -339,7 +339,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-edge" x="1337" y="637.5" width="288" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="1327" y="656" width="28" height="28" rx="9" />
       <text class="cls-mark" x="1341" y="674.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1365" y="666" text-anchor="start">DeviceServiceToolMessage</text>
+      <text class="pic-name" x="1365" y="666" text-anchor="start">CameraToolMessage</text>
       <text class="pic-note" x="1365" y="682" text-anchor="start">enum</text>
       <path class="cls-divide" d="M1327 702H1635" />
       <text class="cls-member" x="1327" y="720" text-anchor="start">PanPastLimit</text>

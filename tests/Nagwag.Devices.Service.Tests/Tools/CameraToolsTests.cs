@@ -6,7 +6,8 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
@@ -93,7 +94,7 @@ public class CameraToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.PanPastLimit, refusal)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, refusal)));
             Assert.That(TextOf(result), Does.Contain("400").And.Contain("-35"));
             Assert.That(camera.Degrees, Is.EqualTo(10));
         });
@@ -115,7 +116,7 @@ public class CameraToolsTests
         {
             Assert.That(second.IsError, Is.True);
             Assert.That(TextOf(second),
-                Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.CameraTurning, turning)));
+                Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
             Assert.That(camera.Asked, Is.EqualTo(1));
         });
         camera.LetGo();
@@ -138,7 +139,7 @@ public class CameraToolsTests
         {
             Assert.That(second.IsError, Is.True);
             Assert.That(TextOf(second),
-                Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.PanPastLimit, pastLimit)));
+                Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit)));
         });
         camera.LetGo();
         await first;

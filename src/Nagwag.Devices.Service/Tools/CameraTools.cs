@@ -7,7 +7,8 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes;
 
 namespace Nagwag.Devices.Service.Tools;
 
@@ -67,7 +68,7 @@ public sealed class CameraTools
         if (!_limits.Allows(degrees))
         {
             var pastLimit = new PanPastLimitHoles(degrees, _limits.MinDegrees, _limits.MaxDegrees);
-            var refusal = MessageText.Format(DeviceServiceToolMessage.PanPastLimit, pastLimit);
+            var refusal = MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit);
             return Answer(refusal, isError: true);
         }
 
@@ -75,7 +76,7 @@ public sealed class CameraTools
         if (!_motion.TryTake(degrees, out var turningTo))
         {
             var turning = new CameraTurningHoles(turningTo);
-            var busy = MessageText.Format(DeviceServiceToolMessage.CameraTurning, turning);
+            var busy = MessageText.Format(CameraToolMessage.CameraTurning, turning);
             return Answer(busy, isError: true);
         }
 

@@ -2,7 +2,8 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 
 namespace Nagwag.Devices.Service.Hosting;
 

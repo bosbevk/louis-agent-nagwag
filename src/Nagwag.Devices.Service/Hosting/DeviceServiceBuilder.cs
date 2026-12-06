@@ -6,7 +6,8 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting;

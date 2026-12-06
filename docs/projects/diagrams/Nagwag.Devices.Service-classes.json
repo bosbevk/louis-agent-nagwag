@@ -124,7 +124,7 @@
       },
       {
         "id": "said",
-        "name": "DeviceServiceToolMessage",
+        "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
           "PanPastLimit",

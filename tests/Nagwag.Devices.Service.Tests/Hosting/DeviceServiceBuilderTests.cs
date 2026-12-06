@@ -8,7 +8,10 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
@@ -132,7 +135,7 @@ public class DeviceServiceBuilderTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result),
-                Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.PanPastLimit, pastLimit)));
+                Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit)));
             Assert.That(camera.Degrees, Is.Zero);
         });
     }

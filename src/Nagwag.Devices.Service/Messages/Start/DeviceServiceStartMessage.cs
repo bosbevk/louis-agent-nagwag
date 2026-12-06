@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 
-namespace Nagwag.Devices.Service.Messages;
+namespace Nagwag.Devices.Service.Messages.Start;
 
 /// <summary>Why the device service refused to start, or stopped as it started, read by whoever runs it.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>

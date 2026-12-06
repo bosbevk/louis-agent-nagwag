@@ -1,12 +1,12 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
-using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Messages.Camera.Holes;
 
-namespace Nagwag.Devices.Service.Messages;
+namespace Nagwag.Devices.Service.Messages.Camera;
 
-/// <summary>What the device service's tools answer a caller in words, read by the model that called them.</summary>
+/// <summary>What the camera's tools answer a caller in words, read by the model that called them.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
-public enum DeviceServiceToolMessage
+public enum CameraToolMessage
 {
     [Description("The camera can't turn to {Degrees} degrees, only {MinDegrees} to {MaxDegrees}. It did not move.")]
     [Holes(typeof(PanPastLimitHoles))]

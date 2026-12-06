@@ -208,9 +208,10 @@ This is the place to look things up.
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
-| `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
-| `Messages/DeviceServiceToolMessage.cs` | What the tool answers a caller in words: past the limit, and still turning |
-| `Messages/Holes/` | One record for each text's holes, such as `PanPastLimitHoles` and `OpeningSettingHoles` |
+| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
+| `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools answer a caller in words: past the limit, and still turning |
+| `Messages/Camera/Holes/` | One record for each camera text's holes: `PanPastLimitHoles` and `CameraTurningHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -234,9 +235,9 @@ in code beside it. So are the names a request may be addressed to and the origin
 ## Extending it
 
 A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `SetPanAsync` is. Its name
-is a new member of the contract's `DeviceTool`. Its words to the caller go in `DeviceServiceToolMessage`, each with
-a holes record, as `hosts.md` asks of a program. A tool that moves something asks the device's limits and its motion
-before the hardware, as `camera_set_pan` does. Then the pretend device and the real one refuse alike.
+is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
+`Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that moves
+something asks the device's limits and its motion before the hardware, as `camera_set_pan` does. Then the pretend device and the real one refuse alike.
 
 ## Tests
 
