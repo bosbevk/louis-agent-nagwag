@@ -3,10 +3,10 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace and is empty today. Each is filled by the part of
-[the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
-with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
-project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` are empty today. Each is filled
+by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under
+its own name with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and
+why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md

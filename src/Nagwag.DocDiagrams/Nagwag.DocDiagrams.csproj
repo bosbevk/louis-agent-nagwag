@@ -1,9 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The small tool that draws the docs' pictures from their JSON. Empty until its part of the plan is built, whose own
-       plan settles its name and what kind of program it is. -->
+  <!-- The small tool that draws the docs' pictures from their JSON. It runs by hand on a developer's machine, and
+       takes the framework only as released packages from its feed (decision record 0015). -->
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.DocDiagrams</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LouisAgent.Abstractions" Version="0.1.0" />
+    <PackageReference Include="LouisAgent.Diagrams" Version="0.2.0" />
+    <PackageReference Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
+  </ItemGroup>
 
 </Project>
