@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N0.3 at a glance",
+  "caption": "Eight skills carry a piece of work from a choice to a closed part, and a trial showed what it could and couldn't test.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N0.3, the build loop",
+            "look": "highlight",
+            "text": "Eight skills in .claude/skills/, rewritten for Nagwag. Skills 7 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "plan",
+            "icon": "stack",
+            "title": "Plan",
+            "text": "put-a-finding, investigate-a-finding, plan-a-feature, review-a-plan."
+          },
+          {
+            "id": "build",
+            "icon": "file",
+            "title": "Build",
+            "text": "do-a-step, finish-a-step, fix-a-bug, finish-a-feature."
+          },
+          {
+            "id": "trial",
+            "icon": "checks",
+            "title": "What the trial taught",
+            "text": "Loading is judged only in a session's first job, and each job needs its setup."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "close",
+            "icon": "stack",
+            "title": "Closed on Louis's word",
+            "text": "Without a second trial: the skills are tried as the work uses them."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "plan" },
+      { "from": "top", "to": "build" },
+      { "from": "top", "to": "trial" }
+    ]
+  }
+}

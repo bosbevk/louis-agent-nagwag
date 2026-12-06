@@ -13,9 +13,9 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 2 | 19 |
+| Parts (`N`) | 3 | 18 |
 | Fixes (`NFX`) | 0 | 0 |
-| Cleanups (`NCL`) | 0 | 0 |
+| Cleanups (`NCL`) | 0 | 1 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
@@ -31,8 +31,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | Id | What | Phase |
 |---|---|---|
 | N0 | The public repository says what the mail says, and the repository's way of working; six children | Now |
-| N0.3 | The build loop: eight skills, from planning a part to finishing it ([plan](plans/N0.3-the-build-loop.md)) | Now, after N0.2 |
-| N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now, after N0.3 |
+| N0.4 | Ship and write: seven skills, and Nagwag's own diagram tool | Now |
 | N0.5 | Hardware, brand and selling: nine skills | After the seven nights, about mid April |
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
@@ -49,6 +48,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N12 | Ready for the pilot | Later |
 | N13 | The wall disc | After the wall |
 | N14 | The outside disc | After the wall |
+| NCL1 | `write-a-skill`'s trial: a path rule loads once per session, so each kind of file is read in a session where its rule hasn't loaded | With the next change to `write-a-skill` |
 
 ## Done
 
@@ -56,6 +56,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| N0.3 | 6 December 2026 | The build loop: eight skills, from putting a choice to Louis to closing a part, each rewritten from the framework's for Nagwag with its three test jobs, and the first trial's fixes; its [write-up](learning/N0.3-the-build-loop.md) ([#16](https://github.com/bosbevk/louis-agent-nagwag/pull/16)). Closed on Louis's word without a second trial or the check in a project cloud thread |
 | N0.2 | 6 December 2026 | The rules: nine rules files in `.claude/rules/`, two that load in every session and seven that load with their kind of file, each rewritten from the framework's with Nagwag's paths and records, and tried in fresh Rider sessions and in a project cloud thread; its [write-up](learning/N0.2-the-rules.md), and an overview picture for each write-up ([#12](https://github.com/bosbevk/louis-agent-nagwag/pull/12)) |
 | N0.1 | 5 December 2026 | The foundation: `CLAUDE.md` and the hard stops, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, and the rule on authorship held by git's own hook with a small guard in Claude Code ([#8](https://github.com/bosbevk/louis-agent-nagwag/pull/8)); its [write-up](learning/N0.1-the-foundation.md) ([#9](https://github.com/bosbevk/louis-agent-nagwag/pull/9)). Closed on Louis's word without his two checks in a thread with both repositories open and in a project cloud thread |
 

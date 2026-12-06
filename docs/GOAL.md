@@ -35,7 +35,7 @@ when it is written.
 | 15 | Safety and security | N1 and N2: short-lived tokens on every call to a device. N4, N5, N6 and N10: a device's own name and key, the rules set beforehand, no port opened on a farm |
 | 16 | Human in the loop | N5 and N6: what Nagwag may do alone, and an alert with two choices |
 | 17 | Observability | N5 and N9: the record of every call, and each night's counts |
-| 18 | Testing and shipping | N2 and N7: the same tests against the pretend device and the real one |
+| 18 | Testing and shipping | N0.3: a skill tried on its jobs in fresh sessions. N2 and N7: the same tests against the pretend device and the real one |
 | 19 | Multimodal and computer use | N2 and N3: what the camera sees |
 
 Skills 2, 8 and 20 are not exercised by any part as the plan reads today.
