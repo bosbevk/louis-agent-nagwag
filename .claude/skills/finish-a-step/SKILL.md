@@ -31,9 +31,8 @@ The step's test passes. This takes it to a commit. Four stops come first.
 3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
    design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
-   its JSON and redraw it with the framework's diagram tool, from a louis-agent checkout, until N0.4 brings Nagwag's,
-   as [docs.md](../../rules/docs.md) says (the framework's `/draw-a-diagram` is the how). Never an SVG edited by
-   hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
+   its JSON and redraw it with Nagwag's own tool, by [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), and run its
+   `-- --check` before the commit. Never an SVG edited by hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
    its type.
 

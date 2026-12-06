@@ -172,6 +172,7 @@ over from the framework, rewritten for Nagwag.
 | Build | A part, a cleanup or a child is closed on its last step | `/finish-a-feature` |
 | Write | A doc is written, rewritten or reviewed for how it reads | `/write-the-docs` |
 | Write | A doc is checked claim by claim against the code, a test or the bench | `/check-a-doc` |
+| Write | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool | `/draw-a-diagram` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---

@@ -22,7 +22,7 @@ How Nagwag's pieces fit together: the wall disc, the cameras, the spotlight, the
 | [12. Glossary](12-glossary.md) | The words Nagwag uses |
 | [How the parts talk](how-the-parts-talk.md) | Who talks to whom, over what, and how each knows the other |
 
-Every picture here is drawn from a JSON file in `diagrams/` by the framework's diagram tool, and is never edited by hand.
+Every picture here is drawn from a JSON file in `diagrams/` by Nagwag's own tool, `src/Nagwag.DocDiagrams`, and is never edited by hand.
 
 The fuller story, with the research behind it and the order of the build, is in [the plan](../plans/nagwag-plan.md) and in [how it is built](../plans/nagwag-implementation.md).
 

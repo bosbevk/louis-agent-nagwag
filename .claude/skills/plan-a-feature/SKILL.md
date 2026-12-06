@@ -85,8 +85,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    source, and *Not confirmed*, with the step that will confirm each.
 2. **Design.** What changes and why. It always has these:
    - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), each a JSON in `diagrams/` beside
-     the plan, drawn by the framework's diagram tool until N0.4 brings Nagwag's, as `docs.md` says. Use the
-     framework's `/draw-a-diagram` for how. No doc holds Mermaid. A picture too big to read is split in two. The
+     the plan, drawn by Nagwag's own tool, as `docs.md` says. Use [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
+     for how. No doc holds Mermaid. A picture too big to read is split in two. The
      overview is always drawn. Each of the other four is drawn when the plan changes what it shows, and one left
      out is named in a line that says why, so he can ask for it.
      - *Overview*, a `cards` picture under the plan's opening line, as every doc opens: what the plan builds and
@@ -148,8 +148,8 @@ context-engineering write-up, and the plan and its pictures were deleted.
   step that reaches a siren, a relay or the armed state
 - [repo-map.md](../../rules/repo-map.md), `hosts.md` and the five programs
 - [`/put-a-finding`](../put-a-finding/SKILL.md), for each open choice
-- The framework's [draw-a-diagram](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/draw-a-diagram/SKILL.md)
-  and [ship-it](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/ship-it/SKILL.md), until N0.4
+- [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), for the plan's pictures
+- The framework's [ship-it](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/ship-it/SKILL.md), until N0.4
 - The patterns: [Refactoring.Guru](https://refactoring.guru/design-patterns), Fowler's
   [catalog of patterns](https://martinfowler.com/eaaCatalog/), and Microsoft's
   [.NET design guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/)

@@ -91,6 +91,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Build | `finish-a-feature` | A part, a cleanup or a child is closed on its last step |
 | Write | `write-the-docs` | A doc is written, rewritten or reviewed for how it reads |
 | Write | `check-a-doc` | A doc is checked claim by claim against the code, a test or the bench |
+| Write | `draw-a-diagram` | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

@@ -60,9 +60,8 @@ apart under their own headings ([the docs rules](../../rules/docs.md#what-every-
 
 Every doc opens with an overview picture, straight under its opening line (Louis, 2026-11-19): a `cards` picture of
 what the doc is about and its main parts. The rest depend on its kind. Each is a JSON file in a `diagrams/` folder
-beside the doc, never Mermaid and never an SVG edited by hand, and a rewrite keeps every picture the doc had. The
-framework's diagram tool draws them, by the framework's [draw a diagram][draw], until N0.4 brings Nagwag's own, as
-the way of working's [*Approved during the build*][drawn] says.
+beside the doc, never Mermaid and never an SVG edited by hand, and a rewrite keeps every picture the doc had.
+Nagwag's own tool draws them, by [`/draw-a-diagram`][draw], which holds this same table.
 
 | Kind | After the overview |
 |---|---|
@@ -158,5 +157,4 @@ words, and the rule follows its reason. Every fact is still there, and nothing n
 
 [f0013]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0013-documentation-structure.md
 [f0050]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0050-summaries-like-a-person.md
-[draw]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/draw-a-diagram.md
-[drawn]: ../../../docs/plans/nagwag-way-of-working.md#approved-during-the-build
+[draw]: ../draw-a-diagram/SKILL.md

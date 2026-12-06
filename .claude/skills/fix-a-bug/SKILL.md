@@ -84,8 +84,8 @@ In the commit that fixes it, or the one right after:
    `WorkLogTests` holds the counts and that every fix in the fixes table has a row; here it is checked by hand until
    part 2 brings the tests.
 3. **Docs:** the design doc in `docs/projects/` and the how-to in `docs/guides/` of every project the fix touched,
-   read against the code as it is now, and a picture that no longer shows it redrawn from its JSON by the
-   framework's diagram tool until N0.4 brings Nagwag's; and a decision record if the fix made a lasting decision,
+   read against the code as it is now, and a picture that no longer shows it redrawn from its JSON with
+   [`/draw-a-diagram`](../draw-a-diagram/SKILL.md); and a decision record if the fix made a lasting decision,
    proposed to Louis first, as the framework's FX1 led to [its ADR 0008][f0008].
 4. **The write-up:** every fix ends with one, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) rule 8 says, written as
    [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says.

@@ -38,7 +38,7 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    (`git diff --name-only main...HEAD`, by folder). For each one, read its design doc in
    [docs/projects/](../../../docs/projects/README.md) and its how-to in `docs/guides/` against the code as it is
    now: the parts, the structure table, the settings, how to extend it. Its pictures too: one that no longer shows
-   the code is changed in its JSON and redrawn by the framework's diagram tool until N0.4 brings Nagwag's, never by
+   the code is changed in its JSON and redrawn with [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), never by
    hand. Then the lists no single part owns, when it adds a project, a pack or a program: the indexes
    ([docs](../../../docs/README.md), [projects](../../../docs/projects/README.md),
    [guides](../../../docs/guides/README.md)) and the map in [repo-map.md](../../rules/repo-map.md). Then search

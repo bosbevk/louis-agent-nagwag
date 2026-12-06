@@ -37,6 +37,10 @@
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/draw-a-diagram/">
+    <File Path=".claude/skills/draw-a-diagram/SKILL.md" />
+    <File Path=".claude/skills/draw-a-diagram/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/finish-a-feature/">
     <File Path=".claude/skills/finish-a-feature/SKILL.md" />
     <File Path=".claude/skills/finish-a-feature/tests.md" />

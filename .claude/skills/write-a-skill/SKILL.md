@@ -117,38 +117,38 @@ once, or when getting it wrong costs a lot.
 ## An example
 
 Anthropic's guide says examples show the style and the level of detail more clearly than a description of them
-does. So here is a small skill in this repository's shape, for a job done here on 5 December 2026, when the
-plan's pictures were redrawn. It is an example only, not a skill here.
+does. So here is a small skill in this repository's shape, for a job done here: redrawing the docs' pictures. It is
+an example only, not a skill here, since [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) holds that job.
 
 ````markdown
 ---
 name: redraw-a-picture
-description: Redraws a picture in Nagwag's docs from its JSON with the framework's diagram tool, until Nagwag has
-  its own. Use when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds where the JSON
-  goes in a louis-agent checkout, the command, and the copy back.
+description: Redraws a picture in Nagwag's docs from its JSON with Nagwag's own tool, src/Nagwag.DocDiagrams. Use
+  when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds the command, the check, and
+  what is committed.
 ---
 # Redraw a picture
 
-A picture in the docs is a JSON file, and the SVG beside it is what the framework's diagram tool draws from it.
+A picture in the docs is a JSON file, and the SVG beside it is what Nagwag's own tool draws from it.
 
 1. **Never edit an SVG by hand.** The next redraw would undo it. Change the JSON.
-2. **Never commit the copied JSON in louis-agent.** It is there only to be drawn.
+2. **Never commit the JSON without its SVG.** The check fails on a picture that isn't what its JSON draws.
 
 ## Steps
 
-1. Copy the JSON under the louis-agent checkout's `src/docs/`, in a `diagrams/` folder.
-2. Run `dotnet run --project src/tools/LouisAgent.DocDiagrams` in that checkout.
-3. Copy the SVG back beside the JSON in Nagwag, and delete both copies in louis-agent.
+1. Change the JSON in the `diagrams/` folder beside the doc.
+2. Run `dotnet run --project src/Nagwag.DocDiagrams` anywhere in the repository.
+3. Run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end "0 stale".
 4. Look at the SVG yourself, and show it with the step.
 
 ## An example
 
-The parts-over-time picture moved its demo to 28 February. Its JSON changed, it was drawn in the checkout, and
-`docs/plans/diagrams/nagwag-parts-over-time.svg` was committed with the plan.
+When the tool came, every picture was drawn again with it: "0 written, 40 unchanged", and the check exited 0, so
+nothing in `docs/` changed.
 
 ## References
 
-- [The way of working](../../../docs/plans/nagwag-way-of-working.md#approved-during-the-build): how the pictures are drawn until N0.4
+- `src/Nagwag.DocDiagrams`, the tool, and decision record 0015, why it draws with the framework's packages
 ````
 
 What makes it good, by Anthropic's guide:

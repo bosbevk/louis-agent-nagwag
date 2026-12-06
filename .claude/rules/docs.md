@@ -59,8 +59,8 @@ the records, links, and how big a file that Claude loads may be.
 - **Every doc opens with an overview picture** (Louis, 2026-11-19: "All document should open with an overview
   diragram, that's all other diagrams is per doc type"). Under its opening line, a `cards` picture shows what the
   doc is about and its main parts. Nagwag's own tool draws it, `dotnet run --project src/Nagwag.DocDiagrams`, and
-  with `-- --check` after it writes nothing and fails naming each stale picture. The framework's
-  [Draw a diagram][draw] is the how of a picture's JSON until `/draw-a-diagram` comes in N0.4.
+  with `-- --check` after it writes nothing and fails naming each stale picture. [`/draw-a-diagram`][draw] is the
+  how.
   The other pictures depend on the doc's kind, as `/write-the-docs` lists them. A rewrite keeps every picture a
   doc had.
 - **In plain words** (Louis, 2026-10-26): the way a friend would explain it, casual but straight to the point, in
@@ -158,7 +158,7 @@ how-to), and the file it left keeps one line with the link. When each file is lo
 [.claude/README.md](../README.md).
 
 [covers]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/projects/README.md#each-doc-covers
-[draw]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/draw-a-diagram.md
+[draw]: ../skills/draw-a-diagram/SKILL.md
 [f0013]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0013-documentation-structure.md
 [f0050]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0050-summaries-like-a-person.md
 [f0074]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md
