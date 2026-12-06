@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The decisions, by what they protect",
-  "caption": "Sixteen records, in three groups.",
+  "caption": "Eighteen records, in three groups.",
   "cards": {
     "rows": [
       {
@@ -21,13 +21,13 @@
             "id": "c0",
             "icon": "code",
             "title": "How it is built",
-            "text": "0001 the three rules, 0002 two kinds of traffic, 0003 gateways, 0004 limits, 0015 packages, 0016 pictures by reference."
+            "text": "0001 the three rules, 0002 two kinds of traffic, 0003 gateways, 0004 limits, 0015 packages, 0016 pictures by reference, 0018 sound kept on the camera."
           },
           {
             "id": "c1",
             "icon": "chip",
             "title": "What it may do",
-            "text": "0005 the filter, 0006 two turns, 0014 who switches the siren."
+            "text": "0005 the filter, 0006 two turns, 0014 who switches the siren, 0017 the camera's own state."
           },
           {
             "id": "c2",

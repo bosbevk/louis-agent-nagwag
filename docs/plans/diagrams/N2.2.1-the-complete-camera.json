@@ -1,0 +1,90 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1 at a glance",
+  "caption": "The camera is one physical unit, Rev L's moving eye with all its senses, its voice and its own alarm, and it runs its own nine operating states. The siren's board keeps the armed state, the events and the house siren. PR 29 was the first partial delivery; seven children finish the unit, and the hardware gates are measured on the bench.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "chip",
+            "title": "N2.2.1 The complete camera unit",
+            "look": "highlight",
+            "text": "Rev L's camera module, fifteen tools, nine operating states."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "settings",
+            "title": "1 States and health",
+            "text": "The controller's own actions apart from Allows(state, tool); health; Fault."
+          },
+          {
+            "id": "c2",
+            "icon": "search",
+            "title": "2 Tilt and infrared",
+            "text": "One two-axis head, the 940 nm lights."
+          },
+          {
+            "id": "c3",
+            "icon": "chart",
+            "title": "3 The other senses",
+            "text": "The thermal grid and the sonar."
+          },
+          {
+            "id": "c4",
+            "icon": "message",
+            "title": "4 and 5 Hearing",
+            "text": "Microphone, voice activity, transcription, the mute, bounded windows."
+          },
+          {
+            "id": "c5",
+            "icon": "shield",
+            "title": "6 The camera's alarm",
+            "text": "Its own output and lifecycle; the agent's request or the event's fail-safe."
+          },
+          {
+            "id": "c6",
+            "icon": "checks",
+            "title": "7 The whole unit",
+            "text": "Every state change proved on the pretend unit."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "q1",
+            "icon": "branch",
+            "title": "PR 29, first delivery",
+            "text": "Pan, the picture by reference, presence, hotspots, speech."
+          },
+          {
+            "id": "q2",
+            "icon": "home",
+            "title": "The siren's board keeps",
+            "text": "Armed state, events, verdict checks, the house siren."
+          },
+          {
+            "id": "q3",
+            "icon": "clock",
+            "title": "Bench gates",
+            "text": "Mute wiring, engines on 512 MB, thermal view, day and night, loudness."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" },
+      { "from": "top", "to": "c3" },
+      { "from": "top", "to": "c4" },
+      { "from": "top", "to": "c5" },
+      { "from": "top", "to": "c6" }
+    ]
+  }
+}

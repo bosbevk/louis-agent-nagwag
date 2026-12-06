@@ -120,6 +120,8 @@
     <File Path="docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md" />
     <File Path="docs/adr/0015-the-framework-only-as-released-packages.md" />
     <File Path="docs/adr/0016-camera-captures-are-returned-by-reference.md" />
+    <File Path="docs/adr/0017-the-camera-keeps-its-own-operating-state.md" />
+    <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
@@ -156,6 +158,7 @@
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
+    <File Path="docs/plans/N2.2.1-the-complete-camera.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />

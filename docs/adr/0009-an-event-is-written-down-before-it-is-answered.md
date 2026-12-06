@@ -37,6 +37,7 @@ The test for the power cut pulls the real plug. A pretend power cut does not pro
 - [The MQTT 5 standard, sections 4.3.2 and 4.4](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html)
 - [The Idempotent Receiver, Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/IdempotentReceiver.html)
 - [The plan, *One event, start to finish*](../plans/nagwag-plan.md#one-event-start-to-finish)
+- [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's own operating state apart from the farm's safety state
 
 ---
 [Decisions](README.md) · [Architecture](../architecture/README.md)

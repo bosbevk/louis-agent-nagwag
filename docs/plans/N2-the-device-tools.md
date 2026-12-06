@@ -1,6 +1,6 @@
 # N2: the device tools and their pretend devices
 
-6 December 2026. Approved by Louis on 6 December 2026: "approved". It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. N2.1 is built, and N2.2 is cut in two, N2.2.1 and N2.2.2, of which N2.2.1 is built; each other child's is written when it starts, from the code as it stands that day.
+6 December 2026. Approved by Louis on 6 December 2026: "approved". It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. N2.1 is built, and N2.2 is cut in two, N2.2.1 and N2.2.2. N2.2.1 was reopened on 6 December as the complete camera unit, a parent of seven children, with PR 29 its first partial delivery; you approved its plan on 7 December. Each other child's is written when it starts, from the code as it stands that day.
 
 ![N2 at a glance](diagrams/N2-the-device-tools.svg)
 
@@ -27,9 +27,9 @@ The plan's *The device tools and their emulators*, its parts table, its *Taken f
 | --- | --- | --- |
 | [N2.1](../learning/N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
 | N2.2 The night's tools, in two children | The tools part 3's first two nights call, cut in two (your pick of 6 December, under *Approved during the build*) | After N2.1 |
-| [N2.2.1](../learning/N2.2.1-the-cameras-night-tools.md) The camera's night tools | `camera_capture_frame`, handed over as a `nagwag://` resource link read through `resources/read`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak`, each with its pretend twin | After NFX1 |
-| N2.2.2 The pretend spotlight | `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up | After N2.2.1 |
-| N2.3 The rest | The other eleven tools of the contract, each with its pretend twin, its limit and its effect; each sensor's reach as its maker gives it; the halo's states as one enum | After N2.2, beside part 3 |
+| [N2.2.1](N2.2.1-the-complete-camera.md) The complete camera unit | Rev L's whole camera: its fifteen tools, its nine operating states, each part's health, the mute and its own alarm, each with its pretend twin, in seven children. Its first partial delivery, PR 29, [the camera's night tools](../learning/N2.2.1-the-cameras-night-tools.md), built `camera_capture_frame` as a `nagwag://` resource link read through `resources/read`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` | Reopened 6 December; its plan approved 7 December |
+| N2.2.2 The pretend spotlight | `spotlight_aim_at`, `spotlight_set_brightness` and `spotlight_get_status`, with the pretend spotlight that keeps a position, takes time to travel and warms up; a device of its own, never part of the camera's tools | Beside N2.2.1, once N2.2.1.1 has settled the health contract they share |
+| N2.3 The rest | Each sensor's reach as its maker gives it, and the halo's states as one enum; the ten camera tools it held moved to N2.2.1, and `spotlight_get_status` to N2.2.2 | After N2.2, beside part 3 |
 | N2.4 Who may call | HTTPS with the device's own certificate, the device's check of the brain's short-lived token (pick 13), and its address opened past loopback | After part 1's token-server pick, before part 7 |
 | N2.5 The picture | The reading tool in `Nagwag.Packs.Watch` that reads a frame's reference into a typed record, and pictures of people deleted after a set number of days | After N2.2 |
 
@@ -46,7 +46,7 @@ endpoint given in its configuration, and serves only pretend drivers, because de
 is N2.4's. So part 7's real camera starts only after N2.4, and N2.4 is what opens the address, behind HTTPS and the
 token.
 
-No child reaches the house siren, a relay or the armed state: only the siren's board switches the siren (decision record 0014). But a device tool is a boundary, so each child's pull request has its boundary review beside its code review. A tool heard by everyone, the camera's own alarm in N2.3, says so in its plan.
+No child reaches the house siren, a relay or the armed state: only the siren's board switches the siren (decision record 0014). But a device tool is a boundary, so each child's pull request has its boundary review beside its code review. A tool heard by everyone, the camera's own alarm in N2.2.1.6, says so in its plan.
 
 ## Steps
 
@@ -105,6 +105,21 @@ Nothing waits. You approved this plan and N2.1's on 6 December 2026.
 - **6 December 2026, on your review of PR 27:** this plan's own text is brought in line with the two changes above:
   *What holds every child*, its research and its sources now say 2.4.1, and the children's table shows N2.2 as its
   two children, with N2.2.1's plan linked.
+- **6 December 2026, your corrective review of N2.2.1:** "N2.2.1 is not complete. PR #29 implemented a subset of
+  the planned camera tools, but the intended deliverable is the complete physical camera module shown in the Rev L
+  designs", and "Do not quietly defer missing camera hardware to N2.3 or another future part." This supersedes the
+  scope of the pick "Two: the camera, then the spotlight" above, which sent the other ten camera tools to N2.3; that
+  entry stands as what was decided that day. N2.2.1 is reopened as the complete camera unit, a parent of seven
+  children, with PR 29 its first partial delivery under its own name, and its plan,
+  [N2.2.1-the-complete-camera.md](N2.2.1-the-complete-camera.md), waits for your approval. N2.3 keeps each sensor's
+  reach and the halo's states, `spotlight_get_status` moves to N2.2.2, and the spotlight stays its own device. On your
+  word the same day, "now bring this plan aligned with all the other plans", this plan's opening line, its children's
+  table, its picture and *What holds every child* are brought in line.
+- **7 December 2026, N2.2.1's plan approved:** "N2.2.1 plan: Approve with one required amendment", the board's
+  Fault announcement stamped as assumed armed for the camera's event, and records
+  [0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) and
+  [0018](../adr/0018-raw-audio-never-leaves-the-camera-by-default.md) accepted. The camera's own alarm, built in
+  N2.2.1.6, follows 0017.
 
 ## Sources
 

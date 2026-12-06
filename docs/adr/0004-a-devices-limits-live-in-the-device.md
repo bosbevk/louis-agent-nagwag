@@ -31,6 +31,7 @@ Every limit is written twice, once for the real device and once for its pretend 
 
 - [The framework's ADR 0080, a tool when it improves the prompt](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0080-a-tool-when-it-improves-the-prompt.md)
 - [The plan, *The device tools and their emulators*](../plans/nagwag-plan.md#the-device-tools-and-their-emulators)
+- [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's own operating state apart from the farm's safety state
 
 ---
 [Decisions](README.md) · [Architecture](../architecture/README.md)
