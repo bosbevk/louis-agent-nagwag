@@ -37,7 +37,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
 | [NFX1](plans/NFX1-only-this-machine.md) | Only this machine, and only once it is checked: the four findings of N2.1's boundary review | Now, before N2.2.1's build |
 | N2.2 | The night's tools and the pretend spotlight; two children | After N2.1 |
-| N2.2.1 | The camera's night tools: the picture by reference, presence, hotspots and speech | After NFX1 |
+| [N2.2.1](plans/N2.2.1-the-cameras-night-tools.md) | The camera's night tools: the picture by reference, presence, hotspots and speech | After NFX1 |
 | N2.2.2 | The pretend spotlight: aim, brightness, travel and warm-up | After N2.2.1 |
 | N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |

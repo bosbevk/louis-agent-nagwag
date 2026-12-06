@@ -1,0 +1,48 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1 at a glance",
+  "caption": "The four tools part 3's first nights call on the camera, each proved on its pretend twin first, each with its limit in the device's own code.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "The camera's night tools",
+            "look": "highlight",
+            "text": "Four tools, four pretend sensors, one store of pictures in memory."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "file",
+            "title": "camera_capture_frame",
+            "text": "Answers a nagwag:// link; the picture is read once asked."
+          },
+          {
+            "id": "c2",
+            "icon": "search",
+            "title": "motion_get_presence",
+            "text": "The radar and the heat sensor, kept apart."
+          },
+          {
+            "id": "c3",
+            "icon": "chip",
+            "title": "thermal_get_hotspots",
+            "text": "The warm regions on the 32 by 24 grid."
+          },
+          {
+            "id": "c4",
+            "icon": "message",
+            "title": "audio_speak",
+            "text": "200 characters, one at a time, cut off at its deadline."
+          }
+        ]
+      }
+    ]
+  }
+}

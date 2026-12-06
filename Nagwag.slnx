@@ -153,6 +153,7 @@
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
+    <File Path="docs/plans/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/plans/NFX1-only-this-machine.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
