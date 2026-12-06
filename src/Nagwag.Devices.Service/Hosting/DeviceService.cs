@@ -19,8 +19,11 @@ public sealed class DeviceService : IAsyncDisposable
     /// <summary>The service around the web app its builder made.</summary>
     internal DeviceService(WebApplication app) => _app = app;
 
-    /// <summary>The service's own container, where a test finds its server.</summary>
-    public IServiceProvider Services => _app.Services;
+    /// <summary>
+    /// The service's own container, where a test finds its server. A program using the service can't reach it, so
+    /// it can't open the gate itself.
+    /// </summary>
+    internal IServiceProvider Services => _app.Services;
 
     /// <summary>
     /// Starts the service, and opens its gate only if it listens on the loopback address alone; otherwise it stops it

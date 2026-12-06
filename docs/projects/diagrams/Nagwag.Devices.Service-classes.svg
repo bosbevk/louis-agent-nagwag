@@ -314,7 +314,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="1365" y="198" text-anchor="start">StartupGate</text>
       <text class="pic-note" x="1365" y="214" text-anchor="start">class</text>
       <path class="cls-divide" d="M1327 234H1635" />
-      <text class="cls-member" x="1327" y="252" text-anchor="start">Open()</text>
+      <text class="cls-member" x="1327" y="252" text-anchor="start">Open(), internal, for the service alone</text>
       <text class="cls-member" x="1327" y="266" text-anchor="start">InvokeAsync(context, next)</text>
       <rect class="cls-cover" x="1313" y="326" width="336" height="110" rx="14" />
       <rect class="mrq-glass" x="1313" y="326" width="336" height="110" rx="14" />

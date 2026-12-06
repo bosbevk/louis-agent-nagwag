@@ -34,7 +34,8 @@ answered 403. A refused pan never moves the camera. `StartupGateTests` hold the 
 in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
 same pan is served once the check passes; and that when the check refuses an address, the service is refused as
-before and still answers 503 afterwards.
+before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
+nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
 builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses

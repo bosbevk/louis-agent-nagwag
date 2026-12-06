@@ -55,7 +55,7 @@
         "name": "StartupGate",
         "kind": "class",
         "members": [
-          "+Open()",
+          "Open(), internal, for the service alone",
           "+InvokeAsync(context, next)"
         ]
       },

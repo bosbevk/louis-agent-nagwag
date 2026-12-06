@@ -78,7 +78,9 @@ That check runs after the server has opened its sockets, so for a moment the ser
 startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
 else, and it starts closed: while closed, it answers every request 503 with no body, `/mcp` and any other path alike.
 `DeviceService` opens it only when the check finds the two loopback addresses and nothing else. A service the check
-refuses never opens it, so it serves nothing before it stops. The gate can only be opened, never closed again, and it
+refuses never opens it, so it serves nothing before it stops. Nothing else can open it: the gate is internal to the
+service's project, and so is the service's container, so a program using the service can reach neither. The gate
+can only be opened, never closed again, and it
 doesn't stop the server opening its sockets: it stops a request getting past. That's a fail-safe default: shut
 unless the check says otherwise.
 
@@ -247,7 +249,8 @@ is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to 
 origins are served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved.
 `StartupGateTests` hold the service's start with `HeldStart` after the server serves and before the address check.
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
-passes, and that a service the check refuses still answers 503 after its refusal.
+passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
+gate nor the service's container is part of the public API.
 `DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
 range is the one the tool keeps.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port

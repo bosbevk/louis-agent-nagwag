@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Holes;
@@ -28,6 +30,23 @@ public class StartupGateTests
 
     /// <summary>This machine, as a client on it addresses the service.</summary>
     private const string ThisMachine = "127.0.0.1:5100";
+
+    /// <summary>
+    /// Only the service opens its gate: a program using it can name neither the gate nor the container it lives in,
+    /// so it can't open the gate before the check.
+    /// </summary>
+    [Test]
+    public void TheGateAndTheContainer_AreNotPartOfThePublicApi()
+    {
+        var services = typeof(DeviceService).GetProperty(
+            nameof(DeviceService.Services), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(typeof(StartupGate).IsPublic, Is.False);
+            Assert.That(services?.GetMethod?.IsAssembly, Is.True);
+        });
+    }
 
     /// <summary>
     /// Before the check, /mcp and every other path are answered 503 with no body, and a pan never reaches the camera.

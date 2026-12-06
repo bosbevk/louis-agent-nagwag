@@ -10,12 +10,12 @@ namespace Nagwag.Devices.Service.Guards;
 /// too. It doesn't stop the server opening its socket, only a request getting past.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
-public sealed class StartupGate : IMiddleware
+internal sealed class StartupGate : IMiddleware
 {
     private bool _open;
 
-    /// <summary>Lets every request through from now on.</summary>
-    public void Open() => Volatile.Write(ref _open, true);
+    /// <summary>Lets every request through from now on. Only the service opens it, once its check has passed.</summary>
+    internal void Open() => Volatile.Write(ref _open, true);
 
     /// <summary>Passes the request on once the gate is open, and answers 503 until then.</summary>
     public Task InvokeAsync(HttpContext context, RequestDelegate next)
