@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "state-machine",
   "title": "The camera's nine states",
-  "caption": "Every arrow is a row of the transition table that changes the state, named with its input. Rows 14 and 20 keep the camera in Alert, changing only its causes, so the picture draws no arrow for them: DangerConfirmed and AlertRequested in Alert, and an AlertCleared that leaves another cause. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.",
+  "caption": "Every arrow is a row of the transition table that changes the state, named with its input. Four rows keep the state, so the picture draws no arrow for them: rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; and rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work is retried. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -106,7 +106,7 @@
       {
         "from": "watching",
         "to": "alert",
-        "word": "AlertRequested"
+        "word": "DangerConfirmed, AlertRequested"
       },
       {
         "from": "detection",
