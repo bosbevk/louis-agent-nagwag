@@ -1,0 +1,64 @@
+{
+  "kind": "cards",
+  "title": "NFX1 at a glance",
+  "caption": "Four ways round the device service's one rule until N2.4, only this machine may reach it, each closed with its test seen failing first, or with the check's own run.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "shield",
+            "title": "NFX1, only this machine, and only once it is checked",
+            "look": "highlight",
+            "text": "Five steps, from N2.1's boundary review. Skills 11, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "listener",
+            "icon": "settings",
+            "title": "No setting adds a listener",
+            "text": "Kestrel reads no endpoints from settings, at start or on a reload."
+          },
+          {
+            "id": "origin",
+            "icon": "browser",
+            "title": "Host and Origin",
+            "text": "This machine's three names only; any Origin but the service's own gets 403."
+          },
+          {
+            "id": "gate",
+            "icon": "clock",
+            "title": "The startup gate",
+            "text": "503 to every request until the bound addresses are checked."
+          },
+          {
+            "id": "ci",
+            "icon": "checks",
+            "title": "The check on GitHub",
+            "text": "Actions pinned by commit, each token only where it's needed."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "tests",
+            "icon": "code",
+            "title": "Four new test classes",
+            "text": "ReloadTests, HostFilterTests, OriginGuardTests and StartupGateTests."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "listener" },
+      { "from": "top", "to": "origin" },
+      { "from": "top", "to": "gate" },
+      { "from": "top", "to": "ci" }
+    ]
+  }
+}

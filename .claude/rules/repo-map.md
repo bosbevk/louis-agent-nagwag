@@ -32,7 +32,12 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # camera's pan tool, CameraTools, over MCP at /mcp, with its
                                # refusals past the limit and while turning (CameraMotion);
                                # put together by DeviceServiceBuilder, on the loopback
-                               # address only (LoopbackGuard), started by DeviceService,
+                               # address only, with Kestrel given no settings to read
+                               # and Guards/LoopbackGuard refusing an address setting,
+                               # answering only this machine's names and, by
+                               # Guards/OriginGuard, no page's Origin but its own,
+                               # started by DeviceService, which opens
+                               # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
                                # (CameraOptions, checked by CameraOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
@@ -41,7 +46,8 @@ src/Nagwag.Adapter             # program: the outside disc, another maker's came
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
                                # device projects' .Tests: the contract's names and range, the
-                               # pretend camera, and the service's tool and hosting over MCP
+                               # pretend camera, and the service's tool, guards and hosting
+                               # over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

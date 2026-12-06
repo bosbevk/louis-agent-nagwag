@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Guards;
 
 /// <summary>
 /// Knows what a loopback address is, and finds what would put the device service beyond this machine: a setting

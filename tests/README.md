@@ -20,9 +20,24 @@ it also holds one move at a time: a second pan while the camera turns answers an
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next.
 
-Its `Hosting/` tests hold the service as its builder puts it together. `LoopbackGuardTests` holds, offline, that only
-127.0.0.1 and [::1] pass, that every other address and every setting that would give the service an address is
-refused and named, and that a setting there but empty is refused too. `DeviceServiceBuilderTests` holds that the
+Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
+[::1] pass, that every other address and every setting that would give the service an address is refused and named,
+and that a setting there but empty is refused too. `ReloadTests` starts the service on Kestrel from a settings folder
+of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint
+is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
+`HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
+`Host` and `Origin` each test names. They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served,
+and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
+with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
+403: `null`, two values, one with a trailing slash or capitals, one that isn't an origin or carries more than a
+scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera. `StartupGateTests` hold the service's start with `HeldStart`, work
+in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
+that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
+same pan is served once the check passes; and that when the check refuses an address, the service is refused as
+before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
+nor the service's container is public.
+
+Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
 builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
@@ -34,7 +49,7 @@ With `StoppingWork`, work inside the service that does as the test says when it 
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
 loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
-the same machine makes those two fail. Run them with
+the same machine makes those two fail, and `ReloadTests` too. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The other projects get theirs as their parts fill them.
