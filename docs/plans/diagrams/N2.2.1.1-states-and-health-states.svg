@@ -230,8 +230,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word pic-ink tone-teal" x="409" y="582" text-anchor="middle">PresenceGone</text>
       <rect class="pic-pill pic-edge tone-blue" x="521" y="706" width="78" height="18" rx="9" />
       <text class="pic-pill-word pic-ink tone-blue" x="560" y="718" text-anchor="middle">TargetLeft</text>
-      <rect class="pic-pill pic-edge tone-green" x="1076" y="198" width="106" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="1129" y="210" text-anchor="middle">AlertRequested</text>
+      <rect class="pic-pill pic-edge tone-green" x="1076" y="198" width="225" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="1188.5" y="210" text-anchor="middle">DangerConfirmed, AlertRequested</text>
       <rect class="pic-pill pic-edge tone-teal" x="1058" y="316" width="225" height="18" rx="9" />
       <text class="pic-pill-word pic-ink tone-teal" x="1170.5" y="328" text-anchor="middle">DangerConfirmed, AlertRequested</text>
       <rect class="pic-pill pic-edge tone-teal" x="1022" y="434" width="225" height="18" rx="9" />
@@ -319,10 +319,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="1202">
-    <tspan class="note-head">Every arrow is a row of the transition table that changes the state, named with its input. Rows 14 and 20 keep the camera in Alert, changing only its causes, so the picture draws no arrow for them:</tspan>
-    <tspan class="note-rest">DangerConfirmed and AlertRequested in Alert, and an AlertCleared that leaves another cause. RequiredLost reaches Fault from every state but Boot and Fault;</tspan>
+    <tspan class="note-head">Every arrow is a row of the transition table that changes the state, named with its input. Four rows keep the state, so the picture draws no arrow for them:</tspan>
+    <tspan class="note-rest">rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; and rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing</tspan>
   </text>
   <text class="notes" x="38" y="1219">
-    <tspan class="note-rest">Boot reaches Fault only after its first check. Whether DangerConfirmed reaches Alert from Watching too is finding W2. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.</tspan>
+    <tspan class="note-rest">work is retried. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.</tspan>
   </text>
 </svg>
