@@ -1,9 +1,11 @@
 using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
@@ -37,7 +39,7 @@ public sealed class DeviceServiceBuilder
 
     private readonly WebApplicationBuilder _web;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
-    private ICameraPan? _camera;
+    private ICamera? _camera;
 
     /// <summary>A builder for the service, reading the program's settings.</summary>
     private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
@@ -45,8 +47,10 @@ public sealed class DeviceServiceBuilder
     /// <summary>Starts putting the service together, with the program's arguments.</summary>
     public static DeviceServiceBuilder Create(string[] args) => new(WebApplication.CreateBuilder(args));
 
-    /// <summary>The camera the service turns: the pretend one, or later a real camera's driver.</summary>
-    public DeviceServiceBuilder WithCamera(ICameraPan camera)
+    /// <summary>
+    /// The camera the service turns and takes pictures with: the pretend one, or later a real one's driver.
+    /// </summary>
+    public DeviceServiceBuilder WithCamera(ICamera camera)
     {
         _camera = camera;
         return this;
@@ -97,6 +101,7 @@ public sealed class DeviceServiceBuilder
         // The camera's range is an option from its settings, checked against the camera's reach as the service
         // starts, so a range the camera can't keep stops it before it serves a call.
         _web.Services.AddSingleton(camera);
+        _web.Services.AddSingleton<ICameraPan>(camera);
         _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
 
@@ -104,12 +109,20 @@ public sealed class DeviceServiceBuilder
         // the device hands out carries it.
         _web.Services.AddSingleton<IValidateOptions<DeviceOptions>, DeviceOptionsValidator>();
         _web.Services.AddOptions<DeviceOptions>().BindConfiguration(DeviceOptions.Section).ValidateOnStart();
+
+        // The pictures are kept in one store on the system's clock, which a test may give its own first, and each is
+        // read back at an address that carries the device's id.
+        _web.Services.TryAddSingleton(TimeProvider.System);
+        _web.Services.AddSingleton(CreateFrameStore);
+        _web.Services.AddSingleton(CreateFrameAddress);
+        _web.Services.AddSingleton<FrameResource>();
         _web.Services.AddSingleton(CreateCameraTools);
 
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
-        // camera's token. The tools join the server's list once the range is known.
+        // camera's token. The tools join the server's list once the range is known, and the pictures' resource too.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
         _web.Services.AddOptions<McpServerOptions>().Configure<CameraTools>(AddCameraTools);
+        _web.Services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
@@ -135,8 +148,25 @@ public sealed class DeviceServiceBuilder
     {
         var options = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var range = new PanLimits(options.MinDegrees, options.MaxDegrees);
-        var camera = services.GetRequiredService<ICameraPan>();
-        return new CameraTools(range, camera);
+        var camera = services.GetRequiredService<ICamera>();
+        var store = services.GetRequiredService<FrameStore>();
+        var address = services.GetRequiredService<FrameAddress>();
+        return new CameraTools(range, camera, store, address);
+    }
+
+    /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
+    private static FrameStore CreateFrameStore(IServiceProvider services) =>
+        new(FrameLimits.Default, services.GetRequiredService<TimeProvider>());
+
+    /// <summary>Where this device's pictures are read, under its id from its checked settings.</summary>
+    private static FrameAddress CreateFrameAddress(IServiceProvider services) =>
+        new(services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id);
+
+    /// <summary>Puts the pictures' resource in the list the MCP server offers.</summary>
+    private static void AddFrameResource(McpServerOptions server, FrameResource frames)
+    {
+        server.ResourceCollection ??= [];
+        server.ResourceCollection.Add(frames);
     }
 
     /// <summary>Puts the camera's tools in the list the MCP server offers.</summary>

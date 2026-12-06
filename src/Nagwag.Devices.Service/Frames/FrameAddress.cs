@@ -34,5 +34,8 @@ public sealed record FrameAddress(string DeviceId)
     }
 
     /// <summary>Everything in this device's addresses before the capture's id.</summary>
+    /// <summary>Every picture's address on this device, as a template with the capture's id left open.</summary>
+    public string Template => $"{Prefix}{{captureId}}";
+
     private string Prefix => $"{Root}{DeviceId}{Frames}";
 }

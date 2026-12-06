@@ -1,31 +1,40 @@
 {
   "kind": "sequence",
-  "title": "Nagwag.Devices.Service: a pan, and its refusals",
-  "caption": "The range is asked first and the motion second, and only a pan both allow reaches the camera. A cancelled call passes its token on, and the camera stops where it got to.",
+  "title": "Nagwag.Devices.Service: a pan, a picture, and their refusals",
+  "caption": "The range is asked first and the camera's work second, and only a job both allow reaches the camera. A picture is kept in the store and answered as a link, which resources/read serves back while the store holds it.",
   "sequence": {
     "participants": [
       { "id": "C", "icon": "user", "tone": "blue", "label": "An MCP client" },
       { "id": "T", "icon": "settings", "tone": "green", "label": "CameraTools" },
-      { "id": "M", "icon": "clock", "tone": "green", "label": "CameraMotion" },
-      { "id": "P", "icon": "box", "tone": "green", "label": "The camera" }
+      { "id": "M", "icon": "clock", "tone": "green", "label": "CameraWork" },
+      { "id": "P", "icon": "box", "tone": "green", "label": "The camera" },
+      { "id": "S", "icon": "database", "tone": "amber", "label": "FrameStore" },
+      { "id": "R", "icon": "file", "tone": "green", "label": "FrameResource" }
     ],
     "steps": [
       { "step": "message", "from": "C", "to": "T", "text": "tools/list" },
-      { "step": "reply", "from": "T", "to": "C", "text": "camera_set_pan, titled camera.set_pan, its hints" },
+      { "step": "reply", "from": "T", "to": "C", "text": "camera_set_pan and camera_capture_frame, their titles and hints" },
       { "step": "message", "from": "C", "to": "T", "text": "camera_set_pan, degrees 30" },
       { "step": "note", "over": ["T"], "text": "the range allows 30" },
-      { "step": "message", "from": "T", "to": "M", "text": "TryTake(30)" },
+      { "step": "message", "from": "T", "to": "M", "text": "TryTake(turn to 30)" },
       { "step": "reply", "from": "M", "to": "T", "text": "taken" },
       { "step": "message", "from": "T", "to": "P", "text": "PanToAsync(30, token)" },
       { "step": "message", "from": "T", "to": "M", "text": "Free()" },
       { "step": "reply", "from": "T", "to": "C", "text": "30" },
       { "step": "message", "from": "C", "to": "T", "text": "camera_set_pan, degrees 400" },
       { "step": "reply", "from": "T", "to": "C", "text": "isError: only -35 to 35, it did not move" },
-      { "step": "message", "from": "C", "to": "T", "text": "camera_set_pan, while a pan is under way" },
-      { "step": "message", "from": "T", "to": "M", "text": "TryTake(degrees)" },
-      { "step": "reply", "from": "M", "to": "T", "text": "turning, to the angle under way" },
-      { "step": "reply", "from": "T", "to": "C", "text": "isError: still turning, ask again" },
-      { "step": "note", "over": ["C", "P"], "text": "a call cancelled mid-turn: its token is cancelled, the camera stops where it got to, Free() runs, and the caller has stopped waiting" }
+      { "step": "message", "from": "C", "to": "T", "text": "camera_capture_frame" },
+      { "step": "message", "from": "T", "to": "M", "text": "TryTake(capture)" },
+      { "step": "reply", "from": "M", "to": "T", "text": "taken" },
+      { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(token), then Degrees" },
+      { "step": "message", "from": "T", "to": "M", "text": "Free()" },
+      { "step": "message", "from": "T", "to": "S", "text": "TryKeep(frame)" },
+      { "step": "reply", "from": "S", "to": "T", "text": "its capture id" },
+      { "step": "reply", "from": "T", "to": "C", "text": "a link to nagwag://camera/{id}/frames/{captureId}, and when and where it was taken" },
+      { "step": "message", "from": "C", "to": "R", "text": "resources/read, the link's address" },
+      { "step": "message", "from": "R", "to": "S", "text": "TryFind(captureId)" },
+      { "step": "reply", "from": "R", "to": "C", "text": "one image/jpeg blob, or not found as the SDK answers it" },
+      { "step": "note", "over": ["C", "P"], "text": "a job asked for while another is under way is refused at once, isError, naming the turn or the picture; a cancelled call stops the camera, and Free() still runs" }
     ]
   }
 }

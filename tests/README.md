@@ -24,6 +24,23 @@ it also holds one move at a time: a second pan while the camera turns answers an
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next.
 
+Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
+four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type
+`image/jpeg` and the picture's size, with a line saying when, in UTC, and at what angle it was taken; and that
+reading the link gives the very picture the pretend camera showed. With `ReusingCamera`, a camera that writes every
+picture into one buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its
+size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
+camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
+and a cancelled picture frees the camera for the next job.
+
+Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
+resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
+read to the resource's match and read with the address just as sent. Then, on a `FrameStore` whose clock the test
+moves, a picture is read as its own bytes twice, and seven addresses that find no picture, three malformed, another
+device's, a guessed id, a picture pushed out and one past ten minutes, are each answered with the same code and words
+as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
+asks for `2025-11-25`.
+
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
 and that a setting there but empty is refused too. `ReloadTests` starts the service on Kestrel from a settings folder
@@ -49,7 +66,8 @@ is the range the tool keeps. The device's id is read as an option too: the defau
 that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
-pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
+picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
+over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
 With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two

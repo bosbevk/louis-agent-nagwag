@@ -14,5 +14,22 @@ public enum CameraToolMessage
 
     [Description("The camera is still turning to {Degrees} degrees. Ask again once it has stopped.")]
     [Holes(typeof(CameraTurningHoles))]
-    CameraTurning
+    CameraTurning,
+
+    [Description("The camera is taking a picture. Ask again once it has taken it.")]
+    CameraCapturing,
+
+    [Description("""
+        The picture is {Bytes} bytes, more than the {MaxBytes} bytes the camera keeps in all. It was not kept.
+        """)]
+    [Holes(typeof(FrameTooLargeHoles))]
+    FrameTooLarge,
+
+    [Description("Taken at {TakenAtUtc}, facing {Degrees} degrees.")]
+    [Holes(typeof(FrameTakenHoles))]
+    FrameTaken,
+
+    [Description("Unknown resource URI: '{Uri}'")]
+    [Holes(typeof(FrameNotFoundHoles))]
+    FrameNotFound
 }

@@ -190,11 +190,11 @@ public class DeviceServiceBuilderTests
         Assert.That(await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera()), Is.Null);
 
     /// <summary>The service on this camera with these arguments, built to serve in memory but not started.</summary>
-    private static DeviceService ServedInMemory(string[] args, ICameraPan camera) =>
+    private static DeviceService ServedInMemory(string[] args, ICamera camera) =>
         DeviceServiceBuilder.Create(args).WithCamera(camera).WithWebHost(web => web.UseTestServer()).Build();
 
     /// <summary>Why the options refused the service as it was built or started, or nothing when it started.</summary>
-    private static async Task<IEnumerable<string>?> RefusalsAsync(string[] args, ICameraPan camera)
+    private static async Task<IEnumerable<string>?> RefusalsAsync(string[] args, ICamera camera)
     {
         try
         {

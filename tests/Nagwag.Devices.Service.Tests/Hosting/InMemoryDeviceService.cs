@@ -34,7 +34,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     public McpClient Client { get; }
 
     /// <summary>Builds the service for this camera and these arguments, serves it in memory, and connects.</summary>
-    public static async Task<InMemoryDeviceService> StartAsync(ICameraPan camera, params string[] args)
+    public static async Task<InMemoryDeviceService> StartAsync(ICamera camera, params string[] args)
     {
         var service = DeviceServiceBuilder.Create(args)
             .WithCamera(camera)

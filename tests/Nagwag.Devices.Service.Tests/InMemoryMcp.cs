@@ -28,7 +28,14 @@ internal sealed class InMemoryMcp : IAsyncDisposable
     public McpClient Client { get; }
 
     /// <summary>Starts a server with these tools, and connects a client to it.</summary>
-    public static async Task<InMemoryMcp> StartAsync(IEnumerable<McpServerTool> tools)
+    public static Task<InMemoryMcp> StartAsync(IEnumerable<McpServerTool> tools) => StartAsync(tools, []);
+
+    /// <summary>
+    /// Starts a server with these tools and resources, and connects a client to it, with the client's own options
+    /// when a test sets them, such as the protocol version it asks for.
+    /// </summary>
+    public static async Task<InMemoryMcp> StartAsync(
+        IEnumerable<McpServerTool> tools, IEnumerable<McpServerResource> resources, McpClientOptions? client = null)
     {
         // Two one-way pipes: what the client writes, the server reads, and the other way round.
         var toServer = new Pipe();
@@ -38,15 +45,20 @@ internal sealed class InMemoryMcp : IAsyncDisposable
         foreach (var tool in tools)
             options.ToolCollection.Add(tool);
 
+        // A server is given resources only when a test has some, so a server with none declares none.
+        var served = resources.ToList();
+        if (served.Count > 0)
+            options.ResourceCollection = [.. served];
+
         var serverTransport = new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
         var server = McpServer.Create(serverTransport, options);
         var stop = new CancellationTokenSource();
         var serving = server.RunAsync(stop.Token);
 
         var clientTransport = new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream());
-        var client = await McpClient.CreateAsync(clientTransport);
+        var connected = await McpClient.CreateAsync(clientTransport, client);
 
-        return new InMemoryMcp(server, serving, stop, client);
+        return new InMemoryMcp(server, serving, stop, connected);
     }
 
     /// <summary>Closes the client, then stops the server and waits for it to finish.</summary>

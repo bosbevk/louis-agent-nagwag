@@ -1,0 +1,246 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Time.Testing;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Tests.Tools;
+
+/// <summary>
+/// The camera's picture tool, listed and called through a real MCP client, and its picture read back through the
+/// link it answers. The camera does one thing at a time: a picture waits for no turn, and no turn for a picture.
+/// </summary>
+public class CaptureFrameTests
+{
+    private const string CaptureFrame = "camera_capture_frame";
+    private const string SetPan = "camera_set_pan";
+
+    private static readonly PanLimits EyeRange = new(-35, 35);
+    private static readonly FrameAddress GateCamera = new("gate-camera");
+
+    /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private FakeTimeProvider _clock = null!;
+    private FrameStore _store = null!;
+
+    /// <summary>A store with the real limits, on a clock that moves only when a test moves it.</summary>
+    [SetUp]
+    public void SetUp()
+    {
+        _clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 21, 30, 5, TimeSpan.Zero));
+        _store = new FrameStore(FrameLimits.Default, _clock);
+    }
+
+    /// <summary>The store's timer goes with it.</summary>
+    [TearDown]
+    public void TearDown() => _store.Dispose();
+
+    /// <summary>
+    /// The tool is listed under its wire name and title: it only looks, destroys nothing, keeps a new picture each
+    /// time, and reaches the world outside.
+    /// </summary>
+    [Test]
+    public async Task TheList_NamesCaptureFrame_WithItsTitleAndHints()
+    {
+        await using var mcp = await ServedAsync(new PretendCamera());
+
+        var tools = await mcp.Client.ListToolsAsync();
+        var tool = tools.SingleOrDefault(listed => listed.Name == CaptureFrame);
+
+        Assert.That(tool, Is.Not.Null, $"{CaptureFrame} isn't listed");
+        var hints = tool!.ProtocolTool.Annotations;
+        Assert.Multiple(() =>
+        {
+            Assert.That(tool.ProtocolTool.Title, Is.EqualTo("camera.capture_frame"));
+            Assert.That(hints?.ReadOnlyHint, Is.True);
+            Assert.That(hints?.DestructiveHint, Is.False);
+            Assert.That(hints?.IdempotentHint, Is.False);
+            Assert.That(hints?.OpenWorldHint, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// A picture answers a link to its address, a JPEG of its own size, and a line with when it was taken, in UTC,
+    /// and the angle the camera faced.
+    /// </summary>
+    [Test]
+    public async Task APicture_AnswersItsLink_AndWhenAndWhereItWasTaken()
+    {
+        var camera = new PretendCamera { Clock = _clock };
+        await camera.PanToAsync(20, CancellationToken.None);
+        await using var mcp = await ServedAsync(camera);
+        var taken = new FrameTakenHoles("2026-12-06T21:30:05Z", 20);
+
+        var result = await CaptureAsync(mcp.Client);
+
+        var link = result.Content.OfType<ResourceLinkBlock>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(link.Uri, Does.Match("^nagwag://camera/gate-camera/frames/[A-Za-z0-9_-]{22}$"));
+            Assert.That(link.MimeType, Is.EqualTo("image/jpeg"));
+            Assert.That(link.Size, Is.EqualTo(Night001().Length));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
+            Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
+        });
+    }
+
+    /// <summary>Reading the link answers the very picture the pretend camera showed.</summary>
+    [Test]
+    public async Task ReadingTheLink_AnswersThePictureTheCameraShowed()
+    {
+        await using var mcp = await ServedAsync(new PretendCamera());
+
+        var link = LinkOf(await CaptureAsync(mcp.Client));
+        var read = await mcp.Client.ReadResourceAsync(link.Uri);
+
+        Assert.That(((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray(), Is.EqualTo(Night001()));
+    }
+
+    /// <summary>
+    /// A camera that writes every picture into the same buffer can't change one already kept: the first link still
+    /// reads the first picture after the second is taken.
+    /// </summary>
+    [Test]
+    public async Task APictureKept_IsItsOwn_WhenTheCameraReusesItsBuffer()
+    {
+        var camera = new ReusingCamera(64);
+        await using var mcp = await ServedAsync(camera);
+
+        var first = LinkOf(await CaptureAsync(mcp.Client));
+        var second = LinkOf(await CaptureAsync(mcp.Client));
+
+        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(first.Uri)), Is.EqualTo(camera.Picture(1)));
+        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(second.Uri)), Is.EqualTo(camera.Picture(2)));
+    }
+
+    /// <summary>
+    /// A picture larger than the store keeps is refused, naming its size and the cap, and isn't kept.
+    /// </summary>
+    [Test]
+    public async Task APictureLargerThanTheStoreKeeps_IsRefused_AndNothingIsKept()
+    {
+        const int tooLarge = 16 * 1024 * 1024 + 1;
+        await using var mcp = await ServedAsync(new ReusingCamera(tooLarge));
+        var refusal = new FrameTooLargeHoles(tooLarge, FrameLimits.Default.MaxBytes);
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTooLarge, refusal)));
+            Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>While a pan is under way, a picture is refused, naming the turn, and the camera isn't asked.</summary>
+    [Test]
+    public async Task APictureWhileTurning_IsRefused_NamingTheTurn()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await ServedAsync(camera);
+        var pan = PanAsync(mcp.Client, 30);
+        await camera.Turning.WaitAsync(Patience);
+        var turning = new CameraTurningHoles(30);
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
+            Assert.That(camera.CapturesAsked, Is.Zero);
+        });
+        camera.LetGo();
+        await pan;
+    }
+
+    /// <summary>While a picture is being taken, a pan is refused, and so is a second one, each saying why.</summary>
+    [Test]
+    public async Task APanOrAPictureWhileCapturing_IsRefused_SayingAPictureIsBeingTaken()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await ServedAsync(camera);
+        var capture = CaptureAsync(mcp.Client);
+        await camera.Capturing.WaitAsync(Patience);
+        var capturing = MessageText.Template(CameraToolMessage.CameraCapturing);
+
+        var pan = await PanAsync(mcp.Client, 20);
+        var second = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pan.IsError, Is.True);
+            Assert.That(TextOf(pan), Is.EqualTo(capturing));
+            Assert.That(second.IsError, Is.True);
+            Assert.That(TextOf(second), Is.EqualTo(capturing));
+            Assert.That(camera.Asked, Is.Zero);
+            Assert.That(camera.CapturesAsked, Is.EqualTo(1));
+        });
+        camera.LetGo();
+        Assert.That((await capture).IsError, Is.Not.True);
+    }
+
+    /// <summary>A picture whose call is cancelled frees the camera, which takes the next job.</summary>
+    [Test]
+    public async Task ACancelledPicture_FreesTheCamera_ForTheNextJob()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await ServedAsync(camera);
+        using var cancel = new CancellationTokenSource();
+        var capture = CaptureAsync(mcp.Client, cancel.Token);
+        await camera.Capturing.WaitAsync(Patience);
+
+        await cancel.CancelAsync();
+        Assert.That(async () => await capture, Throws.InstanceOf<OperationCanceledException>());
+        await camera.Cancelled.WaitAsync(Patience);
+        camera.LetGo();
+        var next = await PanAsync(mcp.Client, 20);
+
+        Assert.That(next.IsError, Is.Not.True);
+        Assert.That(camera.Degrees, Is.EqualTo(20));
+    }
+
+    /// <summary>A server with the camera's tools and the frame resource on this test's store, and a client.</summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera)
+    {
+        var tools = new CameraTools(EyeRange, camera, _store, GateCamera);
+        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)]);
+    }
+
+    /// <summary>Asks for a picture, as the brain will; a call that never answers fails the test.</summary>
+    private static async Task<CallToolResult> CaptureAsync(
+        McpClient client, CancellationToken cancellationToken = default) =>
+        await client.CallToolAsync(CaptureFrame, cancellationToken: cancellationToken).AsTask().WaitAsync(Patience);
+
+    /// <summary>Calls the pan tool with an angle; a call that never answers fails the test.</summary>
+    private static async Task<CallToolResult> PanAsync(McpClient client, int degrees)
+    {
+        var arguments = new Dictionary<string, object?> { ["degrees"] = degrees };
+        return await client.CallToolAsync(SetPan, arguments).AsTask().WaitAsync(Patience);
+    }
+
+    /// <summary>The one link a picture answers.</summary>
+    private static ResourceLinkBlock LinkOf(CallToolResult result) =>
+        result.Content.OfType<ResourceLinkBlock>().Single();
+
+    /// <summary>The bytes of the one blob a read answers.</summary>
+    private static byte[] BytesOf(ReadResourceResult read) =>
+        ((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray();
+
+    /// <summary>The words of a result, all in one.</summary>
+    private static string TextOf(CallToolResult result) =>
+        string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+
+    /// <summary>The pretend camera's first night picture, as it lies beside the tests.</summary>
+    private static byte[] Night001() =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures", "night-001.jpg"));
+}

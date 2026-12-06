@@ -6,6 +6,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -22,14 +23,18 @@ namespace Nagwag.Devices.Service.Tools;
 public sealed class CameraTools
 {
     private readonly PanLimits _limits;
-    private readonly ICameraPan _camera;
-    private readonly CameraMotion _motion = new();
+    private readonly ICamera _camera;
+    private readonly FrameStore _store;
+    private readonly FrameAddress _address;
+    private readonly CameraWork _work = new();
 
-    /// <summary>The camera's tools, for a camera that turns within these limits.</summary>
-    public CameraTools(PanLimits limits, ICameraPan camera)
+    /// <summary>The camera's tools, for a camera that turns within these limits and keeps its pictures here.</summary>
+    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address)
     {
         _limits = limits;
         _camera = camera;
+        _store = store;
+        _address = address;
 
         // Turning changes the world outside the program and destroys nothing, and the same angle twice leaves the
         // camera where once did.
@@ -42,7 +47,22 @@ public sealed class CameraTools
             Idempotent = true,
             OpenWorld = true
         };
-        ServerTools = [McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(SetPanAsync))!, this, setPan)];
+        // A picture only looks, so it changes and destroys nothing, but each one is a new picture of the world
+        // outside.
+        var captureFrame = new McpServerToolCreateOptions
+        {
+            Name = DeviceTool.CameraCaptureFrame.Wire(),
+            Title = "camera.capture_frame",
+            ReadOnly = true,
+            Destructive = false,
+            Idempotent = false,
+            OpenWorld = true
+        };
+        ServerTools =
+        [
+            McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(SetPanAsync))!, this, setPan),
+            McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(CaptureFrameAsync))!, this, captureFrame)
+        ];
     }
 
     /// <summary>The tools, as an MCP server lists and calls them.</summary>
@@ -72,13 +92,10 @@ public sealed class CameraTools
             return Answer(refusal, isError: true);
         }
 
-        // While the camera is turning, the next pan is refused, naming where it is going, and the camera isn't asked.
-        if (!_motion.TryTake(degrees, out var turningTo))
-        {
-            var turning = new CameraTurningHoles(turningTo);
-            var busy = MessageText.Format(CameraToolMessage.CameraTurning, turning);
-            return Answer(busy, isError: true);
-        }
+        // While the camera is busy, the pan is refused, saying with what, and the camera isn't asked.
+        var turn = CameraJob.TurnTo(degrees);
+        if (!_work.TryTake(turn, out var busy))
+            return Answer(busy.Refusal(), isError: true);
 
         // The call's token goes on to the camera, so a cancelled call stops the motor; however the pan ends, the
         // camera is freed for the next one.
@@ -88,10 +105,57 @@ public sealed class CameraTools
         }
         finally
         {
-            _motion.Free();
+            _work.Free();
         }
 
         return Answer(_camera.Degrees.ToString(CultureInfo.InvariantCulture), isError: false);
+    }
+
+    /// <summary>
+    /// Takes a picture where the camera faces, keeps it, and answers a link to read it with when and where it was
+    /// taken; refused while the camera is busy, or when the picture is too large to keep.
+    /// </summary>
+    [Description("""
+        Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten
+        minutes, and when and where it was taken.
+        """)]
+    public async Task<CallToolResult> CaptureFrameAsync(CancellationToken cancellationToken)
+    {
+        // While the camera is busy, the picture is refused, saying with what, and the camera isn't asked.
+        if (!_work.TryTake(CameraJob.Capture, out var busy))
+            return Answer(busy.Refusal(), isError: true);
+
+        // The call's token goes on to the camera, and the angle is read while the camera is still held, so no pan can
+        // move it between the picture and the angle; however the picture ends, the camera is freed.
+        CameraFrame frame;
+        int degrees;
+        try
+        {
+            frame = await _camera.CaptureAsync(cancellationToken);
+            degrees = _camera.Degrees;
+        }
+        finally
+        {
+            _work.Free();
+        }
+
+        // The store keeps every picture but one larger than all it may hold, which is refused, naming both sizes.
+        if (!_store.TryKeep(frame, out var id))
+        {
+            var tooLarge = new FrameTooLargeHoles(frame.Jpeg.Length, _store.Limits.MaxBytes);
+            return Answer(MessageText.Format(CameraToolMessage.FrameTooLarge, tooLarge), isError: true);
+        }
+
+        var link = new ResourceLinkBlock
+        {
+            Uri = _address.Write(id),
+            Name = id.ToString(),
+            MimeType = FrameResource.MimeType,
+            Size = frame.Jpeg.Length
+        };
+        var taken = FrameTakenHoles.Of(frame, degrees);
+        var line = new TextContentBlock { Text = MessageText.Format(CameraToolMessage.FrameTaken, taken) };
+        return new CallToolResult { Content = [link, line] };
     }
 
     /// <summary>A tool's answer in words, marked as an error when the camera did not do what was asked.</summary>

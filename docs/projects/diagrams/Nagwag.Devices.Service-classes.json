@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator and the device's id as DeviceOptions checked by DeviceOptionsValidator, makes the tools, and puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate.",
+  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator and the device's id as DeviceOptions checked by DeviceOptionsValidator, makes the frame store, the address and the frame resource, makes the tools, and puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The tools take the camera for one job at a time through CameraWork.",
   "classes": {
     "types": [
       {
@@ -98,26 +98,74 @@
         "kind": "class",
         "members": [
           "+ServerTools",
-          "+SetPanAsync(degrees, token)"
+          "+SetPanAsync(degrees, token)",
+          "+CaptureFrameAsync(token)"
         ]
       },
       {
         "id": "motion",
-        "name": "CameraMotion",
+        "name": "CameraWork",
         "kind": "class",
         "members": [
-          "+TryTake(degrees, out turningTo)",
+          "+TryTake(job, out busy)",
           "+Free()"
         ]
       },
       {
+        "id": "job",
+        "name": "CameraJob",
+        "kind": "record",
+        "members": [
+          "+Capture",
+          "+TurnTo(degrees)",
+          "+TurningTo"
+        ]
+      },
+      {
+        "id": "busy",
+        "name": "CameraBusy",
+        "kind": "record",
+        "members": [
+          "+UnderWay",
+          "+Refusal()"
+        ]
+      },
+      {
         "id": "camera",
-        "name": "ICameraPan",
+        "name": "ICamera",
         "kind": "interface",
         "members": [
-          "+Degrees",
-          "+Reach",
-          "+PanToAsync(degrees, token)"
+          "extends ICameraPan: Degrees, Reach, PanToAsync",
+          "+CaptureAsync(token)"
+        ]
+      },
+      {
+        "id": "store",
+        "name": "FrameStore",
+        "kind": "class",
+        "members": [
+          "+Limits",
+          "+TryKeep(frame, out id)",
+          "+TryFind(id, out frame)"
+        ]
+      },
+      {
+        "id": "address",
+        "name": "FrameAddress",
+        "kind": "record",
+        "members": [
+          "+Template",
+          "+Write(id)",
+          "+TryRead(uri, out id)"
+        ]
+      },
+      {
+        "id": "resource",
+        "name": "FrameResource",
+        "kind": "class",
+        "members": [
+          "+IsMatch(uri)",
+          "+ReadAsync(request, token)"
         ]
       },
       {
@@ -144,8 +192,8 @@
         "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
-          "PanPastLimit",
-          "CameraTurning"
+          "PanPastLimit, CameraTurning, CameraCapturing",
+          "FrameTooLarge, FrameTaken, FrameNotFound"
         ]
       }
     ],
@@ -171,7 +219,18 @@
       { "from": "tools", "to": "limits", "kind": "holds" },
       { "from": "tools", "to": "camera", "kind": "holds" },
       { "from": "tools", "to": "motion", "kind": "holds" },
-      { "from": "tools", "to": "said", "kind": "uses" }
+      { "from": "tools", "to": "store", "kind": "holds" },
+      { "from": "tools", "to": "address", "kind": "holds" },
+      { "from": "tools", "to": "said", "kind": "uses" },
+      { "from": "motion", "to": "job", "kind": "holds" },
+      { "from": "motion", "to": "busy", "kind": "creates" },
+      { "from": "busy", "to": "said", "kind": "uses" },
+      { "from": "builder", "to": "store", "kind": "creates" },
+      { "from": "builder", "to": "address", "kind": "creates" },
+      { "from": "builder", "to": "resource", "kind": "creates" },
+      { "from": "resource", "to": "store", "kind": "holds" },
+      { "from": "resource", "to": "address", "kind": "holds" },
+      { "from": "resource", "to": "said", "kind": "uses" }
     ]
   }
 }

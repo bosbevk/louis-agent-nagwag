@@ -1,11 +1,11 @@
 # Nagwag.Devices.Service
 
-> **Explanation.** How the device service offers a camera's tool over MCP, refuses what the camera mustn't do, and
-> keeps to this machine, and where to look in it. **Elsewhere:** the names and the interface it serves are
-> [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the camera it serves today is
-> [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> **Explanation.** How the device service offers a camera's tools over MCP, refuses what the camera mustn't do,
+> serves back the pictures it took, and keeps to this machine, and where to look in it. **Elsewhere:** the names and
+> the interface it serves are [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the camera it serves today
+> is [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan, takes one pan at a time, and turns the pretend camera](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, does one job at a time, keeps its pictures in memory to be read back, and serves the pretend camera](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -13,12 +13,13 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers one tool,
-`camera_set_pan`, which turns a camera to face an angle, and the camera behind it is the pretend one.
+the tools its device offers, and when one is called it does the job or says why not. Today it offers two tools.
+`camera_set_pan` turns a camera to face an angle. `camera_capture_frame` takes a picture and answers a link, which
+the caller reads back through MCP's `resources/read`. The camera behind both is the pretend one.
 
-What matters most is what the service refuses. It turns down an angle past the camera's range, and a second pan
-while the camera is still turning. Both are refused in its own code, before the camera is asked. So whatever a
-model asks, and whatever its prompt says, the camera can't be told to do what it mustn't. That's
+What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
+a picture, while the camera is busy with another. Each is refused in its own code, before the camera is asked. So
+whatever a model asks, and whatever its prompt says, the camera can't be told to do what it mustn't. That's
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md): a device's limits live in the device.
 
 The service also keeps to this machine. A tool call to a device must carry a token the device checks, by
@@ -27,8 +28,9 @@ it is, the service listens on the loopback address only, so nothing beyond this 
 answers only a request addressed to this machine, from no web page but its own.
 
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
-tools, a pan works, two are refused, and one is cancelled halfway. The types and the settings come after it, to look
-things up.
+tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
+an address that finds no picture is answered not found. The types and the settings come after it, to look things
+up.
 
 ## How it works
 
@@ -37,7 +39,8 @@ things up.
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in three
-moves: `Create` with the program's arguments, `WithCamera` with the camera, then `Build`. A builder given no camera
+moves: `Create` with the program's arguments, `WithCamera` with the camera, then `Build`. The camera is an `ICamera`
+from the contract: one object that both turns and takes pictures. A builder given no camera
 refuses to build, naming `WithCamera`. `Program.cs` is three lines: the camera, the build and the run.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
@@ -103,6 +106,11 @@ it as the service starts. It must be a plain name: one to 63 lowercase letters, 
 nor ending with a hyphen, as a host name's label is in RFC 1123. Such a name sits in an address or a log line as it
 is, with nothing to escape. Any other stops the program, naming the id it was given.
 
+The builder also makes the one store the pictures are kept in, `FrameStore`, on the system's clock. It registers
+that clock only when none is registered yet, so a test can give the service a clock of its own first. Beside the
+store it makes `FrameAddress` from the checked id, and the resource that reads pictures back, `FrameResource`, which
+joins the MCP server's resources as the tools join its tools.
+
 Every stop here throws, with its words from `DeviceServiceStartMessage`. Nothing is logged as a warning and carried
 past.
 
@@ -140,25 +148,34 @@ carry is what says who.
 
 ### 3. Listing the tools
 
-![A pan and its refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a pan while turning is refused, and a cancelled pan stops the camera where it got to](diagrams/Nagwag.Devices.Service-sequence.svg)
+![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
-A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The service answers with one tool,
-`camera_set_pan`. Its name comes from the contract's `DeviceTool`, so the service, the brain and the tests can't
-spell it differently.
+A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The service answers with two tools,
+`camera_set_pan` and `camera_capture_frame`. Their names come from the contract's `DeviceTool`, so the service, the
+brain and the tests can't spell them differently.
 
-The listing carries what a model reads to decide how to use the tool. Its title is `camera.set_pan`. Its four hints
-say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once did),
-and it's open-world (it changes something outside the program). Its description says it turns the camera to an
+The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
+hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
+did), and it's open-world (it changes something outside the program). Its description says it turns the camera to an
 absolute angle, not by an amount, and answers the angle the camera now faces. Its one input, `degrees`, says 0 is
 straight ahead, negative is left and positive is right. It adds that the device checks it against the camera's range.
+
+The picture's title is `camera.capture_frame`. Its hints say it's read-only, it destroys nothing, it isn't idempotent
+(each call takes a new picture), and it's open-world. Its description says it takes one picture where the camera faces
+now, and answers a link to the JPEG, read with `resources/read` for ten minutes, with when and where it was taken. It
+takes no input.
+
+The server also says it serves resources. Asked with `resources/templates/list`, it lists one template, the pictures'
+address with the capture's id left open, `nagwag://camera/{deviceId}/frames/{captureId}` with the device's id written
+in, of type `image/jpeg`. Asked with `resources/list`, it lists nothing, since no picture is there until one is taken.
 
 The service serves MCP stateless, so each request stands alone.
 
 ### 4. A pan inside the range
 
 The client calls `camera_set_pan` with `degrees` set to 30. `CameraTools` asks the range first, `PanLimits`, which
-answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraMotion` to take the camera for
-this pan. The camera is still, so the pan goes ahead.
+answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take the camera for
+this job, a `CameraJob` turning to 30. The camera is free, so the pan goes ahead.
 
 The tool asks the camera to turn, passing on the call's cancellation token. Once the turn is done, however it ended,
 the camera is freed for the next pan. The answer is the angle the camera now faces, `30`, as plain text.
@@ -170,25 +187,29 @@ asked. The answer reads: "The camera can't turn to 400 degrees, only -35 to 35. 
 
 The answer is marked `isError`, MCP's flag for a tool that didn't do what it was asked. That flag is what tells the
 caller the camera didn't move. A plain answer that only reads like an error would be taken as a turn that happened.
-The range is always asked first, so a pan past it is refused for the range even while the camera is turning.
+The range is always asked first, so a pan past it is refused for the range even while the camera is busy.
 
-### 6. A pan while turning, refused
+### 6. One job at a time: a pan or a picture while the camera is busy, refused
 
-A motor must never be told two things at once, and MCP's server handles requests side by side. So `CameraMotion`
-knows whether the camera is turning, and to which angle. A pan that arrives mid-turn is refused at once, marked
-`isError`, naming the angle under way: "The camera is still turning to 20 degrees. Ask again once it has stopped."
-It never reaches the camera.
+A motor must never be told two things at once, and MCP's server handles requests side by side. A picture taken
+mid-turn would show neither angle, too. So the camera does one job at a time. `CameraWork` knows the job under way, a
+`CameraJob`: a turn to an angle, or a picture. A job that arrives while another is under way is refused at once,
+marked `isError`, and never reaches the camera. The refusal comes from `CameraBusy`, the job under way, which says
+what it is. A turn under way names its angle: "The camera is still turning to 20 degrees. Ask again once it has
+stopped." A picture under way says so: "The camera is taking a picture. Ask again once it has taken it." That holds
+for a pan during a picture, a picture during a pan and a second picture during the first.
 
 That's the Balking pattern: act only in the state that allows it, and refuse otherwise. The class's own summary gives
-its reason for refusing rather than queuing. A pan that waited in a queue would turn the camera to an angle chosen for
-a moment that has passed. So the caller hears where the camera is going, and asks again.
+its reason for refusing rather than queuing. A job that waited in a queue would act on a moment that has passed. So
+the caller hears what the camera is doing, and asks again.
 
 ### 7. A cancelled pan stops at the angle reached
 
 A caller can give up on a pan halfway. Over stateless HTTP, the client's cancelled call ends its request, and the
 request's end cancels the token the tool passed to the camera. The camera stops where it got to and faces that
 angle. The tool frees it, and the next pan goes ahead as usual. The caller has stopped waiting, so it reads no answer:
-its call ends cancelled.
+its call ends cancelled. A cancelled picture goes the same way: the token reaches the camera, no picture is kept,
+and the camera is freed for the next job.
 
 This is the camera's job, through the contract: the service passes the token on, and a camera honours it. The
 pretend camera turns at once, so it only honours a token already cancelled before it turns. The tests prove a
@@ -196,16 +217,50 @@ cancelled turn with a camera of their own, held mid-turn until the test cancels 
 [cancellation rule](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation) says a
 receiver should stop processing a cancelled request and send no response.
 
+### 8. A picture, kept and answered as a link
+
+The client calls `camera_capture_frame`. `CameraTools` takes the camera for a picture, asks it for one with the
+call's token, and reads the angle it faces while the camera is still held, so no pan can move it in between. Then it
+frees the camera, however the picture ended.
+
+The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. It holds at most 20
+pictures and 16 MiB in all, for ten minutes each. When a new one doesn't fit, the oldest go first, and a timer lets
+go of each one as its ten minutes end. The store gives each picture a capture id, `FrameId`: 128 random bits written
+as 22 URL-safe characters. A picture keeps its own copy of its bytes, so a camera that writes every picture into the
+same buffer can't change one already kept. A picture larger than the store's 16 MiB is refused, marked `isError`,
+naming its size and the cap, and nothing is kept.
+
+The answer is two parts. The first is a `resource_link`, MCP's way of pointing at a resource without sending it, to
+`nagwag://camera/{deviceId}/frames/{captureId}`. It carries the type `image/jpeg` and the picture's size in bytes.
+The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing 20 degrees.", the time in UTC as ISO 8601 to
+the second.
+
+### 9. Reading a picture back, or not found
+
+The client reads the link with `resources/read`. The MCP SDK asks each resource whether the address is its own, and
+`FrameResource` answers by reading it with `FrameAddress` alone, never asking the store. An address is the device's
+own only when it reads back to itself exactly: the prefix with this device's id, then a capture id that writes back
+the same 22 characters. So a query, a trailing slash, capitals, another device's id or an escaped character is never
+its own. The read then reads the address again and asks the store. A picture still held is answered as one blob of
+its bytes, of type `image/jpeg`, and read the same again as often as it's asked for.
+
+Every other address is answered not found, and the answer is exactly what the SDK gives an address no resource
+serves: the words "Unknown resource URI: '…'" with the address as sent, and no data. The code depends on the
+protocol version the client and the server agreed. From `2026-07-28`, the version the SDK agrees by default, it is
+-32602, invalid parameters; before it, as with a client that asks for `2025-11-25`, it is -32002, resource not found.
+So a caller can't tell a guessed id from a picture pushed out or past its ten minutes, nor from an address that was
+never the device's.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the tools with the camera's motion, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the tools with the camera's work, its job and why it is busy, the frame store, the address and the frame resource, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range and the device's id as checked options, MCP with the camera's tools, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range and the device's id as checked options, the frame store on the system's clock unless one is given, the address and the frame resource, MCP with the camera's tools and the resource, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
@@ -214,12 +269,19 @@ This is the place to look things up.
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
-| `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
-| `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
+| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
+| `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
+| `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
+| `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
+| `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
+| `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
+| `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
+| `Frames/FrameResource.cs` | The pictures through `resources/read`: an address of its own read from the store, anything else not found as the SDK answers it |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: seven texts |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools answer a caller in words: past the limit, and still turning |
-| `Messages/Camera/Holes/` | One record for each camera text's holes: `PanPastLimitHoles` and `CameraTurningHoles` |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, a picture too large, when and where one was taken, and not found |
+| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -244,15 +306,24 @@ in code beside it. So are the names a request may be addressed to and the origin
 
 A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `SetPanAsync` is. Its name
 is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
-`Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that moves
-something asks the device's limits and its motion before the hardware, as `camera_set_pan` does. Then the pretend device and the real one refuse alike.
+`Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that uses
+the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
+Then the pretend device and the real one refuse alike.
 
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
 its hints and descriptions, a pan that turns, the two refusals in their exact words, and a cancelled pan.
-`HeldCamera` is a camera those tests keep mid-turn. `LoopbackGuardTests` checks addresses and settings offline.
+`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. `CaptureFrameTests` calls the picture tool the
+same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
+pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
+holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
+and a cancelled picture that frees the camera. `FrameResourceTests` proves first, with a resource of its own, that the
+SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
+the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
+as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
+`LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
 `PanRequest`, with the `Host` and `Origin` each names. They hold that this machine's names and the service's own
@@ -264,7 +335,8 @@ gate nor the service's container is part of the public API.
 `DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
 range is the one the tool keeps. It holds that the device's id is read as an option, that the default starts the
 service, and that seven ids that aren't plain names are refused by name, beside four plain ones that start.
-`DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port
+`DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
+address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
 `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub
 runs them with every other unit test.
@@ -272,14 +344,15 @@ runs them with every other unit test.
 
 ## Limits and plans
 
-It offers one tool, for one camera, and only the pretend camera stands behind it. It checks no token and speaks no
-HTTPS, so it keeps to the loopback address and its port is fixed. The tests hold a second pan while one is held
-mid-turn, but not two pans that arrive at almost the same instant. What comes next is in
+It offers two tools, for one camera, and only the pretend camera stands behind them. It checks no token and speaks
+no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in memory only, so a restart
+loses them. The tests hold a second job while one is held mid-turn or mid-picture, but not two that arrive at almost
+the same instant. What comes next is in
 [the work log](../work-log.md).
 
 ## Related docs
 
-[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the tool's name, the range and the camera's interface;
+[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the tools' names, the range, the camera's interface and its picture;
 [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend camera; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 a device's limits; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
 call will carry; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's

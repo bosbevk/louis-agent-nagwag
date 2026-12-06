@@ -31,6 +31,9 @@ public sealed class FrameStore : IDisposable
             Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
+    /// <summary>The most the store keeps, and for how long.</summary>
+    public FrameLimits Limits => _limits;
+
     /// <summary>How many pictures are held now.</summary>
     public int Count
     {

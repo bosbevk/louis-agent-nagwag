@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages;
@@ -35,6 +37,25 @@ public class DeviceServiceTests
         var tools = await device.Client.ListToolsAsync();
 
         Assert.That(tools.Select(tool => tool.Name), Does.Contain("camera_set_pan"));
+    }
+
+    /// <summary>
+    /// The service takes a picture and serves it back: the link carries the device's id from its settings, and
+    /// reading it answers the picture the camera took.
+    /// </summary>
+    [Test]
+    public async Task TheService_ServesAPicture_AtAnAddressWithItsDeviceId()
+    {
+        var camera = new ReusingCamera(32);
+        await using var device = await InMemoryDeviceService.StartAsync(camera, "--Device:Id=gate-camera");
+
+        var taken = await device.Client.CallToolAsync("camera_capture_frame").AsTask().WaitAsync(Patience);
+        var link = taken.Content.OfType<ResourceLinkBlock>().Single();
+        var read = await device.Client.ReadResourceAsync(link.Uri);
+
+        Assert.That(link.Uri, Does.StartWith("nagwag://camera/gate-camera/frames/"));
+        Assert.That(((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray(),
+            Is.EqualTo(camera.Picture(1)));
     }
 
     /// <summary>A server that tells no address proves nothing, so the service stops rather than run unseen.</summary>

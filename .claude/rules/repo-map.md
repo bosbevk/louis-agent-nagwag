@@ -34,8 +34,10 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
-                               # camera's pan tool, CameraTools, over MCP at /mcp, with its
-                               # refusals past the limit and while turning (CameraMotion);
+                               # camera's pan and picture tools, CameraTools, over MCP at
+                               # /mcp, with a refusal past the limit and one job at a time
+                               # (CameraWork), and its pictures kept in Frames/FrameStore
+                               # and read back through Frames/FrameResource;
                                # put together by DeviceServiceBuilder, on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
