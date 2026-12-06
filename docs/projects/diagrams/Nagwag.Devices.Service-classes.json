@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one sentence at a time through SpeechTurn.",
+  "caption": "The program asks the builder for the service, with the parts it has. The builder refuses no part, and an opening setting through LoopbackGuard, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through CameraWork, and the speaker's tool takes it for one utterance at a time through SpeechTurn.",
   "classes": {
     "types": [
       {

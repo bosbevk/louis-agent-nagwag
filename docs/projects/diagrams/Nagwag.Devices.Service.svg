@@ -292,7 +292,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z" />
       </g>
       <text class="crd-name" x="477" y="262" text-anchor="start">One</text>
-      <text class="crd-name" x="477" y="283" text-anchor="start">sentence</text>
+      <text class="crd-name" x="477" y="283" text-anchor="start">utterance</text>
       <text class="pic-text" x="477" y="311" text-anchor="start">audio_speak:</text>
       <text class="pic-text" x="477" y="329" text-anchor="start">plain, at most</text>
       <text class="pic-text" x="477" y="347" text-anchor="start">200 characters,</text>
@@ -380,6 +380,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as</tspan>
   </text>
   <text class="notes" x="38" y="746">
-    <tspan class="note-rest">records, and says one plain sentence at a time within the speaker's limits.</tspan>
+    <tspan class="note-rest">records, and says one plain utterance at a time within the speaker's limits.</tspan>
   </text>
 </svg>

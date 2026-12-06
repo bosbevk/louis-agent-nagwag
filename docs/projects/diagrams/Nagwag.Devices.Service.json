@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain sentence at a time within the speaker's limits.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits.",
   "cards": {
     "rows": [
       {
@@ -38,7 +38,7 @@
           {
             "id": "speech",
             "icon": "message",
-            "title": "One sentence",
+            "title": "One utterance",
             "text": "audio_speak: plain, at most 200 characters, one at a time, a rest after, cut off at 15 s."
           },
           {

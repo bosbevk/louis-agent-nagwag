@@ -90,8 +90,8 @@ hotspots, and from then on `FindHotspotsAsync` answers those, in the same order.
 list, so a test that changes its own list afterwards doesn't change what the sensor answers.
 
 `PretendSpeaker` keeps `ISpeaker`. It plays at once, so `SpeakAsync` is done the moment it's called, which keeps the
-contract's promise that it answers only once it's silent. It keeps each sentence it was asked to say, with its volume,
-as an `Utterance`, and `Said` gives a test a copy of them all, in order. A sentence whose caller has already given up
+contract's promise that it answers only once it's silent. It keeps each utterance it was asked to say, with its volume,
+as an `Utterance`, and `Said` gives a test a copy of them all, in order. An utterance whose caller has already given up
 isn't kept.
 
 `Show`, `Sense` and `Said` belong to the pretend classes, not to the contract. So the device service, which holds only
@@ -110,8 +110,8 @@ This is the place to look things up.
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them |
-| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every sentence with its volume, in order |
-| `Speech/Utterance.cs` | One sentence said, and its volume in percent |
+| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order |
+| `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 
 ## Configuration
 
@@ -142,7 +142,7 @@ name with another licence's link. It holds that each expected observation has a 
 and a count inside its range, that the empty garden expects nothing, and that every picture starts FF D8.
 `PretendPresenceSensorTests`, `PretendThermalSensorTests` and `PretendSpeakerTests` hold that each starts with
 nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's
-also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled sentence isn't
+also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
 
 ## Limits and plans

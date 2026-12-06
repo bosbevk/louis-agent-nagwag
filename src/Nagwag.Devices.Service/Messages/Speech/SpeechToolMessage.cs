@@ -33,7 +33,7 @@ public enum SpeechToolMessage
     Speaking,
 
     [Description("""
-        The speaker is resting after its last sentence. Seconds left before it speaks again: {SecondsLeft}.
+        The speaker is resting after its last utterance. Seconds left before it speaks again: {SecondsLeft}.
         """)]
     [Holes(typeof(CoolingDownHoles))]
     CoolingDown,
@@ -42,6 +42,6 @@ public enum SpeechToolMessage
     [Holes(typeof(CutOffHoles))]
     CutOff,
 
-    [Description("The sentence was said in full.")]
+    [Description("The utterance was said in full.")]
     Spoken
 }

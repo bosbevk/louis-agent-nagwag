@@ -7,7 +7,7 @@ using Nagwag.Devices.Service.Speech;
 namespace Nagwag.Devices.Service.Tests.Speech;
 
 /// <summary>
-/// One sentence at a time: a second is refused while the first is spoken, and after it the speaker rests for five
+/// One utterance at a time: a second is refused while the first is spoken, and after it the speaker rests for five
 /// seconds, counted from when it fell silent. Every turn here runs on a pretend clock, so no test waits.
 /// </summary>
 public class SpeechTurnTests
@@ -70,7 +70,7 @@ public class SpeechTurnTests
     }
 
     /// <summary>
-    /// The rest starts when the speaker falls silent, not when it began: a long sentence still rests five seconds.
+    /// The rest starts when the speaker falls silent, not when it began: a long utterance still rests five seconds.
     /// </summary>
     [Test]
     public void TheRest_StartsWhenTheTurnIsFreed_NotWhenItWasTaken()

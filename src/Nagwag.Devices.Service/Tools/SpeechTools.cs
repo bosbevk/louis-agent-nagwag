@@ -32,7 +32,7 @@ public sealed class SpeechTools
         _turn = turn;
         _clock = clock;
 
-        // Speaking changes the world outside and destroys nothing, but each sentence is heard again, so it is never
+        // Speaking changes the world outside and destroys nothing, but each utterance is heard again, so it is never
         // idempotent.
         var speak = new McpServerToolCreateOptions
         {
@@ -50,12 +50,12 @@ public sealed class SpeechTools
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
     /// <summary>
-    /// Says one sentence at the device's volume, or refuses without asking the speaker; past the deadline it is cut
+    /// Says one utterance at the device's volume, or refuses without asking the speaker; past the deadline it is cut
     /// off. The turn is freed only once the speaker is silent.
     /// </summary>
     [Description("""
-        Says one sentence aloud through the device's speaker, at the device's own volume. Plain words only, at most
-        200 characters, one sentence at a time with a short rest after each; the device checks it and refuses
+        Says one utterance aloud through the device's speaker, at the device's own volume. Plain words only, at most
+        200 characters, one utterance at a time with a short rest after each; the device checks it and refuses
         anything else.
         """)]
     public async Task<CallToolResult> SpeakAsync(
@@ -63,7 +63,7 @@ public sealed class SpeechTools
         string text,
         CancellationToken cancellationToken)
     {
-        // A text the device won't say, or a sentence while the speaker speaks or rests, is refused, marked as an
+        // A text the device won't say, or an utterance while the speaker speaks or rests, is refused, marked as an
         // error, and the speaker is never asked.
         if (!_limits.TryAccept(text, out var notSaid))
             return Answer(notSaid, isError: true);
@@ -71,14 +71,14 @@ public sealed class SpeechTools
             return Answer(notNow, isError: true);
 
         // The speaker hears the caller's cancellation and the deadline alike. It returns only once it is silent, so
-        // the turn is freed, and the rest starts, only then, however the sentence ended.
+        // the turn is freed, and the rest starts, only then, however the utterance ended.
         using var deadline = new CancellationTokenSource(_limits.Deadline, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
             await _speaker.SpeakAsync(text, _limits.VolumePercent, either.Token);
         }
-        // Past the deadline the sentence was cut off, which the caller hears as an error; a caller's own
+        // Past the deadline the utterance was cut off, which the caller hears as an error; a caller's own
         // cancellation goes on to the caller, as a pan's does.
         catch (OperationCanceledException) when (deadline.IsCancellationRequested &&
                                                  !cancellationToken.IsCancellationRequested)

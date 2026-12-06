@@ -47,7 +47,7 @@ public class DeviceToolTests
     public void ThermalGetHotspots_TravelsAsThermalGetHotspots() =>
         Assert.That(WireNameOf(DeviceTool.ThermalGetHotspots), Is.EqualTo("thermal_get_hotspots"));
 
-    /// <summary>Speaking a sentence travels as audio_speak.</summary>
+    /// <summary>Speaking an utterance travels as audio_speak.</summary>
     [Test]
     public void AudioSpeak_TravelsAsAudioSpeak() =>
         Assert.That(WireNameOf(DeviceTool.AudioSpeak), Is.EqualTo("audio_speak"));

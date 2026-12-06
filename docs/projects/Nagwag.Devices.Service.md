@@ -18,11 +18,11 @@ the tools its device offers, and when one is called it does the job or says why 
 `camera_set_pan` turns a camera to face an angle. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
-`audio_speak` says one plain sentence aloud. Each part behind them is a pretend one. A device is given only the parts
+`audio_speak` says one plain utterance aloud. Each part behind them is a pretend one. A device is given only the parts
 it has, and serves only their tools.
 
 What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
-a picture, while the camera is busy with another. It turns down a sentence too long, not plain, or asked while the
+a picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
 speaker speaks or rests, and cuts off one that runs past its deadline. Each is refused in its own code, before the
 part is asked. So whatever a model asks, and whatever its prompt says, the device can't be told to do what it
 mustn't. That's
@@ -36,7 +36,7 @@ answers only a request addressed to this machine, from no web page but its own.
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
-Last, the speaker says a sentence, refuses what it won't say, and is cut off past its deadline. The types and the
+Last, the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. The types and the
 settings come after it, to look things up.
 
 ## How it works
@@ -309,12 +309,14 @@ world outside the program).
 A call cancelled by its caller passes its cancellation on to the sensor. Each tool is served only when its sensor was
 given, so a device with only a presence sensor lists `motion_get_presence` alone.
 
-### 11. One plain sentence at a time: the speaker
+### 11. One plain utterance at a time: the speaker
 
-The client calls `audio_speak` with one input, `text`, the words to say. There is no volume to ask for: the device
+The client calls `audio_speak` with one input, `text`, the words to say. An utterance is one call's text, whatever
+it holds: "Hello. Please leave the property." is one utterance of two sentences, and the device never looks for where
+a sentence ends. What it holds is the call, the length, the plain words and the time. There is no volume to ask for: the device
 speaks at its own, 70 percent. The tool's title is `audio.speak`. Its hints say it isn't read-only, it destroys
-nothing, it isn't idempotent (each sentence is heard again) and it's open-world. Its description says plain words
-only, at most 200 characters, one sentence at a time with a short rest after each, and that the device checks it.
+nothing, it isn't idempotent (each utterance is heard again) and it's open-world. Its description says plain words
+only, at most 200 characters, one utterance at a time with a short rest after each, and that the device checks it.
 
 `SpeechTools` checks the text against `SpeechLimits` first, held in code as the port is, so no setting can make the
 device say more or louder. A blank text is refused, saying there is nothing to say. A text of more than 200
@@ -324,18 +326,18 @@ elements, so an emoji or a letter with its accent is one, however many units the
 tab among them. Each refusal is marked `isError`, and the speaker is never asked. These numbers are picked to be
 safe rather than measured.
 
-Then the speaker's turn, `SpeechTurn`. One sentence plays at a time: a second while the first plays is refused at
-once, saying the speaker is speaking, and never queued, the same Balking as the camera's work. After each sentence
-the speaker rests five seconds, counted from when it fell silent. A sentence in that rest is refused, saying how many
+Then the speaker's turn, `SpeechTurn`. One utterance plays at a time: a second while the first plays is refused at
+once, saying the speaker is speaking, and never queued, the same Balking as the camera's work. After each utterance
+the speaker rests five seconds, counted from when it fell silent. An utterance in that rest is refused, saying how many
 whole seconds are left, rounded up.
 
 With the turn taken, the speaker is asked to say the text at its volume, with a token that the caller's cancellation
 and a 15-second deadline both cancel. The contract's `ISpeaker` returns only once playback has stopped, and a cut-off
 one throws its cancellation only once silent, so the turn is freed, and the rest starts, only when the speaker is
 really silent, and the tool knows a cut-off from an utterance said in full. Past the deadline the answer
-is `isError`, saying the speaker was cut off after 15 seconds, so not all of it was said. While a cut-off sentence
+is `isError`, saying the speaker was cut off after 15 seconds, so not all of it was said. While a cut-off utterance
 still plays on, a new one is still refused as speaking. A caller who cancels gets the cancellation back, as with a
-pan. A sentence said in full answers "The sentence was said in full."
+pan. An utterance said in full answers "The utterance was said in full."
 
 The device holds only how much it may say, never what. What the agent should say, polite, brief and never a threat,
 is the watcher's identity's to hold, in part 3.
@@ -367,7 +369,7 @@ This is the place to look things up.
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: the limits first, then the turn, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
-| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one sentence at a time, refused at once otherwise, then the rest from when it fell silent |
+| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
 | `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
@@ -437,11 +439,11 @@ and object schemas, a presence reading answered as its record with the radar and
 text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
 cancelled call that reaches the sensor's token. `HeldSensor` is a sensor those tests keep mid-reading.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
-its one input, a sentence that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the
+its one input, an utterance that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the
 speaker never asked. With `HeldSpeaker`, a speaker that plays on until the test lets it stop, cancelled or not, it
-holds a second sentence refused while the first plays, a sentence cut off at 15 seconds and refused again until the
+holds a second utterance refused while the first plays, an utterance cut off at 15 seconds and refused again until the
 speaker is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only
-once it stops, and a sentence in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
+once it stops, and an utterance in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
 the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
 counted from silence, and one turn given when many ask at once.
 `LoopbackGuardTests` checks addresses and settings offline.

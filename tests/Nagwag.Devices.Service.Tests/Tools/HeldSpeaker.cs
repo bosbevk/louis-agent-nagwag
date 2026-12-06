@@ -25,13 +25,13 @@ internal sealed class HeldSpeaker : ISpeaker
         }
     }
 
-    /// <summary>Done once a sentence has reached the speaker and it has started playing.</summary>
+    /// <summary>Done once an utterance has reached the speaker and it has started playing.</summary>
     public Task Speaking => _speaking.Task;
 
-    /// <summary>Done once a sentence's token was cancelled, while it still plays until the test lets it stop.</summary>
+    /// <summary>Done once an utterance's token was cancelled, while it plays on until the test lets it stop.</summary>
     public Task Cancelled => _cancelled.Task;
 
-    /// <summary>Lets the playback under way stop, and every sentence after it stop at once.</summary>
+    /// <summary>Lets the playback under way stop, and every utterance after it stop at once.</summary>
     public void LetGo() => _letGo.TrySetResult();
 
     /// <inheritdoc />

@@ -3,8 +3,8 @@ using Nagwag.Devices.Contract.Speech;
 namespace Nagwag.Devices.Emulators.Speech;
 
 /// <summary>
-/// A speaker with no hardware behind it. It plays at once, so each sentence is done the moment it is said, and it
-/// keeps every sentence with its volume for a test to read.
+/// A speaker with no hardware behind it. It plays at once, so each utterance is done the moment it is said, and it
+/// keeps every utterance with its volume for a test to read.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here a list kept in memory instead of sound. It keeps the
@@ -16,7 +16,7 @@ public sealed class PretendSpeaker : ISpeaker
     private readonly Lock _gate = new();
     private readonly List<Utterance> _said = [];
 
-    /// <summary>Every sentence said so far, with its volume, in order, as a copy.</summary>
+    /// <summary>Every utterance said so far, with its volume, in order, as a copy.</summary>
     public IReadOnlyList<Utterance> Said
     {
         get
@@ -29,7 +29,7 @@ public sealed class PretendSpeaker : ISpeaker
     /// <inheritdoc />
     public Task SpeakAsync(string text, int volumePercent, CancellationToken cancellationToken)
     {
-        // A caller that has already given up gets no sentence, and nothing is kept.
+        // A caller that has already given up gets no utterance, and nothing is kept.
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 

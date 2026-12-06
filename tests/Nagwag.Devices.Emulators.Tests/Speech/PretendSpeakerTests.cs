@@ -3,7 +3,7 @@ using Nagwag.Devices.Emulators.Speech;
 namespace Nagwag.Devices.Emulators.Tests.Speech;
 
 /// <summary>
-/// The pretend speaker keeps every sentence it was asked to say, with its volume, in the order it was said.
+/// The pretend speaker keeps every utterance it was asked to say, with its volume, in the order it was said.
 /// </summary>
 public class PretendSpeakerTests
 {
@@ -12,9 +12,9 @@ public class PretendSpeakerTests
     public void AtFirst_NothingIsSaid() =>
         Assert.That(new PretendSpeaker().Said, Is.Empty);
 
-    /// <summary>Three sentences said are kept with their volumes, in order.</summary>
+    /// <summary>Three utterances said are kept with their volumes, in order.</summary>
     [Test]
-    public async Task ThreeSentences_AreKeptWithTheirVolumes_InOrder()
+    public async Task ThreeUtterances_AreKeptWithTheirVolumes_InOrder()
     {
         var speaker = new PretendSpeaker();
 
@@ -30,9 +30,9 @@ public class PretendSpeakerTests
             }));
     }
 
-    /// <summary>A sentence whose caller has already given up isn't said, and isn't kept.</summary>
+    /// <summary>An utterance whose caller has already given up isn't said, and isn't kept.</summary>
     [Test]
-    public void ASentenceAlreadyCancelled_Throws_AndIsNotKept()
+    public void AnUtteranceAlreadyCancelled_Throws_AndIsNotKept()
     {
         var speaker = new PretendSpeaker();
 

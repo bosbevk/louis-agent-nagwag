@@ -42,7 +42,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # and read back through Frames/FrameResource; the two
                                # sensors' readings, SensorTools, each a typed record;
                                # the speaker's audio_speak, SpeechTools, within
-                               # Speech/SpeechLimits, one sentence at a time by
+                               # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
                                # device has, refusing one with none, on the loopback

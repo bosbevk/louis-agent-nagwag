@@ -21,6 +21,6 @@ public enum DeviceTool
     /// <summary>Finds the warm places on the thermal sensor's grid.</summary>
     [WireName("thermal_get_hotspots")] ThermalGetHotspots,
 
-    /// <summary>Says one short sentence aloud.</summary>
+    /// <summary>Says one short utterance aloud.</summary>
     [WireName("audio_speak")] AudioSpeak
 }

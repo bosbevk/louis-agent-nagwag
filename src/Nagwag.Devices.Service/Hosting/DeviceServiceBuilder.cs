@@ -77,7 +77,7 @@ public sealed class DeviceServiceBuilder
         return this;
     }
 
-    /// <summary>The speaker the service says sentences through: the pretend one, or a real one's driver.</summary>
+    /// <summary>The speaker the service says utterances through: the pretend one, or a real one's driver.</summary>
     public DeviceServiceBuilder WithSpeaker(ISpeaker speaker)
     {
         _speaker = speaker;

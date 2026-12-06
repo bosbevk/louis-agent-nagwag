@@ -43,10 +43,10 @@ nothing sensed comes back as nothing detected, not an error; that two hotspots c
 reaches the sensor's token.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
-with its title, four hints and the text as its one input; that a sentence reaches the pretend speaker at 70 and is
+with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is
 answered as said; that a text too long, blank, with markup or with a control character is refused with its reason
 and the speaker never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a
-second sentence is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
+second utterance is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
 speaker is silent, then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn
 only once it stops. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
 characters as a person counts them, emoji and accents included, and gives each refusal its own text;

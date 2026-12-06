@@ -12,7 +12,7 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Tests.Tools;
 
 /// <summary>
-/// The speaker's tool, listed and called through a real MCP client on a pretend clock. It says one plain sentence
+/// The speaker's tool, listed and called through a real MCP client on a pretend clock. It says one plain utterance
 /// at a time at the device's volume, refuses before the speaker is asked, and cuts off speech past its deadline.
 /// </summary>
 public class SpeechToolsTests
@@ -58,9 +58,9 @@ public class SpeechToolsTests
         });
     }
 
-    /// <summary>A plain sentence reaches the speaker at the device's volume, and the answer says it was said.</summary>
+    /// <summary>A plain utterance reaches the speaker at the device's volume, and the answer says it's said.</summary>
     [Test]
-    public async Task APlainSentence_ReachesTheSpeakerAtSeventy_AndIsSpoken()
+    public async Task APlainUtterance_ReachesTheSpeakerAtSeventy_AndIsSpoken()
     {
         var speaker = new PretendSpeaker();
         await using var mcp = await ServedAsync(speaker);
@@ -112,9 +112,9 @@ public class SpeechToolsTests
         });
     }
 
-    /// <summary>A second sentence while the first plays is refused, and the speaker isn't asked again.</summary>
+    /// <summary>A second utterance while the first plays is refused, and the speaker isn't asked again.</summary>
     [Test]
-    public async Task ASecondSentence_WhileTheFirstPlays_IsRefused()
+    public async Task ASecondUtterance_WhileTheFirstPlays_IsRefused()
     {
         var speaker = new HeldSpeaker();
         await using var mcp = await ServedAsync(speaker);
@@ -134,7 +134,7 @@ public class SpeechToolsTests
     }
 
     /// <summary>
-    /// Past its 15 seconds the speaker's token is cancelled, but the turn holds until it is silent: a sentence is
+    /// Past its 15 seconds the speaker's token is cancelled, but the turn holds until it is silent: an utterance is
     /// refused while it plays on, the cut-off answer comes once it stops, then the rest, then the next is said.
     /// </summary>
     [Test]
@@ -173,7 +173,7 @@ public class SpeechToolsTests
 
     /// <summary>
     /// A call its caller cancels cancels the speaker's token, and the turn is freed only once the speaker has
-    /// stopped: until then a sentence is refused as speaking, after it as resting.
+    /// stopped: until then an utterance is refused as speaking, after it as resting.
     /// </summary>
     [Test]
     public async Task ACancelledCall_CancelsTheSpeaker_AndFreesTheTurnOnlyOnceItStops()
@@ -198,9 +198,9 @@ public class SpeechToolsTests
         });
     }
 
-    /// <summary>A sentence in the rest after an ordinary one is refused, saying how long is left.</summary>
+    /// <summary>An utterance in the rest after an ordinary one is refused, saying how long is left.</summary>
     [Test]
-    public async Task ASentenceInTheRest_AfterAnOrdinaryOne_IsRefused()
+    public async Task AnUtteranceInTheRest_AfterAnOrdinaryOne_IsRefused()
     {
         var speaker = new PretendSpeaker();
         await using var mcp = await ServedAsync(speaker);
@@ -224,7 +224,7 @@ public class SpeechToolsTests
         return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools);
     }
 
-    /// <summary>Asks for a sentence to be said; a call that never answers fails the test.</summary>
+    /// <summary>Asks for an utterance to be said; a call that never answers fails the test.</summary>
     private static async Task<CallToolResult> CallAsync(
         McpClient client, string text, CancellationToken cancellationToken = default)
     {

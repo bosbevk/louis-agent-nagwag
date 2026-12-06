@@ -39,7 +39,7 @@
             "id": "speaker",
             "icon": "message",
             "title": "PretendSpeaker",
-            "text": "Plays at once, and keeps each sentence with its volume."
+            "text": "Plays at once, and keeps each utterance with its volume."
           }
         ]
       },

@@ -275,7 +275,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="752.5" y="227" text-anchor="start">PretendSpeaker</text>
       <text class="pic-text" x="706.5" y="262" text-anchor="start">Plays at once, and keeps</text>
-      <text class="pic-text" x="706.5" y="280" text-anchor="start">each sentence with its</text>
+      <text class="pic-text" x="706.5" y="280" text-anchor="start">each utterance with its</text>
       <text class="pic-text" x="706.5" y="298" text-anchor="start">volume.</text>
       <rect class="crd-quiet" x="0" y="354" width="437" height="74" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 374) scale(0.75)">

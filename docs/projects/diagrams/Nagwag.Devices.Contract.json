@@ -45,7 +45,7 @@
             "id": "speaker",
             "icon": "message",
             "title": "ISpeaker",
-            "text": "Says a sentence, and answers once it is silent."
+            "text": "Says an utterance, and answers once it is silent."
           }
         ]
       },

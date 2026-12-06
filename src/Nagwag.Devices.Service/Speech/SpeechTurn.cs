@@ -6,12 +6,12 @@ using Nagwag.Devices.Service.Messages.Speech.Holes;
 namespace Nagwag.Devices.Service.Speech;
 
 /// <summary>
-/// Whose turn it is to speak, so the speaker says one sentence at a time and rests after each. A sentence takes the
+/// Whose turn it is to speak, so the speaker says one utterance at a time and rests after each. An utterance takes the
 /// turn before it starts and frees it once the speaker is silent.
 /// </summary>
 /// <remarks>
-/// Balking, as the camera's work is: a sentence goes ahead only when the speaker is free and rested, and is refused
-/// at once otherwise, never queued. Two sentences at once can't be understood, and one that waited in a queue would
+/// Balking, as the camera's work is: an utterance goes ahead only when the speaker is free and rested, and is refused
+/// at once otherwise, never queued. Two utterances at once can't be understood, and one that waited in a queue would
 /// be heard after the moment it was meant for. Refused, the caller hears why and how long, and asks again.
 /// </remarks>
 public sealed class SpeechTurn(SpeechLimits limits, TimeProvider clock)
@@ -20,7 +20,7 @@ public sealed class SpeechTurn(SpeechLimits limits, TimeProvider clock)
     private bool _speaking;
     private DateTimeOffset? _restsUntil;
 
-    /// <summary>Takes the speaker for one sentence, or says it is speaking or resting, and for how long.</summary>
+    /// <summary>Takes the speaker for one utterance, or says it is speaking or resting, and for how long.</summary>
     public bool TryTake([MaybeNullWhen(true)] out string refusal)
     {
         lock (_gate)
