@@ -1,10 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- What everything agrees on: the device tools' names, the records they take and give, and the shape of an
-       event. It references nothing of Nagwag's, so a device, the brain and a test can each take it alone. Empty
-       until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+       event. It references nothing of Nagwag's, so a device, the brain and a test can each take it alone. A tool's
+       name is an enum marked with the framework's wire names, taken as a released package from its feed (decision
+       record 0015). -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Contract</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LouisAgent.Choices" Version="0.2.0" />
+  </ItemGroup>
 
 </Project>

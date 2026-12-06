@@ -3,16 +3,17 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` are empty today. Each is filled
-by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under
-its own name with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and
-why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` and `Nagwag.Devices.Contract`
+are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and
+its tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
+[the work log](../../docs/work-log.md), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
-src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2)
+src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
+                               # today the first tool's name, DeviceTool.CameraSetPan
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2)
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
@@ -26,7 +27,8 @@ src/Nagwag.Relay               # program: lets the app reach a farm from away (p
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-tests/                         # one test project per project in src/; empty until part 2
+tests/                         # one test project per project in src/; today only
+                               # Nagwag.Devices.Contract.Tests
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in
