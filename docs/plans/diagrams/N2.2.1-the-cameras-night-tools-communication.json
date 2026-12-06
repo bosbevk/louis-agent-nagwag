@@ -1,29 +1,147 @@
 {
   "kind": "sequence",
   "title": "N2.2.1: a picture taken, then read by its link",
-  "caption": "The tool answers a link, never the picture. The picture is read through resources/read, which finds it in memory by its id, or answers not found once it has gone.",
+  "caption": "The camera takes a picture only when nothing else is under way. The tool answers a link, never the picture. The picture is read through resources/read, which accepts only an address that rebuilds to itself, then finds it in memory by its id, or answers not found once it has gone.",
   "sequence": {
     "participants": [
-      { "id": "C", "icon": "user", "tone": "blue", "label": "An MCP client" },
-      { "id": "T", "icon": "settings", "tone": "green", "label": "CameraTools" },
-      { "id": "P", "icon": "box", "tone": "green", "label": "The camera" },
-      { "id": "S", "icon": "database", "tone": "green", "label": "FrameStore" },
-      { "id": "R", "icon": "file", "tone": "green", "label": "FrameResource" }
+      {
+        "id": "C",
+        "icon": "user",
+        "tone": "blue",
+        "label": "An MCP client"
+      },
+      {
+        "id": "T",
+        "icon": "settings",
+        "tone": "green",
+        "label": "CameraTools"
+      },
+      {
+        "id": "W",
+        "icon": "clock",
+        "tone": "green",
+        "label": "CameraWork"
+      },
+      {
+        "id": "P",
+        "icon": "box",
+        "tone": "green",
+        "label": "The camera"
+      },
+      {
+        "id": "S",
+        "icon": "database",
+        "tone": "green",
+        "label": "FrameStore"
+      },
+      {
+        "id": "R",
+        "icon": "file",
+        "tone": "green",
+        "label": "FrameResource"
+      }
     ],
     "steps": [
-      { "step": "message", "from": "C", "to": "T", "text": "camera_capture_frame" },
-      { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(token)" },
-      { "step": "reply", "from": "P", "to": "T", "text": "a JPEG, the time it was taken" },
-      { "step": "message", "from": "T", "to": "S", "text": "Keep(frame)" },
-      { "step": "note", "over": ["S"], "text": "a new 128-bit id; the oldest goes past 20 frames or the byte cap" },
-      { "step": "reply", "from": "S", "to": "T", "text": "the frame's id" },
-      { "step": "reply", "from": "T", "to": "C", "text": "resource_link nagwag://camera/{device}/frames/{id}, image/jpeg, size; and the angle and time" },
-      { "step": "message", "from": "C", "to": "R", "text": "resources/read, that link" },
-      { "step": "note", "over": ["R"], "text": "this device's id, and a well-formed capture id" },
-      { "step": "message", "from": "R", "to": "S", "text": "TryFind(id)" },
-      { "step": "reply", "from": "S", "to": "R", "text": "the frame, if under 10 minutes old and still kept" },
-      { "step": "reply", "from": "R", "to": "C", "text": "blob, base64, image/jpeg" },
-      { "step": "note", "over": ["C", "R"], "text": "read again: the same picture; another device's id, a guessed id, or one gone: not found" }
+      {
+        "step": "message",
+        "from": "C",
+        "to": "T",
+        "text": "camera_capture_frame"
+      },
+      {
+        "step": "message",
+        "from": "T",
+        "to": "W",
+        "text": "TryTake(a picture)"
+      },
+      {
+        "step": "reply",
+        "from": "W",
+        "to": "T",
+        "text": "taken; refused while it turns or takes one"
+      },
+      {
+        "step": "message",
+        "from": "T",
+        "to": "P",
+        "text": "CaptureAsync(token)"
+      },
+      {
+        "step": "reply",
+        "from": "P",
+        "to": "T",
+        "text": "a JPEG, the time it was taken"
+      },
+      {
+        "step": "message",
+        "from": "T",
+        "to": "W",
+        "text": "Free()"
+      },
+      {
+        "step": "message",
+        "from": "T",
+        "to": "S",
+        "text": "Keep(frame)"
+      },
+      {
+        "step": "note",
+        "over": [
+          "S"
+        ],
+        "text": "a new 128-bit id; the oldest goes past 20 frames or the byte cap"
+      },
+      {
+        "step": "reply",
+        "from": "S",
+        "to": "T",
+        "text": "the frame's id"
+      },
+      {
+        "step": "reply",
+        "from": "T",
+        "to": "C",
+        "text": "resource_link nagwag://camera/{device}/frames/{id}, image/jpeg, size; and the angle and time"
+      },
+      {
+        "step": "message",
+        "from": "C",
+        "to": "R",
+        "text": "resources/read, that link"
+      },
+      {
+        "step": "note",
+        "over": [
+          "R"
+        ],
+        "text": "IsMatch: the whole address rebuilds to itself"
+      },
+      {
+        "step": "message",
+        "from": "R",
+        "to": "S",
+        "text": "TryFind(id)"
+      },
+      {
+        "step": "reply",
+        "from": "S",
+        "to": "R",
+        "text": "the frame, if under 10 minutes old and still kept"
+      },
+      {
+        "step": "reply",
+        "from": "R",
+        "to": "C",
+        "text": "blob, base64, image/jpeg"
+      },
+      {
+        "step": "note",
+        "over": [
+          "C",
+          "R"
+        ],
+        "text": "read again: the same picture; a malformed address, another device's id, a guessed id, or one gone: not found"
+      }
     ]
   }
 }

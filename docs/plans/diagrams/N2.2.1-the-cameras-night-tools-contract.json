@@ -4,26 +4,139 @@
   "caption": "The contract gains three parts beside the camera, each an interface with its reading as a record (step 1). Each pretend twin keeps what a test sets, through its own methods outside the contract (step 2).",
   "classes": {
     "types": [
-      { "id": "camera", "name": "ICamera, step 1", "kind": "interface", "members": [ "ICameraPan, as N2.1 made it", "+CaptureAsync(token): CameraFrame" ] },
-      { "id": "frame", "name": "CameraFrame, step 1", "kind": "record", "members": [ "+Jpeg, never empty", "+TakenAtUtc" ] },
-      { "id": "presence", "name": "IPresenceSensor, step 1", "kind": "interface", "members": [ "+ReadAsync(token): PresenceReading" ] },
-      { "id": "reading", "name": "PresenceReading, step 1", "kind": "record", "members": [ "+Radar: detected, metres", "+Heat: detected" ] },
-      { "id": "thermal", "name": "IThermalSensor, step 1", "kind": "interface", "members": [ "+FindHotspotsAsync(token)" ] },
-      { "id": "hotspot", "name": "Hotspot, step 1", "kind": "record", "members": [ "+Column, Row, Width, Height", "  inside 32 by 24", "+PeakCelsius" ] },
-      { "id": "speaker", "name": "ISpeaker, step 1", "kind": "interface", "members": [ "+SpeakAsync(text, volume, token)" ] },
-      { "id": "pcamera", "name": "PretendCamera, step 2", "kind": "class", "members": [ "pans as in N2.1", "+Show(fileName), from its folder" ] },
-      { "id": "ppresence", "name": "PretendPresenceSensor, step 2", "kind": "class", "members": [ "+Sense(reading)" ] },
-      { "id": "pthermal", "name": "PretendThermalSensor, step 2", "kind": "class", "members": [ "+Sense(hotspots)" ] },
-      { "id": "pspeaker", "name": "PretendSpeaker, step 2", "kind": "class", "members": [ "+Said: each text and volume" ] }
+      {
+        "id": "camera",
+        "name": "ICamera, step 1",
+        "kind": "interface",
+        "members": [
+          "extends ICameraPan, as N2.1 made it",
+          "+CaptureAsync(token): CameraFrame",
+          "  completes once the picture is taken"
+        ]
+      },
+      {
+        "id": "frame",
+        "name": "CameraFrame, step 1",
+        "kind": "record",
+        "members": [
+          "+Jpeg, never empty",
+          "+TakenAtUtc"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor, step 1",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token): PresenceReading"
+        ]
+      },
+      {
+        "id": "reading",
+        "name": "PresenceReading, step 1",
+        "kind": "record",
+        "members": [
+          "+Radar: detected, metres",
+          "+Heat: detected"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor, step 1",
+        "kind": "interface",
+        "members": [
+          "+FindHotspotsAsync(token)"
+        ]
+      },
+      {
+        "id": "hotspot",
+        "name": "Hotspot, step 1",
+        "kind": "record",
+        "members": [
+          "+Column, Row, Width, Height",
+          "  inside 32 by 24",
+          "+PeakCelsius"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker, step 1",
+        "kind": "interface",
+        "members": [
+          "+SpeakAsync(text, volume, token)",
+          "  completes only once playback has stopped"
+        ]
+      },
+      {
+        "id": "pcamera",
+        "name": "PretendCamera, step 2",
+        "kind": "class",
+        "members": [
+          "pans as in N2.1",
+          "+Show(fileName), from its folder"
+        ]
+      },
+      {
+        "id": "ppresence",
+        "name": "PretendPresenceSensor, step 2",
+        "kind": "class",
+        "members": [
+          "+Sense(reading)"
+        ]
+      },
+      {
+        "id": "pthermal",
+        "name": "PretendThermalSensor, step 2",
+        "kind": "class",
+        "members": [
+          "+Sense(hotspots)"
+        ]
+      },
+      {
+        "id": "pspeaker",
+        "name": "PretendSpeaker, step 2",
+        "kind": "class",
+        "members": [
+          "+Said: each text and volume"
+        ]
+      }
     ],
     "relations": [
-      { "from": "pcamera", "to": "camera", "kind": "implements" },
-      { "from": "ppresence", "to": "presence", "kind": "implements" },
-      { "from": "pthermal", "to": "thermal", "kind": "implements" },
-      { "from": "pspeaker", "to": "speaker", "kind": "implements" },
-      { "from": "camera", "to": "frame", "kind": "creates" },
-      { "from": "presence", "to": "reading", "kind": "creates" },
-      { "from": "thermal", "to": "hotspot", "kind": "creates" }
+      {
+        "from": "pcamera",
+        "to": "camera",
+        "kind": "implements"
+      },
+      {
+        "from": "ppresence",
+        "to": "presence",
+        "kind": "implements"
+      },
+      {
+        "from": "pthermal",
+        "to": "thermal",
+        "kind": "implements"
+      },
+      {
+        "from": "pspeaker",
+        "to": "speaker",
+        "kind": "implements"
+      },
+      {
+        "from": "camera",
+        "to": "frame",
+        "kind": "creates"
+      },
+      {
+        "from": "presence",
+        "to": "reading",
+        "kind": "creates"
+      },
+      {
+        "from": "thermal",
+        "to": "hotspot",
+        "kind": "creates"
+      }
     ]
   }
 }

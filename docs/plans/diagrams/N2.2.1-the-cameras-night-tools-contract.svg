@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1058 800" width="1058" height="800" role="img" aria-label="N2.2.1: the contract and the pretend sensors" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1100 800" width="1100" height="800" role="img" aria-label="N2.2.1: the contract and the pretend sensors" xmlns="http://www.w3.org/2000/svg">
   <title>N2.2.1: the contract and the pretend sensors</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -195,19 +195,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1058" height="800" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1100" height="800" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a529 190 0 1 0 1058 0a529 190 0 1 0 -1058 0Z" />
+    <path class="mrq-light" d="M-24 74a550 190 0 1 0 1100 0a550 190 0 1 0 -1100 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">N2.2.1: the contract and the pretend sensors</text>
-    <text class="pic-group" x="994" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1010" height="1" rx="0" />
+    <text class="pic-group" x="1036" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1052" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line creates" d="M672.8 62L769.2 62" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M672.8 62L769.2 62" />
-      <path class="cls-line creates" d="M672.8 204L769.2 204" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M672.8 204L769.2 204" />
-      <path class="cls-line creates" d="M672.8 346L769.2 346" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M672.8 346L769.2 346" />
+      <path class="cls-line creates" d="M714.8 62L811.2 62" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M714.8 62L811.2 62" />
+      <path class="cls-line creates" d="M714.8 204L811.2 204" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M714.8 204L811.2 204" />
+      <path class="cls-line creates" d="M714.8 346L811.2 346" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M714.8 346L811.2 346" />
       <path class="cls-line implements" d="M286.4 62L406.8 62" marker-end="url(#triangle-violet)" />
       <path class="cls-line implements" d="M286.4 204L406.8 204" marker-end="url(#triangle-violet)" />
       <path class="cls-line implements" d="M286.4 346L406.8 346" marker-end="url(#triangle-violet)" />
@@ -220,12 +220,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word" x="334.5" y="349" text-anchor="middle">implements</text>
       <rect class="pic-pill cls-chip implements" x="295.5" y="479" width="78" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="334.5" y="491" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip creates" x="680.4" y="53" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="708.9" y="65" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="680.4" y="195" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="708.9" y="207" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="680.4" y="337" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="708.9" y="349" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="722.4" y="53" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="750.9" y="65" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="722.4" y="195" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="750.9" y="207" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="722.4" y="337" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="750.9" y="349" text-anchor="middle">creates</text>
       <rect class="cls-cover" x="0" y="7" width="286.4" height="110" rx="14" />
       <rect class="mrq-glass" x="0" y="7" width="286.4" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="25" width="28" height="28" rx="9" />
@@ -259,77 +259,79 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="52" y="484" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 504H272.4" />
       <text class="cls-member" x="14" y="522" text-anchor="start">Said: each text and volume</text>
-      <rect class="cls-cover" x="406.8" y="7" width="266" height="110" rx="14" />
-      <rect class="mrq-glass" x="406.8" y="7" width="266" height="110" rx="14" />
-      <rect class="mrq-edge" x="430.8" y="6.5" width="218" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="420.8" y="25" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="434.8" y="43.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="458.8" y="35" text-anchor="start">ICamera, step 1</text>
-      <text class="pic-note" x="458.8" y="51" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M420.8 71H658.8" />
-      <text class="cls-member" x="420.8" y="89" text-anchor="start">ICameraPan, as N2.1 made it</text>
-      <text class="cls-member" x="420.8" y="103" text-anchor="start">CaptureAsync(token): CameraFrame</text>
-      <rect class="cls-cover" x="406.8" y="156" width="266" height="96" rx="14" />
-      <rect class="mrq-glass" x="406.8" y="156" width="266" height="96" rx="14" />
-      <rect class="mrq-edge" x="430.8" y="155.5" width="218" height="1.6" rx="0" />
+      <rect class="cls-cover" x="406.8" y="0" width="308" height="124" rx="14" />
+      <rect class="mrq-glass" x="406.8" y="0" width="308" height="124" rx="14" />
+      <rect class="mrq-edge" x="430.8" y="-0.5" width="260" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="420.8" y="18" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="434.8" y="36.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="458.8" y="28" text-anchor="start">ICamera, step 1</text>
+      <text class="pic-note" x="458.8" y="44" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M420.8 64H700.8" />
+      <text class="cls-member" x="420.8" y="82" text-anchor="start">extends ICameraPan, as N2.1 made it</text>
+      <text class="cls-member" x="420.8" y="96" text-anchor="start">CaptureAsync(token): CameraFrame</text>
+      <text class="cls-member" x="420.8" y="110" text-anchor="start">completes once the picture is taken</text>
+      <rect class="cls-cover" x="406.8" y="156" width="308" height="96" rx="14" />
+      <rect class="mrq-glass" x="406.8" y="156" width="308" height="96" rx="14" />
+      <rect class="mrq-edge" x="430.8" y="155.5" width="260" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="420.8" y="174" width="28" height="28" rx="9" />
       <text class="cls-mark" x="434.8" y="192.5" text-anchor="middle">I</text>
       <text class="pic-name" x="458.8" y="184" text-anchor="start">IPresenceSensor, step 1</text>
       <text class="pic-note" x="458.8" y="200" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M420.8 220H658.8" />
+      <path class="cls-divide" d="M420.8 220H700.8" />
       <text class="cls-member" x="420.8" y="238" text-anchor="start">ReadAsync(token): PresenceReading</text>
-      <rect class="cls-cover" x="406.8" y="298" width="266" height="96" rx="14" />
-      <rect class="mrq-glass" x="406.8" y="298" width="266" height="96" rx="14" />
-      <rect class="mrq-edge" x="430.8" y="297.5" width="218" height="1.6" rx="0" />
+      <rect class="cls-cover" x="406.8" y="298" width="308" height="96" rx="14" />
+      <rect class="mrq-glass" x="406.8" y="298" width="308" height="96" rx="14" />
+      <rect class="mrq-edge" x="430.8" y="297.5" width="260" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="420.8" y="316" width="28" height="28" rx="9" />
       <text class="cls-mark" x="434.8" y="334.5" text-anchor="middle">I</text>
       <text class="pic-name" x="458.8" y="326" text-anchor="start">IThermalSensor, step 1</text>
       <text class="pic-note" x="458.8" y="342" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M420.8 362H658.8" />
+      <path class="cls-divide" d="M420.8 362H700.8" />
       <text class="cls-member" x="420.8" y="380" text-anchor="start">FindHotspotsAsync(token)</text>
-      <rect class="cls-cover" x="406.8" y="440" width="266" height="96" rx="14" />
-      <rect class="mrq-glass" x="406.8" y="440" width="266" height="96" rx="14" />
-      <rect class="mrq-edge" x="430.8" y="439.5" width="218" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="420.8" y="458" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="434.8" y="476.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="458.8" y="468" text-anchor="start">ISpeaker, step 1</text>
-      <text class="pic-note" x="458.8" y="484" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M420.8 504H658.8" />
-      <text class="cls-member" x="420.8" y="522" text-anchor="start">SpeakAsync(text, volume, token)</text>
-      <rect class="cls-cover" x="769.2" y="7" width="240.8" height="110" rx="14" />
-      <rect class="mrq-glass" x="769.2" y="7" width="240.8" height="110" rx="14" />
-      <rect class="mrq-edge" x="793.2" y="6.5" width="192.8" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="783.2" y="25" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="797.2" y="43.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="821.2" y="35" text-anchor="start">CameraFrame, step 1</text>
-      <text class="pic-note" x="821.2" y="51" text-anchor="start">record</text>
-      <path class="cls-divide" d="M783.2 71H996" />
-      <text class="cls-member" x="783.2" y="89" text-anchor="start">Jpeg, never empty</text>
-      <text class="cls-member" x="783.2" y="103" text-anchor="start">TakenAtUtc</text>
-      <rect class="cls-cover" x="769.2" y="149" width="240.8" height="110" rx="14" />
-      <rect class="mrq-glass" x="769.2" y="149" width="240.8" height="110" rx="14" />
-      <rect class="mrq-edge" x="793.2" y="148.5" width="192.8" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="783.2" y="167" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="797.2" y="185.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="821.2" y="177" text-anchor="start">PresenceReading, step 1</text>
-      <text class="pic-note" x="821.2" y="193" text-anchor="start">record</text>
-      <path class="cls-divide" d="M783.2 213H996" />
-      <text class="cls-member" x="783.2" y="231" text-anchor="start">Radar: detected, metres</text>
-      <text class="cls-member" x="783.2" y="245" text-anchor="start">Heat: detected</text>
-      <rect class="cls-cover" x="769.2" y="284" width="240.8" height="124" rx="14" />
-      <rect class="mrq-glass" x="769.2" y="284" width="240.8" height="124" rx="14" />
-      <rect class="mrq-edge" x="793.2" y="283.5" width="192.8" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="783.2" y="302" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="797.2" y="320.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="821.2" y="312" text-anchor="start">Hotspot, step 1</text>
-      <text class="pic-note" x="821.2" y="328" text-anchor="start">record</text>
-      <path class="cls-divide" d="M783.2 348H996" />
-      <text class="cls-member" x="783.2" y="366" text-anchor="start">Column, Row, Width, Height</text>
-      <text class="cls-member" x="783.2" y="380" text-anchor="start">inside 32 by 24</text>
-      <text class="cls-member" x="783.2" y="394" text-anchor="start">PeakCelsius</text>
+      <rect class="cls-cover" x="406.8" y="433" width="308" height="110" rx="14" />
+      <rect class="mrq-glass" x="406.8" y="433" width="308" height="110" rx="14" />
+      <rect class="mrq-edge" x="430.8" y="432.5" width="260" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="420.8" y="451" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="434.8" y="469.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="458.8" y="461" text-anchor="start">ISpeaker, step 1</text>
+      <text class="pic-note" x="458.8" y="477" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M420.8 497H700.8" />
+      <text class="cls-member" x="420.8" y="515" text-anchor="start">SpeakAsync(text, volume, token)</text>
+      <text class="cls-member" x="420.8" y="529" text-anchor="start">completes only once playback has stopped</text>
+      <rect class="cls-cover" x="811.2" y="7" width="240.8" height="110" rx="14" />
+      <rect class="mrq-glass" x="811.2" y="7" width="240.8" height="110" rx="14" />
+      <rect class="mrq-edge" x="835.2" y="6.5" width="192.8" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="825.2" y="25" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="839.2" y="43.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="863.2" y="35" text-anchor="start">CameraFrame, step 1</text>
+      <text class="pic-note" x="863.2" y="51" text-anchor="start">record</text>
+      <path class="cls-divide" d="M825.2 71H1038" />
+      <text class="cls-member" x="825.2" y="89" text-anchor="start">Jpeg, never empty</text>
+      <text class="cls-member" x="825.2" y="103" text-anchor="start">TakenAtUtc</text>
+      <rect class="cls-cover" x="811.2" y="149" width="240.8" height="110" rx="14" />
+      <rect class="mrq-glass" x="811.2" y="149" width="240.8" height="110" rx="14" />
+      <rect class="mrq-edge" x="835.2" y="148.5" width="192.8" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="825.2" y="167" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="839.2" y="185.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="863.2" y="177" text-anchor="start">PresenceReading, step 1</text>
+      <text class="pic-note" x="863.2" y="193" text-anchor="start">record</text>
+      <path class="cls-divide" d="M825.2 213H1038" />
+      <text class="cls-member" x="825.2" y="231" text-anchor="start">Radar: detected, metres</text>
+      <text class="cls-member" x="825.2" y="245" text-anchor="start">Heat: detected</text>
+      <rect class="cls-cover" x="811.2" y="284" width="240.8" height="124" rx="14" />
+      <rect class="mrq-glass" x="811.2" y="284" width="240.8" height="124" rx="14" />
+      <rect class="mrq-edge" x="835.2" y="283.5" width="192.8" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="825.2" y="302" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="839.2" y="320.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="863.2" y="312" text-anchor="start">Hotspot, step 1</text>
+      <text class="pic-note" x="863.2" y="328" text-anchor="start">record</text>
+      <path class="cls-divide" d="M825.2 348H1038" />
+      <text class="cls-member" x="825.2" y="366" text-anchor="start">Column, Row, Width, Height</text>
+      <text class="cls-member" x="825.2" y="380" text-anchor="start">inside 32 by 24</text>
+      <text class="cls-member" x="825.2" y="394" text-anchor="start">PeakCelsius</text>
     </g>
     <g class="cls-legend" transform="translate(0 620)">
-      <rect class="mrq-rule" x="0" y="0" width="1010" height="1" rx="0" />
+      <rect class="mrq-rule" x="0" y="0" width="1052" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -350,19 +352,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="894.8" y="52.5" text-anchor="start">creates</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="994" y="642" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1036" y="642" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="698" width="1010" height="54" rx="8" />
+  <rect class="notebar" x="0" y="698" width="1052" height="54" rx="8" />
   <g class="note-icon" transform="translate(12 708) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="720">
-    <tspan class="note-rest">The contract gains three parts beside the camera, each an interface with its reading as a record (step 1). Each pretend twin keeps</tspan>
+    <tspan class="note-rest">The contract gains three parts beside the camera, each an interface with its reading as a record (step 1). Each pretend twin keeps what a</tspan>
   </text>
   <text class="notes" x="38" y="737">
-    <tspan class="note-rest">what a test sets, through its own methods outside the contract (step 2).</tspan>
+    <tspan class="note-rest">test sets, through its own methods outside the contract (step 2).</tspan>
   </text>
 </svg>
