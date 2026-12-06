@@ -1,8 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
-using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -14,7 +12,7 @@ namespace Nagwag.Devices.Service.Hosting;
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
-public sealed class CameraOptionsValidator(IPanMount camera) : IValidateOptions<CameraOptions>
+public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<CameraOptions>
 {
     /// <summary>
     /// Passes a range that runs left to right within the camera's reach, and says why any other fails.

@@ -85,6 +85,8 @@ such a setting before anything is built, even one a web host change adds. The ca
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
 is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
 that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
+`CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach even when
+another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled

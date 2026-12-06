@@ -167,9 +167,9 @@ public sealed class DeviceServiceBuilder
     private void AddCamera(ICamera camera)
     {
         // The camera's range is an option from its settings, checked against the camera's reach as the service
-        // starts, so a range the camera can't keep stops it before it serves a call.
+        // starts, so a range the camera can't keep stops it before it serves a call. The camera is held as a camera,
+        // never as a bare pan mount, so another part that pans can't stand in for it.
         _web.Services.AddSingleton(camera);
-        _web.Services.AddSingleton<IPanMount>(camera);
         _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
 

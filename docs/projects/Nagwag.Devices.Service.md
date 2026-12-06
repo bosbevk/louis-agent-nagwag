@@ -457,7 +457,8 @@ only a presence sensor lists only its tool and declares no resources, while one 
 camera's two, and one given only a speaker, as the wall disc will be, lists only `audio_speak`. It holds that the
 range is read as an option, and that a narrower range is the one the tool keeps. It holds that the device's id is
 read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
-name, beside four plain ones that start.
+name, beside four plain ones that start. `CameraOptionsValidatorTests` holds that the range is checked against the
+camera's own reach, even beside another part that pans further, registered after the camera.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
