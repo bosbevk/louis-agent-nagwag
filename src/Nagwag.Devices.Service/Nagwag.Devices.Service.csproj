@@ -18,4 +18,10 @@
     <ProjectReference Include="..\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
   </ItemGroup>
 
+  <!-- Its tests alone may change the web host the builder makes, such as to serve the service in memory; a program
+       using the builder can't, so it can't add a listener past loopback. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Devices.Service.Tests" />
+  </ItemGroup>
+
 </Project>

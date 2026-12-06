@@ -19,7 +19,7 @@
         "members": [
           "+Create(args)",
           "+WithCamera(camera)",
-          "+WithWebHost(change)",
+          "WithWebHost(change), internal, for the tests",
           "+Build()"
         ]
       },

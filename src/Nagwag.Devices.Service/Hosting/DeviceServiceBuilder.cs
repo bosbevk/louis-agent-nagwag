@@ -14,9 +14,9 @@ namespace Nagwag.Devices.Service.Hosting;
 /// the camera's range from its settings. A setting that would open an address or widen the range stops it here.
 /// </summary>
 /// <remarks>
-/// Builder: the program and a test take the same steps, Create, WithCamera, a With… for what differs, then Build.
-/// Build refuses a service with no camera, and alone writes what keeps the service safe, so no caller can leave a
-/// step out or put a change after it. The service it builds owns starting and running.
+/// Builder: the program and a test take the same steps, Create, WithCamera, then Build, and a test adds its web host
+/// change between. Build refuses a service with no camera, and alone writes what keeps the service safe, so no
+/// caller can leave a step out or put a change after it. The service it builds owns starting and running.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
@@ -47,10 +47,10 @@ public sealed class DeviceServiceBuilder
     }
 
     /// <summary>
-    /// Changes the web host before the service is built, such as to serve it in memory for a test. The loopback
-    /// rules are applied after every change, so none can open an address.
+    /// Changes the web host before the service is built, such as to serve it in memory for a test. Only this project
+    /// and its tests can call it, so a program using the builder can't add a listener of its own.
     /// </summary>
-    public DeviceServiceBuilder WithWebHost(Action<IWebHostBuilder> change)
+    internal DeviceServiceBuilder WithWebHost(Action<IWebHostBuilder> change)
     {
         _webHostChanges.Add(change);
         return this;

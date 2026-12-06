@@ -34,10 +34,15 @@ one is cancelled halfway. The types and the settings come after it, to look thin
 
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
-The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in a few
-moves: `Create` with the program's arguments, `WithCamera` with the camera, a `WithWebHost` for anything that differs
-(a test uses it to serve in memory), then `Build`. A builder given no camera refuses to build, naming
-`WithCamera`. `Program.cs` is three lines: the camera, the build and the run.
+The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in three
+moves: `Create` with the program's arguments, `WithCamera` with the camera, then `Build`. A builder given no camera
+refuses to build, naming `WithCamera`. `Program.cs` is three lines: the camera, the build and the run.
+
+A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
+`internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
+program using the builder can't change the web host at all, and can't add a listener of its own in code. That's
+encapsulation, not a check Kestrel makes: inside the service's own project, a listener added in code would still bind,
+and only the read-back below would catch it.
 
 `Build` applies every web host change first, then the rules that keep the service safe, so no change can come after
 them. That's the Builder pattern. Its reason is in the class's own summary: every caller takes the same steps, and only
@@ -147,7 +152,7 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithWebHost`, `Build`: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only, whether or not its caller still waits |
 | `Hosting/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |

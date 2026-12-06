@@ -1,3 +1,4 @@
+using System.Reflection;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,19 @@ public class DeviceServiceBuilderTests
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
 
         Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoCamera)));
+    }
+
+    /// <summary>
+    /// The web host can be changed only from inside the service's own project and its tests: a program using the
+    /// builder can't reach it, so it can't add a listener of its own.
+    /// </summary>
+    [Test]
+    public void TheWebHostChange_IsNotPartOfThePublicApi()
+    {
+        var change = typeof(DeviceServiceBuilder).GetMethod(
+            nameof(DeviceServiceBuilder.WithWebHost), BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(change?.IsAssembly, Is.True);
     }
 
     /// <summary>A change to the web host can't open an address either: the builder checks after it.</summary>
