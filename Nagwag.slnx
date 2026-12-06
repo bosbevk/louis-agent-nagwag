@@ -176,5 +176,6 @@
     <File Path="tests/README.md" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Emulators.Tests/Nagwag.Devices.Emulators.Tests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
   </Folder>
 </Solution>

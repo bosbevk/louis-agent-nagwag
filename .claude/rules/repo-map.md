@@ -3,8 +3,9 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams`, `Nagwag.Devices.Contract`
-and `Nagwag.Devices.Emulators` are empty today. Each is filled by the part of
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` and the three device projects,
+`Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled
+by the part of
 [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
 with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
 project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
@@ -25,13 +26,14 @@ src/Nagwag.Brain               # program: the agent, the token server, the link 
 src/Nagwag.SirenBoard          # program: the broker, the filter, the event record, the armed state, the
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
-                               # (parts 2, 7, 8 and 13)
+                               # (parts 2, 7, 8 and 13); today the camera's pan tool,
+                               # CameraTools, with its refusal past the limit
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-tests/                         # one test project per project in src/; today
-                               # Nagwag.Devices.Contract.Tests and Nagwag.Devices.Emulators.Tests
+tests/                         # one test project per project in src/; today the three
+                               # device projects' .Tests
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

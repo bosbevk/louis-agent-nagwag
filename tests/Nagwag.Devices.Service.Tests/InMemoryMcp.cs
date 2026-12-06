@@ -1,0 +1,70 @@
+using System.IO.Pipelines;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace Nagwag.Devices.Service.Tests;
+
+/// <summary>
+/// A real MCP server offering the tools it is given, and a real MCP client talking to it, joined in memory. A test
+/// lists and calls tools as the brain will, with no network and no process.
+/// </summary>
+internal sealed class InMemoryMcp : IAsyncDisposable
+{
+    private readonly McpServer _server;
+    private readonly Task _serving;
+    private readonly CancellationTokenSource _stop;
+
+    /// <summary>Keeps the server running while the client talks to it.</summary>
+    private InMemoryMcp(McpServer server, Task serving, CancellationTokenSource stop, McpClient client)
+    {
+        _server = server;
+        _serving = serving;
+        _stop = stop;
+        Client = client;
+    }
+
+    /// <summary>The client, connected and past MCP's handshake.</summary>
+    public McpClient Client { get; }
+
+    /// <summary>Starts a server with these tools, and connects a client to it.</summary>
+    public static async Task<InMemoryMcp> StartAsync(IEnumerable<McpServerTool> tools)
+    {
+        // Two one-way pipes: what the client writes, the server reads, and the other way round.
+        var toServer = new Pipe();
+        var toClient = new Pipe();
+
+        var options = new McpServerOptions { ToolCollection = [] };
+        foreach (var tool in tools)
+            options.ToolCollection.Add(tool);
+
+        var serverTransport = new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
+        var server = McpServer.Create(serverTransport, options);
+        var stop = new CancellationTokenSource();
+        var serving = server.RunAsync(stop.Token);
+
+        var clientTransport = new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream());
+        var client = await McpClient.CreateAsync(clientTransport);
+
+        return new InMemoryMcp(server, serving, stop, client);
+    }
+
+    /// <summary>Closes the client, then stops the server and waits for it to finish.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        await Client.DisposeAsync();
+
+        await _stop.CancelAsync();
+        try
+        {
+            await _serving;
+        }
+        // Stopping the server is how a test ends, so its cancellation is no failure.
+        catch (OperationCanceledException)
+        {
+        }
+
+        await _server.DisposeAsync();
+        _stop.Dispose();
+    }
+}

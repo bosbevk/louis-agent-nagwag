@@ -11,4 +11,11 @@ through the contract both keep: today, that the pretend camera starts straight a
 turned to. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
+The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
+and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
+network. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
+pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
+an error naming the range, while the camera stays where it was. Run them with
+`dotnet test tests/Nagwag.Devices.Service.Tests`.
+
 The other projects get theirs as their parts fill them.
