@@ -2,9 +2,9 @@
 
 ![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, the pretend devices and the adapter all on one shared contract, and the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Only the drawing tool, `Nagwag.DocDiagrams`, is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Four projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, and the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
-The solution `Nagwag.slnx` holds eleven projects. All but the drawing tool are empty today, and each is filled by the part of the plan that the table names. Their names are a proposal, settled when each part is planned.
+The solution `Nagwag.slnx` holds eleven projects in `src/`, and in `tests/` a test project for each of the three device projects that have code. The other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names. Their names are a proposal, settled when each part is planned.
 
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |

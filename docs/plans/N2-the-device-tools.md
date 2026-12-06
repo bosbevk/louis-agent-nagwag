@@ -81,6 +81,15 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
 
 ## Approved during the build
 
+- **6 December 2026, during N2.1, by your pick:** the MCP C# SDK is `ModelContextProtocol` and
+  `ModelContextProtocol.AspNetCore` at **2.4.1**, not 2.2.0, for every child from N2.1 on. N2.1's test of a cancelled
+  pan showed that the 2.2.0 client stopped its own wait but never sent MCP's cancellation message, so the device never
+  heard it; 2.4.0 fixed that, and 2.4.1 is what N2.1 shipped. So *What holds every child*'s "2.2.0" now reads 2.4.1,
+  and no child goes back below it. The framework's `LouisAgent.Mcp` is still on 2.2.0; Nagwag reaches the SDK
+  directly, not through a framework package, so record 0015 is kept.
+- **6 December 2026, after N2.1 merged, on your merge review of PR 24:** N2.1's boundary review, which never ran,
+  runs on `main` as it stands before N2.2 starts, and its findings are resolved like a code review's.
+
 ## Sources
 
 - [The plan](nagwag-plan.md): *The device tools and their emulators*, the parts table, *Taken from the investigations*, picks 3, 13 and 14, on `main` at `e90104f`, read on 6 December 2026
