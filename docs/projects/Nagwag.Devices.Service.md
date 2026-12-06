@@ -330,8 +330,9 @@ the speaker rests five seconds, counted from when it fell silent. A sentence in 
 whole seconds are left, rounded up.
 
 With the turn taken, the speaker is asked to say the text at its volume, with a token that the caller's cancellation
-and a 15-second deadline both cancel. The contract's `ISpeaker` returns only once playback has stopped, cancelled or
-not, so the turn is freed, and the rest starts, only when the speaker is really silent. Past the deadline the answer
+and a 15-second deadline both cancel. The contract's `ISpeaker` returns only once playback has stopped, and a cut-off
+one throws its cancellation only once silent, so the turn is freed, and the rest starts, only when the speaker is
+really silent, and the tool knows a cut-off from an utterance said in full. Past the deadline the answer
 is `isError`, saying the speaker was cut off after 15 seconds, so not all of it was said. While a cut-off sentence
 still plays on, a new one is still refused as speaking. A caller who cancels gets the cancellation back, as with a
 pan. A sentence said in full answers "The sentence was said in full."

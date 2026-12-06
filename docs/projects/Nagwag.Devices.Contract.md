@@ -104,9 +104,11 @@ inside one, and a caller reads `hotspots` from it.
 
 ### 7. A speaker that answers once it is silent
 
-`ISpeaker` says a sentence aloud with `SpeakAsync`, given the text and a volume in percent. It completes only once
-playback has stopped, and a cancelled one stops the sound before it returns, the way `PanToAsync` ends only once the
-motor has stopped. So whoever waits on it knows the speaker is really quiet when it returns. How much may be said,
+`ISpeaker` says an utterance aloud with `SpeakAsync`, given the text and a volume in percent. It completes normally
+only once all of it was said. When a cancellation cuts it short, it stops the sound, waits until the speaker is
+silent, and only then throws `OperationCanceledException`, the way `PanToAsync` ends only once the motor has stopped.
+So whoever waits on it knows the speaker is really quiet when it returns, and can tell an utterance said in full from
+one cut off: a driver that went quiet and then returned normally would make a cut-off look whole. How much may be said,
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 

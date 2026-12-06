@@ -8,8 +8,9 @@ namespace Nagwag.Devices.Contract.Speech;
 public interface ISpeaker
 {
     /// <summary>
-    /// Says the text at this volume, while the caller waits. It completes only once playback has stopped, and a
-    /// cancelled one stops the sound before it returns.
+    /// Says the text at this volume, while the caller waits, and completes normally only once all of it was said.
+    /// A cancellation that cuts it short stops the sound, waits until the speaker is silent, and then throws
+    /// <see cref="OperationCanceledException"/>, so a cut-off is never taken for a whole utterance.
     /// </summary>
     Task SpeakAsync(string text, int volumePercent, CancellationToken cancellationToken);
 }
