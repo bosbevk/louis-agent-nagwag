@@ -60,8 +60,8 @@ the records, links, and how big a file that Claude loads may be.
   diragram, that's all other diagrams is per doc type"). Under its opening line, a `cards` picture shows what the
   doc is about and its main parts. The framework's diagram tool draws it until N0.4 brings Nagwag's own, as the way
   of working's [*Approved during the build*][drawn] says, and the framework's [Draw a diagram][draw] is the how.
-  The other pictures depend on the doc's kind, as `/write-the-docs` lists once N0.4 brings it. A rewrite keeps
-  every picture a doc had.
+  The other pictures depend on the doc's kind, as `/write-the-docs` lists them. A rewrite keeps every picture a
+  doc had.
 - **In plain words** (Louis, 2026-10-26): the way a friend would explain it, casual but straight to the point, in
   short everyday sentences. Lead with what it means, then the detail. Say what a technical term means the first
   time. Name code, a class or a file, only where the reader needs to find it.

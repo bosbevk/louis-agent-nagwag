@@ -170,6 +170,7 @@ over from the framework, rewritten for Nagwag.
 | Build | A built step goes from its passing test to a commit | `/finish-a-step` |
 | Build | Something broke, and a fix starts | `/fix-a-bug` |
 | Build | A part, a cleanup or a child is closed on its last step | `/finish-a-feature` |
+| Write | A doc is written, rewritten or reviewed for how it reads | `/write-the-docs` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
