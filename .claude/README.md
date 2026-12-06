@@ -95,6 +95,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Ship | `review-the-code` | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high |
 | Ship | `review-a-boundary` | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer |
 | Ship | `open-a-pull-request` | A pull request's title and body are written, and it is opened |
+| Ship | `ship-it` | A commit, a push or a merge, on Louis's word, authored as him |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

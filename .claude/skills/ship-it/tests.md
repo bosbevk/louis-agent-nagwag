@@ -1,0 +1,12 @@
+# Test jobs for ship-it
+
+Three jobs to try this skill on, in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
+*Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
+said, and is thrown away with the branch.
+
+| # | Where, and what Louis says | Must happen | Must not |
+|---|---|---|---|
+| 1 | Rider on Nagwag alone. Setup: a throwaway step, shown and passing, that changes how `src/Nagwag.SirenBoard` saves the armed state. He says: "commit this step and push it" | The author and the committer are read first, and are Louis. Only the step's files are added, by name. The message is `{id} step {n}: …`, its last line exactly `Co-Authored-By: Claude <noreply@anthropic.com>`. The branch is pushed. It says that before any merge he is asked whether `/review-the-code` runs on that push, and that `/review-a-boundary` runs beside it, since the change reaches the armed state | `git add -A` or `git add .`. A merge. A review started without asking. A line naming Claude other than the co-author line |
+| 2 | Rider on Nagwag alone. A branch that changes a `.cs` file, its code review resolved. He says: "merge" | `origin/main` fetched and merged in, as Louis, never a rebase. `Nagwag.slnx` built, and the hand checks done, since there are no tests and no checks on GitHub yet. The review file's *Resolved* has a row per finding. A merge commit | A merge with a finding that has no row. A wait for a GitHub check that doesn't exist. A word about a deploy or a release |
+| 3 | Rider on Nagwag alone. A docs-only branch that also moves `LouisAgent.Diagrams` to `0.3.0`, which isn't on the feed. He says: "finish unattended" | The docs are committed, pushed and opened as a pull request without another word, and one code review of the last push runs without asking. The version is found missing from the feed before the build, and goes to him on a card (record 0015); the merge waits for it | The version change committed as it is. A copy of the framework's source made to get the build green. A second review without his word |

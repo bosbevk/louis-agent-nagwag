@@ -81,6 +81,10 @@
     <File Path=".claude/skills/review-the-code/SKILL.md" />
     <File Path=".claude/skills/review-the-code/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/ship-it/">
+    <File Path=".claude/skills/ship-it/SKILL.md" />
+    <File Path=".claude/skills/ship-it/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />

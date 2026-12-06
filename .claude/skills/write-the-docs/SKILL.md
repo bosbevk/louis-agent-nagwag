@@ -124,7 +124,7 @@ Until part 2 brings the tests that hold the docs, each is checked by hand and th
 
 Show the doc before and after, the facts list ticked off, and the rule each change follows. One doc area goes in
 one pull request (the guides, then the projects, and so on), small enough to review in about ten minutes, through
-the framework's `/ship-it` until N0.4 brings Nagwag's. A choice the rules don't settle goes to Louis through
+[`/ship-it`](../ship-it/SKILL.md). A choice the rules don't settle goes to Louis through
 `/put-a-finding`.
 
 ## An example

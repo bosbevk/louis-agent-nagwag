@@ -80,7 +80,7 @@ Until part 2 brings the tests, these are checked by hand and the report says eac
 
 Show Louis the claims table, the count of each verdict, and the findings, each on its own with three options
 (`/put-a-finding`). On his picks, the doc fixes go through `/write-the-docs`, one doc area to a pull request, through
-the framework's `/ship-it` until N0.4 brings Nagwag's.
+[`/ship-it`](../ship-it/SKILL.md).
 
 ## An example
 

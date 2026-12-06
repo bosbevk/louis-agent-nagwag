@@ -68,7 +68,7 @@ The step's test passes. This takes it to a commit. Four stops come first.
 - **Before a commit: only the tests of what the step touched.** [`/do-a-step`](../do-a-step/SKILL.md) says which
   tests a step reaches.
 - **Before a pull request: `main` is merged in first, then the full suite of unit tests passes.** The commands
-  are in the framework's `/ship-it`, *Before a pull request*, until N0.4 brings Nagwag's.
+  are in [`/ship-it`](../ship-it/SKILL.md), *Before a pull request*.
 
 ## What Louis is shown
 

@@ -10,7 +10,8 @@ wrong, what is missing and what is good. Seven stops come first.
 
 1. **Asked first, and once.** Before every merge, a docs-only one too, Louis is asked whether the review runs on
    the last push, and asked again before any second review of the fixes
-   ([the hard stops](../../../docs/CLAUDE.md#hard-stops)). His own "review …" is the yes for that one review.
+   ([the hard stops](../../../docs/CLAUDE.md#hard-stops)). His own "review …", or "finish unattended", is the yes
+   for that one review.
 2. **Check the pair, and say it.** Opus 5.5 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
    oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
    pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's

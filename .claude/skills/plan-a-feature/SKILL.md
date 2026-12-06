@@ -72,8 +72,8 @@ from `docs/work-log.md` on `origin/main`, after `git fetch origin main`, since a
 since this clone was made. A plan drafted in the
 project's files takes its id the same way, so two plans never share one.
 
-Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in the
-framework's `/ship-it` until N0.4 brings Nagwag's.
+Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
+[`/ship-it`](../ship-it/SKILL.md).
 
 The plan is saved and committed on that branch before step 1, so it is in the same pull request as the work.
 
@@ -149,7 +149,7 @@ context-engineering write-up, and the plan and its pictures were deleted.
 - [repo-map.md](../../rules/repo-map.md), `hosts.md` and the five programs
 - [`/put-a-finding`](../put-a-finding/SKILL.md), for each open choice
 - [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), for the plan's pictures
-- The framework's [ship-it](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/ship-it/SKILL.md), until N0.4
+- [`/ship-it`](../ship-it/SKILL.md), for the branch's name
 - The patterns: [Refactoring.Guru](https://refactoring.guru/design-patterns), Fowler's
   [catalog of patterns](https://martinfowler.com/eaaCatalog/), and Microsoft's
   [.NET design guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/)

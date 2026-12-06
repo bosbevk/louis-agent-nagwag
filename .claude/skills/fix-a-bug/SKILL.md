@@ -95,8 +95,8 @@ In the commit that fixes it, or the one right after:
 
 ## Then
 
-The framework's `/ship-it` until N0.4 brings Nagwag's. `main` is merged in and the full suite of unit tests passes
-before the pull request.
+[`/ship-it`](../ship-it/SKILL.md) ships the fix: `main` is merged in, and the full suite of unit tests passes, or
+the checks by hand until part 2 brings the tests, before the pull request.
 
 ## An example
 
