@@ -53,8 +53,11 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 It tells you `Degrees`, the angle it faces, where 0 is straight ahead and negative is left. It tells you `Reach`, how
 far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
 
-`PanToAsync` takes a cancellation token, and you await it. A real camera takes time to turn, so the caller waits. A
-camera refuses to turn past its own reach itself, whoever asks. The device service asks its own range before it asks
+`PanToAsync` takes a cancellation token, and you await it. A real camera takes time to turn, so the caller waits.
+However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
+it stopped. That matters because the device service lets the next pan in as soon as this one ends: a driver that
+reported a cancellation while its motor still moved would let two turns overlap. A camera refuses to turn past its
+own reach itself, whoever asks. The device service asks its own range before it asks
 the camera. When it starts, it checks that range against the camera's reach, so it never widens what the camera can
 do. That a device's limits live in the device is
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).

@@ -3,7 +3,7 @@ using Nagwag.Devices.Contract.Camera;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it. It starts straight ahead and turns at once to whatever angle it is given.
+/// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, and refuses past it.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor. It keeps
