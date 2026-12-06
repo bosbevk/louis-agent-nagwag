@@ -9,7 +9,7 @@
         "name": "Program",
         "kind": "class",
         "members": [
-          "a PretendCamera, then Create, Build, RunAsync"
+          "a PretendCamera, then Create, WithCamera, Build, RunAsync"
         ]
       },
       {
@@ -17,7 +17,8 @@
         "name": "DeviceServiceBuilder",
         "kind": "class",
         "members": [
-          "+Create(args, camera)",
+          "+Create(args)",
+          "+WithCamera(camera)",
           "+WithWebHost(change)",
           "+Build()"
         ]
@@ -91,7 +92,7 @@
         "name": "DeviceServiceStartMessage",
         "kind": "enum",
         "members": [
-          "OpeningSetting, AddressNotLoopback",
+          "NoCamera, OpeningSetting, AddressNotLoopback",
           "NoAddressToCheck",
           "CameraRangeBackwards, CameraRangeBeyondReach"
         ]

@@ -9,6 +9,12 @@ namespace Nagwag.Devices.Service.Messages;
 public enum DeviceServiceStartMessage
 {
     [Description("""
+        The device service was built with no camera to serve. Give it one with WithCamera before Build, so it did not
+        start.
+        """)]
+    NoCamera,
+
+    [Description("""
         The setting {Key} would give the device service an address of its own. It listens on the loopback address
         only, written in its code, until N2.4 brings the token check, so it did not start.
         """)]

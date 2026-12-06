@@ -34,9 +34,10 @@ one is cancelled halfway. The types and the settings come after it, to look thin
 
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
-The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in three
-moves: `Create` with the program's arguments and the camera, a `WithWebHost` for anything that differs (a test uses
-it to serve in memory), then `Build`. `Program.cs` is three lines: the camera, the build and the run.
+The program makes a pretend camera and hands it to `DeviceServiceBuilder`. You put the service together in a few
+moves: `Create` with the program's arguments, `WithCamera` with the camera, a `WithWebHost` for anything that differs
+(a test uses it to serve in memory), then `Build`. A builder given no camera refuses to build, naming
+`WithCamera`. `Program.cs` is three lines: the camera, the build and the run.
 
 `Build` applies every web host change first, then the rules that keep the service safe, so no change can come after
 them. That's the Builder pattern. Its reason is in the class's own summary: every caller takes the same steps, and only
@@ -138,13 +139,13 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithWebHost`, `Build`: the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range and MCP at `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithWebHost`, `Build`: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range and MCP at `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only |
 | `Hosting/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, -35 to 35 by default |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
-| `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: five texts |
+| `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
 | `Messages/DeviceServiceToolMessage.cs` | What the tool answers a caller in words: past the limit, and still turning |
 | `Messages/Holes/` | One record for each text's holes, such as `PanPastLimitHoles` and `OpeningSettingHoles` |
 

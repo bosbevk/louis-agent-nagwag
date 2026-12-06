@@ -12,9 +12,9 @@ namespace Nagwag.Devices.Service.Hosting;
 /// the camera's range from its settings. A setting that would open an address or widen the range stops it here.
 /// </summary>
 /// <remarks>
-/// Builder: the program and a test take the same steps, Create, a With… for what differs, then Build, and Build
-/// alone writes what keeps the service safe, so no caller can leave a step out or put a change after it. The
-/// service it builds owns starting and running.
+/// Builder: the program and a test take the same steps, Create, WithCamera, a With… for what differs, then Build.
+/// Build refuses a service with no camera, and alone writes what keeps the service safe, so no caller can leave a
+/// step out or put a change after it. The service it builds owns starting and running.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
@@ -28,19 +28,21 @@ public sealed class DeviceServiceBuilder
     private const string McpPath = "/mcp";
 
     private readonly WebApplicationBuilder _web;
-    private readonly ICameraPan _camera;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
+    private ICameraPan? _camera;
 
-    /// <summary>A builder for the service on this camera, reading the program's settings.</summary>
-    private DeviceServiceBuilder(WebApplicationBuilder web, ICameraPan camera)
+    /// <summary>A builder for the service, reading the program's settings.</summary>
+    private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
+
+    /// <summary>Starts putting the service together, with the program's arguments.</summary>
+    public static DeviceServiceBuilder Create(string[] args) => new(WebApplication.CreateBuilder(args));
+
+    /// <summary>The camera the service turns: the pretend one, or later a real camera's driver.</summary>
+    public DeviceServiceBuilder WithCamera(ICameraPan camera)
     {
-        _web = web;
         _camera = camera;
+        return this;
     }
-
-    /// <summary>Starts putting the service together for this camera, with the program's arguments.</summary>
-    public static DeviceServiceBuilder Create(string[] args, ICameraPan camera) =>
-        new(WebApplication.CreateBuilder(args), camera);
 
     /// <summary>
     /// Changes the web host before the service is built, such as to serve it in memory for a test. The loopback
@@ -57,6 +59,10 @@ public sealed class DeviceServiceBuilder
     /// </summary>
     public DeviceService Build()
     {
+        // A service with no camera has nothing to serve, so it refuses here rather than fail on its first call.
+        if (_camera is not { } camera)
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoCamera));
+
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
 
@@ -79,8 +85,8 @@ public sealed class DeviceServiceBuilder
 
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
         // camera's token.
-        var range = CameraRange();
-        var cameraTools = new CameraTools(range, _camera);
+        var range = CameraRange(camera);
+        var cameraTools = new CameraTools(range, camera);
         _web.Services.AddMcpServer()
             .WithHttpTransport(http => http.Stateless = true)
             .WithTools(cameraTools.ServerTools);
@@ -93,7 +99,7 @@ public sealed class DeviceServiceBuilder
     /// <summary>
     /// The camera's range from its settings, which must run left to right and stay within what the camera can turn.
     /// </summary>
-    private PanLimits CameraRange()
+    private PanLimits CameraRange(ICameraPan camera)
     {
         var options = _web.Configuration.GetSection(CameraOptions.Section).Get<CameraOptions>() ?? new CameraOptions();
 
@@ -105,7 +111,7 @@ public sealed class DeviceServiceBuilder
         }
 
         // The settings may narrow how far the camera turns, never widen it: its reach is in its own code.
-        var reach = _camera.Reach;
+        var reach = camera.Reach;
         if (!reach.Allows(options.MinDegrees) || !reach.Allows(options.MaxDegrees))
         {
             var beyond = new CameraRangeBeyondReachHoles(

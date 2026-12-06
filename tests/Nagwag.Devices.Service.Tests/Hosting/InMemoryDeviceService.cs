@@ -32,7 +32,10 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     /// <summary>Builds the service for this camera and these arguments, serves it in memory, and connects.</summary>
     public static async Task<InMemoryDeviceService> StartAsync(ICameraPan camera, params string[] args)
     {
-        var service = DeviceServiceBuilder.Create(args, camera).WithWebHost(web => web.UseTestServer()).Build();
+        var service = DeviceServiceBuilder.Create(args)
+            .WithCamera(camera)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
 
         // The test server opens no socket and reports no address, and the service refuses to start on none. So it is
         // told, here in plain sight, the two loopback addresses it stands in for. That the program really binds only

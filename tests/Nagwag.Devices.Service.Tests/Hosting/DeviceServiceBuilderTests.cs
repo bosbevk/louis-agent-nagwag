@@ -23,7 +23,7 @@ public class DeviceServiceBuilderTests
     [TestCase("--urls=http://0.0.0.0:5100", "urls")]
     public void AnAddressInTheSettings_IsRefused_NamingTheKey(string argument, string key)
     {
-        var builder = DeviceServiceBuilder.Create([argument], new PretendCamera());
+        var builder = DeviceServiceBuilder.Create([argument]).WithCamera(new PretendCamera());
         var opening = new OpeningSettingHoles(key);
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
@@ -31,11 +31,23 @@ public class DeviceServiceBuilderTests
         Assert.That(refused.Message, Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening)));
     }
 
+    /// <summary>A builder given no camera is refused: the service would have nothing to serve.</summary>
+    [Test]
+    public void ABuilderWithNoCamera_IsRefused()
+    {
+        var builder = DeviceServiceBuilder.Create([]);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoCamera)));
+    }
+
     /// <summary>A change to the web host can't open an address either: the builder checks after it.</summary>
     [Test]
     public void AWebHostChangeThatGivesAnAddress_IsRefused()
     {
-        var builder = DeviceServiceBuilder.Create([], new PretendCamera())
+        var builder = DeviceServiceBuilder.Create([])
+            .WithCamera(new PretendCamera())
             .WithWebHost(web => web.UseTestServer().UseSetting("urls", "http://0.0.0.0:5100"));
         var opening = new OpeningSettingHoles("urls");
 
@@ -49,7 +61,7 @@ public class DeviceServiceBuilderTests
     [TestCase(10, 10)]
     public void ACameraRangeTheWrongWayRound_IsRefused(int min, int max)
     {
-        var builder = DeviceServiceBuilder.Create(RangeArguments(min, max), new PretendCamera());
+        var builder = DeviceServiceBuilder.Create(RangeArguments(min, max)).WithCamera(new PretendCamera());
         var backwards = new CameraRangeBackwardsHoles(min, max);
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
@@ -64,7 +76,7 @@ public class DeviceServiceBuilderTests
     public void ACameraRangePastTheCamerasReach_IsRefused(int min, int max)
     {
         var camera = new PretendCamera();
-        var builder = DeviceServiceBuilder.Create(RangeArguments(min, max), camera);
+        var builder = DeviceServiceBuilder.Create(RangeArguments(min, max)).WithCamera(camera);
         var beyond = new CameraRangeBeyondReachHoles(min, max, camera.Reach.MinDegrees, camera.Reach.MaxDegrees);
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());

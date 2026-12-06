@@ -23,8 +23,9 @@ and once a pan ends, however it ends, the camera takes the next.
 Its `Hosting/` tests hold the service as its builder puts it together. `LoopbackGuardTests` holds, offline, that only
 127.0.0.1 and [::1] pass, that every other address and every setting that would give the service an address is
 refused and named, and that a setting there but empty is refused too. `DeviceServiceBuilderTests` holds that the
-builder refuses such a setting before anything is built, even one a web host change adds, and refuses a camera range
-set the wrong way round or wider than the camera turns, while a narrower one is the range the tool keeps.
+builder refuses to build with no camera. It refuses such a setting before anything is built, even one a web host
+change adds, and refuses a camera range set the wrong way round or wider than the camera turns, while a narrower one
+is the range the tool keeps.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped. Then

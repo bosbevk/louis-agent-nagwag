@@ -39,7 +39,8 @@ public class DeviceServiceTests
     [Test]
     public async Task AServerWithNoAddressToCheck_IsStopped()
     {
-        await using var service = DeviceServiceBuilder.Create([], new PretendCamera())
+        await using var service = DeviceServiceBuilder.Create([])
+            .WithCamera(new PretendCamera())
             .WithWebHost(web => web.UseTestServer())
             .Build();
 
@@ -74,7 +75,7 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_TheServiceListensOnLoopbackOnly()
     {
-        await using var service = DeviceServiceBuilder.Create([], new PretendCamera()).Build();
+        await using var service = DeviceServiceBuilder.Create([]).WithCamera(new PretendCamera()).Build();
 
         await service.StartAsync();
 
@@ -89,7 +90,8 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_AnAddressBeyondTheTwo_StopsTheService_NamingIt()
     {
-        await using var service = DeviceServiceBuilder.Create([], new PretendCamera())
+        await using var service = DeviceServiceBuilder.Create([])
+            .WithCamera(new PretendCamera())
             .WithWebHost(web => web.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Parse("127.0.0.2"), 5101)))
             .Build();
         var notLoopback = new AddressNotLoopbackHoles("http://127.0.0.2:5101");
