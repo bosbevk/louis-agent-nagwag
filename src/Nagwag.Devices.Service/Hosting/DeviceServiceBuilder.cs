@@ -113,8 +113,12 @@ public sealed class DeviceServiceBuilder
             filter.AllowEmptyHosts = false;
         });
 
-        // A page in a browser reaches /mcp only from the service's own origin; a native client sends none.
+        // Nothing gets in until the service has checked where it really listens, so the gate is the first middleware,
+        // closed from the start. Then a page in a browser reaches /mcp only from the service's own origin; a native
+        // client sends none.
+        _web.Services.AddSingleton<StartupGate>();
         var app = _web.Build();
+        app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
         return new DeviceService(app);

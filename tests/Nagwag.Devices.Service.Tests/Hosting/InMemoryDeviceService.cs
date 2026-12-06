@@ -40,15 +40,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
             .WithCamera(camera)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-
-        // The test server opens no socket and reports no address, and the service refuses to start on none. So it is
-        // told, here in plain sight, the two loopback addresses it stands in for. That the program really binds only
-        // those is proved on Kestrel, in DeviceServiceTests.
-        var server = (TestServer)service.Services.GetRequiredService<IServer>();
-        var addresses = new ServerAddressesFeature();
-        foreach (var address in LoopbackAddresses)
-            addresses.Addresses.Add(address);
-        server.Features.Set<IServerAddressesFeature>(addresses);
+        var server = TellAddresses(service, LoopbackAddresses);
         await service.StartAsync();
 
         var endpoint = new Uri(server.BaseAddress, "/mcp");
@@ -61,6 +53,20 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
         var client = await McpClient.CreateAsync(transport);
 
         return new InMemoryDeviceService(service, server, client);
+    }
+
+    /// <summary>The test server under a service built for it, told these addresses before the service starts.</summary>
+    public static TestServer TellAddresses(DeviceService service, IEnumerable<string> addresses)
+    {
+        // The test server opens no socket and reports no address, and the service refuses to start on none. So it is
+        // told, here in plain sight, the addresses it stands in for. That the program really binds only the two
+        // loopback ones is proved on Kestrel, in DeviceServiceTests.
+        var server = (TestServer)service.Services.GetRequiredService<IServer>();
+        var told = new ServerAddressesFeature();
+        foreach (var address in addresses)
+            told.Addresses.Add(address);
+        server.Features.Set<IServerAddressesFeature>(told);
+        return server;
     }
 
     /// <summary>Closes the client, then stops the service.</summary>

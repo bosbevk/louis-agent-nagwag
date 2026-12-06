@@ -74,6 +74,14 @@ nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
 name it doesn't know, such as `*` or `+`, as every address.
 
+That check runs after the server has opened its sockets, so for a moment the server already takes requests. The
+startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
+else, and it starts closed: while closed, it answers every request 503 with no body, `/mcp` and any other path alike.
+`DeviceService` opens it only when the check finds the two loopback addresses and nothing else. A service the check
+refuses never opens it, so it serves nothing before it stops. The gate can only be opened, never closed again, and it
+doesn't stop the server opening its sockets: it stops a request getting past. That's a fail-safe default: shut
+unless the check says otherwise.
+
 Once refused, the service stops whatever its caller does. The stop doesn't take the caller's cancellation token, so a
 caller who gives up can't cut the stop short or swap the refusal for a cancellation. The host's own shutdown timeout
 still bounds it. If stopping fails, the caller still gets the refusal, with the failure to stop as its inner
@@ -188,12 +196,13 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range as a checked option, MCP with the camera's tools, the host filter's three names, and `OriginGuard` in front of `/mcp` |
-| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only, whether or not its caller still waits |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range as a checked option, MCP with the camera's tools, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
+| `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
 | `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
@@ -236,6 +245,9 @@ its hints and descriptions, a pan that turns, the two refusals in their exact wo
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
 `PanRequest`, with the `Host` and `Origin` each names. They hold that this machine's names and the service's own
 origins are served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved.
+`StartupGateTests` hold the service's start with `HeldStart` after the server serves and before the address check.
+They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
+passes, and that a service the check refuses still answers 503 after its refusal.
 `DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
 range is the one the tool keeps.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port

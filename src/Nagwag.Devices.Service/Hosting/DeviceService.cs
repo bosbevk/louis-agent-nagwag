@@ -8,8 +8,8 @@ using Nagwag.Devices.Service.Messages.Holes;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// The device service, built and ready to start. Once started it checks where it really listens, and stops unless
-/// that is the loopback address and nothing else.
+/// The device service, built and ready to start. Once started it checks where it really listens, and lets requests
+/// in only if that is the loopback address and nothing else; otherwise it stops.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
 public sealed class DeviceService : IAsyncDisposable
@@ -23,8 +23,8 @@ public sealed class DeviceService : IAsyncDisposable
     public IServiceProvider Services => _app.Services;
 
     /// <summary>
-    /// Starts the service, and stops it again unless it listens on the loopback address alone. Once refused, it stops
-    /// even if the caller has given up.
+    /// Starts the service, and opens its gate only if it listens on the loopback address alone; otherwise it stops it
+    /// again, even if the caller has given up.
     /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
@@ -35,7 +35,11 @@ public sealed class DeviceService : IAsyncDisposable
         var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
         var refusal = RefusalOf(addresses);
         if (refusal is null)
+        {
+            // Only now, with the addresses checked, may a request get past the gate.
+            _app.Services.GetRequiredService<StartupGate>().Open();
             return;
+        }
 
         // A failed check stops the service whether or not its caller still waits, so the stop never takes the
         // caller's token; the host's own shutdown timeout still bounds it. A stop that fails goes beneath the

@@ -36,7 +36,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by
                                # Guards/OriginGuard, no page's Origin but its own,
-                               # started by DeviceService,
+                               # started by DeviceService, which opens
+                               # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
                                # (CameraOptions, checked by CameraOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)

@@ -42,6 +42,10 @@ The second is built. The builder gives ASP.NET Core's host filter its list in co
 anything else gets 403 with no body. A list in code wins over `AllowedHosts` in the settings, which the plan hadn't
 confirmed: with `--AllowedHosts=*` a foreign `Host` is still answered 400.
 
+The third is built. `StartupGate`, the first middleware the builder adds, starts closed and answers every request
+503 with no body. `DeviceService.StartAsync` opens it only when the check of the addresses the server really bound
+finds nothing wrong; a refused service never opens it, and stops as before.
+
 ## Tests
 
 One set per step, each seen failing first, as the plan lists them. Step 1's is `ReloadTests`: the service on
@@ -53,6 +57,11 @@ Step 2's are `HostFilterTests` and `OriginGuardTests`, a pan sent to `/mcp` in m
 Before the fix, all eighteen refusals were answered 200 and the camera turned to 20; the seven requests that must be
 served were served. After it, a foreign, missing or empty `Host` gets 400, every other `Origin` 403, and the camera
 stays straight ahead.
+
+Step 3's are `StartupGateTests`, with the service's start held after the server serves and before the check. Before
+the fix, a pan sent then was answered 200 and turned the camera to 20, other paths reached routing and got 404, and
+a service the check refused still answered 200 after its refusal. After it, all of those get 503 and the camera
+stays straight ahead, while the same pan is served once the check passes.
 
 ## Confirmed
 
