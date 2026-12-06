@@ -78,8 +78,8 @@ join this list when Louis picks what the app and the wall display show.
 
 - Each doc is one kind of doc, true to the code, and decisions are kept as records. In this repository the docs are
   in `docs/`, and the ids are N, NFX and NCL: [the framework's ADR 0013][f0013].
-- A picture in a doc is a JSON file the docs' tool draws. In this repository the framework's tool draws them until
-  N0.4 brings `Nagwag.DocDiagrams`: [the framework's ADR 0118][f0118].
+- A picture in a doc is a JSON file the docs' tool draws. In this repository `Nagwag.DocDiagrams` draws them, on
+  the framework's released drawing packages: [the framework's ADR 0118][f0118].
 
 ## Nagwag's own decisions
 

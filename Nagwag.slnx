@@ -29,9 +29,17 @@
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/check-a-doc/">
+    <File Path=".claude/skills/check-a-doc/SKILL.md" />
+    <File Path=".claude/skills/check-a-doc/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/do-a-step/">
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/draw-a-diagram/">
+    <File Path=".claude/skills/draw-a-diagram/SKILL.md" />
+    <File Path=".claude/skills/draw-a-diagram/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/finish-a-feature/">
     <File Path=".claude/skills/finish-a-feature/SKILL.md" />
@@ -49,6 +57,10 @@
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/open-a-pull-request/">
+    <File Path=".claude/skills/open-a-pull-request/SKILL.md" />
+    <File Path=".claude/skills/open-a-pull-request/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />
     <File Path=".claude/skills/plan-a-feature/tests.md" />
@@ -57,13 +69,29 @@
     <File Path=".claude/skills/put-a-finding/SKILL.md" />
     <File Path=".claude/skills/put-a-finding/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/review-a-boundary/">
+    <File Path=".claude/skills/review-a-boundary/SKILL.md" />
+    <File Path=".claude/skills/review-a-boundary/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/review-a-plan/">
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/review-the-code/">
+    <File Path=".claude/skills/review-the-code/SKILL.md" />
+    <File Path=".claude/skills/review-the-code/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/ship-it/">
+    <File Path=".claude/skills/ship-it/SKILL.md" />
+    <File Path=".claude/skills/ship-it/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/write-the-docs/">
+    <File Path=".claude/skills/write-the-docs/SKILL.md" />
+    <File Path=".claude/skills/write-the-docs/tests.md" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/build.md" />
@@ -116,6 +144,7 @@
     <File Path="docs/learning/N0.1-the-foundation.md" />
     <File Path="docs/learning/N0.2-the-rules.md" />
     <File Path="docs/learning/N0.3-the-build-loop.md" />
+    <File Path="docs/learning/N0.4-ship-and-write.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/nagwag-implementation.md" />
@@ -123,6 +152,7 @@
     <File Path="docs/plans/nagwag-way-of-working.md" />
   </Folder>
   <Folder Name="/docs/projects/">
+    <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/README.md" />
   </Folder>
   <Folder Name="/src/">

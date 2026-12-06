@@ -1,0 +1,32 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Nagwag.DocDiagrams: one run",
+  "caption": "The tool finds the repository, then draws each picture's JSON and compares it with the SVG beside it. A run fails when a picture is stale in a check or can't be drawn.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "start", "label": "dotnet run\n[-- --check]", "icon": "terminal", "tone": "blue", "shape": "terminal" },
+      { "id": "root", "label": "Find the folder\nwith Nagwag.slnx", "icon": "stack", "tone": "green" },
+      { "id": "find", "label": "Each JSON in a\ndiagrams folder", "icon": "file", "tone": "green" },
+      { "id": "draw", "label": "Draw it with the\nframework's packages", "icon": "chart", "tone": "violet" },
+      { "id": "same", "label": "Same as\nthe SVG?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "check", "label": "A check\nrun?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "write", "label": "Write the SVG", "icon": "file", "tone": "green" },
+      { "id": "stale", "label": "Name it stale", "icon": "info", "tone": "green" },
+      { "id": "end", "label": "Counts; exit 1 if\nstale or failed", "icon": "checks", "tone": "blue", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "start", "to": "root" },
+      { "from": "root", "to": "find" },
+      { "from": "find", "to": "draw" },
+      { "from": "draw", "to": "same" },
+      { "from": "same", "to": "end", "word": "yes" },
+      { "from": "same", "to": "check", "word": "no" },
+      { "from": "check", "to": "write", "word": "no" },
+      { "from": "check", "to": "stale", "word": "yes" },
+      { "from": "write", "to": "end" },
+      { "from": "stale", "to": "end" }
+    ]
+  }
+}

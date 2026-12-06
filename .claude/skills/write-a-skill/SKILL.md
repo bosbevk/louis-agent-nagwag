@@ -21,8 +21,8 @@ when the job comes up. Six stops come first.
    the other way.
 5. **Show it before it is committed.** The whole file, its sources, and what it was tried on. A skill is
    committed only on Louis's word, like any step.
-6. **Never "not tried".** A new or changed skill is run on its test jobs in a fresh session before it merges
-   (Louis's pick, 2026-11-21). A thread can't start that session itself, so it asks for one.
+6. **Tried in real work, with Louis.** The work that uses a skill proves it, and a miss goes back in then (Louis,
+   2026-12-06: "we will refine them as we go forwrd"). A job no work met stays untried, said so, never a project.
 
 ## Is it a skill?
 
@@ -44,13 +44,14 @@ once, or when getting it wrong costs a lot.
 1. **Research.** Read these, and note what you take from each.
    - Anthropic's *Skill authoring best practices*:
      `https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices`.
-   - Claude Code's *Skills* page, for the header's fields and how skills load:
-     `https://code.claude.com/docs/en/skills`.
+   - Claude Code's *Skills* page, for the header's fields and how skills load: `https://code.claude.com/docs/en/skills`.
    - The skills already in `.claude/skills/`, for the shape this repository uses, the framework's in its
      `.claude/skills/`, and the way of working's table of skills still to come over. A job one of them covers is
      brought over or changed, never written again under a new name (stop 3).
    - For a skill brought over, the framework's own copy on `origin/main` after a fetch, naming its commit, never a
      stale local `main`, and every path, test and skill it names, so each is rewritten for Nagwag or taken out.
+     Every `file:line` it names, its example's too, is opened that day, and one that moved is corrected, never copied.
+     In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first, or `git show` turns the path into a Windows one.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
      skill's rules come from somewhere a reader can check.
 2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
@@ -83,12 +84,12 @@ once, or when getting it wrong costs a lot.
      `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
-7. **Try it.** Each job in `tests.md` names its setup, made on a throwaway branch. Give each job, in its own
-   fresh session, only its setup and its words: no skill's name, and not `tests.md`. Loading is judged only there,
-   since a loaded skill stays loaded. Then watch the work follow its steps. For a skill the framework also has, try
-   one job with both repositories open, and check Nagwag's copy is used. Each miss goes back in, then try again.
-   Where the session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use
-   it side by side"): it runs the test jobs as evals and tunes the description; this skill keeps Nagwag's rules.
+7. **Try it in real work.** `tests.md` holds the scenarios the skill must handle; the next real work that meets one
+   is its trial, and Louis sees how it went. Where a job is run on its own, on his word, it runs in a fresh session
+   given only its setup and its words, since a loaded skill stays loaded and loading is judged only there. For a
+   skill the framework also has, check that Nagwag's copy is the one used. Each miss goes back in. Where the
+   session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use it side by
+   side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
 8. **Check it by hand.** Until part 2 brings the tests that hold the skills (Louis's pick, 5 December 2026), go
    through the list in [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
    and *Checks before it is shown* below, and say in the review that each holds.
@@ -116,38 +117,38 @@ once, or when getting it wrong costs a lot.
 ## An example
 
 Anthropic's guide says examples show the style and the level of detail more clearly than a description of them
-does. So here is a small skill in this repository's shape, for a job done here on 5 December 2026, when the
-plan's pictures were redrawn. It is an example only, not a skill here.
+does. So here is a small skill in this repository's shape, for a job done here: redrawing the docs' pictures. It is
+an example only, not a skill here, since [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) holds that job.
 
 ````markdown
 ---
 name: redraw-a-picture
-description: Redraws a picture in Nagwag's docs from its JSON with the framework's diagram tool, until Nagwag has
-  its own. Use when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds where the JSON
-  goes in a louis-agent checkout, the command, and the copy back.
+description: Redraws a picture in Nagwag's docs from its JSON with Nagwag's own tool, src/Nagwag.DocDiagrams. Use
+  when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds the command, the check, and
+  what is committed.
 ---
 # Redraw a picture
 
-A picture in the docs is a JSON file, and the SVG beside it is what the framework's diagram tool draws from it.
+A picture in the docs is a JSON file, and the SVG beside it is what Nagwag's own tool draws from it.
 
 1. **Never edit an SVG by hand.** The next redraw would undo it. Change the JSON.
-2. **Never commit the copied JSON in louis-agent.** It is there only to be drawn.
+2. **Never commit the JSON without its SVG.** The check fails on a picture that isn't what its JSON draws.
 
 ## Steps
 
-1. Copy the JSON under the louis-agent checkout's `src/docs/`, in a `diagrams/` folder.
-2. Run `dotnet run --project src/tools/LouisAgent.DocDiagrams` in that checkout.
-3. Copy the SVG back beside the JSON in Nagwag, and delete both copies in louis-agent.
+1. Change the JSON in the `diagrams/` folder beside the doc.
+2. Run `dotnet run --project src/Nagwag.DocDiagrams` anywhere in the repository.
+3. Run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end "0 stale".
 4. Look at the SVG yourself, and show it with the step.
 
 ## An example
 
-The parts-over-time picture moved its demo to 28 February. Its JSON changed, it was drawn in the checkout, and
-`docs/plans/diagrams/nagwag-parts-over-time.svg` was committed with the plan.
+When the tool came, every picture was drawn again with it: "0 written, 40 unchanged", and the check exited 0, so
+nothing in `docs/` changed.
 
 ## References
 
-- [The way of working](../../../docs/plans/nagwag-way-of-working.md#approved-during-the-build): how the pictures are drawn until N0.4
+- `src/Nagwag.DocDiagrams`, the tool, and decision record 0015, why it draws with the framework's packages
 ````
 
 What makes it good, by Anthropic's guide:
@@ -177,12 +178,12 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 - Every command in it was run once, and every path, skill and test it names exists in Nagwag.
 - Every rule names where it comes from: Louis's words, a decision record, or a source on the web.
 - It has `## An example` from real work, and `## References` with every source linked.
-- It has its three jobs in `tests.md`, and each was run in a fresh session, with what happened written down.
+- It has its three jobs in `tests.md`, and says which real work has tried them so far, and which are untried.
 - At most 200 lines, its rows are in `docs/CLAUDE.md` and `.claude/README.md`, and its files are in `Nagwag.slnx`.
 
 ## Handing it over
 
-Show Louis the whole file, the research it rests on with links, and the jobs it was tried on with what happened.
+Show Louis the whole file, the research it rests on with links, and which jobs real work tried, and how.
 A choice the research doesn't settle, such as which of two skills a job belongs to, goes to him on its own, with
 three options and the one you recommend. When the job turns out not to be a new skill, because it is a hard stop or
 another skill covers it, hand that over the same way, with the draft text for where it does go. On his word it is

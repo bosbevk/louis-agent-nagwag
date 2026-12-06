@@ -1,0 +1,200 @@
+---
+name: review-the-code
+description: Reviews code in Nagwag's repository, a step, a commit, a branch or a pull request, against Nagwag's design rules and decision records and then the framework's ADRs, and reports findings that each name their file, line, rule and fix, for the thread that built it to fix. Use when Louis asks to review code, a step, a commit, a branch or a pull request in Nagwag, or before a merge in Nagwag. Runs only on Opus 5.5 at high effort. Holds the check of the model, what is read first, the two passes with Nagwag's own questions, what is run, how a finding is ranked, and the review file with its Resolved table. A plan is review-a-plan's.
+---
+
+# Review the code
+
+A code review reads a change as it is written, against the plan it answers to and Nagwag's rules, and says what is
+wrong, what is missing and what is good. Seven stops come first.
+
+1. **Asked first, and once. Louis's own review is the approval.** Before every merge, a docs-only one too, he is
+   asked whether this review runs on the last push, and again before a second ([the hard stops][stops]). His
+   "review …", or "finish unattended", is the yes for one; his "no review" means none runs, and the merge waits
+   for his own.
+2. **Check the pair, and say it.** Opus 5.5 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
+   oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
+   pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
+   first line names the model and the effort it ran on.
+3. **The reviewer never fixes.** Louis, 2026-11-29: "the code reviewer must not make the fixes he must just
+   report the fixes and the implementer agent must fix it". The review reads, runs and reports, with the fix for
+   each finding written out, and the thread that built the work makes the fixes.
+4. **Every standard, and say which.** Louis, 2026-10-24: "we must always review from our ADR and Standards".
+   Nagwag's design rules and decision records 0001 to 0015 first, then the framework's ADRs they name. Each that
+   applies is named in the review with pass, finding or does not apply. "Looks good" is not a review.
+5. **Nothing from memory.** A rule is read in its record or its rules file that day, a name of code is opened in
+   the code, and a fact about a package, a board or a platform is read in its own docs. What could not be checked
+   is said plainly, with what would check it.
+6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to Louis on its own
+   card through [`/put-a-finding`](../put-a-finding/SKILL.md), and is never settled in a fix.
+7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
+   When the change holds anything but docs and this thread built it, it starts the review as a fresh subagent on
+   Opus 5.5 at high, told the change, its plan, and to change nothing. A docs-only change is reviewed where it was
+   written, and the review's first paragraph says the work is this thread's own.
+
+## The steps
+
+1. **Check and say the pair** (stops 1 and 2).
+2. **Say what is reviewed**: the commit, the branch or the pull request, its base, and what is left out. Run
+   `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it.
+3. **Read what the change answers to**: its plan in `docs/plans/` or its fix doc in `docs/fixes/`, its row in
+   `docs/work-log.md`, Louis's picks in the thread, and the commit messages.
+4. **Read the rules that apply, that day**: `.claude/rules/design-rules.md`, the rules file of each kind of file
+   the change touches (`.claude/README.md` has the table), each of Nagwag's records in `docs/adr/` that the change
+   comes near, and each of the framework's ADRs those name, on louis-agent's `origin/main`.
+5. **Pass one, the design.** Read the whole change once for what it does (*What pass one asks*).
+6. **Pass two, every line.** Read each changed file whole, not only its changed lines, and hold it to the rules
+   (*What pass two checks*). Open every name the change calls, in the code or the package.
+7. **Run what proves it** (*What is run*).
+8. **Rank the findings**, write the review file, run its checks, and hand it over.
+
+## The model and the effort
+
+A skill's header can't hold a check or ask a person, so this is a guard the review keeps, and its first line says
+what it ran on so Louis can see it was kept.
+
+| Where | The pair is read from | How it is set |
+|---|---|---|
+| A subagent a building thread starts | The brief's first line, where the building thread names both, `opus` and `high`, since `${CLAUDE_EFFORT}` reaches a subagent unfilled | Set when it is started and said in the brief; the review's first line repeats both from the brief |
+| A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
+| Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
+
+The effort when this skill loaded was `${CLAUDE_EFFORT}`, as old as the load: read it again after a switch. `opus`
+moves to the newest Opus, so after a switch check the model is Opus 5.5 by its name. If the pair can't be reached,
+say so and stop.
+
+## What pass one asks
+
+Google's guide puts the design first: "The most important thing to cover in a review is the overall design".
+
+| Ask | A finding looks like |
+|---|---|
+| Does it do what the step or the fix said, all of it and no more? | A done-when not met. A part no plan names ([the framework's ADR 0055][f0055]) |
+| Does a device tool have its pretend twin, and was the twin's test first? | A tool on a real device first, or its test written after the code ([decision record 0001][n0001]) |
+| Can the model pass a device's limit? | A limit read from the call's arguments instead of the device's own code ([record 0004][n0004]) |
+| Can it reach the siren, a relay or the armed state? | Such a change with no boundary review on the same push, or the brain switching the siren ([records 0010][n0010], [0014][n0014], the hard stops) |
+| Is a key, a token or a password in it? | A device's key or the feed's token in a file in the repository ([record 0008][n0008]) |
+| Does it add, remove or rename a program? | `hosts.md`'s paths not changed in the same commit ([repo-map.md](../../rules/repo-map.md)) |
+| Does it take the framework as released packages only? | A framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |
+| Does it sit in the right place? | A product named in a pack, a pack that leans on a pack ([the framework's ADR 0027][f0027]) |
+| Does the repo or a maintained package already hold a part it builds? | A second parser, a hand-made retry ([the framework's ADR 0030][f0030]) |
+| Is a design choice in it one Louis picked? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |
+| Would each test fail if the code were broken? | A test that passes with the method's body removed. No test seen failing first ([the framework's ADR 0014][f0014]) |
+| What happens when the model, the network or a device fails or is slow? | A failure with no reason carried, a call that can hang ([the framework's ADR 0005][f0005]) |
+| Can text from the model reach a shell, a path or a query? | An argument built into a command line ([the framework's ADR 0004][f0004]) |
+
+## What pass two checks
+
+The rules are in the files step 4 reads, and the review quotes them from there.
+
+| Kind of file | Look for | Where the rule is |
+|---|---|---|
+| C# | Message text inline, an anonymous type, holes not a named record, a choice held as a string | `csharp.md`, the framework's ADR 0009, 0119, 0024 |
+| C# | More than 200 lines of code in a file (a test 400), a folder past six files or two concerns, a namespace not its folder | `csharp.md`, the framework's ADR 0010, 0044 |
+| C# | A name that doesn't say what the thing is or does by its kind | the framework's ADR 0126 |
+| C# | A summary missing, robotic, over two sentences, telling the inside, or carrying build history | `csharp-summaries.md`, the framework's ADR 0050 |
+| C# | A nested conditional, a sum worked out where it stands, a local date, a lock held across an await | `csharp.md`, `csharp-locks.md`, the framework's ADR 0051, 0123, 0046 |
+| A program | A setting with no default in `appsettings.json`, a secret in a file | `hosts.md`, the framework's ADR 0139 |
+| A prompt | A name or a date in a text the model reads | `prompts.md` |
+| A test | A test that only runs on Windows, a fake that doesn't fail the way the real thing does | `tests.md`, `/do-a-step` |
+| A doc | A statement the code doesn't hold, build history, a list where a doc should talk | `docs.md`, `/write-the-docs` |
+| A picture | An SVG edited by hand, or not what its JSON draws | `/draw-a-diagram` |
+| Git | A commit not authored as Louis, a line that names Claude other than the co-author line | `docs/CLAUDE.md` |
+| The records | The work log's rows, the plan, the project's design doc, the write-up | `/finish-a-step`, `/finish-a-feature` |
+
+## What is run
+
+A review that only reads misses what a test would say. Run these on the branch, and put each result in the review
+with its numbers.
+
+1. `dotnet build` of each project the change touched.
+2. The tests of every project the change touched, once part 2 brings them (`tests.md` says how they are picked).
+   Until then the checks by hand stand in, and the review says so: each touched C# file's code lines against 200,
+   each folder's files against six, a summary on every type and method, no message text inline, and each message's
+   holes record matching its template.
+3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
+   "0 stale, 0 that can't be drawn".
+4. For a pull request, its checks on GitHub. Nagwag has none until part 2, and the review says so.
+
+A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
+
+## How a finding is ranked
+
+Each finding names its file and line, the rule it breaks with where that rule is, what is true instead, and the
+fix or the choice. It is about the code, never about who wrote it, and it says why, as Google's guide asks.
+
+| Rank | It is | What happens to it |
+|---|---|---|
+| Blocks the merge | A bug, a broken rule or record, a missing test, a safety hole | Fixed by the thread that built it before the merge |
+| A choice for Louis | More than one good answer, or a rule that clashes with the plan | A card through `/put-a-finding`, the one that changes the most first |
+| Small | Polish no rule asks for | Listed as "Nit", his to take or leave |
+| Good | Something done well, said plainly | Kept in the review |
+
+A broken rule of Nagwag's or the framework's is never "Small": the rules are this repo's style guide, and Google
+says "the style guide is the absolute authority".
+
+## The review file
+
+In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the
+repository. In Rider it goes where Louis says; ask him if he hasn't. It talks, as every doc here does.
+
+Its first line is the model and the effort. Then one paragraph: what was reviewed, at which commit, against which
+base, and whether the work is this thread's own. Then *What it does* in a few plain lines, *Checked* with a line per
+record and rule (pass, finding or does not apply), *What was run* with the numbers, the *Findings* by rank, *Could
+not check*, *Louis's picks* with the date and his words, and last *Resolved*.
+
+## Checks before it is shown
+
+- The first line names Opus 5.5 at high, and where that was read.
+- Every finding has its file and line, and its rule was read today where it is written.
+- Every record and ADR the design rules name for this kind of change is in *Checked*.
+- The build ran, and the checks by hand or the tests, or the review says why not.
+- The review made no fix, and settled no choice.
+
+## Handing it over
+
+Post the review with a few lines: how many findings block the merge, how many are choices, and the one that matters
+most, explained the way a friend would. Put the choices to Louis one at a time. The fixes go to the thread that
+built the work, with the review file. The reviewer commits none of them.
+
+## Before a merge
+
+The review is of the last push, once. A second review of the fixes runs only on Louis's yes. A finding that blocks
+the merge is fixed and its check passes. A choice has his pick, built or put in the work log by his word. A nit is
+fixed, or he said to leave it. The review file ends with *Resolved*: a row per finding, with fixed and its commit,
+or left and his words. A finding with no row means no merge.
+
+## An example
+
+The framework's own, until Nagwag has one. On 2026-11-07 Louis said "review fix merge" for its CL58 (pull request
+#217, eleven commits). *Checked* named the plan's nine steps and its done-when, then each ADR with each new file's
+line count, and the ones not touched. It found five slips with one right answer each, written down with its fix,
+such as the branch behind `main` and an ADR pointing at a deleted plan. The thread that built the work fixed them
+in one commit, two nits were left on his word, and *Resolved* had a row for each.
+
+## References
+
+- [The design rules](../../rules/design-rules.md), [.claude/README.md](../../README.md) for each kind of file's
+  rules, and [Nagwag's decision records](../../../docs/adr/README.md)
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md), the hard stops: the review asked for, and the reviewer only reports
+- Google, [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html),
+  [The standard of code review](https://google.github.io/eng-practices/review/reviewer/standard.html) and
+  [How to write code review comments](https://google.github.io/eng-practices/review/reviewer/comments.html)
+- Claude Code, [Skills](https://code.claude.com/docs/en/skills) and [Model configuration](https://code.claude.com/docs/en/model-config):
+  a skill reads the effort but not the model, and `opus` names the newest Opus
+- The framework's [review-the-code](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-the-code/SKILL.md),
+  at `d4f13bda`, rewritten here
+
+[stops]: ../../../docs/CLAUDE.md#hard-stops
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0008]: ../../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
+[n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
+[f0004]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md
+[f0005]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0005-guard-the-context.md
+[f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
+[f0027]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md
+[f0030]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0030-build-or-adopt.md
+[f0055]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0055-keep-it-simple.md
