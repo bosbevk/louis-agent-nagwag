@@ -94,6 +94,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Write | `draw-a-diagram` | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool |
 | Ship | `review-the-code` | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high |
 | Ship | `review-a-boundary` | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer |
+| Ship | `open-a-pull-request` | A pull request's title and body are written, and it is opened |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

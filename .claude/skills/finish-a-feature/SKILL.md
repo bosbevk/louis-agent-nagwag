@@ -78,8 +78,8 @@ Show Louis each, with what it found:
 
 ## Then
 
-The framework's `/ship-it` and `/open-a-pull-request`, for the pull request that finishes the work, until N0.4
-brings Nagwag's. A push, the pull request and the merge each wait for Louis's word
+[`/open-a-pull-request`](../open-a-pull-request/SKILL.md) for the pull request that finishes the work, and the
+framework's `/ship-it` until N0.4 brings Nagwag's. A push, the pull request and the merge each wait for Louis's word
 ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
 ## An example

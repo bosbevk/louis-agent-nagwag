@@ -175,6 +175,7 @@ over from the framework, rewritten for Nagwag.
 | Write | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool | `/draw-a-diagram` |
 | Ship | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high | `/review-the-code` |
 | Ship | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer | `/review-a-boundary` |
+| Ship | A pull request's title and body are written, and it is opened | `/open-a-pull-request` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
