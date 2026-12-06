@@ -14,6 +14,9 @@
   <Folder Name="/.githooks/">
     <File Path=".githooks/commit-msg" />
   </Folder>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/ci.yml" />
+  </Folder>
   <Folder Name="/.claude/hooks/">
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />

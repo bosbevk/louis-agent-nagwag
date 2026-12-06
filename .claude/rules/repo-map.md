@@ -38,6 +38,8 @@ hardware/                      # pictures/ (concepts, the measured layout); prin
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, hooks/ and settings.json, README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
+.github/workflows/ci.yml       # the check on GitHub: restore, build and the unit tests, on each pull request
+                               # and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

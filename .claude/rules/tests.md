@@ -38,8 +38,9 @@ and how a test project is added. This file holds the rules, and names the part o
 - **While a step is built**: the tests of what the step touched.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
-- **On a push**, nothing runs yet: Nagwag has no check on GitHub. The full suite before a pull request still holds
-  once there are tests.
+- **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
+  `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. It doesn't
+  replace the full suite run by hand before a pull request.
 
 ## Golden files, and the rule tests
 
