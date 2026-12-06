@@ -45,19 +45,27 @@ host setup. MCP's transport page of 2025-11-25, its *Security Warning*. The code
   plan stops there if it doesn't hold.
 - **That the host filter keeps the code's list when `AllowedHosts` is set in a file.** ASP.NET Core reads the file
   only when the list is empty. Step 2 tests it with `AllowedHosts: "*"` in the settings.
+- **That TestHost can send a request with no `Host` at all.** An empty one it can. If it always fills `Host` in,
+  step 2's test of a missing `Host` sends its request over a real loopback socket instead, under the Integration
+  category, as `ReloadTests` does.
 - **That a real browser can reach 127.0.0.1 by DNS rebinding.** Chrome asks the user first. The fix doesn't rest on
   it: the spec's rule holds either way.
 
 ## Design
 
-**One listener, written in code, and no setting can add another.** The builder hands Kestrel an empty settings
-section with no reload, so no file, environment variable or argument can name an address, at start or later. The
-service keeps its one listener in code, on loopback, on port 5100. The start guard that refuses `urls`,
-`http_ports`, `https_ports` and `Kestrel:Endpoints` stays, as the second wall. Settings may change what the service
+**One listener, written in code, and no setting can add another.** Two kinds of setting could name an address,
+and each is closed its own way. Kestrel's own section, `Kestrel:Endpoints`, is the one the review found binding a
+new endpoint while the service runs: the builder hands Kestrel an empty settings section with no reload, so no
+file, environment variable or argument can add a Kestrel endpoint, at start or later. The host's address settings,
+`urls`, `http_ports` and `https_ports`, are a separate path that Kestrel's section doesn't cover: the start guard
+already refuses them, and `Kestrel:Endpoints` too, before the service starts, and it stays. The service keeps its
+one listener in code, on loopback, on port 5100. Settings may change what the service
 does; they may never give the camera a new way in.
 
 **A request from the wrong place is turned away.** ASP.NET Core's host filter is given its list in code:
-`localhost`, `127.0.0.1` and `[::1]`, never `*`. A request with a foreign `Host` is refused by it. Before `/mcp`, a
+`localhost`, `127.0.0.1` and `[::1]`, never `*`, and `AllowEmptyHosts` set to false, since ASP.NET Core's own
+default lets a request with no `Host` or an empty one through. A request with a foreign, missing or empty `Host` is
+refused by it. Before `/mcp`, a
 small middleware reads `Origin`. With none, the request goes on, since a native MCP client sends none. With one, it
 is parsed and compared whole, scheme, host and port, with the service's own three, `http://127.0.0.1:5100`,
 `http://[::1]:5100` and `http://localhost:5100`. Anything else, `null` and a value that doesn't parse are answered
@@ -96,7 +104,7 @@ N2.4's token check joins it later without making it a folder about HTTP hosting.
 
 | Piece | Reused from |
 | --- | --- |
-| Refusing a foreign `Host` | ASP.NET Core's host filtering, given its list in code |
+| Refusing a foreign, missing or empty `Host` | ASP.NET Core's host filtering, given its list and `AllowEmptyHosts = false` in code |
 | The settings Kestrel reads | `KestrelServerOptions.Configure`, given an empty section and no reload |
 | The tests | NUnit and TestHost at the pins N2.1 uses; a test that needs a real socket carries the Integration category |
 
@@ -112,7 +120,8 @@ Each step is one commit, `NFX1: what changed`, test first and seen failing for t
    `Guards/`.
 2. **Host and Origin.** The host filter's list and `OriginGuard`, before `/mcp`. Its tests, through the service in
    memory: a loopback `Host` with no `Origin` is accepted; a loopback `Host` with an approved `Origin` is accepted; a
-   foreign `Host` is refused; a foreign `Origin` is answered 403; `Origin: null` and a malformed `Origin` are answered
+   foreign `Host` is refused; a request with no `Host` and one with an empty `Host` are refused; a foreign `Origin` is
+   answered 403; `Origin: null` and a malformed `Origin` are answered
    403; a foreign `Host` with an approved `Origin` is refused; and `AllowedHosts: "*"` in the settings doesn't widen
    the list.
 3. **The startup gate.** `StartupGate`, the first middleware, closed until the after-start check passes. Its tests:
@@ -141,7 +150,7 @@ is in: run the service from Rider, and with a request tool send one call with `O
 with `Host: evil.example`, and see 403 and 400.
 
 **Done when:** no settings file, environment variable or argument, at start or while it runs, can make the service
-listen past loopback; a request with a foreign `Host` is refused and one with an unapproved, `null` or malformed
+listen past loopback; a request with a foreign, missing or empty `Host` is refused and one with an unapproved, `null` or malformed
 `Origin` is answered 403, while a native client with no `Origin` is served; no request reaches `/mcp` or any other
 path before the bound addresses are checked; the check on GitHub pins its actions by commit and gives the feed's
 token to the restore alone; the fix's record and the write-up are written; and its boundary review has run beside
@@ -178,6 +187,9 @@ comes from.
 - **Where the guards go: "A new Guards/ folder"** (6 December 2026): `LoopbackGuard`, `OriginGuard` and
   `StartupGate` under `Nagwag.Devices.Service.Guards`, where N2.4's token check joins them; the camera's options stay
   in `Hosting/`, which you put as "Organise by responsibility, not by an arbitrary file-count threshold."
+- **Your review of PR 27** (6 December 2026, 8.2 of 10): the host filter sets `AllowEmptyHosts` to false, its
+  default being true, with a test for a missing `Host`; and the design says which settings the empty Kestrel section
+  closes and which the start guard refuses.
 - **Where the lists are kept**, my reading, yours to overturn: in code, not `appsettings.json`, by your rule that
   settings may never grant the camera a new way in.
 
@@ -188,6 +200,8 @@ comes from.
 - The boundary review of N2.1, `/mnt/project-files/reviews/N2.1-boundary-review.md`, 6 December 2026
 - MCP, [Transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports.md), version
   2025-11-25, *Security Warning*, read on 6 December 2026
+- ASP.NET Core's source, [HostFilteringOptions.cs](https://github.com/dotnet/aspnetcore/blob/main/src/Middleware/HostFiltering/src/HostFilteringOptions.cs),
+  `AllowEmptyHosts` defaulting to true, read on 6 December 2026
 - ASP.NET Core's source, [KestrelServerImpl.cs](https://github.com/dotnet/aspnetcore/blob/main/src/Servers/Kestrel/Core/src/Internal/KestrelServerImpl.cs)
   and [WebHost.cs](https://github.com/dotnet/aspnetcore/blob/main/src/DefaultBuilder/src/WebHost.cs), as the review
   read them on 6 December 2026

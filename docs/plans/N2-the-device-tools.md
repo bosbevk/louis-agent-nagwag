@@ -1,6 +1,6 @@
 # N2: the device tools and their pretend devices
 
-6 December 2026. Approved by Louis on 6 December 2026: "approved". Nothing is built from it yet. It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. Only N2.1's plan is written now; each other child's is written when it starts, from the code as it stands that day.
+6 December 2026. Approved by Louis on 6 December 2026: "approved". It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. N2.1 is built, and N2.2 is cut in two, N2.2.1 and N2.2.2, of which N2.2.1's plan is written; each other child's is written when it starts, from the code as it stands that day.
 
 ![N2 at a glance](diagrams/N2-the-device-tools.svg)
 
@@ -12,7 +12,7 @@ Part 2 holds far more than ten steps. The plan's contract has eighteen tools on 
 
 ### What was looked up
 
-The plan's *The device tools and their emulators*, its parts table, its *Taken from the investigations* table and picks 3, 13 and 14, read on `main` at `e90104f`. The framework's MCP server, `LouisAgent.Mcp`, and its tests' `InMemoryMcp`, which joins a real MCP server and a real client with two in-memory pipes, read on louis-agent's `main` at `d4f13bd`. The framework's `ToolEffectAttribute`, which is MCP's four hints. The MCP C# SDK 2.2.0's own package, for `McpServerTool.Create` with `McpServerToolCreateOptions` (its `Name`, `Title` and four hints), `WithHttpTransport`, `MapMcp` and `CallToolResult.IsError`. The current versions on nuget.org that day. GitHub's docs on reading a package from another repository in a workflow.
+The plan's *The device tools and their emulators*, its parts table, its *Taken from the investigations* table and picks 3, 13 and 14, read on `main` at `e90104f`. The framework's MCP server, `LouisAgent.Mcp`, and its tests' `InMemoryMcp`, which joins a real MCP server and a real client with two in-memory pipes, read on louis-agent's `main` at `d4f13bd`. The framework's `ToolEffectAttribute`, which is MCP's four hints. The MCP C# SDK's own package, 2.2.0 when this plan was drafted and 2.4.1 once N2.1 moved to it, for `McpServerTool.Create` with `McpServerToolCreateOptions` (its `Name`, `Title` and four hints), `WithHttpTransport`, `MapMcp` and `CallToolResult.IsError`. The current versions on nuget.org that day. GitHub's docs on reading a package from another repository in a workflow.
 
 ### Not confirmed
 
@@ -26,7 +26,9 @@ The plan's *The device tools and their emulators*, its parts table, its *Taken f
 | Child | What it builds | Starts |
 | --- | --- | --- |
 | [N2.1](../learning/N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
-| N2.2 The night's tools | The tools part 3's first two nights call: `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak`, `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up. A frame is handed over as a reference from the start, as the plan's investigation picked | After N2.1 |
+| N2.2 The night's tools, in two children | The tools part 3's first two nights call, cut in two (your pick of 6 December, under *Approved during the build*) | After N2.1 |
+| [N2.2.1](N2.2.1-the-cameras-night-tools.md) The camera's night tools | `camera_capture_frame`, handed over as a `nagwag://` resource link read through `resources/read`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak`, each with its pretend twin | After NFX1 |
+| N2.2.2 The pretend spotlight | `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up | After N2.2.1 |
 | N2.3 The rest | The other eleven tools of the contract, each with its pretend twin, its limit and its effect; each sensor's reach as its maker gives it; the halo's states as one enum | After N2.2, beside part 3 |
 | N2.4 Who may call | HTTPS with the device's own certificate, the device's check of the brain's short-lived token (pick 13), and its address opened past loopback | After part 1's token-server pick, before part 7 |
 | N2.5 The picture | The reading tool in `Nagwag.Packs.Watch` that reads a frame's reference into a typed record, and pictures of people deleted after a set number of days | After N2.2 |
@@ -37,7 +39,7 @@ N2.2 is cut so that part 3 can start the moment it is done: the cat and the man 
 
 Every tool is built the way N2.1 builds the first. Its name is in the contract's enum, and its limit is checked in the device service's own code before a driver is asked, whatever the caller sends (decision record 0004). Its pretend twin's test comes first (decision record 0001). It declares MCP's four hints, so the brain's policy can say run, ask or refuse. Its description and its parameters' say what a model must know to call it, and a refusal is an MCP tool error,
 marked `isError`, never a plain answer. A tool that moves something takes one move at a time and refuses the next while it moves, with `isError`, and a cancelled move stops the driver where it reached (your pick of 6 December, "Refuse it while turning"). Its name keeps the framework's rule, at most 64 letters, digits, `_` or
-`-`. It is reached only through the MCP SDK at 2.2.0, the framework's version (your pick of 6 December), and the framework only as released packages (decision record 0015).
+`-`. It is reached only through the MCP SDK at 2.4.1 (your pick of 6 December, under *Approved during the build*), and the framework only as released packages (decision record 0015).
 
 Until N2.4, a device service listens on the loopback address only, written in its code and guarded against an
 endpoint given in its configuration, and serves only pretend drivers, because decision record 0007 says every call to a device carries a token the device checks, and that check
@@ -75,7 +77,7 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
 
 - **How part 2 is cut: "Five children, the night's tools first"** (6 December 2026).
 - **Which test packages: "The framework's pins"** (6 December 2026): NUnit 4.3.2, NUnit3TestAdapter 5.0.0, Microsoft.NET.Test.Sdk 17.14.0, NUnit.Analyzers 4.7.0, as every test project of the framework's uses them.
-- **Which MCP C# SDK: "The framework's 2.2.0"** (6 December 2026): `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.2.0, as `LouisAgent.Mcp` uses them.
+- **Which MCP C# SDK: "The framework's 2.2.0"** (6 December 2026): `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.2.0, as `LouisAgent.Mcp` uses them. Changed to 2.4.1 during N2.1, under *Approved during the build*.
 - **Your second review of PR 21** (6 December 2026, 8.8 of 10): a guard refuses an endpoint past loopback given in configuration; a device's driver is asynchronous with a cancellation token; the agent-level proof includes a refused call.
 - **Your review of PR 21** (6 December 2026, 8.0 of 10): every tool keeps the framework's 64-character name rule, has its two descriptions and refuses with an MCP tool error, and, of three ways to guard a device before N2.4, the one you recommended: loopback only and pretend drivers only until N2.4.
 
@@ -100,12 +102,15 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
   grants nothing; and each capture has its own opaque, unchanging id and a bounded life that follows Nagwag's
   rule for keeping pictures, never a `latest` that a second capture could replace. The reader fetches the URI it
   was handed, not from `resources/list`.
+- **6 December 2026, on your review of PR 27:** this plan's own text is brought in line with the two changes above:
+  *What holds every child*, its research and its sources now say 2.4.1, and the children's table shows N2.2 as its
+  two children, with N2.2.1's plan linked.
 
 ## Sources
 
 - [The plan](nagwag-plan.md): *The device tools and their emulators*, the parts table, *Taken from the investigations*, picks 3, 13 and 14, on `main` at `e90104f`, read on 6 December 2026
 - The framework at `d4f13bd`: `src/hosts/LouisAgent.Mcp` (`LouisAgent.Mcp.csproj`, `Tools/EngineToolSync.cs`), `src/tests/hosts/LouisAgent.Mcp.Tests/InMemoryMcp.cs`, `src/engine/LouisAgent.Abstractions/Tools/ToolEffectAttribute.cs`, and the test projects' package versions, read on 6 December 2026
-- The MCP C# SDK 2.2.0's packages on nuget.org and their XML docs, read on 6 December 2026
+- The MCP C# SDK 2.2.0's and 2.4.1's packages on nuget.org and their XML docs, read on 6 December 2026
 - nuget.org's version lists for NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk, NUnit.Analyzers and ModelContextProtocol, read on 6 December 2026
 - Martin Fowler, [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html), for the fake
 
