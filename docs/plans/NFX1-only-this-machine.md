@@ -1,6 +1,6 @@
 # NFX1: only this machine, and only once it is checked
 
-6 December 2026. A plan for a fix of four steps and its close, from the boundary review of N2.1. Not approved yet.
+6 December 2026. A plan for a fix of four steps and its close, from the boundary review of N2.1. Approved by Louis on 6 December 2026: "last fixes and merge". Nothing is built from it yet.
 It holds the four findings of that review as one fix, as Louis named it, and is built in Rider before N2.2.1's
 first step.
 
@@ -165,7 +165,7 @@ comes from.
 
 ## Waiting for you
 
-1. **Your approval of this plan.**
+Nothing waits. You approved the plan on 6 December with "last fixes and merge".
 
 ## Your answers
 

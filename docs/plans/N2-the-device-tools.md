@@ -71,7 +71,7 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
 
 ## Waiting for you
 
-1. **Your approval of this plan**, with N2.1's.
+Nothing waits. You approved this plan and N2.1's on 6 December 2026.
 
 ## Your answers
 

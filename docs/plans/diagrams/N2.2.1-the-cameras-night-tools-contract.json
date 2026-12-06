@@ -19,7 +19,8 @@
         "name": "CameraFrame, step 1",
         "kind": "record",
         "members": [
-          "+Jpeg, never empty",
+          "+Jpeg, never empty, read-only",
+          "  its own copy of the driver's bytes",
           "+TakenAtUtc"
         ]
       },
