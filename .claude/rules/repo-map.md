@@ -27,9 +27,10 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
-                               # camera's pan tool, CameraTools, over MCP at /mcp on the
-                               # loopback address, with its refusals past the limit and
-                               # while turning (CameraMotion)
+                               # camera's pan tool, CameraTools, over MCP at /mcp, with its
+                               # refusals past the limit and while turning (CameraMotion);
+                               # put together by DeviceServiceBuilder, on the loopback
+                               # address only (LoopbackGuard), started by DeviceService
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

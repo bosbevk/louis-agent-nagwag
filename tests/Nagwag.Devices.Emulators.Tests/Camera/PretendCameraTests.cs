@@ -34,4 +34,16 @@ public class PretendCameraTests
             Throws.InstanceOf<OperationCanceledException>());
         Assert.That(camera.Degrees, Is.Zero);
     }
+
+    /// <summary>Asked past its reach, the camera refuses on its own and stays where it was.</summary>
+    [TestCase(36)]
+    [TestCase(-400)]
+    public void APanPastItsReach_Throws_AndTheCameraDoesNotMove(int degrees)
+    {
+        var camera = new PretendCamera();
+
+        Assert.That(async () => await camera.PanToAsync(degrees, CancellationToken.None),
+            Throws.InstanceOf<ArgumentOutOfRangeException>());
+        Assert.That(camera.Degrees, Is.Zero);
+    }
 }

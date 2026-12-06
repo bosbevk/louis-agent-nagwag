@@ -10,6 +10,9 @@ public interface ICameraPan
     /// <summary>The angle the camera faces, in degrees: 0 is straight ahead, negative is left.</summary>
     int Degrees { get; }
 
+    /// <summary>How far the camera can turn at all. It refuses to turn past this itself, whoever asks.</summary>
+    PanLimits Reach { get; }
+
     /// <summary>Turns the camera to face an angle. A real camera takes time to turn, so the caller waits.</summary>
     Task PanToAsync(int degrees, CancellationToken cancellationToken);
 }

@@ -16,6 +16,9 @@ internal sealed class HeldCamera(int stopsAt) : ICameraPan
     /// <inheritdoc />
     public int Degrees { get; private set; }
 
+    /// <inheritdoc />
+    public PanLimits Reach { get; } = new(-35, 35);
+
     /// <summary>How many pans reached the camera.</summary>
     public int Asked => Volatile.Read(ref _asked);
 

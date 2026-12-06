@@ -18,10 +18,19 @@ pan inside the camera's range turns the pretend camera and answers its angle; an
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
-and once a pan ends, however it ends, the camera takes the next. Its `ProgramTests` starts the program itself, put
-together as it runs, on ASP.NET Core's test server, and holds that it serves MCP at `/mcp` with `camera_set_pan` in
-its list. The test server opens no socket, so it proves the route, not the address the program listens on. Run them
-with
+and once a pan ends, however it ends, the camera takes the next.
+
+Its `Hosting/` tests hold the service as its builder puts it together. `LoopbackGuardTests` holds, offline, that only
+127.0.0.1 and [::1] pass, that every other address and every setting that would give the service an address is
+refused and named, and that a setting there but empty is refused too. `DeviceServiceBuilderTests` holds that the
+builder refuses such a setting before anything is built, even one a web host change adds, and refuses a camera range
+set the wrong way round or wider than the camera turns, while a narrower one is the range the tool keeps.
+`DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
+plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
+pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped. Then
+it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
+loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
+the same machine makes those two fail. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The other projects get theirs as their parts fill them.

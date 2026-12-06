@@ -18,11 +18,18 @@ public sealed class PretendCamera : ICameraPan
     public int Degrees { get; private set; }
 
     /// <inheritdoc />
+    public PanLimits Reach { get; } = new(-35, 35);
+
+    /// <inheritdoc />
     public Task PanToAsync(int degrees, CancellationToken cancellationToken)
     {
         // A caller that has already given up gets no turn: the camera stays where it is.
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
+
+        // Past its reach the camera refuses on its own, whatever was checked before it was asked.
+        if (!Reach.Allows(degrees))
+            return Task.FromException(new ArgumentOutOfRangeException(nameof(degrees), degrees, null));
 
         Degrees = degrees;
         return Task.CompletedTask;
