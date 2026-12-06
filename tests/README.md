@@ -45,7 +45,8 @@ Its `Hosting/` tests hold the service as its builder puts it together. `DeviceSe
 builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
 such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
 one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
-is the range the tool keeps.
+is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
+that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.

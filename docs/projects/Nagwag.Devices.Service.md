@@ -97,6 +97,12 @@ the camera's own reach, which the camera states in code. So the settings can nar
 widen it. A range that breaks either rule stops the program with an `OptionsValidationException`, naming the
 numbers.
 
+The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
+`camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
+it as the service starts. It must be a plain name: one to 63 lowercase letters, digits and hyphens, neither starting
+nor ending with a hyphen, as a host name's label is in RFC 1123. Such a name sits in an address or a log line as it
+is, with nothing to escape. Any other stops the program, naming the id it was given.
+
 Every stop here throws, with its words from `DeviceServiceStartMessage`. Nothing is logged as a warning and carried
 past.
 
@@ -194,21 +200,23 @@ receiver should stop processing a cancelled request and send no response.
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options, the tools with the camera's motion, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the tools with the camera's motion, and the two message enums](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range as a checked option, MCP with the camera's tools, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `Build`, and `WithWebHost` for the tests alone: no camera refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the camera's range and the device's id as checked options, MCP with the camera's tools, the host filter's three names, then `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
+| `Hosting/DeviceOptions.cs` | The device's id from the `Device` settings, an option, `camera` by default |
+| `Hosting/DeviceOptionsValidator.cs` | Checks the id as an option: a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
-| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
+| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: seven texts |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools answer a caller in words: past the limit, and still turning |
 | `Messages/Camera/Holes/` | One record for each camera text's holes: `PanPastLimitHoles` and `CameraTurningHoles` |
@@ -219,11 +227,11 @@ contract with it.
 
 ## Configuration
 
-`appsettings.json` holds two things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore` to
-`Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
+`appsettings.json` holds three things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore`
+to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
 `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards or reaches
-past it stops the program. `launchSettings.json` sets
-only `ASPNETCORE_ENVIRONMENT` to `Development`.
+past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that
+isn't a plain name stops the program. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -254,7 +262,8 @@ They hold that every request then gets 503 and never reaches the camera, that th
 passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
 gate nor the service's container is part of the public API.
 `DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
-range is the one the tool keeps.
+range is the one the tool keeps. It holds that the device's id is read as an option, that the default starts the
+service, and that seven ids that aren't plain names are refused by name, beside four plain ones that start.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
 `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub

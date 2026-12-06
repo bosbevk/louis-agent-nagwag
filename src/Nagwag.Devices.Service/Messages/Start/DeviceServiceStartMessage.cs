@@ -47,5 +47,12 @@ public enum DeviceServiceStartMessage
         start.
         """)]
     [Holes(typeof(CameraRangeBeyondReachHoles))]
-    CameraRangeBeyondReach
+    CameraRangeBeyondReach,
+
+    [Description("""
+        The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and
+        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        """)]
+    [Holes(typeof(DeviceIdNotPlainHoles))]
+    DeviceIdNotPlain
 }

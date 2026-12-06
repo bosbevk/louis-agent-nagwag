@@ -99,6 +99,11 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddSingleton(camera);
         _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+
+        // The device's id is an option too, checked as the service starts to be a plain name, since every address
+        // the device hands out carries it.
+        _web.Services.AddSingleton<IValidateOptions<DeviceOptions>, DeviceOptionsValidator>();
+        _web.Services.AddOptions<DeviceOptions>().BindConfiguration(DeviceOptions.Section).ValidateOnStart();
         _web.Services.AddSingleton(CreateCameraTools);
 
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the

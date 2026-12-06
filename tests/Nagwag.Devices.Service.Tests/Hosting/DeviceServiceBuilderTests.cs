@@ -140,6 +140,55 @@ public class DeviceServiceBuilderTests
         });
     }
 
+    /// <summary>The device's id is read as an option from the settings.</summary>
+    [Test]
+    public async Task TheDevicesId_IsAnOptionFromTheSettings()
+    {
+        await using var service = ServedInMemory(["--Device:Id=gate-camera"], new PretendCamera());
+
+        var options = service.Services.GetRequiredService<IOptions<DeviceOptions>>().Value;
+
+        Assert.That(options.Id, Is.EqualTo("gate-camera"));
+    }
+
+    /// <summary>With no id set, the default from appsettings.json is the device's id, and the service starts.</summary>
+    [Test]
+    public async Task TheDefaultDeviceId_StartsTheService()
+    {
+        await using var service = ServedInMemory([], new PretendCamera());
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        await service.StartAsync();
+
+        Assert.That(service.Services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id, Is.EqualTo("camera"));
+    }
+
+    /// <summary>A device id that isn't a plain name stops the start, and the refusal names the id.</summary>
+    [TestCase("")]
+    [TestCase("Gate-Camera")]
+    [TestCase("gate camera")]
+    [TestCase("gate/camera")]
+    [TestCase("-gate")]
+    [TestCase("gate-")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task ADeviceIdThatIsNotAPlainName_IsRefused(string id)
+    {
+        var notPlain = new DeviceIdNotPlainHoles(id);
+        var refusal = MessageText.Format(DeviceServiceStartMessage.DeviceIdNotPlain, notPlain);
+
+        var failures = await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>Beside the refusals: plain names, one letter long to 63, start the service.</summary>
+    [TestCase("a")]
+    [TestCase("gate-camera")]
+    [TestCase("camera-2")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task ADeviceIdThatIsAPlainName_Starts(string id) =>
+        Assert.That(await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera()), Is.Null);
+
     /// <summary>The service on this camera with these arguments, built to serve in memory but not started.</summary>
     private static DeviceService ServedInMemory(string[] args, ICameraPan camera) =>
         DeviceServiceBuilder.Create(args).WithCamera(camera).WithWebHost(web => web.UseTestServer()).Build();
@@ -150,6 +199,7 @@ public class DeviceServiceBuilderTests
         try
         {
             await using var service = ServedInMemory(args, camera);
+            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
             await service.StartAsync();
             return null;
         }

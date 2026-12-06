@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, makes the tools, and puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate.",
+  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator and the device's id as DeviceOptions checked by DeviceOptionsValidator, makes the tools, and puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate.",
   "classes": {
     "types": [
       {
@@ -77,6 +77,22 @@
         ]
       },
       {
+        "id": "deviceOptions",
+        "name": "DeviceOptions",
+        "kind": "record",
+        "members": [
+          "+Id = \"camera\""
+        ]
+      },
+      {
+        "id": "deviceValidator",
+        "name": "DeviceOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)"
+        ]
+      },
+      {
         "id": "tools",
         "name": "CameraTools",
         "kind": "class",
@@ -119,7 +135,8 @@
         "members": [
           "NoCamera, OpeningSetting, AddressNotLoopback",
           "NoAddressToCheck",
-          "CameraRangeBackwards, CameraRangeBeyondReach"
+          "CameraRangeBackwards, CameraRangeBeyondReach",
+          "DeviceIdNotPlain"
         ]
       },
       {
@@ -144,6 +161,10 @@
       { "from": "builder", "to": "validator", "kind": "uses" },
       { "from": "validator", "to": "options", "kind": "uses" },
       { "from": "validator", "to": "camera", "kind": "holds" },
+      { "from": "builder", "to": "deviceOptions", "kind": "uses" },
+      { "from": "builder", "to": "deviceValidator", "kind": "uses" },
+      { "from": "deviceValidator", "to": "deviceOptions", "kind": "uses" },
+      { "from": "deviceValidator", "to": "start", "kind": "uses" },
       { "from": "builder", "to": "start", "kind": "uses" },
       { "from": "service", "to": "guard", "kind": "uses" },
       { "from": "service", "to": "start", "kind": "uses" },
