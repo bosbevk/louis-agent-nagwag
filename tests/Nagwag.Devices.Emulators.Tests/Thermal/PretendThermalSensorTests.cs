@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Thermal;
 
@@ -51,4 +52,19 @@ public class PretendThermalSensorTests
         Assert.That(
             async () => await new PretendThermalSensor().FindHotspotsAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
+
+    /// <summary>A new sensor answers for itself, ok, and then the failure a test sets.</summary>
+    [Test]
+    public async Task TheSensor_AnswersOk_ThenTheFailureSet()
+    {
+        var sensor = new PretendThermalSensor();
+        var dim = new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, "half its grid reads zero");
+
+        var before = await sensor.CheckHealthAsync(CancellationToken.None);
+        sensor.Answer(dim);
+        var after = await sensor.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(before, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.ThermalSensor) }));
+        Assert.That(after, Is.EqualTo(new[] { dim }));
+    }
 }

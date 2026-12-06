@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor and a speaker, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker and each part's health, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -15,9 +15,10 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what five tools need. The story below starts with the tools' names, then the range a pan mount keeps
-and the mount itself, then the camera, which sits on one and takes pictures, then the radar and heat sensor, the
-thermal sensor and the speaker. The table after it is the place to look things up.
+Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
+with the tools' names, then the range a pan mount keeps and the mount itself, then the camera, which sits on one and
+takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, and last each part's health. The
+table after it is the place to look things up.
 
 ## How it works
 
@@ -55,8 +56,9 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 apart from the camera, because turning left and right is a physical capability, not a camera's identity. A camera
 has a pan mount, and so may another device, without pretending to be a camera. It covers the horizontal pan only.
 
-It tells you `Degrees`, the angle it faces, where 0 is straight ahead and negative is left. It tells you `Reach`, how
-far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
+It tells you `Degrees`, the angle it faces. 0 is the straight ahead the mount was calibrated to, the same on every
+mount, so an angle means the same direction whichever mount answers it, and negative is left. It tells you `Reach`,
+how far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
 
 `PanToAsync` takes a cancellation token, and you await it. A real mount takes time to turn, so the caller waits.
 However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
@@ -112,6 +114,33 @@ one cut off: a driver that went quiet and then returned normally would make a cu
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 8. Every part says how it is doing
+
+Only a part's own driver can tell whether the part works. So every part's interface, `IPanMount` and with it
+`ICamera`, `IPresenceSensor`, `IThermalSensor` and `ISpeaker`, takes on `IReportsHealth`, and its
+`CheckHealthAsync` answers one `PartHealth` for each part the driver holds. A camera answers for its camera module and
+its head's position, and the presence sensor for its radar and its heat sensor apart, so one of them can fail while
+the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
+once it knows where its calibrated 0 is.
+
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart](diagrams/Nagwag.Devices.Contract-health.svg)
+
+A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
+whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
+the head's servo supply, the core supply of the board, the camera module and the controller, the radar, the heat
+sensor, the thermal sensor, the sonar, the 940 nm lights, the microphones with their mute, the speaker with its
+amplifier, and the link to the siren's board. So the device's health always describes the whole camera.
+
+The condition is a `PartCondition`: ok, degraded, unavailable, not fitted, or not monitored. Not monitored is a part
+the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok. A
+part that isn't ok always says why: a health that isn't ok with a blank reason can't be made, and the constructor
+refuses it, naming `Reason`. Every part and every condition travels by a name of its own, marked with `[WireName]`,
+such as `head_position` and `not_monitored`.
+
+When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part. It throws it
+for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a refused
+argument for a fault.
+
 ## Structure
 
 This is the place to look things up.
@@ -122,18 +151,23 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
 | `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
-| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, `Reach` and `PanToAsync(degrees, cancellationToken)` |
+| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
-| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)` |
+| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
 | `Presence/HeatReading.cs` | `Detected` |
-| `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)` |
+| `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)`, and its health through `IReportsHealth` |
 | `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius`, finite |
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
-| `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped |
+| `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
+| `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
+| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a reason never blank when it isn't ok; `Ok(part)` |
+| `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
+| `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, and of nothing else |
 
 ## Configuration
 
@@ -163,10 +197,18 @@ holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`.
 
+`PartHealthTests`, in `Health/`, holds that an ok part needs no reason, and that the parts are exactly the camera's
+thirteen. It holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, and that
+each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
+wire name of its own, and that `PartFailedException` names the part it was given, the camera module and the speaker.
+
 ## Limits and plans
 
 It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves all five tools on them. The other
+emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
+all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
+sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. Nothing answers
+for those parts yet: answering them as not monitored is the device service's, and it doesn't do so yet. The other
 tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes

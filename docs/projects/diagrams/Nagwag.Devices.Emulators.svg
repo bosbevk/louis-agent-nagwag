@@ -310,6 +310,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">each keeps its real twin's contract with no hardware behind it, and a test sets what it</tspan>
   </text>
   <text class="notes" x="38" y="581">
-    <tspan class="note-rest">senses through methods of its own.</tspan>
+    <tspan class="note-rest">senses, and how each of its parts is doing, through methods of its own.</tspan>
   </text>
 </svg>

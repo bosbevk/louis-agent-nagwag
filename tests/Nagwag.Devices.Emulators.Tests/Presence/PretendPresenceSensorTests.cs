@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Presence;
 
@@ -35,4 +36,38 @@ public class PretendPresenceSensorTests
     public void AReadAlreadyCancelled_Throws() =>
         Assert.That(async () => await new PretendPresenceSensor().ReadAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
+
+    /// <summary>A new sensor answers for the radar and the heat sensor apart, both ok.</summary>
+    [Test]
+    public async Task ANewSensor_AnswersTheRadarAndTheHeatSensorApart()
+    {
+        var health = await new PretendPresenceSensor().CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health,
+            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.Radar), PartHealth.Ok(DevicePart.HeatSensor) }));
+    }
+
+    /// <summary>The radar can fail while the heat sensor holds, each answered as it is.</summary>
+    [Test]
+    public async Task TheRadarFailed_LeavesTheHeatSensorOk()
+    {
+        var sensor = new PretendPresenceSensor();
+        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo for ten seconds");
+
+        sensor.Answer(silent);
+        var health = await sensor.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { silent, PartHealth.Ok(DevicePart.HeatSensor) }));
+    }
+
+    /// <summary>A part the sensor doesn't hold is refused, naming the health as what's wrong.</summary>
+    [Test]
+    public void APartItDoesntHold_IsRefused()
+    {
+        var speaker = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "no sound");
+
+        var refusal = Assert.Throws<ArgumentException>(() => new PretendPresenceSensor().Answer(speaker));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("health"));
+    }
 }

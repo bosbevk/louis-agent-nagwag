@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Emulators at a glance",
-  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it, and a test sets what it senses through methods of its own.",
+  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it, and a test sets what it senses, and how each of its parts is doing, through methods of its own.",
   "cards": {
     "rows": [
       {

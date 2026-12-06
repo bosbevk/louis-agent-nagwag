@@ -1,0 +1,100 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Contract: each part's health",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part, for a hardware fault and nothing else.",
+  "classes": {
+    "types": [
+      {
+        "id": "reports",
+        "name": "IReportsHealth",
+        "kind": "interface",
+        "members": [
+          "+CheckHealthAsync(token): PartHealth list",
+          "  one for each part it holds; only asks"
+        ]
+      },
+      {
+        "id": "pan",
+        "name": "IPanMount",
+        "kind": "interface",
+        "members": [
+          "  ICamera inherits it",
+          "  head position ok once 0 is known"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor",
+        "kind": "interface",
+        "members": [
+          "  the radar and the heat sensor apart"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor",
+        "kind": "interface",
+        "members": [
+          "  the thermal sensor"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker",
+        "kind": "interface",
+        "members": [
+          "  the speaker"
+        ]
+      },
+      {
+        "id": "health",
+        "name": "PartHealth",
+        "kind": "record",
+        "members": [
+          "+Part, Condition, Reason",
+          "  a reason never blank when not ok",
+          "+Ok(part)"
+        ]
+      },
+      {
+        "id": "part",
+        "name": "DevicePart",
+        "kind": "enum",
+        "members": [
+          "CameraModule, FrameStore, HeadPosition",
+          "ServoSupply, CoreSupply, BoardLink",
+          "Radar, HeatSensor, ThermalSensor, Sonar",
+          "InfraredLights, Microphones, Speaker"
+        ]
+      },
+      {
+        "id": "condition",
+        "name": "PartCondition",
+        "kind": "enum",
+        "members": [
+          "Ok, Degraded, Unavailable",
+          "NotFitted, NotMonitored"
+        ]
+      },
+      {
+        "id": "failed",
+        "name": "PartFailedException",
+        "kind": "class",
+        "members": [
+          "+Part",
+          "  a hardware fault, and nothing else"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "pan", "to": "reports", "kind": "inherits" },
+      { "from": "presence", "to": "reports", "kind": "inherits" },
+      { "from": "thermal", "to": "reports", "kind": "inherits" },
+      { "from": "speaker", "to": "reports", "kind": "inherits" },
+      { "from": "reports", "to": "health", "kind": "creates" },
+      { "from": "health", "to": "part", "kind": "holds" },
+      { "from": "health", "to": "condition", "kind": "holds" },
+      { "from": "failed", "to": "part", "kind": "holds" }
+    ]
+  }
+}

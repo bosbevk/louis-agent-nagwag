@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces. What a test sets, Show, Sense and Said, belongs to the pretend class alone, so the device service can't reach it.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it.",
   "classes": {
     "types": [
       {
@@ -85,6 +85,15 @@
           "+Text",
           "+VolumePercent"
         ]
+      },
+      {
+        "id": "phealth",
+        "name": "PretendHealth",
+        "kind": "class",
+        "members": [
+          "+Answer(health), refused for a part not held",
+          "+CheckAsync(token), in the order given"
+        ]
       }
     ],
     "relations": [
@@ -92,7 +101,11 @@
       { "from": "ppresence", "to": "presence", "kind": "implements" },
       { "from": "pthermal", "to": "thermal", "kind": "implements" },
       { "from": "pspeaker", "to": "speaker", "kind": "implements" },
-      { "from": "pspeaker", "to": "utterance", "kind": "holds" }
+      { "from": "pspeaker", "to": "utterance", "kind": "holds" },
+      { "from": "pcamera", "to": "phealth", "kind": "holds" },
+      { "from": "ppresence", "to": "phealth", "kind": "holds" },
+      { "from": "pthermal", "to": "phealth", "kind": "holds" },
+      { "from": "pspeaker", "to": "phealth", "kind": "holds" }
     ]
   }
 }

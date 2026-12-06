@@ -16,8 +16,8 @@ device, with no hardware behind it. So a tool and its tests are proved on a lapt
 bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test. The table
-after it is the place to look things up.
+below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, and last the
+health each one answers. The table after it is the place to look things up.
 
 ## How it works
 
@@ -70,8 +70,8 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 The camera's own folder holds ten real photographs taken at night, one for each of ten scenes: an empty garden, one
 person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
 difficult scene. They're openly licensed, each used unchanged apart from its size, and only under a licence Nagwag
-may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes. `pictures.json` beside them holds
-each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
+may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes.
+`pictures.json` beside them holds each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
 unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
 credits each one. They're fixtures for the pretend camera, not a benchmark that proves anything can see people or
 animals.
@@ -98,20 +98,37 @@ isn't kept.
 the contract's interfaces, can't reach them. Each pretend part a test can set while a tool reads it keeps its state
 behind a plain lock, so a reading is never half old and half new.
 
+### 7. Each part answers its health, ok until a test says otherwise
+
+Every pretend part answers `CheckHealthAsync` for the parts its real twin holds. The camera answers for its camera
+module and its head's position, the presence sensor for its radar and its heat sensor apart, the thermal sensor for
+itself and the speaker for itself. At first each part answers ok.
+
+A test calls `Answer` with a `PartHealth`, and from then on that part answers it, while the others stay as they were.
+So a test can fail the radar and keep the heat sensor ok, the way one of two real sensors can fail alone. A health for
+a part the pretend doesn't hold, such as the speaker's given to the camera, is refused with an `ArgumentException`
+that names `health`, so a test can't fail a part that isn't there. A check whose caller has already given up answers
+nothing.
+
+Each pretend part keeps its answers in a `PretendHealth` of its own, given the parts it holds in the order it answers
+them. It keeps them behind a plain lock, as the readings are kept. `Answer`, like `Sense`, belongs to the pretend
+classes, so the device service can't reach it.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
-| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it |
-| `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them |
-| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order |
+| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
+| `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)` |
+| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)` |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
+| `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused |
 
 ## Configuration
 
@@ -144,6 +161,12 @@ and a count inside its range, that the empty garden expects nothing, and that ev
 nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
+
+For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
+failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
+refused naming `health`, and that a check already cancelled throws. `PretendPresenceSensorTests` holds that the radar
+and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the speaker's health is
+refused. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set.
 
 ## Limits and plans
 

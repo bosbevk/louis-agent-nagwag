@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Speech;
 
 namespace Nagwag.Devices.Emulators.Tests.Speech;
@@ -39,5 +40,20 @@ public class PretendSpeakerTests
         Assert.That(async () => await speaker.SpeakAsync("Hello.", 60, new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
         Assert.That(speaker.Said, Is.Empty);
+    }
+
+    /// <summary>A new speaker answers for itself, ok, and then the failure a test sets.</summary>
+    [Test]
+    public async Task TheSpeaker_AnswersOk_ThenTheFailureSet()
+    {
+        var speaker = new PretendSpeaker();
+        var quiet = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot");
+
+        var before = await speaker.CheckHealthAsync(CancellationToken.None);
+        speaker.Answer(quiet);
+        var after = await speaker.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(before, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.Speaker) }));
+        Assert.That(after, Is.EqualTo(new[] { quiet }));
     }
 }

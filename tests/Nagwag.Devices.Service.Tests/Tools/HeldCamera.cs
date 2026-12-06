@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
 
@@ -22,6 +23,11 @@ internal sealed class HeldCamera(int stopsAt) : ICamera
 
     /// <inheritdoc />
     public PanLimits Reach { get; } = new(-35, 35);
+
+    /// <summary>Both its parts are ok; a held camera is only ever slow.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>(
+            [PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition)]);
 
     /// <summary>How many pans reached the camera.</summary>
     public int Asked => Volatile.Read(ref _asked);

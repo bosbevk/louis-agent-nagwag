@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 
@@ -17,6 +18,15 @@ internal sealed class HeldSensor : IPresenceSensor, IThermalSensor
 
     /// <summary>Done once a reading's token was cancelled and the sensor stopped.</summary>
     public Task Cancelled => _cancelled.Task;
+
+    /// <summary>All three of its parts are ok; a held sensor is only ever slow.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>(
+        [
+            PartHealth.Ok(DevicePart.Radar),
+            PartHealth.Ok(DevicePart.HeatSensor),
+            PartHealth.Ok(DevicePart.ThermalSensor)
+        ]);
 
     /// <inheritdoc />
     public async Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)

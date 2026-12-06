@@ -46,6 +46,12 @@
             "icon": "message",
             "title": "ISpeaker",
             "text": "Says an utterance, and answers once it is silent."
+          },
+          {
+            "id": "health",
+            "icon": "checks",
+            "title": "IReportsHealth",
+            "text": "Each of the thirteen parts says how it is doing."
           }
         ]
       },
@@ -65,7 +71,8 @@
       { "from": "top", "to": "camera" },
       { "from": "top", "to": "presence" },
       { "from": "top", "to": "thermal" },
-      { "from": "top", "to": "speaker" }
+      { "from": "top", "to": "speaker" },
+      { "from": "top", "to": "health" }
     ]
   }
 }

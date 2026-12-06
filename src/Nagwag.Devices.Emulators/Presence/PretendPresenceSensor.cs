@@ -1,10 +1,12 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Emulators.Health;
 
 namespace Nagwag.Devices.Emulators.Presence;
 
 /// <summary>
 /// A radar and a heat sensor with no hardware behind them. They sense nothing until a test says what they sense,
-/// then answer just that.
+/// then answer just that, and each answers its health on its own, ok until a test sets a failure.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here a reading kept in memory instead of two sensors. It
@@ -18,6 +20,7 @@ public sealed class PretendPresenceSensor : IPresenceSensor
     private static readonly PresenceReading Nothing = new(new RadarReading(false, 0), new HeatReading(false));
 
     private readonly Lock _gate = new();
+    private readonly PretendHealth _health = new(DevicePart.Radar, DevicePart.HeatSensor);
     private PresenceReading _reading = Nothing;
 
     /// <summary>Makes the sensors read this from now on.</summary>
@@ -26,6 +29,13 @@ public sealed class PretendPresenceSensor : IPresenceSensor
         lock (_gate)
             _reading = reading;
     }
+
+    /// <summary>Makes the radar or the heat sensor answer this health from now on.</summary>
+    public void Answer(PartHealth health) => _health.Answer(health);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        _health.CheckAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)

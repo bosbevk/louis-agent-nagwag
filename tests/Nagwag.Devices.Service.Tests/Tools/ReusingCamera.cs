@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
 
@@ -17,6 +18,11 @@ internal sealed class ReusingCamera(int size) : ICamera
 
     /// <inheritdoc />
     public PanLimits Reach { get; } = new(-35, 35);
+
+    /// <summary>Both its parts are ok; only its buffer is shared.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>(
+            [PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition)]);
 
     /// <summary>The bytes of the picture with this number, as the camera took it.</summary>
     public byte[] Picture(byte number) => Enumerable.Repeat(number, size).ToArray();

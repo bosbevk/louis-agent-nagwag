@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
@@ -71,7 +72,10 @@ public class CameraOptionsValidatorTests
         return services.BuildServiceProvider().GetRequiredService<IValidateOptions<CameraOptions>>();
     }
 
-    /// <summary>A mount that turns further than the camera, standing in for the spotlight's; it is never turned.</summary>
+    /// <summary>
+    /// A mount that turns further than the camera, standing in for the spotlight's; it is never turned, and its health
+    /// is never asked.
+    /// </summary>
     private sealed class WiderMount : IPanMount
     {
         /// <inheritdoc />
@@ -82,6 +86,10 @@ public class CameraOptionsValidatorTests
 
         /// <inheritdoc />
         public Task PanToAsync(int degrees, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

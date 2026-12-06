@@ -1,11 +1,14 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Emulators.Health;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, refuses past it,
-/// and takes its pictures from a folder: the first by name, until a test shows another.
+/// and takes its pictures from a folder: the first by name, until a test shows another. Its camera module and head's
+/// position answer ok, until a test sets a failure.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor and a
@@ -20,6 +23,7 @@ public sealed class PretendCamera : ICamera
     private const string JpegExtension = ".jpg";
 
     private readonly Lock _gate = new();
+    private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
     private readonly Lazy<IReadOnlyList<string>> _pictures;
     private string? _shown;
 
@@ -50,6 +54,13 @@ public sealed class PretendCamera : ICamera
         lock (_gate)
             _shown = fileName;
     }
+
+    /// <summary>Makes the camera module or the head's position answer this health from now on.</summary>
+    public void Answer(PartHealth health) => _health.Answer(health);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        _health.CheckAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task PanToAsync(int degrees, CancellationToken cancellationToken)

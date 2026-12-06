@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Emulators.Speech;
 
@@ -14,6 +15,10 @@ internal sealed class HeldSpeaker : ISpeaker
     private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _speaking = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>The speaker is ok; a held speaker is only ever slow.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.Speaker)]);
 
     /// <summary>Every text it was asked to say, with its volume, in order.</summary>
     public IReadOnlyList<Utterance> Said

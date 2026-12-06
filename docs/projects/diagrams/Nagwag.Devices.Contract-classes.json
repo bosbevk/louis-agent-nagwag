@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent.",
+  "caption": "A tool's name is an enum member with its wire name. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent. How each part reports its health is the picture beside part 8.",
   "classes": {
     "types": [
       {

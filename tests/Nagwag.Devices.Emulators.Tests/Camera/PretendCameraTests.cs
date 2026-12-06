@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera;
@@ -169,4 +170,44 @@ public class PretendCameraTests
             Assert.That(frame.Jpeg.Span[..2].ToArray(), Is.EqualTo(new byte[] { 0xFF, 0xD8 }));
         });
     }
+
+    /// <summary>A new camera answers for its two parts, the camera module and the head's position, both ok.</summary>
+    [Test]
+    public async Task ANewCamera_AnswersItsTwoPartsOk()
+    {
+        var health = await new PretendCamera().CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health,
+            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition) }));
+    }
+
+    /// <summary>A failure a test sets is answered for that part, and the other part stays ok.</summary>
+    [Test]
+    public async Task AFailureSet_IsAnsweredForThatPartAlone()
+    {
+        var camera = new PretendCamera();
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "lost its index");
+
+        camera.Answer(lost);
+        var health = await camera.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), lost }));
+    }
+
+    /// <summary>A part the camera doesn't hold is refused, naming the health as what's wrong.</summary>
+    [Test]
+    public void APartItDoesntHold_IsRefused()
+    {
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo");
+
+        var refusal = Assert.Throws<ArgumentException>(() => new PretendCamera().Answer(radar));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("health"));
+    }
+
+    /// <summary>A check whose caller has already given up answers nothing.</summary>
+    [Test]
+    public void ACheckAlreadyCancelled_Throws() =>
+        Assert.That(async () => await new PretendCamera().CheckHealthAsync(new CancellationToken(canceled: true)),
+            Throws.InstanceOf<OperationCanceledException>());
 }
