@@ -90,6 +90,7 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Build | `fix-a-bug` | Something broke, and a fix starts |
 | Build | `finish-a-feature` | A part, a cleanup or a child is closed on its last step |
 | Write | `write-the-docs` | A doc is written, rewritten or reviewed for how it reads |
+| Write | `check-a-doc` | A doc is checked claim by claim against the code, a test or the bench |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

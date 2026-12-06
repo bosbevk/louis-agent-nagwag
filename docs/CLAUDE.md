@@ -171,6 +171,7 @@ over from the framework, rewritten for Nagwag.
 | Build | Something broke, and a fix starts | `/fix-a-bug` |
 | Build | A part, a cleanup or a child is closed on its last step | `/finish-a-feature` |
 | Write | A doc is written, rewritten or reviewed for how it reads | `/write-the-docs` |
+| Write | A doc is checked claim by claim against the code, a test or the bench | `/check-a-doc` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
