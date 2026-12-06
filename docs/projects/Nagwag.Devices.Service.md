@@ -5,7 +5,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the camera it serves today is
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, offers camera_set_pan, takes one pan at a time, and turns the pretend camera](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan, takes one pan at a time, and turns the pretend camera](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -32,7 +32,7 @@ things up.
 
 ## How it works
 
-### 1. Starting on loopback, and the guard
+### 1. Starting on loopback, and shut until it's checked
 
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
@@ -252,7 +252,8 @@ passes, and that a service the check refuses still answers 503 after its refusal
 range is the one the tool keeps.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
-`ReloadTests` too.
+`ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub
+runs them with every other unit test.
 [The tests' README](../../tests/README.md) says what each holds.
 
 ## Limits and plans
