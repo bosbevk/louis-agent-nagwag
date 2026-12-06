@@ -44,13 +44,13 @@ once, or when getting it wrong costs a lot.
 1. **Research.** Read these, and note what you take from each.
    - Anthropic's *Skill authoring best practices*:
      `https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices`.
-   - Claude Code's *Skills* page, for the header's fields and how skills load:
-     `https://code.claude.com/docs/en/skills`.
+   - Claude Code's *Skills* page, for the header's fields and how skills load: `https://code.claude.com/docs/en/skills`.
    - The skills already in `.claude/skills/`, for the shape this repository uses, the framework's in its
      `.claude/skills/`, and the way of working's table of skills still to come over. A job one of them covers is
      brought over or changed, never written again under a new name (stop 3).
    - For a skill brought over, the framework's own copy on `origin/main` after a fetch, naming its commit, never a
      stale local `main`, and every path, test and skill it names, so each is rewritten for Nagwag or taken out.
+     Every `file:line` it names, its example's too, is opened that day, and one that moved is corrected, never copied.
      In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first, or `git show` turns the path into a Windows one.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
      skill's rules come from somewhere a reader can check.
