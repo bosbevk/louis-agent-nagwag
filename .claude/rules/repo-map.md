@@ -15,10 +15,12 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today the first tool's name, DeviceTool.CameraSetPan, and the
-                               # pan's limits, PanLimits
+                               # today the first tool's name, DeviceTool.CameraSetPan, the
+                               # pan's limits, PanLimits, and a camera that turns, ICameraPan,
+                               # with its own Reach
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which turns at once
+                               # and refuses past its reach of -35 to 35
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -30,13 +32,15 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # camera's pan tool, CameraTools, over MCP at /mcp, with its
                                # refusals past the limit and while turning (CameraMotion);
                                # put together by DeviceServiceBuilder, on the loopback
-                               # address only (LoopbackGuard), started by DeviceService
+                               # address only (LoopbackGuard), started by DeviceService,
+                               # with the camera's range in its settings (CameraOptions)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests
+                               # device projects' .Tests: the contract's names and range, the
+                               # pretend camera, and the service's tool and hosting over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

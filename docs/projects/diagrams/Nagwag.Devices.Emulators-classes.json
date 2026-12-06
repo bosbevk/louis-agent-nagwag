@@ -1,0 +1,41 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Emulators: its types",
+  "caption": "The pretend camera keeps the contract's ICameraPan, and its reach is a PanLimits of -35 to 35.",
+  "classes": {
+    "types": [
+      {
+        "id": "pretend",
+        "name": "PretendCamera",
+        "kind": "class",
+        "members": [
+          "+Degrees, 0 to start",
+          "+Reach = -35 to 35",
+          "+PanToAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "camera",
+        "name": "ICameraPan",
+        "kind": "interface",
+        "members": [
+          "+Degrees",
+          "+Reach",
+          "+PanToAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "limits",
+        "name": "PanLimits",
+        "kind": "record",
+        "members": [
+          "+Allows(degrees)"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "pretend", "to": "camera", "kind": "implements" },
+      { "from": "pretend", "to": "limits", "kind": "holds" }
+    ]
+  }
+}

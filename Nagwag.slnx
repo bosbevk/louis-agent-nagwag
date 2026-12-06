@@ -155,6 +155,9 @@
     <File Path="docs/plans/nagwag-way-of-working.md" />
   </Folder>
   <Folder Name="/docs/projects/">
+    <File Path="docs/projects/Nagwag.Devices.Contract.md" />
+    <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
+    <File Path="docs/projects/Nagwag.Devices.Service.md" />
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/README.md" />
   </Folder>

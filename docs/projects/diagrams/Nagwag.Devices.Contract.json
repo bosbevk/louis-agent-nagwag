@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Devices.Contract at a glance",
+  "caption": "A contracts library: what a device, the device service and the tests all agree on, referencing nothing of Nagwag's.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "Nagwag.Devices.Contract",
+            "look": "highlight",
+            "text": "A contracts library. It references nothing of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "tool",
+            "icon": "tag",
+            "title": "DeviceTool",
+            "text": "Each tool's name, as it travels: camera_set_pan."
+          },
+          {
+            "id": "limits",
+            "icon": "scales",
+            "title": "PanLimits",
+            "text": "A range of angles, asked whether one is allowed."
+          },
+          {
+            "id": "camera",
+            "icon": "box",
+            "title": "ICameraPan",
+            "text": "A camera that turns: its angle, its reach, PanToAsync."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "choices",
+            "icon": "stack",
+            "title": "LouisAgent.Choices 0.2.0",
+            "text": "The framework's package, for the wire names."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "tool" },
+      { "from": "top", "to": "limits" },
+      { "from": "top", "to": "camera" }
+    ]
+  }
+}

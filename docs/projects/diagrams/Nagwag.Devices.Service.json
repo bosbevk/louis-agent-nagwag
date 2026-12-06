@@ -1,0 +1,70 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Devices.Service at a glance",
+  "caption": "A program that offers a camera's pan tool over MCP at /mcp, to this machine alone, and refuses what the camera mustn't do before the camera is asked.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "server",
+            "title": "Nagwag.Devices.Service",
+            "look": "highlight",
+            "text": "A program. MCP over Streamable HTTP at /mcp, port 5100."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "start",
+            "icon": "shield",
+            "title": "Start on loopback",
+            "text": "Built once, and stopped on any address but 127.0.0.1 and [::1]."
+          },
+          {
+            "id": "tool",
+            "icon": "settings",
+            "title": "camera_set_pan",
+            "text": "An angle past the range is refused, marked isError."
+          },
+          {
+            "id": "motion",
+            "icon": "clock",
+            "title": "One pan at a time",
+            "text": "A pan while the camera turns is refused, never queued."
+          },
+          {
+            "id": "camera",
+            "icon": "box",
+            "title": "The camera",
+            "text": "The pretend camera today, behind the contract's ICameraPan."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "words",
+            "icon": "message",
+            "title": "Its words",
+            "text": "Every refusal from an enum, filled from its holes record."
+          },
+          {
+            "id": "settings",
+            "icon": "file",
+            "title": "Its settings",
+            "text": "The log levels, and a camera range that may only narrow."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "start" },
+      { "from": "top", "to": "tool" },
+      { "from": "top", "to": "motion" },
+      { "from": "top", "to": "camera" }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Contract: its types",
+  "caption": "A tool's name is an enum member with its wire name. A camera that turns says how far it can turn at all as PanLimits, the record that answers whether an angle is allowed.",
+  "classes": {
+    "types": [
+      {
+        "id": "tool",
+        "name": "DeviceTool",
+        "kind": "enum",
+        "members": [
+          "CameraSetPan = camera_set_pan"
+        ]
+      },
+      {
+        "id": "camera",
+        "name": "ICameraPan",
+        "kind": "interface",
+        "members": [
+          "+Degrees",
+          "+Reach",
+          "+PanToAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "limits",
+        "name": "PanLimits",
+        "kind": "record",
+        "members": [
+          "+MinDegrees",
+          "+MaxDegrees",
+          "+Allows(degrees)"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "camera", "to": "limits", "kind": "holds" }
+    ]
+  }
+}
