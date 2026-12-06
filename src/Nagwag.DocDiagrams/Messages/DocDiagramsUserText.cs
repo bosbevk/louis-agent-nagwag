@@ -11,11 +11,15 @@ public enum DocDiagramsUserText
     [Holes(typeof(WrittenHoles))]
     Written,
 
+    [Description("{Path} is not what its JSON draws: run the tool and commit what it writes.")]
+    [Holes(typeof(StaleHoles))]
+    Stale,
+
     [Description("{Path} can't be drawn: {Reason}")]
     [Holes(typeof(UnreadableHoles))]
     Unreadable,
 
-    [Description("{Written} written, {Unchanged} unchanged, {Failed} that can't be drawn.")]
+    [Description("{Written} written, {Unchanged} unchanged, {Stale} stale, {Failed} that can't be drawn.")]
     [Holes(typeof(SummaryHoles))]
     Summary
 }
