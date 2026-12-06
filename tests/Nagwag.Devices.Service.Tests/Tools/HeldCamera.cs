@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 
 namespace Nagwag.Devices.Service.Tests.Tools;

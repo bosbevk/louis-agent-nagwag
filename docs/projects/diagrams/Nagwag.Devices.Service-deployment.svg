@@ -157,8 +157,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-line pic-edge tone-red reads" d="M447.6 68L447.6 89Q447.6 110 426.6 110L173.2 110Q161.2 110 161.2 122L161.2 134" marker-end="url(#arrow-red)" />
       <rect class="pic-pill pic-edge tone-blue" x="149.2" y="72" width="155" height="18" rx="9" />
       <text class="pic-pill-word pic-ink tone-blue" x="226.7" y="84" text-anchor="middle">MCP at /mcp, loopback</text>
-      <rect class="pic-pill pic-edge tone-green" x="149.2" y="206" width="78" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="188.2" y="218" text-anchor="middle">ICameraPan</text>
+      <rect class="pic-pill pic-edge tone-green" x="149.2" y="206" width="57" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="177.7" y="218" text-anchor="middle">ICamera</text>
       <rect class="pic-pill pic-edge tone-red" x="453.6" y="72" width="141" height="18" rx="9" />
       <text class="pic-pill-word pic-ink tone-red" x="524.1" y="84" text-anchor="middle">no address to reach</text>
       <rect class="pic-panel" x="3.8" y="0" width="278.8" height="68" rx="10" />

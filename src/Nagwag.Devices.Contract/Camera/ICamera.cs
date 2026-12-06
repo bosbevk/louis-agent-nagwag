@@ -1,11 +1,13 @@
+using Nagwag.Devices.Contract.Aim;
+
 namespace Nagwag.Devices.Contract.Camera;
 
 /// <summary>
-/// A camera that turns and takes pictures: the pretend one, and later the real one's driver. It turns as
-/// <see cref="ICameraPan"/> says, and takes one picture when asked.
+/// A camera on a pan mount that takes pictures: the pretend one, and later the real one's driver. It turns as
+/// <see cref="IPanMount"/> says, and takes one picture when asked.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public interface ICamera : ICameraPan
+public interface ICamera : IPanMount
 {
     /// <summary>
     /// Takes one picture, while the caller waits. It completes only once the picture is taken, as a pan completes

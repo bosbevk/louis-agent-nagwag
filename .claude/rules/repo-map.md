@@ -15,9 +15,10 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool, the pan's limits,
-                               # PanLimits, a camera that turns, ICameraPan, with its own
-                               # Reach, and takes pictures, ICamera, as a CameraFrame; and
+                               # today five tools' names in DeviceTool; in Aim/, a mount
+                               # that turns, IPanMount, with its own Reach as PanLimits;
+                               # a camera on one that takes pictures, ICamera, as a
+                               # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and
                                # its readings
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);

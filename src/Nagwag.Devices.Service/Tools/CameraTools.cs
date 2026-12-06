@@ -4,6 +4,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Frames;

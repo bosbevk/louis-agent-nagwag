@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;

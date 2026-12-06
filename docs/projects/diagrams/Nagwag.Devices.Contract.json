@@ -27,7 +27,7 @@
             "id": "camera",
             "icon": "box",
             "title": "ICamera",
-            "text": "Turns within PanLimits, and takes a CameraFrame it owns."
+            "text": "On an IPanMount within PanLimits, and takes a CameraFrame it owns."
           },
           {
             "id": "presence",

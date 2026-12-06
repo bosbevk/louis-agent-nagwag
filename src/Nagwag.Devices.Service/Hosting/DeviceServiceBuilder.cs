@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
@@ -101,7 +102,7 @@ public sealed class DeviceServiceBuilder
         // The camera's range is an option from its settings, checked against the camera's reach as the service
         // starts, so a range the camera can't keep stops it before it serves a call.
         _web.Services.AddSingleton(camera);
-        _web.Services.AddSingleton<ICameraPan>(camera);
+        _web.Services.AddSingleton<IPanMount>(camera);
         _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
 

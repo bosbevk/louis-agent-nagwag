@@ -13,7 +13,7 @@
     ],
     "edges": [
       { "from": "client", "to": "service", "word": "MCP at /mcp, loopback" },
-      { "from": "service", "to": "camera", "word": "ICameraPan" },
+      { "from": "service", "to": "camera", "word": "ICamera" },
       { "from": "other", "to": "service", "word": "no address to reach", "style": "dashed" }
     ]
   }

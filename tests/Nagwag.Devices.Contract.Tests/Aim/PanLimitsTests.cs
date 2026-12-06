@@ -1,16 +1,16 @@
-using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Aim;
 
-namespace Nagwag.Devices.Contract.Tests.Camera;
+namespace Nagwag.Devices.Contract.Tests.Aim;
 
 /// <summary>
-/// The camera turns anywhere in its range, both ends included, and not a degree past either end.
+/// A pan mount turns anywhere in its range, both ends included, and not a degree past either end.
 /// </summary>
 public class PanLimitsTests
 {
-    /// <summary>The eye's range: 70 degrees of travel, centred on straight ahead.</summary>
+    /// <summary>The camera eye's range: 70 degrees of travel, centred on straight ahead.</summary>
     private static readonly PanLimits EyeRange = new(-35, 35);
 
-    /// <summary>Both ends and straight ahead are angles the camera may face.</summary>
+    /// <summary>Both ends and straight ahead are angles the mount may face.</summary>
     [TestCase(-35)]
     [TestCase(0)]
     [TestCase(35)]
