@@ -52,7 +52,8 @@ come first.
    hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
    that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
    rules differ, and why ours win here when they do.
-5. **Check each option's claims** against what steps 2 to 4 found. Mark each claim true, false or unconfirmed.
+5. **Check each option's claims** against what steps 2 to 4 found. If the finding is already built, say so first,
+   with where, and put the pick on what is left. Mark each claim true, false or unconfirmed.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test

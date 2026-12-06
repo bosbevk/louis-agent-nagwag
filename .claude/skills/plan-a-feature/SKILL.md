@@ -15,7 +15,8 @@ Nothing is built before its plan is approved. Five stops come first.
    build*, with the date and his words. Everything else the build learns goes in the commit.
 4. **At most about ten steps.** Bigger work is a parent with dotted children (`N4.1`, `N4.2`). Each child has its
    own plan, branch, pull request to `main`, done-when and write-up. A parent's plan is written when the parent
-   starts, and a child's when the child starts.
+   starts, and a child's when the child starts. Where the draft doesn't already group its steps, where to cut is a
+   finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
 5. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
    signatures, never from memory.
 
@@ -123,7 +124,7 @@ Plans are listed in the work log only (Louis's pick, 6 December 2026). There is 
 
 - Its row in the work log's open table, [docs/work-log.md](../../../docs/work-log.md), linking the plan, the count
   in that table's heading, and its kind's Open count in the counts table at the top. A parent's row says how many
-  children it has and names them.
+  children it has and names them, and each child gets its own open row when the parent is written.
 
 ## When the work is done
 
