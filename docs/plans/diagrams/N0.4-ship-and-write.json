@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "N0.4 at a glance",
+  "caption": "Seven skills come over from the framework, rewritten for Nagwag: three that write and draw the docs, two that review a change, and two that ship it. The drawing tool waits for your pick.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "branch",
+            "title": "Ship and write",
+            "look": "highlight",
+            "text": "Seven skills in .claude/skills/."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "write",
+            "icon": "book",
+            "title": "Write",
+            "text": "write-the-docs, the doc checked claim by claim, draw-a-diagram."
+          },
+          {
+            "id": "review",
+            "icon": "shield",
+            "title": "Review",
+            "text": "review-the-code, and review-a-boundary for the siren, a relay, a key."
+          },
+          {
+            "id": "ship",
+            "icon": "checks",
+            "title": "Ship",
+            "text": "open-a-pull-request and ship-it, Louis's word each time."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "write" },
+      { "from": "top", "to": "review" },
+      { "from": "top", "to": "ship" }
+    ]
+  }
+}
