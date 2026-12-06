@@ -72,7 +72,7 @@ request is its proof.
 
 ## What was measured
 
-No model was called and no eval measured this fix. The device service's 74 tests pass, the four new classes among
+No model was called and no eval measured this fix. The device service's 77 tests pass, the four new classes among
 them, each seen failing first for the reason it names. By hand, the service run from its project listened on
 `127.0.0.1:5100` and `[::1]:5100`. A pan with no `Origin` was answered `200 OK` with `20`, one with
 `Origin: http://evil.example` `403 Forbidden`, and one with `Host: evil.example` `400 Bad Request`. On GitHub, the
