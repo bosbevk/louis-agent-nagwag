@@ -55,6 +55,7 @@ and these records, each cited by its number.
 | [0008][n0008] | A device proves itself with its own name and key, never in the repository; what it may write follows from who it proved to be |
 | [0009][n0009] | An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again |
 | [0010][n0010] | The siren's board alone owns the armed state; only a proven caller with the right changes it, and an unreadable state is a fault that acts as armed |
+| [0011][n0011] | Arming and disarming never need the main board: the keypad and the app reach the siren's board directly, the app as a caller with its own name and key |
 | [0012][n0012] | The siren's board restarts itself in three layers: the service manager, its services' own reports, and the chip's timer |
 | [0014][n0014] | Only the siren's board switches the house siren; the agent sends a verdict, never a command |
 
@@ -71,7 +72,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The device service | Is the token checked before the tool runs (0007), and the limit checked whoever asks (0004)? |
 | The broker and its topics | Who may write and read each topic, and does that follow from who the device proved to be (0008)? |
 | The token server | Who gets a token, how long it lasts, and what a backup unit needs (0007)? |
-| The siren's board and the armed state | Is every change one at a time, by a proven caller with the right, and saved whole (0010)? |
+| The siren's board and the armed state | Is every change one at a time, by a proven caller with the right, and saved whole (0010)? Do the keypad and the app still arm and disarm with the main board down, with nothing on their path through it (0011)? |
 | The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
@@ -166,6 +167,7 @@ when a folder laid over holds a file `git ls-files` knows.
 [n0008]: ../../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
 [n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
 [n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0011]: ../../../docs/adr/0011-arming-never-needs-the-main-board.md
 [n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
 [n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
 [n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
