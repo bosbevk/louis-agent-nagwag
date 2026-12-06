@@ -1,0 +1,76 @@
+{
+  "kind": "cards",
+  "title": "N2 at a glance",
+  "caption": "Part 2 gives every device tool a pretend twin on one shared contract, in five children: the first tool, the tools the nights need, the rest, who may call, and the picture as a reference.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "chip",
+            "title": "The device tools and their pretend devices",
+            "look": "highlight",
+            "text": "Part 2, five children."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "checks",
+            "title": "N2.1 The first tool",
+            "text": "The contract, the tests, the check, camera_set_pan."
+          },
+          {
+            "id": "c2",
+            "icon": "play",
+            "title": "N2.2 The night's tools",
+            "text": "What part 3's nights call, and the pretend spotlight."
+          },
+          {
+            "id": "c3",
+            "icon": "box",
+            "title": "N2.3 The rest",
+            "text": "The other eleven tools and the halo's states."
+          },
+          {
+            "id": "c4",
+            "icon": "shield",
+            "title": "N2.4 Who may call",
+            "text": "HTTPS with the device's own certificate, and the token. After part 1."
+          },
+          {
+            "id": "c5",
+            "icon": "file",
+            "title": "N2.5 The picture",
+            "text": "Read into a typed record, and deleted after a set number of days."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
+      },
+      {
+        "from": "top",
+        "to": "c5"
+      }
+    ]
+  }
+}
