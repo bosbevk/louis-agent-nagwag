@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, reads the range from CameraOptions and makes the tools; the service checks its real addresses once started.",
+  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, and makes the tools; the service checks its real addresses once started.",
   "classes": {
     "types": [
       {
@@ -49,6 +49,14 @@
         "members": [
           "+MinDegrees = -35",
           "+MaxDegrees = 35"
+        ]
+      },
+      {
+        "id": "validator",
+        "name": "CameraOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)"
         ]
       },
       {
@@ -113,6 +121,9 @@
       { "from": "builder", "to": "tools", "kind": "creates" },
       { "from": "builder", "to": "guard", "kind": "uses" },
       { "from": "builder", "to": "options", "kind": "uses" },
+      { "from": "builder", "to": "validator", "kind": "uses" },
+      { "from": "validator", "to": "options", "kind": "uses" },
+      { "from": "validator", "to": "camera", "kind": "holds" },
       { "from": "builder", "to": "start", "kind": "uses" },
       { "from": "service", "to": "guard", "kind": "uses" },
       { "from": "service", "to": "start", "kind": "uses" },

@@ -1,5 +1,7 @@
 using System.Net;
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Options;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Holes;
@@ -83,43 +85,37 @@ public sealed class DeviceServiceBuilder
             kestrel.Listen(IPAddress.IPv6Loopback, Port);
         });
 
+        // The camera's range is an option from its settings, checked against the camera's reach as the service
+        // starts, so a range the camera can't keep stops it before it serves a call.
+        _web.Services.AddSingleton(camera);
+        _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
+        _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+        _web.Services.AddSingleton(CreateCameraTools);
+
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
-        // camera's token.
-        var range = CameraRange(camera);
-        var cameraTools = new CameraTools(range, camera);
-        _web.Services.AddMcpServer()
-            .WithHttpTransport(http => http.Stateless = true)
-            .WithTools(cameraTools.ServerTools);
+        // camera's token. The tools join the server's list once the range is known.
+        _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
+        _web.Services.AddOptions<McpServerOptions>().Configure<CameraTools>(AddCameraTools);
 
         var app = _web.Build();
         app.MapMcp(McpPath);
         return new DeviceService(app);
     }
 
-    /// <summary>
-    /// The camera's range from its settings, which must run left to right and stay within what the camera can turn.
-    /// </summary>
-    private PanLimits CameraRange(ICameraPan camera)
+    /// <summary>The camera's tools, within the range its checked settings give.</summary>
+    private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var options = _web.Configuration.GetSection(CameraOptions.Section).Get<CameraOptions>() ?? new CameraOptions();
+        var options = services.GetRequiredService<IOptions<CameraOptions>>().Value;
+        var range = new PanLimits(options.MinDegrees, options.MaxDegrees);
+        var camera = services.GetRequiredService<ICameraPan>();
+        return new CameraTools(range, camera);
+    }
 
-        if (options.MinDegrees >= options.MaxDegrees)
-        {
-            var backwards = new CameraRangeBackwardsHoles(options.MinDegrees, options.MaxDegrees);
-            var refusal = MessageText.Format(DeviceServiceStartMessage.CameraRangeBackwards, backwards);
-            throw new InvalidOperationException(refusal);
-        }
-
-        // The settings may narrow how far the camera turns, never widen it: its reach is in its own code.
-        var reach = camera.Reach;
-        if (!reach.Allows(options.MinDegrees) || !reach.Allows(options.MaxDegrees))
-        {
-            var beyond = new CameraRangeBeyondReachHoles(
-                options.MinDegrees, options.MaxDegrees, reach.MinDegrees, reach.MaxDegrees);
-            var refusal = MessageText.Format(DeviceServiceStartMessage.CameraRangeBeyondReach, beyond);
-            throw new InvalidOperationException(refusal);
-        }
-
-        return new PanLimits(options.MinDegrees, options.MaxDegrees);
+    /// <summary>Puts the camera's tools in the list the MCP server offers.</summary>
+    private static void AddCameraTools(McpServerOptions server, CameraTools cameraTools)
+    {
+        server.ToolCollection ??= new McpServerPrimitiveCollection<McpServerTool>();
+        foreach (var tool in cameraTools.ServerTools)
+            server.ToolCollection.Add(tool);
     }
 }

@@ -60,10 +60,13 @@ nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
 name it doesn't know, such as `*` or `+`, as every address.
 
-The builder also reads the camera's range from the settings, in the `Camera` section. The range must run from a
-lower angle to a higher one. It must also sit inside the camera's own reach, which the camera states in code. So the
-settings can narrow how far the camera turns, never widen it. A range that breaks either rule stops the program,
-naming the numbers.
+The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
+`Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
+service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
+then, and the tools need the range. The range must run from a lower angle to a higher one. It must also sit inside
+the camera's own reach, which the camera states in code. So the settings can narrow how far the camera turns, never
+widen it. A range that breaks either rule stops the program with an `OptionsValidationException`, naming the
+numbers.
 
 Every stop here throws, with its words from `DeviceServiceStartMessage`. Nothing is logged as a warning and carried
 past.
@@ -139,10 +142,11 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithWebHost`, `Build`: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range and MCP at `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithWebHost`, `Build`: no camera refused, the web host changes, then the setting check, the two loopback addresses on port 5100, the camera's range as a checked option, and MCP at `/mcp` with the camera's tools |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and stops it unless they're loopback only |
 | `Hosting/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
-| `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, -35 to 35 by default |
+| `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
+| `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
 | `Tools/CameraTools.cs` | `camera_set_pan`, its title, hints and descriptions, and its refusals past the range and while turning |
 | `Tools/CameraMotion.cs` | Whether the camera is turning and to which angle, so one pan reaches it at a time |
 | `Messages/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: six texts |
@@ -156,8 +160,9 @@ contract with it.
 ## Configuration
 
 `appsettings.json` holds two things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore` to
-`Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35. They may narrow it within
-the camera's reach, and a range that runs backwards or reaches past it stops the program. `launchSettings.json` sets
+`Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
+`IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards or reaches
+past it stops the program. `launchSettings.json` sets
 only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
@@ -178,7 +183,8 @@ before the hardware, as `camera_set_pan` does. Then the pretend device and the r
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
 its hints and descriptions, a pan that turns, the two refusals in their exact words, and a cancelled pan.
 `HeldCamera` is a camera those tests keep mid-turn. `LoopbackGuardTests` checks addresses and settings offline.
-`DeviceServiceBuilderTests` holds the builder's refusals and that a narrower range is the one the tool keeps.
+`DeviceServiceBuilderTests` holds the builder's refusals, that the range is read as an option, and that a narrower
+range is the one the tool keeps.
 `DeviceServiceTests` serves the whole service in memory over HTTP, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail.
 [The tests' README](../../tests/README.md) says what each holds.

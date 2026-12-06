@@ -33,7 +33,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # refusals past the limit and while turning (CameraMotion);
                                # put together by DeviceServiceBuilder, on the loopback
                                # address only (LoopbackGuard), started by DeviceService,
-                               # with the camera's range in its settings (CameraOptions)
+                               # with the camera's range an option from its settings
+                               # (CameraOptions, checked by CameraOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
