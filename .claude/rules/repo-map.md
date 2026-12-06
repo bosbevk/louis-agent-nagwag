@@ -15,12 +15,17 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today the first tool's name, DeviceTool.CameraSetPan, the
-                               # pan's limits, PanLimits, and a camera that turns, ICameraPan,
-                               # with its own Reach
+                               # today five tools' names in DeviceTool, the pan's limits,
+                               # PanLimits, a camera that turns, ICameraPan, with its own
+                               # Reach, and takes pictures, ICamera, as a CameraFrame; and
+                               # Presence/, Thermal/ and Speech/, each part's interface and
+                               # its readings
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
-                               # today the pretend camera, PretendCamera, which turns at once
-                               # and refuses past its reach of -35 to 35
+                               # today the pretend camera, PretendCamera, which turns at once,
+                               # refuses past its reach of -35 to 35, and takes the picture a
+                               # test shows from Camera/Pictures, ten night pictures with
+                               # their manifest; and the pretend presence sensor, thermal
+                               # sensor and speaker, in their own folders
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -45,9 +50,9 @@ src/Nagwag.Adapter             # program: the outside disc, another maker's came
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names and range, the
-                               # pretend camera, and the service's tool, guards and hosting
-                               # over MCP
+                               # device projects' .Tests: the contract's names, range and
+                               # readings, the pretend devices and the pictures' manifest, and
+                               # the service's tool, guards and hosting over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

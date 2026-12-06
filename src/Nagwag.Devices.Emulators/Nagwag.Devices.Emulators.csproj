@@ -1,13 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The pretend devices. Each keeps the same contract as its real twin with no hardware, so a tool is proved, and
-       a night can be replayed, on a laptop. Today it holds the pretend camera, which turns at once. -->
+       a night can be replayed, on a laptop. It holds the pretend camera, presence sensor, thermal sensor and
+       speaker. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
+
+  <!-- The pretend camera's night pictures and their manifest go beside the program, and beside every program and test
+       that takes the pretend camera, so a camera given no folder finds its own. -->
+  <ItemGroup>
+    <None Update="Camera\Pictures\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Camera\Pictures\pictures.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

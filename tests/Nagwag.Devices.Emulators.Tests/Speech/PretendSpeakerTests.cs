@@ -1,0 +1,43 @@
+using Nagwag.Devices.Emulators.Speech;
+
+namespace Nagwag.Devices.Emulators.Tests.Speech;
+
+/// <summary>
+/// The pretend speaker keeps every sentence it was asked to say, with its volume, in the order it was said.
+/// </summary>
+public class PretendSpeakerTests
+{
+    /// <summary>A speaker that was never asked has said nothing.</summary>
+    [Test]
+    public void AtFirst_NothingIsSaid() =>
+        Assert.That(new PretendSpeaker().Said, Is.Empty);
+
+    /// <summary>Three sentences said are kept with their volumes, in order.</summary>
+    [Test]
+    public async Task ThreeSentences_AreKeptWithTheirVolumes_InOrder()
+    {
+        var speaker = new PretendSpeaker();
+
+        await speaker.SpeakAsync("Good evening.", 60, CancellationToken.None);
+        await speaker.SpeakAsync("You are on camera.", 60, CancellationToken.None);
+        await speaker.SpeakAsync("Please leave.", 70, CancellationToken.None);
+
+        Assert.That(speaker.Said,
+            Is.EqualTo(new[]
+            {
+                new Utterance("Good evening.", 60), new Utterance("You are on camera.", 60),
+                new Utterance("Please leave.", 70)
+            }));
+    }
+
+    /// <summary>A sentence whose caller has already given up isn't said, and isn't kept.</summary>
+    [Test]
+    public void ASentenceAlreadyCancelled_Throws_AndIsNotKept()
+    {
+        var speaker = new PretendSpeaker();
+
+        Assert.That(async () => await speaker.SpeakAsync("Hello.", 60, new CancellationToken(canceled: true)),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(speaker.Said, Is.Empty);
+    }
+}

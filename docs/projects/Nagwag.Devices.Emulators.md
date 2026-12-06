@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: the pretend camera turns at once, refuses past its own reach, and stays put for a caller that gave up](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor and a pretend speaker, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references only the contract, and the device service references it.
 
@@ -15,8 +15,9 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds one pretend device, the pretend camera. The story below follows one pan of it, then the
-table after it is the place to look things up.
+Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker. The story
+below follows one pan of the camera, then a picture it takes, then the three others, each set by a test. The table
+after it is the place to look things up.
 
 ## How it works
 
@@ -24,8 +25,9 @@ table after it is the place to look things up.
 
 ### 1. A camera with no motor
 
-`PretendCamera` keeps the contract's `ICameraPan`. It starts straight ahead, at 0 degrees, and keeps the angle it
-faces in memory. When you ask it to turn, it faces the new angle at once: no motor, no travel time.
+`PretendCamera` keeps the contract's `ICamera`, a camera that turns and takes pictures. It starts straight ahead, at
+0 degrees, and keeps the angle it faces in memory. When you ask it to turn, it faces the new angle at once: no motor,
+no travel time.
 
 Martin Fowler calls this a fake in [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html): a
 working object that takes a shortcut. Here the shortcut is an angle in memory instead of a motor. It isn't a
@@ -48,19 +50,72 @@ turn: it returns a cancelled task and stays where it is. Because it turns at onc
 stop part of the way. A pan cancelled mid-turn is tested in the device service instead. Its tests use a camera
 of their own, which stays mid-turn until the test lets it go.
 
+### 4. A picture from its folder of night pictures
+
+When you ask the pretend camera for a picture, `CaptureAsync` reads a JPEG from its folder and hands it back as the
+contract's `CameraFrame`, stamped with the time on its `Clock`. The folder is `PicturesFolder`. Left unset, it's the
+camera's own, `Camera/Pictures` beside the program, so a camera made with `new PretendCamera()` needs no settings at
+all. A test can give it a folder of its own and a clock that always says the same moment. Both are options with a
+default, so the camera needs nothing to exist, by
+[the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md).
+
+The camera lists the folder's `.jpg` files once, the first time it's asked, sorted by name. It takes the first by name
+until a test calls `Show` with another. `Show` takes only the exact name of a picture on that list, so a name that
+isn't there, or one with a folder in it such as `../a.jpg`, is refused with an `ArgumentException`, and the picture
+shown stays as it was. A folder with no picture in it is refused at its first capture, with an
+`InvalidOperationException`. A capture whose caller has already given up takes no picture.
+
+### 5. Ten night pictures, each with its licence
+
+The camera's own folder holds ten real photographs taken at night, one for each of ten scenes: an empty garden, one
+person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
+difficult scene. They're openly licensed, each used unchanged apart from its size. `pictures.json` beside them holds
+each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
+unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
+credits each one. They're fixtures for the pretend camera, not a benchmark that proves anything can see people or
+animals.
+
+The build copies the pictures and `pictures.json` beside every program and test that takes the pretend camera, the
+device service included, so a camera given no folder finds its own wherever it runs.
+
+### 6. Three more parts, set by a test
+
+`PretendPresenceSensor` keeps the contract's `IPresenceSensor`. At first it senses nothing: the radar sees nothing, at
+0 metres, and nothing is warm. A test calls `Sense` with a `PresenceReading`, and from then on `ReadAsync` answers
+just that reading.
+
+`PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
+hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
+list, so a test that changes its own list afterwards doesn't change what the sensor answers.
+
+`PretendSpeaker` keeps `ISpeaker`. It plays at once, so `SpeakAsync` is done the moment it's called, which keeps the
+contract's promise that it answers only once it's silent. It keeps each sentence it was asked to say, with its volume,
+as an `Utterance`, and `Said` gives a test a copy of them all, in order. A sentence whose caller has already given up
+isn't kept.
+
+`Show`, `Sense` and `Said` belong to the pretend classes, not to the contract. So the device service, which holds only
+the contract's interfaces, can't reach them. Each pretend part a test can set while a tool reads it keeps its state
+behind a plain lock, so a reading is never half old and half new.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICameraPan, and its reach is a PanLimits](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)` |
+| `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
+| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it |
+| `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them |
+| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every sentence with its volume, in order |
+| `Speech/Utterance.cs` | One sentence said, and its volume in percent |
 
 ## Configuration
 
-It has no settings and takes no package of its own. It references `Nagwag.Devices.Contract`.
+It has no settings and takes no package of its own. It references `Nagwag.Devices.Contract`. The pretend camera's
+folder and clock are options set in code, by a test, and nothing reads them from a settings file.
 
 ## Extending it
 
@@ -73,12 +128,25 @@ the real one.
 `tests/Nagwag.Devices.Emulators.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 `PretendCameraTests` holds that a new camera faces straight ahead, and that turned to 30 or -35 it faces that angle.
 It also holds two refusals, where the call throws and the camera doesn't move: a pan already cancelled, and a pan to
-36 or -400.
+36 or -400. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
+answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`, `../a.jpg` and `A.JPG` are
+refused while `a.jpg` stays shown. It holds that a picture is stamped with the camera's clock, that a capture already
+cancelled throws, that an empty folder is refused, and that a camera given no settings takes its own `night-001.jpg`.
+
+`PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
+that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,
+source page and licence, with a link for every licence but public domain, that each expected observation has a type
+and a count inside its range, that the empty garden expects nothing, and that every picture starts FF D8.
+`PretendPresenceSensorTests`, `PretendThermalSensorTests` and `PretendSpeakerTests` hold that each starts with
+nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's
+also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled sentence isn't
+kept.
 
 ## Limits and plans
 
-It holds only the pretend camera, and it turns at once, so nothing here takes time to move. What comes next is in
-[the work log](../work-log.md).
+Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
+device service doesn't serve the new parts' tools yet, and nothing in the product reads `pictures.json`. What comes
+next is in [the work log](../work-log.md).
 
 ## Related docs
 
