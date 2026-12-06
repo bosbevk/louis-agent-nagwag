@@ -38,6 +38,8 @@ A step is one commit with its test, small enough for Louis to review in about te
   before the code, with where the new part could go instead, never found after the test passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
+- **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
+  first. A missing one stops the step before any file changes, and is said with what would unblock it.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.
