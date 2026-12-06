@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Devices.Emulators at a glance",
+  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it. Today it holds the pretend camera.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Devices.Emulators",
+            "look": "highlight",
+            "text": "A library. The pretend devices, no hardware."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "turn",
+            "icon": "play",
+            "title": "Turns at once",
+            "text": "The pretend camera keeps its angle in memory, straight ahead to start."
+          },
+          {
+            "id": "reach",
+            "icon": "shield",
+            "title": "Its own reach",
+            "text": "-35 to 35 degrees. Past it, it refuses on its own."
+          },
+          {
+            "id": "cancel",
+            "icon": "clock",
+            "title": "A caller that gave up",
+            "text": "An already cancelled token: no turn, it stays put."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "contract",
+            "icon": "book",
+            "title": "The contract",
+            "text": "It keeps ICameraPan from Nagwag.Devices.Contract."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "turn" },
+      { "from": "top", "to": "reach" },
+      { "from": "top", "to": "cancel" }
+    ]
+  }
+}

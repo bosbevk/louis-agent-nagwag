@@ -14,6 +14,9 @@
   <Folder Name="/.githooks/">
     <File Path=".githooks/commit-msg" />
   </Folder>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/ci.yml" />
+  </Folder>
   <Folder Name="/.claude/hooks/">
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
@@ -145,6 +148,7 @@
     <File Path="docs/learning/N0.2-the-rules.md" />
     <File Path="docs/learning/N0.3-the-build-loop.md" />
     <File Path="docs/learning/N0.4-ship-and-write.md" />
+    <File Path="docs/learning/N2.1-the-first-tool.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/nagwag-implementation.md" />
@@ -152,6 +156,9 @@
     <File Path="docs/plans/nagwag-way-of-working.md" />
   </Folder>
   <Folder Name="/docs/projects/">
+    <File Path="docs/projects/Nagwag.Devices.Contract.md" />
+    <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
+    <File Path="docs/projects/Nagwag.Devices.Service.md" />
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/README.md" />
   </Folder>
@@ -171,5 +178,8 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
+    <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Emulators.Tests/Nagwag.Devices.Emulators.Tests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
   </Folder>
 </Solution>

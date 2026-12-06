@@ -1,0 +1,49 @@
+# Restore, build and run the unit tests of every pull request and every push to main, so a change that breaks the
+# build or a test is caught on GitHub, not only on a developer's machine. The tests run offline, so the runner needs
+# no model, no device and no secret of its own.
+name: CI
+
+# A pull request's every push, and main after each merge, so main is known to build as well as each branch.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# What the run's token may do. Naming any permission sets every other to none, so both it needs are named: the
+# checkout reads the repository, and the restore reads the framework's packages from its GitHub Packages feed.
+permissions:
+  contents: read
+  packages: read
+
+# A newer push to the same branch or pull request cancels its older run.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # The two variables nuget.config reads for the framework's feed, filled from the run itself: the account that
+      # started it and the run's own token. So no secret is stored for the check.
+      GITHUB_PACKAGES_USERNAME: ${{ github.actor }}
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      # Its own step, so a feed that can't be read fails here, by name, before anything is built.
+      - name: Restore
+        run: dotnet restore Nagwag.slnx
+
+      - name: Build
+        run: dotnet build Nagwag.slnx --no-restore
+
+      # The unit tests only: a test that leaves its process carries the Integration category and is left out.
+      - name: Unit tests
+        run: dotnet test Nagwag.slnx --no-build --filter "Category!=Integration"

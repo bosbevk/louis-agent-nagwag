@@ -2,13 +2,17 @@
 
 One page for each C# project in `src/`: what it is for, its main path told as a story, and why each part is there.
 
-A project's page is written in the pull request that puts the first code in the project. So far one project has
-code, the tool that draws the docs' pictures. What each of the others is for is in
-[the building block view](../architecture/05-building-block-view.md) and in
+A project's page is written in the pull request that puts the first code in the project. So far four projects have
+code. Three of them are the first device tool: the contract every device agrees on, the pretend camera, and the
+program that serves the camera's tool over MCP. The fourth is the tool that draws the docs' pictures. What each of
+the others is for is in [the building block view](../architecture/05-building-block-view.md) and in
 [the way of working](../plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 | Project | Kind | What it is for |
 |---|---|---|
+| [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md) | Contracts library | What every device and its callers agree on: a tool's name, a range of angles, a camera that turns |
+| [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) | Library | The pretend devices, each its real twin's contract with no hardware: today the pretend camera |
+| [Nagwag.Devices.Service](Nagwag.Devices.Service.md) | Program | Offers a device's tools over MCP at `/mcp`, refuses what the device mustn't do, and listens on loopback only |
 | [Nagwag.DocDiagrams](Nagwag.DocDiagrams.md) | Console tool | Keeps every picture in the docs what its JSON draws, and with `--check` fails on one that isn't |
 
 ---

@@ -1,0 +1,244 @@
+using System.Reflection;
+using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Messages;
+using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Tests.Tools;
+
+/// <summary>
+/// The camera's pan tool, listed and called through a real MCP client, on the pretend camera with the eye's range of
+/// -35 to 35 degrees. A pan inside the range turns the camera; one past it is refused, and the camera stays put.
+/// </summary>
+public class CameraToolsTests
+{
+    private const string SetPan = "camera_set_pan";
+
+    private static readonly PanLimits EyeRange = new(-35, 35);
+
+    /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>The tool is listed under its wire name and title, with the four hints a client reads.</summary>
+    [Test]
+    public async Task TheList_NamesSetPan_WithItsTitleAndHints()
+    {
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, new PretendCamera()).ServerTools);
+
+        var tool = await ListedSetPanAsync(mcp.Client);
+
+        var hints = tool.ProtocolTool.Annotations;
+        Assert.Multiple(() =>
+        {
+            Assert.That(tool.ProtocolTool.Title, Is.EqualTo("camera.set_pan"));
+            Assert.That(hints?.ReadOnlyHint, Is.False);
+            Assert.That(hints?.DestructiveHint, Is.False);
+            Assert.That(hints?.IdempotentHint, Is.True);
+            Assert.That(hints?.OpenWorldHint, Is.True);
+        });
+    }
+
+    /// <summary>What the method and its parameter say about themselves is what a caller reads in the listing.</summary>
+    [Test]
+    public async Task TheDescriptions_ReachTheListingAndTheInputSchema()
+    {
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, new PretendCamera()).ServerTools);
+        var method = typeof(CameraTools).GetMethod(nameof(CameraTools.SetPanAsync))!;
+        var degrees = method.GetParameters()[0];
+
+        var tool = await ListedSetPanAsync(mcp.Client);
+
+        var degreesInSchema = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty(degrees.Name!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tool.Description, Is.EqualTo(DescriptionOf(method)).And.Not.Empty);
+            Assert.That(degreesInSchema.GetProperty("description").GetString(),
+                Is.EqualTo(DescriptionOf(degrees)).And.Not.Empty);
+        });
+    }
+
+    /// <summary>A pan inside the range turns the camera and answers the angle it now faces.</summary>
+    [Test]
+    public async Task APanInsideTheRange_TurnsTheCamera_AndAnswersItsAngle()
+    {
+        var camera = new PretendCamera();
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+
+        var result = await PanAsync(mcp.Client, 30);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(TextOf(result), Is.EqualTo("30"));
+            Assert.That(camera.Degrees, Is.EqualTo(30));
+        });
+    }
+
+    /// <summary>A pan past the range is an error that names the range, and the camera is never asked to turn.</summary>
+    [Test]
+    public async Task APanPastTheRange_IsRefused_AndTheCameraStaysPut()
+    {
+        var camera = new PretendCamera();
+        await camera.PanToAsync(10, CancellationToken.None);
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+        var refusal = new PanPastLimitHoles(400, -35, 35);
+
+        var result = await PanAsync(mcp.Client, 400);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.PanPastLimit, refusal)));
+            Assert.That(TextOf(result), Does.Contain("400").And.Contain("-35"));
+            Assert.That(camera.Degrees, Is.EqualTo(10));
+        });
+    }
+
+    /// <summary>While a pan is under way, the next is refused, naming the turn, and never reaches the camera.</summary>
+    [Test]
+    public async Task APanWhileTurning_IsRefused_NamingTheTurn()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+        var first = PanAsync(mcp.Client, 30);
+        await camera.Turning.WaitAsync(Patience);
+        var turning = new CameraTurningHoles(30);
+
+        var second = await PanAsync(mcp.Client, -30);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second.IsError, Is.True);
+            Assert.That(TextOf(second),
+                Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.CameraTurning, turning)));
+            Assert.That(camera.Asked, Is.EqualTo(1));
+        });
+        camera.LetGo();
+        Assert.That(TextOf(await first), Is.EqualTo("30"));
+    }
+
+    /// <summary>A pan past the range while the camera is turning is refused for the range, not for the turn.</summary>
+    [Test]
+    public async Task APanPastTheRangeWhileTurning_IsRefusedForTheRange()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+        var first = PanAsync(mcp.Client, 30);
+        await camera.Turning.WaitAsync(Patience);
+        var pastLimit = new PanPastLimitHoles(400, -35, 35);
+
+        var second = await PanAsync(mcp.Client, 400);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second.IsError, Is.True);
+            Assert.That(TextOf(second),
+                Is.EqualTo(MessageText.Format(DeviceServiceToolMessage.PanPastLimit, pastLimit)));
+        });
+        camera.LetGo();
+        await first;
+    }
+
+    /// <summary>Cancelling a pan on the client reaches the camera, which stops at the angle it reached.</summary>
+    [Test]
+    public async Task ACancelledPan_StopsTheCamera_WhereItReached()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+
+        var cancelled = await CancelAPanAsync(mcp.Client, camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cancelled, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(camera.Degrees, Is.EqualTo(12));
+        });
+    }
+
+    /// <summary>Once a pan was cancelled, the camera is free, and takes the next pan.</summary>
+    [Test]
+    public async Task AfterACancelledPan_TheCameraTakesTheNext()
+    {
+        var camera = new HeldCamera(stopsAt: 12);
+        await using var mcp = await InMemoryMcp.StartAsync(new CameraTools(EyeRange, camera).ServerTools);
+        await CancelAPanAsync(mcp.Client, camera);
+        camera.LetGo();
+
+        var next = await PanAsync(mcp.Client, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.IsError, Is.Not.True);
+            Assert.That(TextOf(next), Is.EqualTo("20"));
+            Assert.That(camera.Degrees, Is.EqualTo(20));
+        });
+    }
+
+    /// <summary>
+    /// Starts a pan to 30, cancels it on the client once the camera is turning, and waits until the camera has seen
+    /// the cancellation. Gives back what the client's call threw.
+    /// </summary>
+    private static async Task<Exception?> CancelAPanAsync(McpClient client, HeldCamera camera)
+    {
+        using var cancel = new CancellationTokenSource();
+        var pan = PanAsync(client, 30, cancel.Token);
+        await camera.Turning.WaitAsync(Patience);
+
+        await cancel.CancelAsync();
+        var thrown = await CaughtAsync(pan);
+
+        // The cancellation reaches the server as a message of its own, so the camera hears it a moment later.
+        await camera.Cancelled.WaitAsync(Patience);
+        return thrown;
+    }
+
+    /// <summary>What a call threw, or nothing when it answered.</summary>
+    private static async Task<Exception?> CaughtAsync(Task call)
+    {
+        try
+        {
+            await call;
+            return null;
+        }
+        catch (Exception thrown)
+        {
+            return thrown;
+        }
+    }
+
+    /// <summary>Finds the pan tool in the server's list.</summary>
+    private static async Task<McpClientTool> ListedSetPanAsync(McpClient client)
+    {
+        var tools = await client.ListToolsAsync();
+        var setPan = tools.SingleOrDefault(tool => tool.Name == SetPan);
+        Assert.That(setPan, Is.Not.Null, $"{SetPan} isn't listed");
+        return setPan!;
+    }
+
+    /// <summary>
+    /// Calls the pan tool with an angle, as the brain will. A call that never answers fails the test instead of
+    /// hanging it.
+    /// </summary>
+    private static async Task<CallToolResult> PanAsync(
+        McpClient client, int degrees, CancellationToken cancellationToken = default)
+    {
+        var arguments = new Dictionary<string, object?> { ["degrees"] = degrees };
+        return await client.CallToolAsync(SetPan, arguments, cancellationToken: cancellationToken)
+            .AsTask()
+            .WaitAsync(Patience);
+    }
+
+    /// <summary>The words of a result, all in one.</summary>
+    private static string TextOf(CallToolResult result) =>
+        string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+
+    /// <summary>What a method or a parameter says about itself, in .NET's description attribute, not NUnit's.</summary>
+    private static string? DescriptionOf(ICustomAttributeProvider member) =>
+        member.GetCustomAttributes(false).OfType<System.ComponentModel.DescriptionAttribute>().SingleOrDefault()
+            ?.Description;
+}

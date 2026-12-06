@@ -3,17 +3,24 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` are empty today. Each is filled
-by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under
-its own name with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and
-why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` and the three device projects,
+`Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled
+by the part of
+[the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
+with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
+project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
-src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2)
-src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2)
+src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
+                               # today the first tool's name, DeviceTool.CameraSetPan, the
+                               # pan's limits, PanLimits, and a camera that turns, ICameraPan,
+                               # with its own Reach
+src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
+                               # today the pretend camera, PretendCamera, which turns at once
+                               # and refuses past its reach of -35 to 35
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -21,12 +28,20 @@ src/Nagwag.Brain               # program: the agent, the token server, the link 
 src/Nagwag.SirenBoard          # program: the broker, the filter, the event record, the armed state, the
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
-                               # (parts 2, 7, 8 and 13)
+                               # (parts 2, 7, 8 and 13); today a web program serving the
+                               # camera's pan tool, CameraTools, over MCP at /mcp, with its
+                               # refusals past the limit and while turning (CameraMotion);
+                               # put together by DeviceServiceBuilder, on the loopback
+                               # address only (LoopbackGuard), started by DeviceService,
+                               # with the camera's range an option from its settings
+                               # (CameraOptions, checked by CameraOptionsValidator)
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-tests/                         # one test project per project in src/; empty until part 2
+tests/                         # one test project per project in src/; today the three
+                               # device projects' .Tests: the contract's names and range, the
+                               # pretend camera, and the service's tool and hosting over MCP
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in
@@ -36,6 +51,8 @@ hardware/                      # pictures/ (concepts, the measured layout); prin
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, hooks/ and settings.json, README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
+.github/workflows/ci.yml       # the check on GitHub: restore, build and the unit tests, on each pull request
+                               # and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

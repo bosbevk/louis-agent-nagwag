@@ -2,4 +2,39 @@
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process.
 
-Nothing is here yet. The first tests come with part 2, by Louis's pick of 5 December.
+The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
+every model provider accept, so a tool is checked the moment it is named. Its tests run offline, on NUnit, with
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
+
+The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
+through the contract both keep: today, that the pretend camera starts straight ahead and faces the angle it was
+turned to. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+
+The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
+and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
+network. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
+pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
+an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
+it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
+reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
+and once a pan ends, however it ends, the camera takes the next.
+
+Its `Hosting/` tests hold the service as its builder puts it together. `LoopbackGuardTests` holds, offline, that only
+127.0.0.1 and [::1] pass, that every other address and every setting that would give the service an address is
+refused and named, and that a setting there but empty is refused too. `DeviceServiceBuilderTests` holds that the
+builder refuses to build with no camera, and that its web host change is internal, for the tests alone. It refuses
+such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
+one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
+is the range the tool keeps.
+`DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
+plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
+pan cancelled over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
+With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
+service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
+it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
+loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
+the same machine makes those two fail. Run them with
+`dotnet test tests/Nagwag.Devices.Service.Tests`.
+
+The other projects get theirs as their parts fill them.

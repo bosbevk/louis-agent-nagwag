@@ -1,0 +1,28 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Nagwag.Devices.Emulators: one pan of the pretend camera",
+  "caption": "A caller that has given up gets no turn, and an angle past the camera's reach is refused. Anything else, the camera faces at once.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "start", "label": "PanToAsync(degrees, token)", "icon": "play", "tone": "blue", "shape": "terminal" },
+      { "id": "gaveup", "label": "Token already\ncancelled?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "cancelled", "label": "A cancelled task;\nthe camera stays put", "icon": "clock", "tone": "green" },
+      { "id": "reach", "label": "Within its reach,\n-35 to 35?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "refused", "label": "ArgumentOutOfRange;\nthe camera stays put", "icon": "shield", "tone": "green" },
+      { "id": "turn", "label": "Faces the angle now", "icon": "box", "tone": "green" },
+      { "id": "end", "label": "Done", "icon": "checks", "tone": "blue", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "start", "to": "gaveup" },
+      { "from": "gaveup", "to": "cancelled", "word": "yes" },
+      { "from": "gaveup", "to": "reach", "word": "no" },
+      { "from": "reach", "to": "refused", "word": "no" },
+      { "from": "reach", "to": "turn", "word": "yes" },
+      { "from": "cancelled", "to": "end" },
+      { "from": "refused", "to": "end" },
+      { "from": "turn", "to": "end" }
+    ]
+  }
+}

@@ -114,7 +114,7 @@ with its numbers.
    holes record matching its template.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. For a pull request, its checks on GitHub. Nagwag has none until part 2, and the review says so.
+4. For a pull request, its check on GitHub, `ci.yml`: whether it passed on the last push, and why not if it failed.
 
 A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 

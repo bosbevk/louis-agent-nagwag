@@ -90,7 +90,7 @@ time on it, and never write that line or one like it yourself. The commits carry
 ## After it opens
 
 - **Louis is its assignee.** His review can't be asked for, since the pull request is opened as him.
-- **No check runs on GitHub until part 2.** *Tests* says what was checked by hand instead.
+- **The check on GitHub runs on every push.** *Tests* says whether it passed, and what was checked by hand beside it.
 - **The body changes with the branch.** A commit pushed after review gets its line in *What changed* and *Tests*,
   in the same pull request.
 - **The code review and the merge** follow the hard stops: Louis is asked whether

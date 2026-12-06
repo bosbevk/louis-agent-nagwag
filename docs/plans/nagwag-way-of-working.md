@@ -65,7 +65,7 @@ Nagwag's design rules never repeat the framework's text. They name each framewor
 
 *Your pick of 5 December: wait for part 2.*
 
-The framework holds its skills and docs to their rules with tests. The investigation proposed the same here from the first day, with a small test project and three test packages. You picked to wait. So nothing is installed now, there is no test project and no check on GitHub yet, and the carry-over's skills and docs are checked by hand in each review: a skill is named for its folder, says when it applies, has an example and its references and is listed in `docs/CLAUDE.md`, and no instruction file passes 200 lines. When part 2 brings the first C# project and its tests, these checks become tests in the same solution, and the three packages come to you then.
+The framework holds its skills and docs to their rules with tests. The investigation proposed the same here from the first day, with a small test project and three test packages. You picked to wait. Part 2 has since brought the first test project, `Nagwag.Devices.Contract.Tests`, and the check on GitHub, `ci.yml`, but no test of the skills and docs yet, so the carry-over's skills and docs are still checked by hand in each review: a skill is named for its folder, says when it applies, has an example and its references and is listed in `docs/CLAUDE.md`, and no instruction file passes 200 lines. When part 2 brings the first C# project and its tests, these checks become tests in the same solution, and the three packages come to you then.
 
 ### The solution and its projects
 

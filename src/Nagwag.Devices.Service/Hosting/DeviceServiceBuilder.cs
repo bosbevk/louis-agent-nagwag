@@ -1,0 +1,121 @@
+using System.Net;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Options;
+using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Messages;
+using Nagwag.Devices.Service.Messages.Holes;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Hosting;
+
+/// <summary>
+/// Puts the device service together for one camera: its tools over MCP at /mcp, on the loopback address only, and
+/// the camera's range from its settings. A setting that would open an address or widen the range stops it here.
+/// </summary>
+/// <remarks>
+/// Builder: the program and a test take the same steps, Create, WithCamera, then Build, and a test adds its web host
+/// change between. Build refuses a service with no camera, and alone writes what keeps the service safe, so no
+/// caller can leave a step out or put a change after it. The service it builds owns starting and running.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
+public sealed class DeviceServiceBuilder
+{
+    /// <summary>The port the service listens on, on the loopback address.</summary>
+    private const int Port = 5100;
+
+    /// <summary>Where MCP is served.</summary>
+    private const string McpPath = "/mcp";
+
+    private readonly WebApplicationBuilder _web;
+    private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
+    private ICameraPan? _camera;
+
+    /// <summary>A builder for the service, reading the program's settings.</summary>
+    private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
+
+    /// <summary>Starts putting the service together, with the program's arguments.</summary>
+    public static DeviceServiceBuilder Create(string[] args) => new(WebApplication.CreateBuilder(args));
+
+    /// <summary>The camera the service turns: the pretend one, or later a real camera's driver.</summary>
+    public DeviceServiceBuilder WithCamera(ICameraPan camera)
+    {
+        _camera = camera;
+        return this;
+    }
+
+    /// <summary>
+    /// Changes the web host before the service is built, such as to serve it in memory for a test. Only this project
+    /// and its tests can call it, so a program using the builder can't add a listener of its own.
+    /// </summary>
+    internal DeviceServiceBuilder WithWebHost(Action<IWebHostBuilder> change)
+    {
+        _webHostChanges.Add(change);
+        return this;
+    }
+
+    /// <summary>
+    /// Builds the service, ready to start, or refuses a setting that would open an address or widen the range.
+    /// </summary>
+    public DeviceService Build()
+    {
+        // A service with no camera has nothing to serve, so it refuses here rather than fail on its first call.
+        if (_camera is not { } camera)
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoCamera));
+
+        foreach (var change in _webHostChanges)
+            change(_web.WebHost);
+
+        // A setting can hand Kestrel an address beside the code's, so one that would is refused before anything is
+        // built, naming the key.
+        if (LoopbackGuard.TryFindOpeningSetting(_web.Configuration, out var key))
+        {
+            var opening = new OpeningSettingHoles(key);
+            var refusal = MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening);
+            throw new InvalidOperationException(refusal);
+        }
+
+        // Only this machine may reach the service until it checks a caller's token, so the loopback address is
+        // written here, where no setting can change it.
+        _web.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.Listen(IPAddress.Loopback, Port);
+            kestrel.Listen(IPAddress.IPv6Loopback, Port);
+        });
+
+        // The camera's range is an option from its settings, checked against the camera's reach as the service
+        // starts, so a range the camera can't keep stops it before it serves a call.
+        _web.Services.AddSingleton(camera);
+        _web.Services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
+        _web.Services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+        _web.Services.AddSingleton(CreateCameraTools);
+
+        // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
+        // camera's token. The tools join the server's list once the range is known.
+        _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
+        _web.Services.AddOptions<McpServerOptions>().Configure<CameraTools>(AddCameraTools);
+
+        var app = _web.Build();
+        app.MapMcp(McpPath);
+        return new DeviceService(app);
+    }
+
+    /// <summary>The camera's tools, within the range its checked settings give.</summary>
+    private static CameraTools CreateCameraTools(IServiceProvider services)
+    {
+        var options = services.GetRequiredService<IOptions<CameraOptions>>().Value;
+        var range = new PanLimits(options.MinDegrees, options.MaxDegrees);
+        var camera = services.GetRequiredService<ICameraPan>();
+        return new CameraTools(range, camera);
+    }
+
+    /// <summary>Puts the camera's tools in the list the MCP server offers.</summary>
+    private static void AddCameraTools(McpServerOptions server, CameraTools cameraTools)
+    {
+        server.ToolCollection ??= new McpServerPrimitiveCollection<McpServerTool>();
+        foreach (var tool in cameraTools.ServerTools)
+            server.ToolCollection.Add(tool);
+    }
+}

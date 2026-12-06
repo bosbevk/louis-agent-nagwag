@@ -1,0 +1,136 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: its types",
+  "caption": "The program asks the builder for the service. The builder refuses an opening setting through LoopbackGuard, registers the range as CameraOptions checked by CameraOptionsValidator, and makes the tools; the service checks its real addresses once started.",
+  "classes": {
+    "types": [
+      {
+        "id": "program",
+        "name": "Program",
+        "kind": "class",
+        "members": [
+          "a PretendCamera, then Create, WithCamera, Build, RunAsync"
+        ]
+      },
+      {
+        "id": "builder",
+        "name": "DeviceServiceBuilder",
+        "kind": "class",
+        "members": [
+          "+Create(args)",
+          "+WithCamera(camera)",
+          "WithWebHost(change), internal, for the tests",
+          "+Build()"
+        ]
+      },
+      {
+        "id": "service",
+        "name": "DeviceService",
+        "kind": "class",
+        "members": [
+          "+StartAsync()",
+          "+RunAsync()",
+          "+DisposeAsync()"
+        ]
+      },
+      {
+        "id": "guard",
+        "name": "LoopbackGuard",
+        "kind": "static",
+        "members": [
+          "+TryFindOpeningSetting(configuration)",
+          "+TryFindOutsideAddress(addresses)"
+        ]
+      },
+      {
+        "id": "options",
+        "name": "CameraOptions",
+        "kind": "record",
+        "members": [
+          "+MinDegrees = -35",
+          "+MaxDegrees = 35"
+        ]
+      },
+      {
+        "id": "validator",
+        "name": "CameraOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)"
+        ]
+      },
+      {
+        "id": "tools",
+        "name": "CameraTools",
+        "kind": "class",
+        "members": [
+          "+ServerTools",
+          "+SetPanAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "motion",
+        "name": "CameraMotion",
+        "kind": "class",
+        "members": [
+          "+TryTake(degrees, out turningTo)",
+          "+Free()"
+        ]
+      },
+      {
+        "id": "camera",
+        "name": "ICameraPan",
+        "kind": "interface",
+        "members": [
+          "+Degrees",
+          "+Reach",
+          "+PanToAsync(degrees, token)"
+        ]
+      },
+      {
+        "id": "limits",
+        "name": "PanLimits",
+        "kind": "record",
+        "members": [
+          "+Allows(degrees)"
+        ]
+      },
+      {
+        "id": "start",
+        "name": "DeviceServiceStartMessage",
+        "kind": "enum",
+        "members": [
+          "NoCamera, OpeningSetting, AddressNotLoopback",
+          "NoAddressToCheck",
+          "CameraRangeBackwards, CameraRangeBeyondReach"
+        ]
+      },
+      {
+        "id": "said",
+        "name": "DeviceServiceToolMessage",
+        "kind": "enum",
+        "members": [
+          "PanPastLimit",
+          "CameraTurning"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "program", "to": "builder", "kind": "uses" },
+      { "from": "builder", "to": "service", "kind": "creates" },
+      { "from": "builder", "to": "tools", "kind": "creates" },
+      { "from": "builder", "to": "guard", "kind": "uses" },
+      { "from": "builder", "to": "options", "kind": "uses" },
+      { "from": "builder", "to": "validator", "kind": "uses" },
+      { "from": "validator", "to": "options", "kind": "uses" },
+      { "from": "validator", "to": "camera", "kind": "holds" },
+      { "from": "builder", "to": "start", "kind": "uses" },
+      { "from": "service", "to": "guard", "kind": "uses" },
+      { "from": "service", "to": "start", "kind": "uses" },
+      { "from": "tools", "to": "limits", "kind": "holds" },
+      { "from": "tools", "to": "camera", "kind": "holds" },
+      { "from": "tools", "to": "motion", "kind": "holds" },
+      { "from": "tools", "to": "said", "kind": "uses" }
+    ]
+  }
+}

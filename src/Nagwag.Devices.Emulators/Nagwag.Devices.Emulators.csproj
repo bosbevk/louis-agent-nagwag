@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The pretend camera and the pretend spotlight. Each serves the same tools as its real twin with no hardware,
-       so a night can be replayed on a laptop. Empty until its part of the plan is built, whose own plan settles its name and
-       what kind of program it is. -->
+  <!-- The pretend devices. Each keeps the same contract as its real twin with no hardware, so a tool is proved, and
+       a night can be replayed, on a laptop. Today it holds the pretend camera, which turns at once. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
 
 </Project>
