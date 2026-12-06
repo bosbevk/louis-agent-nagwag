@@ -1,0 +1,160 @@
+---
+name: finish-a-step
+description: Takes a built step in Nagwag's repository from its passing test to a commit. Use when a step's code is written and its test passes, before the step is shown to Louis and before any commit. Holds the order of tests, golden files, docs, pictures and formatting with Rider's tools, the check by hand until part 2 brings the tests, a bench step's differences from its pretend twin, what Louis is shown, and what to do after a Rider reformat.
+---
+
+# Finish a step
+
+The step's test passes. This takes it to a commit. Four stops come first.
+
+1. **Show the step before you commit it, and wait for Louis's ok.** Louis, 2026-10-14: "show me all changes before
+   committing". He reviews the step while it can still change.
+2. **The tests decide whether you may commit, and they run after the last format.** A Rider reformat can write an
+   older copy of a file back over a fresh edit. Never commit on a test command whose result a pipe has hidden.
+3. **Commit the step on its own, test and code together, then stop.** Never push without his word.
+4. **Format only the commit's files, with the formatter.** Never a script that rewrites source, and never a
+   whole-solution `dotnet format`.
+
+## The list
+
+1. **Build and test** the projects the step touches (in Rider, through its MCP server; elsewhere `dotnet build
+   <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. Until
+   part 2 brings the first tests, the step is checked by hand instead, against the list in
+   [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), and
+   that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
+   is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
+   the framework's [Common errors][errors] first, before any code is read or changed.
+2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
+   `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff. How one is
+   regenerated here is settled in the part that adds the first, as [tests.md](../../rules/tests.md) and
+   [prompts.md](../../rules/prompts.md) say. Until then, say that the step changed what a golden file would pin.
+3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
+   design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
+   class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
+   its JSON and redraw it with the framework's diagram tool, from a louis-agent checkout, until N0.4 brings Nagwag's,
+   as [docs.md](../../rules/docs.md) says (the framework's `/draw-a-diagram` is the how). Never an SVG edited by
+   hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
+   [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
+   its type.
+
+   A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
+   string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched
+   for in the tests, since a test may still hold the old number. And a name Rider's rename can't reach, such as a
+   local, is changed by hand and built.
+4. **Format** every C# file in the commit, in this order and once:
+   1. the commit's files (Rider's git status tool, or `git status --short --untracked-files=all`;
+      `git diff --name-only` alone leaves out new files);
+   2. Rider's own formatter on each, through its MCP server: it is the one that wraps lines to 120, which
+      `dotnet format` never does. Leave out a file whose layout Rider breaks and wrap it by hand: an enum whose
+      members carry `[Description]` and `[Holes]` (Rider folds them onto one line, which `dotnet format` refuses),
+      and a test holding a program in a raw string (Rider pushes the program's lines far to the right). Read the
+      diff it returns, and put such a file back from git if it was formatted. It still gets steps 3 to 5;
+   3. Rider's inspections on each (its file-problems or lint tool), instead of re-reading the file;
+   4. the `//` and `///` lines over 120 wrapped by hand: Rider's formatter never wraps a comment (JetBrains issue
+      RSRP-225809), and where no Rider runs (a cloud session) every long line is wrapped by hand;
+   5. `dotnet format Nagwag.slnx --include <its .cs files>` once, last: it moves usings. Never a whole-solution
+      `dotnet format` in a loop.
+
+   Only the files in the commit are formatted, whole; untouched files keep their old layout, never a big reformat of
+   its own. A build, test or format that can't run, because its tool is refused or missing, is said first when the
+   step is shown, in the tool's own words. The step isn't offered for commit until it has run, and no other shell
+   or tool is used to get round a refusal.
+5. **Show the step** before committing (Louis, 2026-10-28): the files it changes, the commit message (what changed and
+   why) and the explanation (what it means, why this design, the test failing before the code and passing after),
+   and wait for Louis's ok. He reviews the step while it can still change; a commit is harder to reshape than a diff.
+6. **Commit** the step on its own, test and code together, and stop. Never push without asking.
+
+## Which tests, and when
+
+- **Before a commit: only the tests of what the step touched.** [`/do-a-step`](../do-a-step/SKILL.md) says which
+  tests a step reaches.
+- **Before a pull request: `main` is merged in first, then the full suite of unit tests passes.** The commands
+  are in the framework's `/ship-it`, *Before a pull request*, until N0.4 brings Nagwag's.
+
+## What Louis is shown
+
+Item 5, part by part.
+
+- **The files** the step changes, as a diff he can read.
+- **The commit message**: what changed, and why in its body.
+- **The explanation**, in plain words, the way a friend would. What it means first, then what changed, why this
+  design and not the alternatives, and what to look at closely. A term is explained the first time it is used.
+- **The test**, failing before the code and passing after, and which tests ran. Until part 2 brings the tests,
+  the check by hand instead, each item with what it found.
+- **The bench**, for a step on a real device: what the bench showed, and each way the device differed from its
+  pretend twin, written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8, and
+  [decision record 0001][n0001]). With no record of what the bench showed, ask Louis for it, and say the step isn't
+  ready to commit. "No differences" is never written without that record.
+- **The concept** behind the step, and where it sits in the skills of Nagwag's [GOAL.md](../../../docs/GOAL.md).
+
+## After a Rider reformat
+
+Rider keeps an open file in its own memory, and may not have reloaded what was just written to disk. Its
+formatter can then write the older copy back, and the edit is gone. So after `reformat_file`:
+
+1. Build the touched project and run its tests again.
+2. If a note says the file changed on disk and it shows an older version, make the edit again.
+3. Commit only on the tests' own result. Use `set -o pipefail`, or check for the `Passed!` line. Never
+   `dotnet test … | head -1 && git commit`, where the pipe hides a failure.
+
+## Rider's tools, by job
+
+The rule is *Rider's tools first* ([the framework's ADR 0052][f0052]): for any job a Rider tool covers, use it, never
+a hand edit, a script or a search-and-replace that does the same thing less well. The tool names differ by Rider
+version, so a session starts with `/mcp` to see what it has, and runs Rider's *Auto-Configure* (Settings → Tools →
+MCP Server) if the server is missing. *Brave mode* (terminal commands without a confirmation) stays off.
+
+| Job | Rider 2025.2 | Rider 2026.x | Never |
+|---|---|---|---|
+| Format a file | `reformat_file` | `reformat_file` | re-typing the file; a Python, sed, awk or PowerShell script |
+| See what the inspections flag | `get_file_problems` | `get_file_problems`, `lint_files` (all of them at once) | re-reading the file to look for problems |
+| Compile | the terminal's `dotnet build` | `build_project`. Rider 2026.2 lists `build_solution_start` and `build_solution_state` instead | — |
+| Rename a symbol | `rename_refactoring` | `rename_refactoring` | search and replace |
+| Before a signature change | `get_symbol_info` | `get_symbol_info`, `analyze_calls` | guessing the callers |
+| The commit's files | `git_status` | `git_status` | — |
+
+Why no script, ever (Louis, 2026-10-27): a script that added comments walked a sentence letter by letter and left 478
+one-character comment lines in a test file. Code and comments change only by editing the file (an editor, Rider,
+Claude Code's own edit tool); layout only through `dotnet format` or Rider's formatter; a rename only through Rider's
+rename, which follows every reference ([the framework's ADR 0052][f0052]).
+
+## Rebuild the container
+
+Louis, 2026-10-15: "build the container always after doing something". He tests by hand in the running program, and
+an old image hides the change. A restart is not enough, since the prompts are built into the assembly
+([the framework's ADR 0018][f0018]).
+
+Nagwag has no container yet. The part that adds the first one settles what is rebuilt and how, and from then on the
+change is rebuilt where Louis tests it, without being asked, and the step says whether it came up.
+
+## In a cloud thread
+
+No Rider runs there, and what Louis tests by hand is on his PC, out of reach. So two parts change.
+
+- **Format** with `dotnet format Nagwag.slnx --include <its .cs files>` alone, and wrap every long line by hand
+  (item 4).
+- **No rebuild.** When the step is shown, say what the change reaches, so Louis can rebuild it.
+
+## An example
+
+The framework's own, FX204's step, once its test passed. No prompt or tool text changed, so no golden file moved.
+The fixes table, the work log and the lessons got their rows. The two C# files were checked with
+`dotnet format louis-agent-solution.sln --include <the two files> --verify-no-changes`. Louis was shown the cause,
+the test failing and then passing, the browser runs and the commit message, and the step was committed only after
+his word, on its own, test and code together.
+
+## References
+
+- [The framework's ADR 0052][f0052], edit never a script, Rider's tools first
+- [The framework's ADR 0018][f0018], the built-in prompts are embedded, why a container is rebuilt
+- [tests.md](../../rules/tests.md) and [prompts.md](../../rules/prompts.md), the golden files, and
+  [docs.md](../../rules/docs.md), the pictures
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md), *The loop of a step* and rule 8, and [decision record 0001][n0001]
+- [Nagwag's goal](../../../docs/GOAL.md), for the concept a step is shown with
+- The framework's [Common errors][errors] and [finish-a-step](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/finish-a-step/SKILL.md),
+  rewritten here
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[f0018]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0018-built-in-prompts-embedded.md
+[f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
+[errors]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/common-errors.md

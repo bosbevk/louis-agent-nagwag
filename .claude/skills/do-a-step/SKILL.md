@@ -1,0 +1,146 @@
+---
+name: do-a-step
+description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the check by hand until part 2 brings the tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
+---
+
+# Do a step
+
+A step is one commit with its test, small enough for Louis to review in about ten minutes. Six stops come first.
+
+1. **Build only the step Louis asked for.** Not the next step, and not a tidy-up beside it.
+2. **The test comes first, and you see it fail.** It fails on an assertion, not on a compile error. Keep the
+   failing output. The step is shown with it, and it is told there and in the pull request, never in a comment in
+   the test: no "written first", no "failed on the red run" ([the framework's ADR 0050][f0050]).
+3. **A choice the plan doesn't settle stops the step.** Put it to Louis with
+   [`/put-a-finding`](../put-a-finding/SKILL.md). Nothing that depends on the choice is built first.
+4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
+   every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
+   byte-identical ([the framework's ADR 0054][f0054]).
+5. **A step that can reach the siren, a relay or the armed state stops for its boundary review**, on the same push
+   as the code review, as [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
+6. **Nothing is bought.** A part the step needs that isn't on the bench is said, with its South African shop's
+   page, and never ordered ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
+
+## Read before you write
+
+- **The step in the plan**: what it builds, its test, and the types its namespace map names. Hold each name you
+  are about to write, the plan's too, to [the framework's ADR 0126][f0126] and ask whether a reader would know what
+  it is without looking it up. A doubtful one goes to Louis as a finding before it is written, never quietly
+  renamed. If the plan, the step, or a file or folder it names isn't in the repository, stop and say what is
+  missing. Never make up a stand-in to work on.
+- **The code the step touches**, and how the repo solved the nearest problem.
+- **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
+  before the change, and change every reader in the same step.
+- **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
+- **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
+  `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six. Both are
+  checked by hand until part 2 brings the tests. A file or a folder the step would push over is a finding to put
+  before the code, with where the new part could go instead, never found after the test passes.
+- **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
+  paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
+- **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
+  a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
+  recalled. The step's explanation says what was read, with the link.
+
+## Test first
+
+A step that changes behaviour starts with its test ([the framework's ADR 0014][f0014]).
+
+1. **Write the test** for the behaviour the step adds, in `tests/`, in the folder that mirrors the source:
+   `tests/Nagwag.Devices.Emulators.Tests/Camera/` tests `src/Nagwag.Devices.Emulators/Camera/`. A fix starts with
+   a test that reproduces the bug. With no test project yet, adding one adds packages, so the step stops before
+   the test is written and puts the packages to Louis with [`/put-a-finding`](../put-a-finding/SKILL.md).
+2. **See it fail for the right reason.** Run just that test, with
+   `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
+   `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
+3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
+   everything green.
+
+**A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
+[tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,
+not the pretend device's insides, and runs against the pretend device first. The same test then runs against the
+real device, in the part that brings it, and every place the two differ is written down.
+
+**Until part 2 brings the first tests**, a step is checked by hand in its review, against the list in
+[the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
+([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
+checks it ran and what each found.
+
+A test of a refusal asserts the words that name its reason, not only that it stopped. A non-zero exit or a thrown
+error is what every refusal gives, so a check that refuses for another reason turns the test green with the code
+broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
+request past its limit is the first place this matters ([decision record 0004][n0004]).
+
+A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
+sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
+real one refuses. Otherwise the test passes on broken code.
+
+A docs-only or configuration-only step has no test first. A change the tests can't reach says so when it is shown,
+with how it was checked instead.
+
+A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
+removed test case only stops running, so it can't fail: when a list like that is all there is, say so when the
+step is shown.
+
+A refactor that changes no behaviour has no new test first either. Fowler defines a refactoring as a change to the
+code's inside "without changing its observable behavior", so the tests already there are what hold it, and they
+must pass before and after, unchanged. When it is shown, name those tests and what they assert, and say that no
+new one was written. Logic that only moves, into a new class too, stays held by them. A refactor that adds logic the
+old code didn't have, or changes what a caller sees, is not pure: that part gets its test first. If no test holds
+the behaviour that moves, say so before moving it, and put it to Louis with `/put-a-finding`.
+
+The shared fakes and how a test project is added are in the framework's [Write and run tests][guide], which
+[tests.md](../../rules/tests.md) names part by part.
+
+## Which tests to run while you build
+
+Louis, 2026-11-07: "We should only run the tests of the code we touched, and when done at the end run a full
+suite".
+
+- **The projects the step touches.** That is the step's own test project, and the project that tests anything it
+  changed.
+- **The rules that read the whole repo, when the step moves files, adds a project or adds a repeated name.** The
+  framework holds them with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and
+  `PackagesTests`; here each is checked by hand until part 2 brings the tests: the project is in `Nagwag.slnx` and
+  named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
+- **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
+  the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
+  Before you change a shared file, search for who reads it, and run their tests.
+- **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
+  must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
+
+## Then
+
+Finish the step with [`/finish-a-step`](../finish-a-step/SKILL.md).
+
+## An example
+
+The framework's own, FX204, the guide's bar crashing when an answer grew a form. The test came first, in the
+folder that mirrors the source: `CaptionHandOverTests.AnAnswerThatNowNeedsTheTalk_DoesNotLeaveAsACaption` plays a
+caption, then a form, then letting go. Run alone, it failed on its assertion, `But was: <Turn>`, which was kept to
+show. One line in `CaptionHandOver.Draw` made it pass. Then the whole web test project ran, 1,381 tests, and the bar
+was looked at in a browser.
+
+## References
+
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md), *The loop of a step*, *Which tests, and when* and the hard stops
+- [Decision record 0001][n0001], the pretend twin first, and [record 0004][n0004], a device's own limits
+- [tests.md](../../rules/tests.md), [csharp.md](../../rules/csharp.md) and [repo-map.md](../../rules/repo-map.md)
+- [The framework's ADR 0014][f0014], test first, and [ADR 0075][f0075], test what you touch
+- [The framework's ADR 0052][f0052], edit never a script, and [ADR 0054][f0054], a move may copy line ranges
+- [The framework's ADR 0050][f0050] and [ADR 0126][f0126], comments and names
+- The framework's [Write and run tests][guide]: the commands, the shared fakes, the golden files
+- Martin Fowler, [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html) and
+  [refactoring.com](https://refactoring.com/): "a series of small behavior preserving transformations"
+- The framework's [do-a-step](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/do-a-step/SKILL.md),
+  rewritten here
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
+[f0050]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0050-summaries-like-a-person.md
+[f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
+[f0054]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0054-a-move-may-copy-line-ranges.md
+[f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md
+[f0126]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0126-a-name-says-what-it-is-by-its-kind.md
+[guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md

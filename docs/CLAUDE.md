@@ -58,10 +58,10 @@ before such a number, so a number is never read as one of Nagwag's own.
 
 One step is one commit. These waits hold whether or not a skill is loaded.
 
-1. **Do it.** The test comes first and is seen failing for the expected reason, then the code. For a device
+1. **Do it**, with `/do-a-step`. The test comes first and is seen failing for the expected reason, then the code. For a device
    tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no
    test first.
-2. **Finish it.** Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
+2. **Finish it**, with `/finish-a-step`. Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
 3. **Show it, and wait.** The files it changes, the commit message and the explanation, with the test failing
    before the code and passing after. No commit before Louis's ok.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
@@ -162,6 +162,14 @@ over from the framework, rewritten for Nagwag.
 
 | Group | Job | Skill |
 |---|---|---|
+| Plan | A choice the plan or the brief doesn't settle goes to Louis with three options | `/put-a-finding` |
+| Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
+| Plan | A plan is written, changed or finished | `/plan-a-feature` |
+| Plan | A plan is reviewed before Louis approves it | `/review-a-plan` |
+| Build | A step is built, test first | `/do-a-step` |
+| Build | A built step goes from its passing test to a commit | `/finish-a-step` |
+| Build | Something broke, and a fix starts | `/fix-a-bug` |
+| Build | A part, a cleanup or a child is closed on its last step | `/finish-a-feature` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---

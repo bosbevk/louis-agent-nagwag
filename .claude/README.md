@@ -81,6 +81,14 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 
 | Group | Skill | Its job |
 |---|---|---|
+| Plan | `put-a-finding` | A choice the plan or the brief doesn't settle goes to Louis with three options |
+| Plan | `investigate-a-finding` | Louis brings a finding, and it is researched in three layers before a pick |
+| Plan | `plan-a-feature` | A plan is written, changed or finished |
+| Plan | `review-a-plan` | A plan is reviewed before Louis approves it |
+| Build | `do-a-step` | A step is built, test first |
+| Build | `finish-a-step` | A built step goes from its passing test to a commit |
+| Build | `fix-a-bug` | Something broke, and a fix starts |
+| Build | `finish-a-feature` | A part, a cleanup or a child is closed on its last step |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

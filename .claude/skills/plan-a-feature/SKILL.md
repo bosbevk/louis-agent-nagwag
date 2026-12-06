@@ -1,0 +1,163 @@
+---
+name: plan-a-feature
+description: Writes, changes or finishes a plan for a part, a fix or a cleanup in Nagwag's repository. Use before the first step of a part, a cleanup or a fix of more than one step, when Louis asks for a plan, when a plan grows past ten steps, or when he approves a change during the build. Holds the research first, Nagwag's own questions (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), where the plan goes, its sections and pictures, and its row in the work log.
+---
+
+# Plan a feature
+
+Nothing is built before its plan is approved. Five stops come first.
+
+1. **Research before you write it.** A plan written from memory is a guess. The part below says what to look
+   up. Nothing in a plan is assumed.
+2. **No step before Louis approves the plan.** Show it to him as one page, with its pictures drawn in place, and
+   wait for his word.
+3. **An approved plan is not rewritten.** A change he approves during the build is added under *Approved during the
+   build*, with the date and his words. Everything else the build learns goes in the commit.
+4. **At most about ten steps.** Bigger work is a parent with dotted children (`N4.1`, `N4.2`). Each child has its
+   own plan, branch, pull request to `main`, done-when and write-up. A parent's plan is written when the parent
+   starts, and a child's when the child starts. Where the draft doesn't already group its steps, where to cut is a
+   finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
+5. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
+   signatures, never from memory.
+
+## Research before you write it
+
+Do this first, and write the plan from what you found.
+
+- **What is there already.** Read the code the work will touch, and how the repo solved the nearest problem. The
+  repo may hold the thing the plan was about to build, and then the plan uses it.
+- **Which rules reach it.** Read Nagwag's decision records in [docs/adr/](../../../docs/adr/README.md) and the rules
+  in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
+  keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
+  will hold against `csharp.md`'s six, and for a new project ask what the docs' rules want of it and when: its
+  design doc in `docs/projects/`. Both are checked by hand until part 2 brings the tests.
+- **Nagwag's own questions**, each answered in the plan:
+  - Which model and effort does each kind of work take? Every plan names them
+    ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
+  - Does it touch a device tool? Then its pretend twin's test comes first in the steps, and the real device's after
+    ([decision record 0001][n0001]).
+  - Is it a hardware part? Then its done-when includes the bench proof, with each difference from its pretend twin
+    written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
+  - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths
+    ([repo-map.md](../../rules/repo-map.md)).
+  - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
+    ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
+    [0010][n0010] and [0014][n0014]).
+  - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
+    own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
+- **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
+  .NET guidance. Where there is a choice among them, it goes to Louis with
+  [`/put-a-finding`](../put-a-finding/SKILL.md) before the plan is written.
+- **How a tool or a part really behaves**, when the plan rests on one: a package, a platform, an API, a board, a
+  sensor, a price, a limit. Read its own documentation or its maker's data sheet on the web that day, and link the
+  page. Then plan a first step that proves it, and say the plan stops there if it doesn't hold.
+- **How others solved it**, for anything new to this repo. Look for two or three who built the same thing, and
+  say what each did and what it cost them.
+- **What a mockup or a brief leaves open.** Each gap is a finding for Louis, not a detail for the build.
+- **An older draft, for its ideas only.** A draft written before the code moved names files, types and counts that
+  may be gone. Take its ideas, and every path, type and count from today's code, opened that day. The plan's
+  *Context* says the draft was stale where it was.
+
+The plan's *Context* says what was looked up. What could not be confirmed is said plainly, with the step that
+will confirm it.
+
+## Where the plan goes
+
+One file in `docs/plans/`, named for what it plans: `Nn-name.md` for a part (`N0.3-the-build-loop.md` for a
+child), `NFXn-name.md` for a fix, `NCLn-name.md` for a cleanup. A one-step fix has no plan.
+
+A part or child that already has a row in the work log keeps that id, as part 2 keeps `N2` or a child of it. Only
+new work takes the next free number of its kind, and a number the plan names with no row yet is not free. Take it
+from `docs/work-log.md` on `origin/main`, after `git fetch origin main`, since another branch may have taken one
+since this clone was made. A plan drafted in the
+project's files takes its id the same way, so two plans never share one.
+
+Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in the
+framework's `/ship-it` until N0.4 brings Nagwag's.
+
+The plan is saved and committed on that branch before step 1, so it is in the same pull request as the work.
+
+## What it holds
+
+The sections [docs.md](../../rules/docs.md) names, in this order.
+
+1. **Context.** Why now, and what Louis asked for, in his own words. Under it, *What was looked up*, with each
+   source, and *Not confirmed*, with the step that will confirm each.
+2. **Design.** What changes and why. It always has these:
+   - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), each a JSON in `diagrams/` beside
+     the plan, drawn by the framework's diagram tool until N0.4 brings Nagwag's, as `docs.md` says. Use the
+     framework's `/draw-a-diagram` for how. No doc holds Mermaid. A picture too big to read is split in two. The
+     overview is always drawn. Each of the other four is drawn when the plan changes what it shows, and one left
+     out is named in a line that says why, so he can ask for it.
+     - *Overview*, a `cards` picture under the plan's opening line, as every doc opens: what the plan builds and
+       its main parts.
+     - *Interface design*, a `classes` picture: the interfaces and records the change uses or adds, every
+       implementation behind them, old and new, each new one marked with the step that builds it, and who creates,
+       reads and calls whom. Drawn when the plan adds, moves or changes a type.
+     - *Architecture*, a `flow` picture: the boards, programs and services, and which step builds or changes each.
+       Drawn when the plan adds or changes one of those, or what one references.
+     - *Communication*, a `sequence` picture: who calls whom, in order, for the main case, with what each call
+       carries. Drawn when who calls whom, or what a call carries, changes.
+     - *Objects*, a `flow` picture: the instances the main case holds in memory, and which holds which. Drawn
+       when what is held in memory, or who holds it, changes.
+   - **A namespace map**: a table of every type the plan adds, moves or changes, with its folder, its namespace
+     and the step that does it. Tests are in it too.
+   - **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after.
+   - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to
+     Louis first, with `/put-a-finding`.
+3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
+   before the real device's. A review stop after each. Under them, *Which model does which work*: a table of each
+   kind of work, its model and effort, and why.
+4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
+   **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
+5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
+6. **Waiting for you.** What must be settled before step 1, or "Nothing waits".
+7. **Your answers.** Each pick Louis made while the plan was drafted, in his words, with its date.
+8. **Approved during the build.** Empty at first.
+9. **Sources.** Every page and file read, with the day it was read.
+
+A design choice the plan would have to make is put to Louis before the plan is written, with `/put-a-finding`.
+
+## The records that go with it
+
+Plans are listed in the work log only (Louis's pick, 6 December 2026). There is no index of plans.
+
+- Its row in the work log's open table, [docs/work-log.md](../../../docs/work-log.md), linking the plan, the count
+  in that table's heading, and its kind's Open count in the counts table at the top. A parent's row says how many
+  children it has and names them, and each child gets its own open row when the parent is written.
+
+## When the work is done
+
+The plan is deleted in the pull request that finishes its work. Before that, its lasting parts move: a decision
+that later work must follow into a decision record, which needs Louis's approval before it is written, the rest
+into the project's design doc or the write-up.
+
+## An example
+
+The framework's own, CL64, its prompts in the skill shape. Its plan opened with its context in Louis's words, drew
+its pictures from JSON in `diagrams/`, had a namespace map and numbered steps, and kept a change he made during the
+build under *Approved during the build*: on 2026-11-18 he narrowed it to the guide alone, since the cook and Puls
+move to their own repos. When the work was done, what lasted went into the guide's design doc and the
+context-engineering write-up, and the plan and its pictures were deleted.
+
+## References
+
+- [docs.md](../../rules/docs.md), a plan's sections and its lifecycle, and [docs/CLAUDE.md](../../../docs/CLAUDE.md),
+  rules 3 and 8 and the hard stops
+- [Decision record 0001][n0001], and records [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014] for a
+  step that reaches a siren, a relay or the armed state
+- [repo-map.md](../../rules/repo-map.md), `hosts.md` and the five programs
+- [`/put-a-finding`](../put-a-finding/SKILL.md), for each open choice
+- The framework's [draw-a-diagram](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/draw-a-diagram/SKILL.md)
+  and [ship-it](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/ship-it/SKILL.md), until N0.4
+- The patterns: [Refactoring.Guru](https://refactoring.guru/design-patterns), Fowler's
+  [catalog of patterns](https://martinfowler.com/eaaCatalog/), and Microsoft's
+  [.NET design guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/)
+- The framework's [plan-a-feature](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/plan-a-feature/SKILL.md),
+  rewritten here
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md

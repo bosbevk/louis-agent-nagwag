@@ -83,10 +83,10 @@ once, or when getting it wrong costs a lot.
      `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
-7. **Try it.** In a fresh session, which knows nothing of this one, give it each job in `tests.md`, said as it
-   is written there. Watch two things: does the skill load from its description alone, and does the work follow
-   its steps? For a skill the framework also has, try one job in a thread with both repositories open, and check
-   that Nagwag's copy is the one used for Nagwag's files. Each miss goes back into the file, then try again.
+7. **Try it.** Each job in `tests.md` names its setup, made on a throwaway branch. Give each job, in its own
+   fresh session, only its setup and its words: no skill's name, and not `tests.md`. Loading is judged only there,
+   since a loaded skill stays loaded. Then watch the work follow its steps. For a skill the framework also has, try
+   one job with both repositories open, and check Nagwag's copy is used. Each miss goes back in, then try again.
    Where the session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use
    it side by side"): it runs the test jobs as evals and tunes the description; this skill keeps Nagwag's rules.
 8. **Check it by hand.** Until part 2 brings the tests that hold the skills (Louis's pick, 5 December 2026), go

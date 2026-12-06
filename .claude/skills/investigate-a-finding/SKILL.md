@@ -1,0 +1,137 @@
+---
+name: investigate-a-finding
+description: Investigates a finding Louis brings in Nagwag's repository, often a design question Rider put with numbered options, by researching three layers before recommending one, the codebase as it is, Nagwag's own rules, records and his picks, and the best practice for that kind of thing in the wider world, a board's data sheet and a South African shop included. Use when Louis pastes a finding, a question with options or a Recommended pick about Nagwag and asks to investigate, research, check or recommend, or says which option or what do you think, and when a building session hands it a finding to research as a subagent. Holds the three layers, checking every claim the options make, the safe probe, the answer with a block to paste back into Rider, and the card.
+---
+
+# Investigate a finding
+
+Louis often brings a finding another session raised, with its options and a pick marked *Recommended*. The job is
+to find out what is true before he picks: in our code, in our rules, and in how the field does this. Six stops
+come first.
+
+1. **Check every claim before the answer leans on it.** An option's text is a claim, not a fact, and so is your
+   own earlier answer. Each claim that the pick rests on is checked against the code or a source, and a false one
+   is said plainly, with its file and line. In the framework, on 2026-12-01, three of four CL81 findings in one
+   thread carried a claim that was not true, and one of the three was this skill's author's.
+2. **Research before a word of answer** (Louis, 2026-11-13: "do research first"; 2026-11-21: "do research on the
+   internet first on the subject where needed"). Nothing comes from memory. A source outside the repo is read that
+   day and linked.
+3. **Plan and explain only.** The investigation changes no code and commits nothing. The building session does
+   the work on his pick.
+4. **A design pick stays his** (rules 10 and 11 of [docs/CLAUDE.md](../../../docs/CLAUDE.md)). The answer
+   recommends, and the card waits for his tap. Run as a subagent, it posts no card: it hands the answer back, and
+   the session that asked posts it (*Handing it over*).
+5. **A probe never touches a real siren, relay or armed state.** It uses a pretend device or a throwaway, as
+   decision records [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014] guard what can reach them.
+6. **Say what could not be read.** An unpushed branch, a page the proxy refuses, a doc that is silent: say so,
+   and say what was read instead.
+
+## The steps
+
+1. **Say what you are doing first**, in one line, naming this skill, before the reading starts.
+2. **Read the codebase.** Find every place the thing lives, not only the one the finding names. `grep` the name
+   across code, compose files, settings, launch profiles and tests, since a setting or a type is often read in more
+   places than the finding knows. Read each with its lines. Fetch `origin/main` first, and when the work is on
+   Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
+   solved the same question: an answer that is already there is often better than every option given. When the
+   finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is
+   about what a running container or process sees, look there too, free and by hand, as the user the code runs as,
+   never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
+   (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
+   `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
+   in the session's scratchpad and is removed before the answer; if it can't be removed, the answer names its path.
+3. **Read our own rules.** [docs/CLAUDE.md](../../../docs/CLAUDE.md) and its hard stops; the rules in
+   [.claude/rules/](../../rules/) for the kind of file the options touch; Nagwag's decision records in
+   [docs/adr/](../../../docs/adr/README.md); the plan and its *Approved during the build*, so an option doesn't undo
+   an earlier pick; the project's design doc. Then the framework's decisions Nagwag keeps, which
+   [design-rules.md](../../rules/design-rules.md) lists, each named "the framework's ADR" with its full link. Name
+   each rule an option would keep or break.
+4. **Read the best practice for this kind of thing.** The tool's own docs first (Microsoft Learn for .NET, a
+   package's own docs and repository); then how the platform itself solves it (.NET's builders, an SDK's samples);
+   then the pattern catalogues for the shape (Refactoring.Guru, Fowler, Microsoft's .NET design guidelines). For a
+   hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
+   that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
+   rules differ, and why ours win here when they do.
+5. **Check each option's claims** against what steps 2 to 4 found. If the finding is already built, say so first,
+   with where, and put the pick on what is left. Mark each claim true, false or unconfirmed.
+6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
+   it fits here and why each other option doesn't, each reason tied to something read.
+7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
+   the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
+   says what the plan's step must hold, so it fits before any code exists.
+8. **Post the answer, then the card** (*Handing it over*).
+
+## The three layers
+
+| Layer | What it answers | Where to read |
+|---|---|---|
+| The codebase | What is there today, where, and who else reads it | The code with its lines, `grep` across every kind of file, the tests, the pretend devices |
+| Our own way | Which of our rules each option keeps or breaks | `docs/CLAUDE.md`, `.claude/rules/`, `docs/adr/`, the plan's picks, project memory, then the framework's ADRs by link |
+| The field | How this kind of thing is done well elsewhere | The tool's own docs, the platform's own source and samples, the pattern catalogues, a maker's data sheet, a South African shop's page |
+
+A recommendation that rests on one layer only is half an answer. When the layers disagree, say so.
+
+## Checks
+
+- Every claim the pick rests on is marked true, false or unconfirmed, and a false one is named with its file and
+  line.
+- Every outside source is linked and was read that day. Nothing is from memory.
+- The decision records and the framework's ADRs an option would break are named.
+- The paste block stands on its own, one for each finding.
+- No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
+  state was touched.
+- No code changed.
+
+## Handing it over
+
+Post the answer in plain words: the pick, then why, then what was checked, then the paste block, then the sources.
+Then a card with `request_decision` (where the session has no such tool, the same options as a numbered list at
+the end of the reply, then wait): the options as Louis put them (corrected where a claim was false), each with
+its pro and its con, the recommended one marked. When he taps, say in one line what follows: the paste block goes
+to Rider, and the pick goes under the plan's *Approved during the build*. The skills line closes the reply.
+
+**Run as a subagent**, by a session building the work, it has no card to post and no Louis to tap one, so its
+final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
+its pro and its con, the paste block, the sources. The session that asked posts the card itself and waits. In
+Nagwag a design pick is never taken for Louis, even in work he left to finish unattended
+([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
+
+**Several findings at once**, from one review or one brief, are answered one by one, each under its own heading
+with its own claims checked, its three options, its pick and its own paste block, so the session that asked can act
+on one and leave another. Two that share a cause say so, and each still gets its pick. In a thread each gets its
+own card, one at a time, as [`/put-a-finding`](../put-a-finding/SKILL.md) holds.
+
+## An example
+
+The framework's own, CL81, 2026-12-01. Rider asked how the MCP server's transport moves from `MCP_TRANSPORT` to
+`Mcp:Transport`, and recommended a throwaway `Host.CreateApplicationBuilder` to read it ahead, claiming it "loads
+the same sources in the same order as both real builders". The codebase layer found `McpHost.CreateBuilder` and the
+`mcp-http` launch profile setting `ASPNETCORE_ENVIRONMENT`. Our layer found [the framework's ADR 0049][f0049], so no
+alias for the old name. The field layer found Microsoft's configuration doc: the web builder reads
+`ASPNETCORE_`-prefixed host settings, the generic one doesn't. So the claim was false. The answer kept Rider's pick,
+added two corrections (profiles set `DOTNET_ENVIRONMENT`, and a check after the real builder that stops on a
+mismatch), gave a paste block, and put the corrected option first on the card. Louis picked it.
+
+## References
+
+- [`/put-a-finding`](../put-a-finding/SKILL.md), for a finding Claude raises itself during work
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md), rules 10 and 11 and the hard stops
+- Decision records [0001][n0001] (a part bought in South Africa), [0004][n0004], [0006][n0006], [0010][n0010] and
+  [0014][n0014] (what may reach a siren, a relay or the armed state)
+- [The framework's ADR 0049][f0049], [ADR 0055][f0055] and [ADR 0074][f0074], the ones this skill's first findings
+  rested on, in the framework
+- [Refactoring.Guru](https://refactoring.guru/design-patterns), [Fowler's catalog](https://martinfowler.com/eaaCatalog/),
+  [Microsoft's .NET design guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/)
+- Anthropic, [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices),
+  for the description and the test jobs first
+- The framework's [investigate-a-finding](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/investigate-a-finding/SKILL.md),
+  rewritten here
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
+[f0049]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0049-nothing-is-compatible-before-a-sale.md
+[f0055]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0055-keep-it-simple.md
+[f0074]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md

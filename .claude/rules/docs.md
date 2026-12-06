@@ -97,14 +97,14 @@ the records, links, and how big a file that Claude loads may be.
   change Louis approves during the build goes under *Approved during the build*. It holds at most about ten
   steps (Louis, 2026-10-28). Bigger work is a parent with dotted children (`N4.1`), each with its own plan,
   branch, PR, done-when and write-up, so `main` moves every few days. A done plan is deleted in the PR that
-  finishes its work, after its lasting parts are in a decision record, a project doc or a write-up. Until N0.3
-  brings `/plan-a-feature`, its sections are N0.2's: *Context* (with *What was looked up* and *Not confirmed*),
+  finishes its work, after its lasting parts are in a decision record, a project doc or a write-up. It is written
+  with `/plan-a-feature`, and its sections are: *Context* (with *What was looked up* and *Not confirmed*),
   *Design*, *Steps* (with *Which model does which work*), *Verification* with its done-when, *Concepts*, *Waiting
   for you*, *Your answers*, *Approved during the build* and *Sources*.
 - **A fix doc** (`docs/fixes/`) says what and why. It has *Symptom* (the exact error), *Cause* (proved), *Fix*,
   *Tests* and *Confirmed*. When the work is done, the doc's lasting parts move to the project's design doc, the
   fixes table's row keeps the symptom and the cause, and the doc is deleted. The list is *Finishing a fix* in
-  `/fix-a-bug`, once N0.3 brings it.
+  `/fix-a-bug`.
 - **A write-up** (`docs/learning/`) closes every piece of work (Louis, 2026-11-13). Every part, fix and cleanup
   ends with its write-up, as rule 8 of [docs/CLAUDE.md](../../docs/CLAUDE.md) says: a part's is its own file, named
   for the part, and names the skills of the goal it exercised, as [the write-ups' index](../../docs/learning/README.md)
