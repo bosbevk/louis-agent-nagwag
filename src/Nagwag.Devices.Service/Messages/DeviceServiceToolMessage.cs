@@ -10,5 +10,9 @@ public enum DeviceServiceToolMessage
 {
     [Description("The camera can't turn to {Degrees} degrees, only {MinDegrees} to {MaxDegrees}. It did not move.")]
     [Holes(typeof(PanPastLimitHoles))]
-    PanPastLimit
+    PanPastLimit,
+
+    [Description("The camera is still turning to {Degrees} degrees. Ask again once it has stopped.")]
+    [Holes(typeof(CameraTurningHoles))]
+    CameraTurning
 }

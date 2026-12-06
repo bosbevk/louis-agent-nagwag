@@ -12,8 +12,9 @@ using Nagwag.Devices.Service.Messages.Holes;
 namespace Nagwag.Devices.Service.Tools;
 
 /// <summary>
-/// The camera's tools, offered over MCP. A pan past the camera's range is refused here, before the camera is asked,
-/// so the camera can't be told to go where it mustn't, whatever the caller's model says.
+/// The camera's tools, offered over MCP. A pan past the camera's range, or one while the camera is still turning, is
+/// refused here before the camera is asked, so it can't be told to go where it mustn't, whatever the caller's model
+/// says.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
@@ -21,6 +22,7 @@ public sealed class CameraTools
 {
     private readonly PanLimits _limits;
     private readonly ICameraPan _camera;
+    private readonly CameraMotion _motion = new();
 
     /// <summary>The camera's tools, for a camera that turns within these limits.</summary>
     public CameraTools(PanLimits limits, ICameraPan camera)
@@ -45,7 +47,10 @@ public sealed class CameraTools
     /// <summary>The tools, as an MCP server lists and calls them.</summary>
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
-    /// <summary>Turns the camera to an angle, or refuses an angle past its range without asking it.</summary>
+    /// <summary>
+    /// Turns the camera to an angle, or refuses without asking it: first an angle past its range, then any pan while
+    /// it is turning.
+    /// </summary>
     [Description("""
         Turns the camera to face an absolute angle, not by an amount. Answers the angle the camera now faces.
         """)]
@@ -66,7 +71,25 @@ public sealed class CameraTools
             return Answer(refusal, isError: true);
         }
 
-        await _camera.PanToAsync(degrees, cancellationToken);
+        // While the camera is turning, the next pan is refused, naming where it is going, and the camera isn't asked.
+        if (!_motion.TryTake(degrees, out var turningTo))
+        {
+            var turning = new CameraTurningHoles(turningTo);
+            var busy = MessageText.Format(DeviceServiceToolMessage.CameraTurning, turning);
+            return Answer(busy, isError: true);
+        }
+
+        // The call's token goes on to the camera, so a cancelled call stops the motor; however the pan ends, the
+        // camera is freed for the next one.
+        try
+        {
+            await _camera.PanToAsync(degrees, cancellationToken);
+        }
+        finally
+        {
+            _motion.Free();
+        }
+
         return Answer(_camera.Degrees.ToString(CultureInfo.InvariantCulture), isError: false);
     }
 

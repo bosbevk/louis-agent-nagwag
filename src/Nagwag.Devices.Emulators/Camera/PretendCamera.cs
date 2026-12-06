@@ -20,6 +20,10 @@ public sealed class PretendCamera : ICameraPan
     /// <inheritdoc />
     public Task PanToAsync(int degrees, CancellationToken cancellationToken)
     {
+        // A caller that has already given up gets no turn: the camera stays where it is.
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled(cancellationToken);
+
         Degrees = degrees;
         return Task.CompletedTask;
     }

@@ -23,4 +23,15 @@ public class PretendCameraTests
 
         Assert.That(camera.Degrees, Is.EqualTo(degrees));
     }
+
+    /// <summary>A pan whose caller has already given up is not started, and the camera stays straight ahead.</summary>
+    [Test]
+    public void APanAlreadyCancelled_Throws_AndTheCameraDoesNotMove()
+    {
+        var camera = new PretendCamera();
+
+        Assert.That(async () => await camera.PanToAsync(30, new CancellationToken(canceled: true)),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(camera.Degrees, Is.Zero);
+    }
 }
