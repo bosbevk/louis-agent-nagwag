@@ -202,18 +202,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <text class="pic-group" x="864" y="14" text-anchor="end">Class diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="880" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M175 204L208.2 204Q232.2 204 232.2 180L232.2 86Q232.2 62 256.2 62L337.3 62" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M175 204L337.3 204" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M547.7 62L710 62" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M547.7 62L710 62" />
-      <path class="cls-line creates" d="M175 204L208.2 204Q232.2 204 232.2 228L232.2 322Q232.2 346 256.2 346L337.3 346" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M175 204L208.2 204Q232.2 204 232.2 228L232.2 322Q232.2 346 256.2 346L337.3 346" />
-      <rect class="pic-pill cls-chip uses" x="266.7" y="53" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="284.7" y="65" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="571.8" y="53" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="600.3" y="65" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="256.2" y="337" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="284.7" y="349" text-anchor="middle">creates</text>
+      <path class="cls-line uses" d="M175 204L199.5 204Q223.5 204 223.5 180L223.5 86Q223.5 62 247.5 62L320 62" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M175 204L320 204" marker-end="url(#open)" />
+      <path class="cls-line creates" d="M565 62L710 62" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M565 62L710 62" />
+      <path class="cls-line creates" d="M175 204L199.5 204Q223.5 204 223.5 228L223.5 322Q223.5 346 247.5 346L320 346" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M175 204L199.5 204Q223.5 204 223.5 228L223.5 322Q223.5 346 247.5 346L320 346" />
+      <rect class="pic-pill cls-chip uses" x="253.8" y="53" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="271.8" y="65" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="584.8" y="53" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="613.3" y="65" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="243.3" y="337" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="271.8" y="349" text-anchor="middle">creates</text>
       <rect class="cls-cover" x="0" y="142" width="175" height="124" rx="14" />
       <rect class="mrq-glass" x="0" y="142" width="175" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="160" width="28" height="28" rx="9" />
@@ -224,35 +224,35 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="224" text-anchor="start">--check</text>
       <text class="cls-member" x="14" y="238" text-anchor="start">Report(outcome, path)</text>
       <text class="cls-member" x="14" y="252" text-anchor="start">FindRepoRoot()</text>
-      <rect class="cls-cover" x="337.3" y="7" width="210.4" height="110" rx="14" />
-      <rect class="mrq-glass" x="337.3" y="7" width="210.4" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="351.3" y="25" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="365.3" y="43.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="389.3" y="35" text-anchor="start">DiagramSync</text>
-      <text class="pic-note" x="389.3" y="51" text-anchor="start">class</text>
-      <path class="cls-divide" d="M351.3 71H533.7" />
-      <text class="cls-member" x="351.3" y="89" text-anchor="start">Find(docsRoot)</text>
-      <text class="cls-member" x="351.3" y="103" text-anchor="start">Sync(json, check)</text>
-      <rect class="cls-cover" x="337.3" y="149" width="210.4" height="110" rx="14" />
-      <rect class="mrq-glass" x="337.3" y="149" width="210.4" height="110" rx="14" />
-      <rect class="mrq-edge" x="361.3" y="148.5" width="162.4" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="351.3" y="167" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="365.3" y="185.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="389.3" y="177" text-anchor="start">DocDiagramsUserText</text>
-      <text class="pic-note" x="389.3" y="193" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M351.3 213H533.7" />
-      <text class="cls-member" x="351.3" y="231" text-anchor="start">Written, Stale</text>
-      <text class="cls-member" x="351.3" y="245" text-anchor="start">Unreadable, Summary</text>
-      <rect class="cls-cover" x="337.3" y="291" width="210.4" height="110" rx="14" />
-      <rect class="mrq-glass" x="337.3" y="291" width="210.4" height="110" rx="14" />
-      <rect class="mrq-edge" x="361.3" y="290.5" width="162.4" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="351.3" y="309" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="365.3" y="327.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="389.3" y="319" text-anchor="start">…Holes</text>
-      <text class="pic-note" x="389.3" y="335" text-anchor="start">record</text>
-      <path class="cls-divide" d="M351.3 355H533.7" />
-      <text class="cls-member" x="351.3" y="373" text-anchor="start">Written, Stale, Unreadable</text>
-      <text class="cls-member" x="351.3" y="387" text-anchor="start">Summary</text>
+      <rect class="cls-cover" x="320" y="7" width="245" height="110" rx="14" />
+      <rect class="mrq-glass" x="320" y="7" width="245" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="334" y="25" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="348" y="43.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="372" y="35" text-anchor="start">DiagramSync</text>
+      <text class="pic-note" x="372" y="51" text-anchor="start">class</text>
+      <path class="cls-divide" d="M334 71H551" />
+      <text class="cls-member" x="334" y="89" text-anchor="start">Find(docsRoot)</text>
+      <text class="cls-member" x="334" y="103" text-anchor="start">Sync(json, check)</text>
+      <rect class="cls-cover" x="320" y="149" width="245" height="110" rx="14" />
+      <rect class="mrq-glass" x="320" y="149" width="245" height="110" rx="14" />
+      <rect class="mrq-edge" x="344" y="148.5" width="197" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="334" y="167" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="348" y="185.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="372" y="177" text-anchor="start">DocDiagramsUserText</text>
+      <text class="pic-note" x="372" y="193" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M334 213H551" />
+      <text class="cls-member" x="334" y="231" text-anchor="start">Written, Stale</text>
+      <text class="cls-member" x="334" y="245" text-anchor="start">Unreadable, NoSolution, Summary</text>
+      <rect class="cls-cover" x="320" y="291" width="245" height="110" rx="14" />
+      <rect class="mrq-glass" x="320" y="291" width="245" height="110" rx="14" />
+      <rect class="mrq-edge" x="344" y="290.5" width="197" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="334" y="309" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="348" y="327.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="372" y="319" text-anchor="start">…Holes</text>
+      <text class="pic-note" x="372" y="335" text-anchor="start">record</text>
+      <path class="cls-divide" d="M334 355H551" />
+      <text class="cls-member" x="334" y="373" text-anchor="start">Written, Stale, Unreadable</text>
+      <text class="cls-member" x="334" y="387" text-anchor="start">NoSolution, Summary</text>
       <rect class="cls-cover" x="710" y="0" width="170" height="124" rx="14" />
       <rect class="mrq-glass" x="710" y="0" width="170" height="124" rx="14" />
       <rect class="mrq-edge" x="734" y="-0.5" width="122" height="1.6" rx="0" />

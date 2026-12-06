@@ -39,7 +39,7 @@
         "kind": "enum",
         "members": [
           "Written, Stale",
-          "Unreadable, Summary"
+          "Unreadable, NoSolution, Summary"
         ]
       },
       {
@@ -48,7 +48,7 @@
         "kind": "record",
         "members": [
           "Written, Stale, Unreadable",
-          "Summary"
+          "NoSolution, Summary"
         ]
       }
     ],

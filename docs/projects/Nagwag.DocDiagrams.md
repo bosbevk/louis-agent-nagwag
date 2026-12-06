@@ -27,7 +27,8 @@ version, never patched here.
 ### 1. Finding the pictures
 
 You run `dotnet run --project src/Nagwag.DocDiagrams` from anywhere in the repository. The tool walks up from where
-it runs until it finds the folder holding `Nagwag.slnx`, and that's the repository's root. Under its `docs` folder it
+it runs until it finds the folder holding `Nagwag.slnx`, and that's the repository's root. Run outside the repository,
+it finds none, says so with the folder it started from, and exits 1. Under its `docs` folder it
 finds every folder called `diagrams`, at any depth, and takes every `.json` file in them, in order of path.
 
 ### 2. Drawing one
@@ -60,8 +61,8 @@ when any picture was stale or couldn't be drawn, and 0 otherwise. So a clean che
 | `Program.cs` | Finds the root, runs every picture, reports each and the counts, and sets the exit code |
 | `DiagramSync.cs` | Finds the pictures' JSON under `docs/`, and draws and compares one, writing it unless it's a check |
 | `SyncOutcome.cs` | What happened to one picture: written, unchanged or stale |
-| `Messages/DocDiagramsUserText.cs` | The tool's four texts, each a `[Description]` filled by the framework's `MessageText.Format` |
-| `Messages/Holes/` | One record for each text's holes: `WrittenHoles`, `StaleHoles`, `UnreadableHoles`, `SummaryHoles` |
+| `Messages/DocDiagramsUserText.cs` | The tool's five texts, each a `[Description]` filled by the framework's `MessageText.Format` |
+| `Messages/Holes/` | One record for each text's holes: `WrittenHoles`, `StaleHoles`, `UnreadableHoles`, `NoSolutionHoles`, `SummaryHoles` |
 
 ## Configuration
 

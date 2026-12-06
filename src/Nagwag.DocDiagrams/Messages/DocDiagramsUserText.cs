@@ -19,6 +19,10 @@ public enum DocDiagramsUserText
     [Holes(typeof(UnreadableHoles))]
     Unreadable,
 
+    [Description("No {Solution} in {Start} or any folder above it: run the tool inside Nagwag's repository.")]
+    [Holes(typeof(NoSolutionHoles))]
+    NoSolution,
+
     [Description("{Written} written, {Unchanged} unchanged, {Stale} stale, {Failed} that can't be drawn.")]
     [Holes(typeof(SummaryHoles))]
     Summary

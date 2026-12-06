@@ -13,7 +13,13 @@ const string solutionFile = "Nagwag.slnx", checkOption = "--check";
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 bool check = args.Contains(checkOption);
-string repoRoot = FindRepoRoot();
+string? repoRoot = FindRepoRoot();
+if (repoRoot is null)
+{
+    var noSolution = new NoSolutionHoles(Directory.GetCurrentDirectory(), solutionFile);
+    Console.Error.WriteLine(MessageText.Format(DocDiagramsUserText.NoSolution, noSolution));
+    return 1;
+}
 
 var counts = Enum.GetValues<SyncOutcome>().ToDictionary(outcome => outcome, _ => 0);
 int failed = 0;
@@ -57,10 +63,13 @@ static void Report(SyncOutcome outcome, string relative)
     Console.Error.WriteLine(MessageText.Format(DocDiagramsUserText.Stale, stale));
 }
 
-// The folder holding Nagwag's solution, found upward from where the tool runs.
-static string FindRepoRoot()
+// The folder holding Nagwag's solution, found upward from where the tool runs, or null past the drive's root.
+static string? FindRepoRoot()
 {
-    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
-    while (!File.Exists(Path.Combine(dir.FullName, solutionFile))) dir = dir.Parent!;
-    return dir.FullName;
+    for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir is not null; dir = dir.Parent)
+    {
+        if (File.Exists(Path.Combine(dir.FullName, solutionFile))) return dir.FullName;
+    }
+
+    return null;
 }
