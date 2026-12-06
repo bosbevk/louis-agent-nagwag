@@ -30,7 +30,7 @@
         "members": [
           "step 7",
           "one reader of one queue",
-          "each change to its end, then the next"
+          "never waits on a state's ongoing work"
         ]
       },
       {
@@ -70,8 +70,9 @@
         "kind": "class",
         "members": [
           "step 6",
-          "driving event, pending events",
-          "AlertCauses"
+          "opens an EventRecord before it drives",
+          "driving, pending, AlertCauses",
+          "replays a promoted event's outcomes"
         ]
       },
       {
@@ -80,7 +81,7 @@
         "kind": "class",
         "members": [
           "step 8",
-          "entry and exit, a switch on the state",
+          "entry, exit and ongoing work",
           "sweep, pause, hold, return to 0, stop"
         ]
       },
@@ -112,6 +113,16 @@
           "step 9",
           "+Allows(state, tool, health)",
           "the five tools' rows"
+        ]
+      },
+      {
+        "id": "record",
+        "name": "EventRecord",
+        "kind": "class",
+        "members": [
+          "step 6",
+          "+Id, +Area",
+          "its outcomes, in the order they came"
         ]
       }
     ],
@@ -170,6 +181,11 @@
         "from": "gate",
         "to": "states",
         "kind": "uses"
+      },
+      {
+        "from": "ledger",
+        "to": "record",
+        "kind": "holds"
       }
     ]
   }

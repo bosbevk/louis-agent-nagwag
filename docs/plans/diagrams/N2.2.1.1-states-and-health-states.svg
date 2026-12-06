@@ -281,9 +281,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">Each arrow is a row of the transition table, named with its input. Danger and an authorised alert request also reach Alert from Detection,</tspan>
   </text>
   <text class="notes" x="38" y="1087">
-    <tspan class="note-rest">Verification and Recovery, and an alert request from Watching; RequiredLost reaches Fault from every state but Fault. An input with no row moves</tspan>
+    <tspan class="note-rest">Verification and Recovery, and an alert request from Watching; whether danger reaches it from Watching too is finding W2. RequiredLost reaches Fault</tspan>
   </text>
   <text class="notes" x="38" y="1104">
-    <tspan class="note-rest">nothing.</tspan>
+    <tspan class="note-rest">from every state but Fault. A promoted event's Replayed outcomes take the same arrows. An input with no row moves nothing.</tspan>
   </text>
 </svg>

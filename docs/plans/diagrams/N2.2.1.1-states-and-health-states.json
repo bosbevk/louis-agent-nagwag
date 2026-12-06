@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "state-machine",
   "title": "The camera's nine states",
-  "caption": "Each arrow is a row of the transition table, named with its input. Danger and an authorised alert request also reach Alert from Detection, Verification and Recovery, and an alert request from Watching; RequiredLost reaches Fault from every state but Fault. An input with no row moves nothing.",
+  "caption": "Each arrow is a row of the transition table, named with its input. Danger and an authorised alert request also reach Alert from Detection, Verification and Recovery, and an alert request from Watching; whether danger reaches it from Watching too is finding W2. RequiredLost reaches Fault from every state but Fault. A promoted event's Replayed outcomes take the same arrows. An input with no row moves nothing.",
   "flow": {
     "direction": "down",
     "nodes": [
