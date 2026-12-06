@@ -1,6 +1,6 @@
 # N2: the device tools and their pretend devices
 
-6 December 2026. A draft for Louis to approve. Nothing is built from it yet. It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. Only N2.1's plan is written now; each other child's is written when it starts, from the code as it stands that day.
+6 December 2026. Approved by Louis on 6 December 2026: "approved". Nothing is built from it yet. It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. Only N2.1's plan is written now; each other child's is written when it starts, from the code as it stands that day.
 
 ![N2 at a glance](diagrams/N2-the-device-tools.svg)
 
