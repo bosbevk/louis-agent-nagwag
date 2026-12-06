@@ -1,0 +1,48 @@
+{
+  "kind": "cards",
+  "title": "NFX1 at a glance",
+  "caption": "Until N2.4's token check, only this machine may reach the device service. NFX1 closes the four ways round that the boundary review found.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "shield",
+            "title": "Only this machine, and only once it is checked",
+            "look": "highlight",
+            "text": "Four fixes from N2.1's boundary review."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "shield",
+            "title": "1. One listener, in code",
+            "text": "No setting adds an address, at start or while it runs."
+          },
+          {
+            "id": "c2",
+            "icon": "world",
+            "title": "2. Host and Origin",
+            "text": "A foreign Host is refused, a foreign Origin gets 403."
+          },
+          {
+            "id": "c3",
+            "icon": "clock",
+            "title": "3. The startup gate",
+            "text": "503 to every request until the bound addresses pass."
+          },
+          {
+            "id": "c4",
+            "icon": "checks",
+            "title": "4. The check on GitHub",
+            "text": "Actions pinned by commit, the token on the restore alone."
+          }
+        ]
+      }
+    ]
+  }
+}

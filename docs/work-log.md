@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 5 | 21 |
-| Fixes (`NFX`) | 0 | 0 |
+| Parts (`N`) | 5 | 23 |
+| Fixes (`NFX`) | 0 | 1 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (23)
+## Open (26)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -35,7 +35,10 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
-| N2.2 | The night's tools and the pretend spotlight | After N2.1 |
+| [NFX1](plans/NFX1-only-this-machine.md) | Only this machine, and only once it is checked: the four findings of N2.1's boundary review | Now, before N2.2.1's build |
+| N2.2 | The night's tools and the pretend spotlight; two children | After N2.1 |
+| [N2.2.1](plans/N2.2.1-the-cameras-night-tools.md) | The camera's night tools: the picture by reference, presence, hotspots and speech | After NFX1 |
+| N2.2.2 | The pretend spotlight: aim, brightness, travel and warm-up | After N2.2.1 |
 | N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |

@@ -137,6 +137,7 @@
     <File Path="docs/architecture/how-the-parts-talk.md" />
   </Folder>
   <Folder Name="/docs/fixes/">
+    <File Path="docs/fixes/NFX1-only-this-machine.md" />
     <File Path="docs/fixes/README.md" />
   </Folder>
   <Folder Name="/docs/guides/">
@@ -151,6 +152,9 @@
     <File Path="docs/learning/N2.1-the-first-tool.md" />
   </Folder>
   <Folder Name="/docs/plans/">
+    <File Path="docs/plans/N2-the-device-tools.md" />
+    <File Path="docs/plans/N2.2.1-the-cameras-night-tools.md" />
+    <File Path="docs/plans/NFX1-only-this-machine.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />
