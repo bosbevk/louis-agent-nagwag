@@ -96,9 +96,9 @@ Nagwag hasn't taken before is a new package, and needs his yes first.
 - **No check runs on GitHub until part 2.** So "merge on green" means the checks by hand are done, the build
   passed with `main` merged in, and the review's *Resolved* has a row for every finding.
 - **Louis merges.** On his "merge", it is a merge commit, so each step stays its own commit on `main`.
-- **Code is reviewed by a thread that didn't write it.** On his yes, the thread that built a branch with code starts
-  `/review-the-code` as a fresh subagent on Opus 5.5 at high, and fixes what it reports. A docs-only branch is
-  reviewed where it was written.
+- **Louis's own review is the approval.** On his yes to `/review-the-code`, the thread that built a branch with code
+  starts it as a fresh subagent on Opus 5.5 at high, and fixes what it reports; a docs-only branch is reviewed where
+  it was written. On his "no review", none runs, and the merge waits for his own.
 - **Then the next branch starts**, from `origin/main` after a fetch.
 
 ## Checks before it is shown

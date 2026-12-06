@@ -83,7 +83,8 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
 - **A push or a merge.** He merges, unless he says "merge" (rule 7).
 - **A merge without its code review.** Before every merge, a docs-only one too, he is asked whether the code
   review runs on its last push, and asked again before any second review of the fixes. On his yes each finding is
-  fixed or has his word to leave it. The reviewer only reports, and the thread that built the work fixes.
+  fixed or has his word to leave it. The reviewer only reports, and the thread that built the work fixes. His own
+  review is the approval: on his "no review", none runs, and the merge waits for his.
 - **A run that spends real money.** A test call of a model is the exception: run it, and report what it cost
   after. Still ask before anything much larger, such as a long eval series.
 - **Anything bought.** Nothing is bought without Louis's yes: no board, sensor, cable, filament, tool, service or

@@ -8,10 +8,10 @@ description: Reviews code in Nagwag's repository, a step, a commit, a branch or 
 A code review reads a change as it is written, against the plan it answers to and Nagwag's rules, and says what is
 wrong, what is missing and what is good. Seven stops come first.
 
-1. **Asked first, and once.** Before every merge, a docs-only one too, Louis is asked whether the review runs on
-   the last push, and asked again before any second review of the fixes
-   ([the hard stops](../../../docs/CLAUDE.md#hard-stops)). His own "review …", or "finish unattended", is the yes
-   for that one review.
+1. **Asked first, and once. Louis's own review is the approval.** Before every merge, a docs-only one too, he is
+   asked whether this review runs on the last push, and again before a second ([the hard stops][stops]). His
+   "review …", or "finish unattended", is the yes for one; his "no review" means none runs, and the merge waits
+   for his own.
 2. **Check the pair, and say it.** Opus 5.5 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
    oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
    pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
@@ -185,6 +185,7 @@ in one commit, two nits were left on his word, and *Resolved* had a row for each
 - The framework's [review-the-code](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-the-code/SKILL.md),
   at `d4f13bda`, rewritten here
 
+[stops]: ../../../docs/CLAUDE.md#hard-stops
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
 [n0008]: ../../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
