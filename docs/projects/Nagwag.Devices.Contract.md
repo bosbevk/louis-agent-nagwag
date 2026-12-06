@@ -83,8 +83,10 @@ can't be made: the constructor refuses it, naming `Jpeg`.
 `IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. It answers a `PresenceReading` that
 holds the two side by side: a `RadarReading`, whether the radar saw something and how far away it is in metres, and
 a `HeatReading`, whether the heat sensor felt a body's warmth. They stay two readings, never one verdict, so a later
-check can see which of them agreed. A radar's distance is never negative: the constructor refuses one, naming
-`Metres`, and 0 means right at the sensor.
+check can see which of them agreed. A radar's distance is a finite number and never negative: the constructor
+refuses one that isn't a number or is endless, then a negative one, naming `Metres` each time, and 0 means right at
+the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
+finite, so no such reading is ever made.
 
 ### 6. Warm places on a grid
 
@@ -93,6 +95,8 @@ warm. The sensor sees a grid of cells, 32 across and 24 down, and `ThermalGrid` 
 writes them bare. A hotspot says the first column and row it covers, its width and height in cells, and its warmest
 temperature in degrees Celsius. It lies wholly on the grid, or it can't be made: one that starts at a negative
 place, covers less than a cell, or reaches past the last column or row is refused, naming the value that's wrong.
+Its peak must be a finite number too, any temperature but one that isn't a number or is endless, for the same reason
+as the radar's distance.
 
 When a tool answers the hotspots, it answers a `ThermalReading`: a record that holds the list, in the order the
 sensor found them. A tool's structured answer over MCP is always a JSON object, never a bare list, so the list sits
@@ -121,10 +125,10 @@ This is the place to look things up.
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
-| `Presence/RadarReading.cs` | `Detected`, and `Metres`, never negative |
+| `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
 | `Presence/HeatReading.cs` | `Detected` |
 | `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)` |
-| `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius` |
+| `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius`, finite |
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped |
@@ -151,8 +155,10 @@ eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
 holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
-a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong.
-`RadarReadingTests` holds that a distance of 0 or more is kept, and a negative one refused.
+a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
+holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
+`RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
+are refused, naming `Metres`.
 
 ## Limits and plans
 

@@ -113,6 +113,30 @@ public class CameraToolsTests
         });
     }
 
+    /// <summary>
+    /// An angle that isn't a whole number, too big for one, or a word is refused, and the camera is never asked. The
+    /// SDK can't read it as the tool's whole-number angle, and answers that as the tool's error, not a JSON-RPC one.
+    /// </summary>
+    [TestCase("1.5")]
+    [TestCase("1e400")]
+    [TestCase("\"NaN\"")]
+    public async Task AnAngleThatIsntAWholeNumber_IsRefused_AndTheCameraIsNeverAsked(string degrees)
+    {
+        var camera = new HeldCamera(stopsAt: 0);
+        camera.LetGo();
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        var arguments = new Dictionary<string, object?> { ["degrees"] = JsonElement.Parse(degrees) };
+
+        var result = await mcp.Client.CallToolAsync(SetPan, arguments).AsTask().WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo($"An error occurred invoking '{SetPan}'."));
+            Assert.That(camera.Asked, Is.Zero);
+        });
+    }
+
     /// <summary>While a pan is under way, the next is refused, naming the turn, and never reaches the camera.</summary>
     [Test]
     public async Task APanWhileTurning_IsRefused_NamingTheTurn()

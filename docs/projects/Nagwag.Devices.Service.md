@@ -206,6 +206,11 @@ The answer is marked `isError`, MCP's flag for a tool that didn't do what it was
 caller the camera didn't move. A plain answer that only reads like an error would be taken as a turn that happened.
 The range is always asked first, so a pan past it is refused for the range even while the camera is busy.
 
+An angle that isn't a whole number never reaches the range at all. The tool takes `degrees` as a whole number, and
+the MCP SDK can't read 1.5, a number too big for one such as 1e400, or a word such as `"NaN"` as one. So the SDK
+answers the call itself, marked `isError`, with "An error occurred invoking 'camera_set_pan'.", and the camera is
+never asked.
+
 ### 6. One job at a time: a pan or a picture while the camera is busy, refused
 
 A motor must never be told two things at once, and MCP's server handles requests side by side. A picture taken

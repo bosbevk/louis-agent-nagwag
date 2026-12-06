@@ -41,4 +41,23 @@ public class HotspotTests
 
         Assert.That(refusal.ParamName, Is.EqualTo(wrong));
     }
+
+    /// <summary>A peak of 0, below it and a hot one are all temperatures, and are kept.</summary>
+    [TestCase(0.0)]
+    [TestCase(-12.5)]
+    [TestCase(Warm)]
+    [TestCase(120.0)]
+    public void AFinitePeak_IsKept(double peakCelsius) =>
+        Assert.That(new Hotspot(0, 0, 1, 1, peakCelsius).PeakCelsius, Is.EqualTo(peakCelsius));
+
+    /// <summary>A peak that isn't a number, or is endless either way, is refused, saying the peak is wrong.</summary>
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
+    [TestCase(double.NegativeInfinity)]
+    public void APeakThatIsntFinite_IsRefused(double peakCelsius)
+    {
+        var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => _ = new Hotspot(0, 0, 1, 1, peakCelsius));
+
+        Assert.That(refusal.ParamName, Is.EqualTo(nameof(Hotspot.PeakCelsius)));
+    }
 }

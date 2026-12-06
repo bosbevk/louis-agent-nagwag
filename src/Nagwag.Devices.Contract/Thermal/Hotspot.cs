@@ -10,10 +10,15 @@ public sealed record Hotspot
 {
     /// <summary>
     /// A hotspot from its first column and row, its width and height in cells, and its peak. One that starts off the
-    /// grid, covers less than a cell, or reaches past its last column or row is refused.
+    /// grid, covers less than a cell, reaches past its last column or row, or whose peak isn't a finite number is
+    /// refused.
     /// </summary>
     public Hotspot(int column, int row, int width, int height, double peakCelsius)
     {
+        // A peak that isn't a finite number can't be written into the reading's JSON.
+        if (!double.IsFinite(peakCelsius))
+            throw new ArgumentOutOfRangeException(nameof(PeakCelsius));
+
         ArgumentOutOfRangeException.ThrowIfNegative(column, nameof(Column));
         ArgumentOutOfRangeException.ThrowIfNegative(row, nameof(Row));
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1, nameof(Width));

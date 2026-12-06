@@ -20,4 +20,15 @@ public class RadarReadingTests
 
         Assert.That(refusal.ParamName, Is.EqualTo(nameof(RadarReading.Metres)));
     }
+
+    /// <summary>A distance that isn't a number, or is endless either way, is refused, naming the distance.</summary>
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
+    [TestCase(double.NegativeInfinity)]
+    public void ADistanceThatIsntFinite_IsRefused(double metres)
+    {
+        var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => _ = new RadarReading(true, metres));
+
+        Assert.That(refusal.ParamName, Is.EqualTo(nameof(RadarReading.Metres)));
+    }
 }

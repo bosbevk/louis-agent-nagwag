@@ -5,7 +5,8 @@ One test project for each project in `src/`, named for it with `.Tests` at the e
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named. It also holds the contract's records to
 their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
-grid, and a radar's distance is never negative. Its tests run offline, on NUnit, with
+grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. Its
+tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,

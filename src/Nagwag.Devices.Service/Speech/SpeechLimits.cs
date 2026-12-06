@@ -11,7 +11,7 @@ namespace Nagwag.Devices.Service.Speech;
 /// after, and how loud. It says whether a text may be spoken, and if not, why.
 /// </summary>
 /// <remarks>
-/// The numbers are ours, picked to be safe rather than measured, and part 7 measures them on the real speaker. They
+/// The numbers are ours, picked to be safe rather than measured, and they will be measured on the real speaker. They
 /// are held in code, as the port is, so no setting can make the device say more or say it louder.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
