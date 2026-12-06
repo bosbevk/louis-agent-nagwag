@@ -252,12 +252,13 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="18" y="262" text-anchor="start">1 States</text>
       <text class="crd-name" x="18" y="283" text-anchor="start">and health</text>
-      <text class="pic-text" x="18" y="311" text-anchor="start">The camera's</text>
-      <text class="pic-text" x="18" y="329" text-anchor="start">own states,</text>
-      <text class="pic-text" x="18" y="347" text-anchor="start">Allows(state,</text>
-      <text class="pic-text" x="18" y="365" text-anchor="start">tool), each</text>
-      <text class="pic-text" x="18" y="383" text-anchor="start">part's health,</text>
-      <text class="pic-text" x="18" y="401" text-anchor="start">Fault.</text>
+      <text class="pic-text" x="18" y="311" text-anchor="start">The</text>
+      <text class="pic-text" x="18" y="329" text-anchor="start">controller's</text>
+      <text class="pic-text" x="18" y="347" text-anchor="start">own actions</text>
+      <text class="pic-text" x="18" y="365" text-anchor="start">apart from</text>
+      <text class="pic-text" x="18" y="383" text-anchor="start">Allows(state,</text>
+      <text class="pic-text" x="18" y="401" text-anchor="start">tool); health;</text>
+      <text class="pic-text" x="18" y="419" text-anchor="start">Fault.</text>
       <rect class="mrq-glass" x="153" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="181" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="171" y="204" width="34" height="34" rx="10" />
@@ -309,11 +310,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name" x="630" y="262" text-anchor="start">6 The</text>
       <text class="crd-name" x="630" y="283" text-anchor="start">camera's</text>
       <text class="crd-name" x="630" y="304" text-anchor="start">alarm</text>
-      <text class="pic-text" x="630" y="332" text-anchor="start">Its own output,</text>
-      <text class="pic-text" x="630" y="350" text-anchor="start">bounded in</text>
-      <text class="pic-text" x="630" y="368" text-anchor="start">code, the</text>
-      <text class="pic-text" x="630" y="386" text-anchor="start">agent's request</text>
-      <text class="pic-text" x="630" y="404" text-anchor="start">or the</text>
+      <text class="pic-text" x="630" y="332" text-anchor="start">Its own output</text>
+      <text class="pic-text" x="630" y="350" text-anchor="start">and lifecycle;</text>
+      <text class="pic-text" x="630" y="368" text-anchor="start">the agent's</text>
+      <text class="pic-text" x="630" y="386" text-anchor="start">request or the</text>
+      <text class="pic-text" x="630" y="404" text-anchor="start">event's</text>
       <text class="pic-text" x="630" y="422" text-anchor="start">fail-safe.</text>
       <rect class="mrq-glass" x="765" y="186" width="131" height="256" rx="14" />
       <rect class="mrq-edge" x="793" y="185.5" width="75" height="1.6" rx="0" />

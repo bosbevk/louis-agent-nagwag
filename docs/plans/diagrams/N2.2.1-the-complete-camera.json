@@ -21,7 +21,7 @@
             "id": "c1",
             "icon": "settings",
             "title": "1 States and health",
-            "text": "The camera's own states, Allows(state, tool), each part's health, Fault."
+            "text": "The controller's own actions apart from Allows(state, tool); health; Fault."
           },
           {
             "id": "c2",
@@ -45,7 +45,7 @@
             "id": "c5",
             "icon": "shield",
             "title": "6 The camera's alarm",
-            "text": "Its own output, bounded in code, the agent's request or the fail-safe."
+            "text": "Its own output and lifecycle; the agent's request or the event's fail-safe."
           },
           {
             "id": "c6",
