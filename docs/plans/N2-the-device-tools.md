@@ -89,6 +89,17 @@ Tools and how an agent acts on the world, the goal's skills on tools and on safe
   directly, not through a framework package, so record 0015 is kept.
 - **6 December 2026, after N2.1 merged, on your merge review of PR 24:** N2.1's boundary review, which never ran,
   runs on `main` as it stands before N2.2 starts, and its findings are resolved like a code review's.
+- **6 December 2026, how N2.2 is cut: "Two: the camera, then the spotlight"**, your pick, since N2.2 came to about
+  thirteen steps: N2.2.1, the camera's four night tools (the picture by reference, presence, hotspots and speech),
+  and N2.2.2, the pretend spotlight (aim, brightness, travel and warm-up). Each has its own plan, branch, pull
+  request and write-up. The boundary review found four things, and they are fixed first, as NFX1.
+- **6 December 2026, how a picture travels: "MCP's resource link"**, your pick, with your three conditions: the URI
+  is `nagwag://camera/{deviceId}/frames/{captureId}`, a scheme of its own and never `https`, so it is read only
+  through `resources/read`; N2.4's token check guards `resources/read` as well as `tools/call`, with tests for a
+  read with no token, an expired one, one for another device, and a valid one, since the URI names a picture and
+  grants nothing; and each capture has its own opaque, unchanging id and a bounded life that follows Nagwag's
+  rule for keeping pictures, never a `latest` that a second capture could replace. The reader fetches the URI it
+  was handed, not from `resources/list`.
 
 ## Sources
 
