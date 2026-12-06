@@ -52,7 +52,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N12 | Ready for the pilot | Later |
 | N13 | The wall disc | After the wall |
 | N14 | The outside disc | After the wall |
-| NCL2 | Move out to the framework: what Nagwag wrote that any product could use, such as the in-memory MCP test helper, looked at whole and moved as released packages | After Nagwag is done, last of all |
+| NCL2 | Move out to the framework: what each part's write-up lists under *For the framework*, such as the in-memory MCP test helper, moved as released packages | After Nagwag is done, last of all |
 | NCL1 | `write-a-skill`'s trial: a path rule loads once per session, so each kind of file is read in a session where its rule hasn't loaded | With the next change to `write-a-skill` |
 
 ## Done
