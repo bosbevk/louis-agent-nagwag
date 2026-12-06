@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 4 | 22 |
+| Parts (`N`) | 5 | 21 |
 | Fixes (`NFX`) | 0 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (24)
+## Open (23)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -35,7 +35,6 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
-| [N2.1](plans/N2.1-the-first-tool.md) | The contract, the tests, the check on GitHub and the first tool, `camera_set_pan` | Now |
 | N2.2 | The night's tools and the pretend spotlight | After N2.1 |
 | N2.3 | The other eleven tools, each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
@@ -61,6 +60,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| N2.1 | 6 December 2026 | The contract and the first tool: `camera_set_pan` over MCP on the pretend camera, refused past its range and while turning, a cancelled pan stopping the camera, the device service on loopback alone until N2.4, three test projects and the check on GitHub ([#24](https://github.com/bosbevk/louis-agent-nagwag/pull/24)); its [write-up](learning/N2.1-the-first-tool.md) |
 | N0.4 | 6 December 2026 | Ship and write: seven skills, from writing a doc to shipping a merge, each rewritten from the framework's for Nagwag with its three test jobs, and `Nagwag.DocDiagrams`, Nagwag's own drawing tool on the framework's released packages (decision record 0015); its [write-up](learning/N0.4-ship-and-write.md). Closed on Louis's word without the trial or the check in a project cloud thread |
 | N0.3 | 6 December 2026 | The build loop: eight skills, from putting a choice to Louis to closing a part, each rewritten from the framework's for Nagwag with its three test jobs, and the first trial's fixes; its [write-up](learning/N0.3-the-build-loop.md) ([#16](https://github.com/bosbevk/louis-agent-nagwag/pull/16)). Closed on Louis's word without a second trial or the check in a project cloud thread |
 | N0.2 | 6 December 2026 | The rules: nine rules files in `.claude/rules/`, two that load in every session and seven that load with their kind of file, each rewritten from the framework's with Nagwag's paths and records, and tried in fresh Rider sessions and in a project cloud thread; its [write-up](learning/N0.2-the-rules.md), and an overview picture for each write-up ([#12](https://github.com/bosbevk/louis-agent-nagwag/pull/12)) |

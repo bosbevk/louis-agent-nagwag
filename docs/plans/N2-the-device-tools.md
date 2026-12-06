@@ -25,7 +25,7 @@ The plan's *The device tools and their emulators*, its parts table, its *Taken f
 
 | Child | What it builds | Starts |
 | --- | --- | --- |
-| [N2.1](N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
+| [N2.1](../learning/N2.1-the-first-tool.md) The contract and the first tool | Nagwag's first test projects and its check on GitHub, the contract's first names and limits, the pretend camera, and `camera_set_pan` served over MCP, refused past its limit | Now |
 | N2.2 The night's tools | The tools part 3's first two nights call: `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak`, `spotlight_aim_at` and `spotlight_set_brightness`, with the pretend spotlight that keeps a position, takes time to travel and warms up. A frame is handed over as a reference from the start, as the plan's investigation picked | After N2.1 |
 | N2.3 The rest | The other eleven tools of the contract, each with its pretend twin, its limit and its effect; each sensor's reach as its maker gives it; the halo's states as one enum | After N2.2, beside part 3 |
 | N2.4 Who may call | HTTPS with the device's own certificate, the device's check of the brain's short-lived token (pick 13), and its address opened past loopback | After part 1's token-server pick, before part 7 |

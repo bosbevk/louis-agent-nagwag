@@ -1,0 +1,64 @@
+{
+  "kind": "cards",
+  "title": "N2.1 at a glance",
+  "caption": "One tool, camera_set_pan, built the way all eighteen device tools will be: its name in the contract, its limit in the device service, a pretend camera behind it, and a program only this machine can reach.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N2.1, the contract and the first tool",
+            "look": "highlight",
+            "text": "Ten steps and four reviews. Skills 4, 11, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "contract",
+            "icon": "box",
+            "title": "The contract and the pretend camera",
+            "text": "DeviceTool, PanLimits, ICameraPan, and a camera with no motor."
+          },
+          {
+            "id": "tool",
+            "icon": "server",
+            "title": "camera_set_pan over MCP",
+            "text": "Refused past the range and while turning, marked isError."
+          },
+          {
+            "id": "loopback",
+            "icon": "shield",
+            "title": "Loopback only",
+            "text": "Until N2.4 checks a token: a guard before the build and a read-back after start."
+          },
+          {
+            "id": "checks",
+            "icon": "checks",
+            "title": "Three test projects",
+            "text": "Run on Linux on GitHub on every pull request."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "reviews",
+            "icon": "stack",
+            "title": "Four reviews of PR #24",
+            "text": "Options, WithCamera, the refusal's stop and an internal seam."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "contract" },
+      { "from": "top", "to": "tool" },
+      { "from": "top", "to": "loopback" },
+      { "from": "top", "to": "checks" }
+    ]
+  }
+}

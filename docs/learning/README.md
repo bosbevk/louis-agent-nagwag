@@ -6,6 +6,7 @@ are written for Louis to read after the work, and each names the skills of the [
 | Part | Write-up | Skills |
 |---|---|---|
 | N0.1 | [The foundation](N0.1-the-foundation.md): where an instruction lives decides when Claude sees it, `write-a-skill` tried before it was trusted, and a rule guarded inside git once reading command text kept missing | 7, 15, 16 |
+| N2.1 | [The contract and the first tool](N2.1-the-first-tool.md): one device tool built the way all eighteen will be, its limit and its one move at a time held in the device service, a program only this machine can reach until N2.4, and four reviews that each sharpened a guard | 4, 11, 15, 18 |
 | N0.4 | [Ship and write](N0.4-ship-and-write.md): seven skills that write, review and ship, and a drawing tool that copies nothing of the framework's, proved by redrawing every picture byte for byte | 7, 15, 18 |
 | N0.3 | [The build loop](N0.3-the-build-loop.md): eight skills that carry a piece of work from a choice to a closed part, and a trial that showed loading is judged only in a session's first job | 7, 18 |
 | N0.2 | [The rules](N0.2-the-rules.md): two rules files load always and seven with their kind of file, and a trial that showed a path rule loads once per session, so each check needs a fresh one | 7 |

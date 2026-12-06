@@ -202,7 +202,9 @@ range is the one the tool keeps.
 ## Limits and plans
 
 It offers one tool, for one camera, and only the pretend camera stands behind it. It checks no token and speaks no
-HTTPS, so it keeps to the loopback address and its port is fixed. What comes next is in [the work log](../work-log.md).
+HTTPS, so it keeps to the loopback address and its port is fixed. The tests hold a second pan while one is held
+mid-turn, but not two pans that arrive at almost the same instant. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 

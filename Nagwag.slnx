@@ -148,6 +148,7 @@
     <File Path="docs/learning/N0.2-the-rules.md" />
     <File Path="docs/learning/N0.3-the-build-loop.md" />
     <File Path="docs/learning/N0.4-ship-and-write.md" />
+    <File Path="docs/learning/N2.1-the-first-tool.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/nagwag-implementation.md" />

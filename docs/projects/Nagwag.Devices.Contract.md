@@ -95,8 +95,10 @@ allowed, and that one degree past either end is refused. And it holds that a bac
 
 ## Limits and plans
 
-It holds one tool's name and one kind of device, a camera that turns. What comes next is in
-[the work log](../work-log.md).
+It holds one tool's name and one kind of device, a camera that turns. The name the agent will see has the device's
+name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
+still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
+next is in [the work log](../work-log.md).
 
 ## Related docs
 
