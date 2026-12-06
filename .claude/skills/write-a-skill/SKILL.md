@@ -51,6 +51,7 @@ once, or when getting it wrong costs a lot.
      brought over or changed, never written again under a new name (stop 3).
    - For a skill brought over, the framework's own copy on `origin/main` after a fetch, naming its commit, never a
      stale local `main`, and every path, test and skill it names, so each is rewritten for Nagwag or taken out.
+     In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first, or `git show` turns the path into a Windows one.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
      skill's rules come from somewhere a reader can check.
 2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
