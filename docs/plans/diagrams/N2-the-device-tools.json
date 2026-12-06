@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N2 at a glance",
-  "caption": "Part 2 gives every device tool a pretend twin on one shared contract, in five children: the first tool, the tools the nights need, the rest, who may call, and the picture as a reference.",
+  "caption": "Part 2 gives every device tool a pretend twin on one shared contract, in five children: the first tool, the complete camera and the spotlight, the sensors' reach and the halo, who may call, and the picture as a reference.",
   "cards": {
     "rows": [
       {
@@ -26,14 +26,14 @@
           {
             "id": "c2",
             "icon": "play",
-            "title": "N2.2 The night's tools",
-            "text": "What part 3's nights call, and the pretend spotlight."
+            "title": "N2.2 The camera and the spotlight",
+            "text": "N2.2.1 the complete camera unit, in seven children; N2.2.2 the pretend spotlight."
           },
           {
             "id": "c3",
             "icon": "box",
             "title": "N2.3 The rest",
-            "text": "The other eleven tools and the halo's states."
+            "text": "Each sensor's reach and the halo's states."
           },
           {
             "id": "c4",
