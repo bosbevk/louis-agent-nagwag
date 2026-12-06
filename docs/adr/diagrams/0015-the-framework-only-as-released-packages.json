@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "0015 at a glance",
+  "caption": "Nagwag takes the framework only as released packages, and a fault in the framework is fixed in louis-agent and released as a new version.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "The framework only as released packages",
+            "look": "highlight",
+            "text": "Accepted, 6 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "box",
+            "title": "Packages, never source",
+            "text": "No copied file and no project reference."
+          },
+          {
+            "id": "c1",
+            "icon": "code",
+            "title": "Fixed where it lives",
+            "text": "A framework fault is fixed in louis-agent."
+          },
+          {
+            "id": "c2",
+            "icon": "tag",
+            "title": "A new version, then here",
+            "text": "Tagged, published, then referenced."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c0" },
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" }
+    ]
+  }
+}
