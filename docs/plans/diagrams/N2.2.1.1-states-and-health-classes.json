@@ -1,0 +1,192 @@
+{
+  "kind": "classes",
+  "title": "N2.2.1.1: the states and the gate",
+  "caption": "The CameraController reads one queue fed by the IEventFlow, the sensors, the clock and the health register, changes CameraStates by the TransitionTable, keeps its events in the EventLedger and runs its ControllerActions through CameraWork. A caller's call passes ToolGate, which asks CallPermissions and hands the tool a StateTicket that CameraStates made, and CameraWork checks that ticket under CameraStates' own lock. The step that builds each new type is in its first line.",
+  "classes": {
+    "types": [
+      {
+        "id": "flow",
+        "name": "IEventFlow",
+        "kind": "interface",
+        "members": [
+          "step 6",
+          "+ReadAllAsync(token): FlowInput stream",
+          "EventOutcome, AlertControl"
+        ]
+      },
+      {
+        "id": "pflow",
+        "name": "PretendEventFlow",
+        "kind": "class",
+        "members": [
+          "step 6",
+          "+Send(input), for tests only"
+        ]
+      },
+      {
+        "id": "controller",
+        "name": "CameraController",
+        "kind": "class",
+        "members": [
+          "step 7",
+          "one reader of one queue",
+          "never waits on a state's ongoing work"
+        ]
+      },
+      {
+        "id": "table",
+        "name": "TransitionTable",
+        "kind": "class",
+        "members": [
+          "step 4",
+          "+TryFind(state, input, out Transition)",
+          "20 rows; no row, no change"
+        ]
+      },
+      {
+        "id": "states",
+        "name": "CameraStates",
+        "kind": "class",
+        "members": [
+          "step 5",
+          "+Snapshot: state, generation, lease",
+          "+Move(transition): StateTicket",
+          "owns the one Lock"
+        ]
+      },
+      {
+        "id": "ticket",
+        "name": "StateTicket",
+        "kind": "record",
+        "members": [
+          "step 5",
+          "+Generation",
+          "+Lease: CancellationToken"
+        ]
+      },
+      {
+        "id": "ledger",
+        "name": "EventLedger",
+        "kind": "class",
+        "members": [
+          "step 6",
+          "opens an EventRecord before it drives",
+          "driving, pending, AlertCauses",
+          "replays a promoted event's outcomes"
+        ]
+      },
+      {
+        "id": "actions",
+        "name": "ControllerActions",
+        "kind": "class",
+        "members": [
+          "step 8",
+          "entry, exit and ongoing work",
+          "sweep, pause, hold, return to 0, stop"
+        ]
+      },
+      {
+        "id": "work",
+        "name": "CameraWork",
+        "kind": "class",
+        "members": [
+          "changed in step 5",
+          "+TryTake(job, ticket, out refusal)",
+          "stale under the same lock"
+        ]
+      },
+      {
+        "id": "gate",
+        "name": "ToolGate, ReadGate",
+        "kind": "class",
+        "members": [
+          "step 9",
+          "MCP request filters",
+          "refuse with isError before the tool"
+        ]
+      },
+      {
+        "id": "perms",
+        "name": "CallPermissions",
+        "kind": "class",
+        "members": [
+          "step 9",
+          "+Allows(state, tool, health)",
+          "the five tools' rows"
+        ]
+      },
+      {
+        "id": "record",
+        "name": "EventRecord",
+        "kind": "class",
+        "members": [
+          "step 6",
+          "+Id, +Area",
+          "its outcomes, in the order they came"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "pflow",
+        "to": "flow",
+        "kind": "implements"
+      },
+      {
+        "from": "controller",
+        "to": "flow",
+        "kind": "uses"
+      },
+      {
+        "from": "controller",
+        "to": "table",
+        "kind": "uses"
+      },
+      {
+        "from": "controller",
+        "to": "states",
+        "kind": "uses"
+      },
+      {
+        "from": "controller",
+        "to": "ledger",
+        "kind": "holds"
+      },
+      {
+        "from": "controller",
+        "to": "actions",
+        "kind": "holds"
+      },
+      {
+        "from": "states",
+        "to": "ticket",
+        "kind": "creates"
+      },
+      {
+        "from": "actions",
+        "to": "work",
+        "kind": "uses"
+      },
+      {
+        "from": "work",
+        "to": "states",
+        "kind": "uses"
+      },
+      {
+        "from": "gate",
+        "to": "perms",
+        "kind": "uses"
+      },
+      {
+        "from": "gate",
+        "to": "states",
+        "kind": "uses"
+      },
+      {
+        "from": "ledger",
+        "to": "record",
+        "kind": "holds"
+      }
+    ]
+  }
+}

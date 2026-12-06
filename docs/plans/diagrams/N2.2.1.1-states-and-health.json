@@ -1,0 +1,98 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.1 at a glance",
+  "caption": "The camera's own controller runs Rev L's nine states from one table, apart from the gate that lets a caller's tool in only where its state allows. A change has a generation and a lease, so a call caught in it can't start. Each driver reports its own health, Boot waits on it and Fault comes from it, and the event flow's outcomes arrive as one typed stream.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "settings",
+            "title": "N2.2.1.1 States and health",
+            "look": "highlight",
+            "text": "The first child of the complete camera, for its five tools today."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "branch",
+            "title": "One transition table",
+            "text": "Twenty rows from Rev L; an input with no row is refused."
+          },
+          {
+            "id": "c2",
+            "icon": "clock",
+            "title": "A generation and a lease",
+            "text": "One change at a time; a stale call refused under the same lock."
+          },
+          {
+            "id": "c3",
+            "icon": "shield",
+            "title": "The callers' gate",
+            "text": "Allows(state, tool) on every call, apart from the controller's own moves."
+          },
+          {
+            "id": "c4",
+            "icon": "checks",
+            "title": "Health and Fault",
+            "text": "Each driver reports; the register, the camera's profile, nagwag://health."
+          },
+          {
+            "id": "c5",
+            "icon": "message",
+            "title": "The event flow",
+            "text": "Outcomes and alert controls on one typed stream; one driving event."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "q1",
+            "icon": "chip",
+            "title": "The controller's own actions",
+            "text": "Sweep on pan, pause, hold, return to 0, stop in Fault."
+          },
+          {
+            "id": "q2",
+            "icon": "user",
+            "title": "CameraScenario",
+            "text": "Tests reach a state only through the real inputs."
+          },
+          {
+            "id": "q3",
+            "icon": "tag",
+            "title": "The board's announcement",
+            "text": "Its shape settled now, built in N2.2.1.6."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
+      },
+      {
+        "from": "top",
+        "to": "c5"
+      }
+    ]
+  }
+}
