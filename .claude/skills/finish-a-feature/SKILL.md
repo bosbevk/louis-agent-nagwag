@@ -64,6 +64,11 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    work, with `git rm`. If the session refuses it, stop and give Louis the command; the commit waits until they
    are gone. Plans are listed only in the work log, so there is no index row to remove. The work log's done row
    (item 1) is what stays.
+10. **Out to the framework** (Louis's pick, 6 December 2026, "List at each part, move at the end"): look at what
+    the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
+    N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
+    is general, or says "nothing to move". Nothing moves now: NCL2, last of all, reads every write-up's list and
+    moves the lot as released packages ([decision record 0015][n0015]).
 
 ## Checks before the pull request
 
@@ -94,12 +99,13 @@ closed it.
 - [docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8 and the hard stops, and [docs.md](../../rules/docs.md), the
   plan's end and the write-ups
 - [The framework's ADR 0013][f0013], why a done plan is deleted, and [ADR 0134][f0134], an eval run
-- [Decision record 0001][n0001], the pretend twin, and [repo-map.md](../../rules/repo-map.md), the `hosts.md` check
+- [Decision record 0001][n0001], the pretend twin, [record 0015][n0015], the framework only as packages, and [repo-map.md](../../rules/repo-map.md), the `hosts.md` check
 - [The work log](../../../docs/work-log.md), [the write-ups](../../../docs/learning/README.md) and
   [Nagwag's goal](../../../docs/GOAL.md)
 - The framework's [finish-a-feature](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/finish-a-feature/SKILL.md),
   rewritten here
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
 [f0013]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0013-documentation-structure.md
 [f0134]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0134-an-eval-is-one-file-of-conversations.md
