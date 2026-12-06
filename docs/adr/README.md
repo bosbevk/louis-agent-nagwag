@@ -22,6 +22,7 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0012](0012-the-sirens-board-restarts-itself-in-three-layers.md) | The siren's board restarts itself in three layers | Accepted |
 | [0013](0013-no-port-is-opened-on-a-farm.md) | No port is opened on a farm: the boards and the app meet at our own relay | Accepted |
 | [0014](0014-only-the-sirens-board-switches-the-house-siren.md) | Only the siren's board switches the house siren | Accepted |
+| [0015](0015-the-framework-only-as-released-packages.md) | Nagwag takes the framework only as released packages, and a framework fix is released there first | Accepted |
 
 A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes. None is proposed today.
 

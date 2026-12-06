@@ -107,6 +107,8 @@ join this list when Louis picks what the app and the wall display show.
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
 - Only the siren's board switches the house siren; the agent sends a verdict, never a command:
   [record 0014][n0014].
+- The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
+  released as a new version first: [record 0015][n0015].
 
 [f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
 [f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
@@ -161,3 +163,4 @@ join this list when Louis picks what the app and the wall display show.
 [n0012]: ../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
 [n0013]: ../../docs/adr/0013-no-port-is-opened-on-a-farm.md
 [n0014]: ../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
+[n0015]: ../../docs/adr/0015-the-framework-only-as-released-packages.md
