@@ -69,7 +69,8 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 
 The camera's own folder holds ten real photographs taken at night, one for each of ten scenes: an empty garden, one
 person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
-difficult scene. They're openly licensed, each used unchanged apart from its size. `pictures.json` beside them holds
+difficult scene. They're openly licensed, each used unchanged apart from its size, and only under a licence Nagwag
+may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes. `pictures.json` beside them holds
 each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
 unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
 credits each one. They're fixtures for the pretend camera, not a benchmark that proves anything can see people or
@@ -135,7 +136,9 @@ cancelled throws, that an empty folder is refused, and that a camera given no se
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,
-source page and licence, with a link for every licence but public domain, that each expected observation has a type
+source page and licence, and that every licence is one Nagwag may redistribute, named with the link to its own
+terms. Beside the allowed ones, it refuses a non-commercial, a no-derivatives and an unknown licence, and an allowed
+name with another licence's link. It holds that each expected observation has a type
 and a count inside its range, that the empty garden expects nothing, and that every picture starts FF D8.
 `PretendPresenceSensorTests`, `PretendThermalSensorTests` and `PretendSpeakerTests` hold that each starts with
 nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's

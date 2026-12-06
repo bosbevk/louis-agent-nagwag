@@ -8,9 +8,6 @@ namespace Nagwag.Devices.Emulators.Tests.Camera;
 /// </summary>
 public class PicturesManifestTests
 {
-    /// <summary>The one licence that needs no link to its terms.</summary>
-    private const string PublicDomain = "Public domain";
-
     /// <summary>The pictures' folder, as the build copied it beside the tests.</summary>
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
 
@@ -41,10 +38,40 @@ public class PicturesManifestTests
                 Assert.That(picture.Source.Author, Is.Not.Empty, picture.Image);
                 Assert.That(picture.Source.Page, Does.StartWith("https://"), picture.Image);
                 Assert.That(picture.Source.License.Name, Is.Not.Empty, picture.Image);
-                if (picture.Source.License.Name != PublicDomain)
-                    Assert.That(picture.Source.License.Url, Does.StartWith("https://"), picture.Image);
             }
         });
+    }
+
+    /// <summary>Every picture is under a licence Nagwag may redistribute, named with its own terms' link.</summary>
+    [Test]
+    public void EveryLicence_IsOneNagwagMayRedistribute()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var picture in Manifest().Pictures)
+                Assert.That(picture.Source.License.IsRedistributable, Is.True, picture.Image);
+        });
+    }
+
+    /// <summary>
+    /// Public domain, CC0, CC BY and CC BY-SA may be redistributed, each with the link to its own terms; nothing else
+    /// may, a licence that forbids commercial use or changes most of all.
+    /// </summary>
+    [TestCase("Public domain", null, true)]
+    [TestCase("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/", true)]
+    [TestCase("CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", true)]
+    [TestCase("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", true)]
+    [TestCase("CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/", false)]
+    [TestCase("CC BY-ND 4.0", "https://creativecommons.org/licenses/by-nd/4.0/", false)]
+    [TestCase("CC BY-NC-SA 2.0", "https://creativecommons.org/licenses/by-nc-sa/2.0/", false)]
+    [TestCase("CC BY 4.0", "https://creativecommons.org/licenses/by-nc/4.0/", false)]
+    [TestCase("Public domain", "https://creativecommons.org/licenses/by-nc/4.0/", false)]
+    [TestCase("All rights reserved", null, false)]
+    public void ALicence_IsRedistributable_OnlyWhenItIsOneNagwagAllows(string name, string? url, bool allowed)
+    {
+        var licence = new PictureLicense(name, url);
+
+        Assert.That(licence.IsRedistributable, Is.EqualTo(allowed));
     }
 
     /// <summary>

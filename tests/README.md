@@ -13,7 +13,8 @@ The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend devic
 through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
 the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set. It also holds that every one of the camera's night pictures has its entry in
-`pictures.json`, with its licence, and every entry its picture. Run them with
+`pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
+terms' link), and every entry its picture. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
