@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
@@ -9,10 +10,10 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
-using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Control;
@@ -20,6 +21,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
 
 namespace Nagwag.Devices.Service.Tests.State;
@@ -45,17 +47,20 @@ internal sealed class CameraScenario : IAsyncDisposable
     }
 
     /// <summary>The service built around this camera, with these arguments, not yet started.</summary>
-    public CameraScenario(ICamera camera, params string[] args) : this(camera, static _ => { }, args)
+    public CameraScenario(ICamera camera, params string[] args) : this(camera, null, static _ => { }, args)
     {
     }
 
-    /// <summary>The service built around this camera, with these arguments and this change to its services.</summary>
-    private CameraScenario(ICamera camera, Action<IServiceCollection> more, string[] args)
+    /// <summary>
+    /// The service built around this camera and this speaker, the pretend one left out, with this change to its
+    /// services, or the pretend speaker when given none.
+    /// </summary>
+    private CameraScenario(ICamera camera, ISpeaker? speaker, Action<IServiceCollection> more, string[] args)
     {
         Camera = camera;
 
         // The clock and the hold are given before the builder registers anything, so the clock is the device's.
-        _service = CompleteCamera.Create(camera, Presence, Thermal, Speaker, Flow, args)
+        _service = CompleteCamera.Create(camera, Presence, Thermal, speaker ?? Speaker, Flow, args)
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services =>
@@ -72,8 +77,15 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// test of what the service does with a resource it has no rule for.
     /// </summary>
     public static CameraScenario Serving(McpServerResource extra) =>
-        new(new PretendCamera(), services => services.AddOptions<McpServerOptions>()
+        new(new PretendCamera(), null, services => services.AddOptions<McpServerOptions>()
             .Configure(server => (server.ResourceCollection ??= []).Add(extra)), []);
+
+    /// <summary>
+    /// A scenario around this camera and this speaker whose every log, the MCP SDK's too, these logs keep, for a test
+    /// of what reaches a log when a tool fails.
+    /// </summary>
+    public static CameraScenario Logged(ICamera camera, ISpeaker speaker, ILoggerProvider logs) =>
+        new(camera, speaker, services => services.AddSingleton(logs), []);
 
     /// <summary>The clock the whole device runs on.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
@@ -81,8 +93,8 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>The camera the service turns.</summary>
     public ICamera Camera { get; }
 
-    /// <summary>The pretend presence sensor, which the test makes sense someone.</summary>
-    public PretendPresenceSensor Presence { get; } = new();
+    /// <summary>The pretend presence sensor, which the test makes sense someone, or fail.</summary>
+    public FailingPresence Presence { get; } = new();
 
     /// <summary>The pretend thermal sensor, which a test may fail.</summary>
     public PretendThermalSensor Thermal { get; } = new();

@@ -105,7 +105,11 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # lets a call in only when Gate/CallPermissions says the
                                # camera's state allows it and the register says each
                                # need Gate/ToolNeeds names is met by a part that is ok,
-                               # its StateTicket carried to the tool by Gate/AdmittedCall;
+                               # its StateTicket carried to the tool by Gate/AdmittedCall,
+                               # and which settles a call that throws: the caller's
+                               # cancellation as its own, a cut-off lease "ask again",
+                               # anything else logged and left as one fixed
+                               # Gate/Failures/ToolFailedException;
                                # and Gate/ReadGate, the filter on every resource read,
                                # which reads a resource only by a rule for its contract
                                # name and answers the rest by Gate/ResourceNotFound

@@ -6,9 +6,13 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Messages.GateLog;
+using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Gate;
@@ -24,7 +28,11 @@ namespace Nagwag.Devices.Service.Gate;
 /// take, which refuses a ticket of a state left.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
-public sealed class ToolGate(CameraStates states, CallPermissions permissions, HealthRegister register)
+public sealed class ToolGate(
+    CameraStates states,
+    CallPermissions permissions,
+    HealthRegister register,
+    ILogger<ToolGate> logger)
 {
     /// <summary>What stands between two parts named in one refusal.</summary>
     private const string PartSeparator = "; ";
@@ -32,30 +40,84 @@ public sealed class ToolGate(CameraStates states, CallPermissions permissions, H
     /// <summary>The call filter the service's MCP server runs every tool call through.</summary>
     public McpRequestHandler<CallToolRequestParams, CallToolResult> Guard(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
-        (call, cancellationToken) => TryAdmit(call, out var refused)
-            ? next(call, cancellationToken)
-            : ValueTask.FromResult(refused);
+        async (call, cancellationToken) =>
+        {
+            if (!TryAdmit(call, out var tool, out var ticket, out var refused))
+                return refused;
+
+            try
+            {
+                return await next(call, cancellationToken);
+            }
+            // Whatever the tool threw stays here: only the gate's own answer leaves, for the caller and the SDK alike.
+            catch (Exception failure)
+            {
+                return Settle(tool.Value, ticket, failure, cancellationToken);
+            }
+        };
 
     /// <summary>Lets the call in under the ticket of the state now, or answers why not.</summary>
     private bool TryAdmit(
-        RequestContext<CallToolRequestParams> call, [NotNullWhen(false)] out CallToolResult? refused)
+        RequestContext<CallToolRequestParams> call,
+        [NotNullWhen(true)] out DeviceTool? tool,
+        [NotNullWhen(true)] out StateTicket? ticket,
+        [NotNullWhen(false)] out CallToolResult? refused)
     {
+        ticket = null;
+
         // A name that isn't one of the device's tools is refused here, so no tool is reached without the table.
         var name = call.Params.Name;
-        if (!SettingChoice.TryParse<DeviceTool>(name, out var tool) || tool is not { } known)
+        if (!SettingChoice.TryParse(name, out tool) || tool is not { } known)
         {
             var notATool = new NotAToolHoles(name);
             refused = Refusal(MessageText.Format(GateMessage.NotATool, notATool));
             return false;
         }
 
-        var ticket = states.Ticket;
-        refused = RefusalFor(known, ticket.State);
+        var now = states.Ticket;
+        refused = RefusalFor(known, now.State);
         if (refused is not null)
             return false;
 
-        AdmittedCall.Admit(call, ticket);
+        AdmittedCall.Admit(call, now);
+        ticket = now;
         return true;
+    }
+
+    /// <summary>
+    /// Answers a call its tool didn't finish: the caller's own cancellation goes back as theirs, a change of state is
+    /// answered "ask again", and anything else is logged here and leaves as one fixed failure.
+    /// </summary>
+    private CallToolResult Settle(
+        DeviceTool tool, StateTicket ticket, Exception failure, CancellationToken cancellationToken)
+    {
+        // The caller gave up, whatever else happened: a cancellation of the gate's own, on the caller's token, is the
+        // one the SDK knows as the caller's.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // The camera left the state the call was let in under, and the caller still waits for an answer.
+        if (ticket.Lease.IsCancellationRequested)
+        {
+            var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
+            logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));
+            return Refusal(MessageText.Template(GateMessage.StateChangedDuringCall));
+        }
+
+        logger.LogWarning("{Failed}", FailureInWords(tool, failure));
+        throw new ToolFailedException();
+    }
+
+    /// <summary>A failure as the device's own log keeps it: a part's by its code, any other cleaned.</summary>
+    private static string FailureInWords(DeviceTool tool, Exception failure)
+    {
+        if (failure is PartFailedException partFailed)
+        {
+            var part = new ToolPartFailedHoles(tool.Wire(), partFailed.Reason.Wire());
+            return MessageText.Format(GateLogMessage.ToolPartFailed, part);
+        }
+
+        var failed = new ToolFailedHoles(tool.Wire(), DiagnosticText.From(failure));
+        return MessageText.Format(GateLogMessage.ToolFailed, failed);
     }
 
     /// <summary>

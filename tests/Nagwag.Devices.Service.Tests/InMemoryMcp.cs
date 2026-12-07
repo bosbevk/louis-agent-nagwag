@@ -1,4 +1,5 @@
 using System.IO.Pipelines;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -32,13 +33,15 @@ internal sealed class InMemoryMcp : IAsyncDisposable
 
     /// <summary>
     /// Starts a server with these tools and resources, and connects a client to it, with the client's own options
-    /// when a test sets them, such as the protocol version it asks for, and the request filters a test adds.
+    /// when a test sets them, such as the protocol version it asks for, the request filters a test adds, and the
+    /// loggers a test reads the server's own lines from.
     /// </summary>
     public static async Task<InMemoryMcp> StartAsync(
         IEnumerable<McpServerTool> tools,
         IEnumerable<McpServerResource> resources,
         McpClientOptions? client = null,
-        Action<McpRequestFilters>? filters = null)
+        Action<McpRequestFilters>? filters = null,
+        ILoggerFactory? logs = null)
     {
         // Two one-way pipes: what the client writes, the server reads, and the other way round.
         var toServer = new Pipe();
@@ -55,7 +58,7 @@ internal sealed class InMemoryMcp : IAsyncDisposable
         filters?.Invoke(options.Filters.Request);
 
         var serverTransport = new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
-        var server = McpServer.Create(serverTransport, options);
+        var server = McpServer.Create(serverTransport, options, logs);
         var stop = new CancellationTokenSource();
         var serving = server.RunAsync(stop.Token);
 

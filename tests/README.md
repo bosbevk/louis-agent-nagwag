@@ -163,6 +163,16 @@ that isn't one of the device's tools is refused too. With the thermal sensor mar
 naming the part, how it is and why. Presence still answers with either sensor down, and with both down, in Fault,
 it is refused, naming each sensor with its own reason.
 
+Its `Gate/Failures/` tests hold what leaves the device when a call the gate let in throws. `RecordingLogs` keeps
+every log line of every category, the MCP SDK's too, with the exception each was given. `ToolFailureTests` puts the
+gate in front of a probe tool held until the test lets it go, with a filter outside the gate that sees exactly what
+the gate gives back. A caller who cancels gets a fresh cancellation on its own token, with no inner exception. A
+change of state is answered "ask again", with one Information line naming the tool and the state it was let in
+under. When both happen, the caller's cancellation wins. A stray cancellation, a part's failure and any other failure
+each leave as the gate's one fixed message, logged by the part's code or cleaned. In every case no line the SDK
+logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service and
+fails the camera's motor, the presence sensor and the speaker, with `FailingSpeaker`, holding the same for each.
+
 `ReadGateTests` holds the read gate in front of every resource read. A picture and the health are each readable in
 all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
 served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service

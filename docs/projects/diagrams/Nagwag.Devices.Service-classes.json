@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only while the register holds its sensor ok, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens StartupSignal, which the gate reads and the controller waits for. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part meeting it is ok, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadMessage, which FrameResource answers an address that finds no picture with too.",
+  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only while the register holds its sensor ok, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens StartupSignal, which the gate reads and the controller waits for. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part meeting it is ok, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token, a call cut off by a change of state is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadMessage, which FrameResource answers an address that finds no picture with too.",
   "classes": {
     "types": [
       {
@@ -381,7 +381,16 @@
         "name": "ToolGate",
         "members": [
           "+Guard(next): the call filter",
-          "-TryAdmit(call, out refused)"
+          "-TryAdmit(call, out tool, out ticket, out refused)",
+          "-Settle(tool, ticket, failure, token)"
+        ]
+      },
+      {
+        "id": "toolFailed",
+        "name": "ToolFailedException",
+        "members": [
+          "McpException, one fixed message",
+          "no inner exception"
         ]
       },
       {
@@ -407,7 +416,16 @@
         "kind": "enum",
         "members": [
           "NotAdmitted, StateRefused, NotATool",
-          "PartsNotOk, PartNotOk"
+          "PartsNotOk, PartNotOk",
+          "StateChangedDuringCall, ToolFailed"
+        ]
+      },
+      {
+        "id": "gateLogged",
+        "name": "GateLogMessage",
+        "kind": "enum",
+        "members": [
+          "CallCutOff, ToolPartFailed, ToolFailed"
         ]
       },
       {
@@ -758,6 +776,21 @@
       },
       {
         "from": "toolGate",
+        "to": "gateSaid",
+        "kind": "uses"
+      },
+      {
+        "from": "toolGate",
+        "to": "gateLogged",
+        "kind": "uses"
+      },
+      {
+        "from": "toolGate",
+        "to": "toolFailed",
+        "kind": "creates"
+      },
+      {
+        "from": "toolFailed",
         "to": "gateSaid",
         "kind": "uses"
       },

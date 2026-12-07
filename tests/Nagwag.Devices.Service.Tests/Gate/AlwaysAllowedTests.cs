@@ -1,4 +1,5 @@
 using LouisAgent.Choices;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -69,7 +70,7 @@ public class AlwaysAllowedTests
     /// <summary>The probe served behind a gate with these permissions.</summary>
     private Task<InMemoryMcp> ServedAsync(CallPermissions permissions)
     {
-        var gate = new ToolGate(_states, permissions, _register);
+        var gate = new ToolGate(_states, permissions, _register, NullLogger<ToolGate>.Instance);
         return InMemoryMcp.StartAsync([ProbeTool()], [], filters: filters => filters.CallToolFilters.Add(gate.Guard));
     }
 

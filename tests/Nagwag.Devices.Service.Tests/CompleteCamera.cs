@@ -1,4 +1,8 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -26,12 +30,12 @@ internal static class CompleteCamera
         Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
 
     /// <summary>
-    /// The same builder, with these pretend parts and event flow, which the test makes sense someone, fail, and speak
-    /// for the brain.
+    /// The same builder, with these parts and event flow, which the test makes sense someone, fail, and speak for the
+    /// brain.
     /// </summary>
     public static DeviceServiceBuilder Create(
-        ICamera camera, PretendPresenceSensor presence, PretendThermalSensor thermal, PretendSpeaker speaker,
-        PretendEventFlow flow, params string[] args) =>
+        ICamera camera, IPresenceSensor presence, IThermalSensor thermal, ISpeaker speaker, IEventFlow flow,
+        params string[] args) =>
         Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
             flow);
 
@@ -47,10 +51,10 @@ internal static class CompleteCamera
         Give(builder, camera, new PretendPresenceSensor(), new PretendThermalSensor(), new PretendSpeaker(),
             new PretendEventFlow());
 
-    /// <summary>The same parts, with these pretend parts and event flow.</summary>
+    /// <summary>The same parts, with these other parts and event flow.</summary>
     private static DeviceServiceBuilder Give(
-        DeviceServiceBuilder builder, ICamera camera, PretendPresenceSensor presence, PretendThermalSensor thermal,
-        PretendSpeaker speaker, PretendEventFlow flow) =>
+        DeviceServiceBuilder builder, ICamera camera, IPresenceSensor presence, IThermalSensor thermal,
+        ISpeaker speaker, IEventFlow flow) =>
         builder
             .WithCamera(camera)
             .WithPresenceSensor(presence)
