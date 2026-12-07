@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Settings;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 

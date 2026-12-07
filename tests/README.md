@@ -133,8 +133,8 @@ that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start
 camera watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
 `front yard`, stops it naming the area. Every test's camera watches `front-yard`, which `CompleteCamera` puts first
 among the program's arguments, so a test that sets its own area wins.
-`CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach even when
-another part that pans, standing in for a spotlight, is registered after it with a wider reach.
+In `Settings/`, `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach
+even when another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled

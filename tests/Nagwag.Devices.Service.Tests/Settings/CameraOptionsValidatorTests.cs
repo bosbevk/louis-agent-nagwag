@@ -5,11 +5,11 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
+using Nagwag.Devices.Service.Settings;
 
-namespace Nagwag.Devices.Service.Tests.Hosting;
+namespace Nagwag.Devices.Service.Tests.Settings;
 
 /// <summary>
 /// The camera's range is checked against the camera's own reach, even in a device that has another part that pans,

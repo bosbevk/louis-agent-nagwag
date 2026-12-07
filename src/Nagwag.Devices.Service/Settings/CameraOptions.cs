@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
 /// The angles this camera may be turned to, from its settings. They may narrow what the camera can turn, never widen

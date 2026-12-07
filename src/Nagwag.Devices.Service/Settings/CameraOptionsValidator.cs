@@ -5,7 +5,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
 /// Checks the camera's range from its settings as the service starts: it must run left to right, keep straight ahead,

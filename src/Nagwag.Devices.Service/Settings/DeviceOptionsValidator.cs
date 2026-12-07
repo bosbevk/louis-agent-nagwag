@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
 /// Checks the device's id and its area from its settings as the service starts: each must be a plain name, so it sits

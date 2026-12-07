@@ -49,7 +49,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
-                               # device has, refusing one its Health/DeviceProfile needs,
+                               # device has, each registered by Hosting/FittedParts,
+                               # refusing one its Health/DeviceProfile needs,
                                # each part's health kept in Health/HealthRegister and a
                                # driver's fault marked down by Health/PartCalls; on the loopback
                                # address only, with Kestrel given no settings to read
@@ -59,9 +60,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # started by DeviceService, which opens
                                # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
-                               # (CameraOptions, checked by CameraOptionsValidator) and the
-                               # device's id and its area another (DeviceOptions,
-                               # DeviceOptionsValidator);
+                               # (Settings/CameraOptions, checked by CameraOptionsValidator)
+                               # and the device's id and its area another
+                               # (Settings/DeviceOptions, DeviceOptionsValidator);
                                # and State/TransitionTable, the rows that change the
                                # camera's state, each read from a StateInput, and
                                # State/CameraStates, the state now with its generation

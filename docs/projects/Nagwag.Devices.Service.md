@@ -54,6 +54,11 @@ program's arguments, a `With` for each part the device has, then `Build`. `WithC
 contract, one object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar
 and the heat sensor together, `WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
 
+The builder keeps the order the service is put together in, and hands each part to `FittedParts`, which holds the
+parts fitted to this device and knows what each one brings: its tools, its settings, its store and its health. So
+`Build` refuses what is missing, writes the addresses and the guards, and asks `FittedParts` once to register the
+parts, and a new part changes `FittedParts` without touching the order.
+
 The profile, `DeviceProfile`, says what a kind of device is made of. It gives each of the hardware's thirteen parts a
 policy: required, optional, or not monitored. Not monitored means the device has the part, but no driver answers for
 it yet. The camera's profile requires its camera module, its frame store, its head's position and its speaker. It
@@ -537,12 +542,13 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor and speaker, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` notes the parts it brings; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, for the sensors their readings' tools, and for a speaker its limits, its turn on the system's clock unless one is given, and its tool; the health register with the drivers given and the frame store, and the part calls; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, and `Register`: for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools; for the sensors their readings' tools; for a speaker its limits, its turn on the system's clock unless one is given, and its tool; and the health register with the drivers given and the frame store, and the part calls |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
-| `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
-| `Hosting/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
-| `Hosting/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
+| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
+| `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
+| `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
+| `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
@@ -618,8 +624,9 @@ is a new member of the contract's `DeviceTool`. Its words to the caller go in `C
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
 Then the pretend device and the real one refuse alike.
 
-A new part is a new `With` method on the builder, taking the part's interface from the contract, and its tools are
-registered in `Build` only when it's given, as the camera's, the sensors' and the speaker's are. A limit on what a
+A new part is a new `With` method on the builder, taking the part's interface from the contract and handing it to a
+new `Fit` on `FittedParts`. Its tools are registered in `FittedParts.Register` only when it's given, as the camera's,
+the sensors' and the speaker's are. A limit on what a
 part does lives in the service's code, checked before the part is asked, as the pan's range and the speech limits
 are. A tool that only reads answers a record of the contract, made with `UseStructuredContent` as the two readings
 are, never a bare list.

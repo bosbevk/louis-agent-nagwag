@@ -1,0 +1,181 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Hosting;
+
+/// <summary>
+/// The parts fitted to this device, as the builder was given them, and what each brings to the service: its tools,
+/// its settings, its store and its health.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
+internal sealed class FittedParts
+{
+    private readonly HashSet<DevicePart> _fitted = [];
+    private ICamera? _camera;
+    private IPresenceSensor? _presence;
+    private IThermalSensor? _thermal;
+    private ISpeaker? _speaker;
+
+    /// <summary>Every part fitted so far.</summary>
+    public IReadOnlySet<DevicePart> Parts => _fitted;
+
+    /// <summary>Fits the camera.</summary>
+    public void FitCamera(ICamera camera)
+    {
+        // A camera brings its module and its head, and the service keeps its pictures in a store of its own.
+        _camera = camera;
+        _fitted.UnionWith([DevicePart.CameraModule, DevicePart.HeadPosition, DevicePart.FrameStore]);
+    }
+
+    /// <summary>Fits the radar and the heat sensor.</summary>
+    public void FitPresenceSensor(IPresenceSensor presence)
+    {
+        _presence = presence;
+        _fitted.UnionWith([DevicePart.Radar, DevicePart.HeatSensor]);
+    }
+
+    /// <summary>Fits the thermal sensor.</summary>
+    public void FitThermalSensor(IThermalSensor thermal)
+    {
+        _thermal = thermal;
+        _fitted.Add(DevicePart.ThermalSensor);
+    }
+
+    /// <summary>Fits the speaker.</summary>
+    public void FitSpeaker(ISpeaker speaker)
+    {
+        _speaker = speaker;
+        _fitted.Add(DevicePart.Speaker);
+    }
+
+    /// <summary>
+    /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
+    /// this device's profile.
+    /// </summary>
+    public void Register(IServiceCollection services, DeviceProfile profile)
+    {
+        if (_camera is { } camera)
+            AddCamera(services, camera);
+        if (_presence is not null || _thermal is not null)
+            AddSensors(services);
+        if (_speaker is { } speaker)
+            AddSpeaker(services, speaker);
+        AddHealth(services, profile);
+    }
+
+    /// <summary>
+    /// Serves the camera: its range checked against its reach, its pictures' store, address and resource, and its
+    /// tools once the range is known.
+    /// </summary>
+    private static void AddCamera(IServiceCollection services, ICamera camera)
+    {
+        // The camera's range is an option from its settings, checked against the camera's reach as the service
+        // starts, so a range the camera can't keep stops it before it serves a call. The camera is held as a camera,
+        // never as a bare pan mount, so another part that pans can't stand in for it.
+        services.AddSingleton(camera);
+        services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
+        services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+
+        // The pictures are kept in one store on the system's clock, which a test may give its own first, and each is
+        // read back at an address that carries the device's id.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(CreateFrameStore);
+        services.AddSingleton(CreateFrameAddress);
+        services.AddSingleton<FrameResource>();
+        services.AddSingleton<CameraWork>();
+        services.AddSingleton(CreateCameraTools);
+        services.AddOptions<McpServerOptions>()
+            .Configure<CameraTools>((server, cameraTools) => AddTools(server, cameraTools.ServerTools));
+        services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
+    }
+
+    /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>
+    private void AddSensors(IServiceCollection services)
+    {
+        var sensorTools = new SensorTools(_presence, _thermal);
+        services.AddOptions<McpServerOptions>().Configure(server => AddTools(server, sensorTools.ServerTools));
+    }
+
+    /// <summary>
+    /// Serves the speaker: its limits held in code, one turn for it, on the system's clock unless a test gives its own
+    /// first, and its tool.
+    /// </summary>
+    private static void AddSpeaker(IServiceCollection services, ISpeaker speaker)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(speaker);
+        services.AddSingleton(SpeechLimits.Default);
+        services.AddSingleton<SpeechTurn>();
+        services.AddSingleton<SpeechTools>();
+        services.AddOptions<McpServerOptions>()
+            .Configure<SpeechTools>((server, speechTools) => AddTools(server, speechTools.ServerTools));
+    }
+
+    /// <summary>
+    /// Keeps the device's health: a register of the parts given, each answered for by its own driver, and the one way
+    /// every call reaches a driver.
+    /// </summary>
+    private void AddHealth(IServiceCollection services, DeviceProfile profile)
+    {
+        var fitted = _fitted.ToHashSet();
+        services.AddSingleton(provider => new HealthRegister(profile, fitted, DriversOf(provider)));
+        services.AddSingleton<PartCalls>();
+    }
+
+    /// <summary>Every part given that answers its health, the camera's frame store with the camera.</summary>
+    private IReadOnlyList<IReportsHealth> DriversOf(IServiceProvider services)
+    {
+        IReportsHealth?[] given =
+        [
+            _camera, _camera is null ? null : services.GetRequiredService<FrameStore>(), _presence, _thermal, _speaker
+        ];
+        return [.. given.OfType<IReportsHealth>()];
+    }
+
+    /// <summary>The camera's tools, within the range its checked settings give.</summary>
+    private static CameraTools CreateCameraTools(IServiceProvider services)
+    {
+        var options = services.GetRequiredService<IOptions<CameraOptions>>().Value;
+        var range = new PanLimits(options.MinDegrees, options.MaxDegrees);
+        var camera = services.GetRequiredService<ICamera>();
+        var store = services.GetRequiredService<FrameStore>();
+        var address = services.GetRequiredService<FrameAddress>();
+        var work = services.GetRequiredService<CameraWork>();
+        return new CameraTools(range, camera, store, address, work);
+    }
+
+    /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
+    private static FrameStore CreateFrameStore(IServiceProvider services) =>
+        new(FrameLimits.Default, services.GetRequiredService<TimeProvider>());
+
+    /// <summary>Where this device's pictures are read, under its id from its checked settings.</summary>
+    private static FrameAddress CreateFrameAddress(IServiceProvider services) =>
+        new(services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id);
+
+    /// <summary>Puts the pictures' resource in the list the MCP server offers.</summary>
+    private static void AddFrameResource(McpServerOptions server, FrameResource frames)
+    {
+        server.ResourceCollection ??= [];
+        server.ResourceCollection.Add(frames);
+    }
+
+    /// <summary>Puts a part's tools in the list the MCP server offers, beside any other part's.</summary>
+    private static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
+    {
+        server.ToolCollection ??= new McpServerPrimitiveCollection<McpServerTool>();
+        foreach (var tool in tools)
+            server.ToolCollection.Add(tool);
+    }
+}

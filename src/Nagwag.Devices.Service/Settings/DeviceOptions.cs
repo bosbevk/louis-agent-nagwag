@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
 /// Who this device is, from its settings: its id, a plain name such as gate-camera, which every address it hands
