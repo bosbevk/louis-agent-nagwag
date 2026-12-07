@@ -47,7 +47,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # each with its Frames/FrameStamp, and read back through
                                # Frames/FrameResource; the two
                                # sensors' readings, SensorTools, each a typed record,
-                               # presence leaving out a half the register holds not ok;
+                               # presence leaving out a half the register holds not ok,
+                               # by Presence/PresenceEvidence, which the controller's
+                               # sampler reads presence through too;
                                # the speaker's audio_speak, SpeechTools, within
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;

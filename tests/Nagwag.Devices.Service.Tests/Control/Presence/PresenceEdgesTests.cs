@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control;
@@ -18,6 +19,12 @@ public class PresenceEdgesTests
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
     private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
+
+    /// <summary>The radar, as the register holds it down.</summary>
+    private static readonly PartHealth RadarDown = new(DevicePart.Radar, PartCondition.Unavailable, "no echo");
+
+    /// <summary>The heat sensor, as the register holds it down.</summary>
+    private static readonly PartHealth HeatDown = new(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 K");
 
     private PresenceEdges _edges = null!;
 
@@ -143,16 +150,82 @@ public class PresenceEdgesTests
         });
     }
 
+    /// <summary>
+    /// With no half that counts, nothing is said: no one sensed, and no one gone, however long it lasts, for unknown
+    /// is not absence.
+    /// </summary>
+    [Test]
+    public void WithNoHalfThatCounts_NothingIsSaid_HoweverLong()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+
+        var said = Enumerable.Range(2, 60)
+            .SelectMany(second => _edges.Observe(First, At(second), NothingCounts()))
+            .ToList();
+
+        Assert.That(said, Is.Empty);
+    }
+
+    /// <summary>
+    /// A stretch when nothing counted starts the window again: once a half counts once more and says nobody, gone and
+    /// left come only a whole window later.
+    /// </summary>
+    [Test]
+    public void AStretchWithNothingCounting_StartsTheWindowAgain()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        _edges.Observe(First, At(15), NothingCounts());
+
+        var soon = _edges.Observe(First, At(15.5), Nobody());
+        var aWindowLater = _edges.Observe(First, At(25), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(soon, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
+    /// With the radar down, the heat sensor feeling nobody for the window says the visitor is gone and has left the
+    /// zone; feeling someone, it says someone is there, and nothing of the zone, either way.
+    /// </summary>
+    [Test]
+    public void TheHeatSensorAlone_SaysGoneAndLeft_OrSomeoneButNothingOfTheZone()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None);
+        var felt = Enumerable.Range(2, 20)
+            .SelectMany(second => _edges.Observe(First, At(second), HeatAlone(true)))
+            .ToList();
+
+        var warmInANewState = _edges.Observe(nextState, At(23), HeatAlone(true));
+        var coldOnTime = _edges.Observe(nextState, At(33), HeatAlone(false));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(felt, Is.Empty);
+            Assert.That(warmInANewState, Is.EqualTo(new[] { Sensed }));
+            Assert.That(coldOnTime, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
     /// <summary>The time this many seconds after the first state began.</summary>
     private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
 
-    /// <summary>The radar sees someone this far away, and nothing warm.</summary>
-    private static PresenceReading Radar(double metres) =>
-        new(new RadarReading(true, metres), new HeatReading(false));
+    /// <summary>The radar sees someone this far away, and nothing warm, both sensors ok.</summary>
+    private static PresenceReply Radar(double metres) =>
+        new(new RadarReading(true, metres), new HeatReading(false), []);
 
-    /// <summary>The heat sensor feels someone, and the radar sees nothing.</summary>
-    private static PresenceReading Warmth() => new(new RadarReading(false, 0), new HeatReading(true));
+    /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>
+    private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), []);
 
-    /// <summary>Neither sensor senses anyone.</summary>
-    private static PresenceReading Nobody() => new(new RadarReading(false, 0), new HeatReading(false));
+    /// <summary>Neither sensor senses anyone, both ok.</summary>
+    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), []);
+
+    /// <summary>The radar is left out, down, and the heat sensor feels someone or not.</summary>
+    private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown]);
+
+    /// <summary>Both halves are left out, down: nothing that counts was read.</summary>
+    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown]);
 }

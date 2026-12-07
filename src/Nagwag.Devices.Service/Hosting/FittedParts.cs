@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.Tools;
@@ -147,9 +148,11 @@ internal sealed class FittedParts
         if (_presence is { } presence)
             services.AddSingleton(presence);
 
-        // Each half of presence is answered as the register holds its sensor, so the tools are built once it exists.
+        // Each half of presence is answered as the register holds its sensor, through the one filter the controller's
+        // sampler reads by too, so the tools are built once it exists.
+        services.AddSingleton<PresenceEvidence>();
         services.AddSingleton(provider =>
-            new SensorTools(_presence, _thermal, provider.GetRequiredService<HealthRegister>(),
+            new SensorTools(_presence, _thermal, provider.GetRequiredService<PresenceEvidence>(),
                 provider.GetRequiredService<PartCalls>()));
         services.AddOptions<McpServerOptions>()
             .Configure<SensorTools>((server, sensorTools) => AddTools(server, sensorTools.ServerTools));

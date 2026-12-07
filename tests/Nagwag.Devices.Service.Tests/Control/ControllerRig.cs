@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
@@ -72,7 +73,8 @@ internal sealed class ControllerRig : IAsyncDisposable
         var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
         var actions = new ControllerActions(Register, Queue, options, Clock);
-        var sampler = new PresenceSampler(Presence, calls, States, Queue, options, Clock);
+        var sampler =
+            new PresenceSampler(Presence, new PresenceEvidence(Register), calls, States, Queue, options, Clock);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, Flow, Logger);
     }

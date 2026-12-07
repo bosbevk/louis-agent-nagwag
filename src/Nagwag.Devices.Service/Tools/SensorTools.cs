@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Presence;
 
 namespace Nagwag.Devices.Service.Tools;
 
@@ -18,12 +19,6 @@ namespace Nagwag.Devices.Service.Tools;
 /// </summary>
 public sealed class SensorTools
 {
-    /// <summary>The radar's half of presence, asked about on its own.</summary>
-    private static readonly CapabilityRule RadarAlone = new([DevicePart.Radar]);
-
-    /// <summary>The heat sensor's half, asked about on its own.</summary>
-    private static readonly CapabilityRule HeatAlone = new([DevicePart.HeatSensor]);
-
     /// <summary>The parts a presence reading asks.</summary>
     private static readonly DevicePart[] PresenceParts = [DevicePart.Radar, DevicePart.HeatSensor];
 
@@ -32,18 +27,19 @@ public sealed class SensorTools
 
     private readonly IPresenceSensor? _presence;
     private readonly IThermalSensor? _thermal;
-    private readonly HealthRegister _register;
+    private readonly PresenceEvidence _evidence;
     private readonly PartCalls _calls;
 
     /// <summary>
     /// The readings of whichever sensors this device has, each half of presence kept only while the register holds its
     /// sensor as ok.
     /// </summary>
-    public SensorTools(IPresenceSensor? presence, IThermalSensor? thermal, HealthRegister register, PartCalls calls)
+    public SensorTools(
+        IPresenceSensor? presence, IThermalSensor? thermal, PresenceEvidence evidence, PartCalls calls)
     {
         _presence = presence;
         _thermal = thermal;
-        _register = register;
+        _evidence = evidence;
         _calls = calls;
 
         List<McpServerTool> served = [];
@@ -69,21 +65,7 @@ public sealed class SensorTools
     {
         RequireAdmitted(call, DeviceTool.MotionGetPresence);
         var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, cancellationToken);
-        return KeepingOnlyOkHalves(reading);
-    }
-
-    /// <summary>
-    /// The reading with each half the register doesn't hold as ok taken out and named, as the register holds it. The
-    /// register is asked after the read, so a sensor marked down while it was read is left out too.
-    /// </summary>
-    private PresenceReply KeepingOnlyOkHalves(PresenceReading reading)
-    {
-        var radar = _register.Check(RadarAlone);
-        var heat = _register.Check(HeatAlone);
-        return new PresenceReply(
-            radar.IsMet ? reading.Radar : null,
-            heat.IsMet ? reading.Heat : null,
-            [.. radar.Failing, .. heat.Failing]);
+        return _evidence.KeepOkHalves(reading);
     }
 
     /// <summary>The warm regions the thermal sensor sees now, in the order it found them.</summary>

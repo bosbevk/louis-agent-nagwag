@@ -13,6 +13,7 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -220,7 +221,7 @@ public class SensorToolsTests
         var sensor = new HeldSensor();
         var register = await CheckedRegisterAsync(sensor, sensor);
         await using var mcp =
-            await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor, register, CallsOver(register)).ServerTools);
+            await InMemoryMcp.StartAsync(ToolsOver(sensor, sensor, register).ServerTools);
         var notAdmitted = new NotAdmittedHoles(name);
 
         var result = await CallAsync(mcp.Client, name);
@@ -261,11 +262,15 @@ public class SensorToolsTests
     /// <summary>The same, with this register, which the test marks parts down on.</summary>
     private static Task<InMemoryMcp> ServedAsync(
         IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
-        InMemoryMcp.StartAsync(new SensorTools(presence, thermal, register, CallsOver(register)).ServerTools, [],
+        InMemoryMcp.StartAsync(ToolsOver(presence, thermal, register).ServerTools, [],
             filters: Admitting.Under(AnyTicket));
 
-    /// <summary>The way to the sensors' drivers, marking a failed sensor down in this register.</summary>
-    private static PartCalls CallsOver(HealthRegister register) => new(register, NullLogger<PartCalls>.Instance);
+    /// <summary>
+    /// The sensors' tools over this register: presence kept as it holds each half, and a failed sensor marked down in
+    /// it.
+    /// </summary>
+    private static SensorTools ToolsOver(IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
+        new(presence, thermal, new PresenceEvidence(register), new PartCalls(register, NullLogger<PartCalls>.Instance));
 
     /// <summary>
     /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served

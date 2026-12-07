@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period, and PresenceEdges turns the readings into the changes the table hears. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence holds as ok, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -72,7 +72,17 @@
         "kind": "class",
         "members": [
           "+Observe(ticket, now, reading)",
-          "  each change once in a state"
+          "  each change once in a state",
+          "  no half that counts: nothing said"
+        ]
+      },
+      {
+        "id": "evidence",
+        "name": "PresenceEvidence",
+        "kind": "class",
+        "members": [
+          "+KeepOkHalves(reading)",
+          "  a half not ok is no evidence"
         ]
       },
       {
@@ -135,6 +145,7 @@
       { "from": "actions", "to": "queue", "kind": "uses" },
       { "from": "actions", "to": "options", "kind": "uses" },
       { "from": "sampler", "to": "queue", "kind": "uses" },
+      { "from": "sampler", "to": "evidence", "kind": "uses" },
       { "from": "sampler", "to": "edges", "kind": "creates" },
       { "from": "sampler", "to": "options", "kind": "uses" },
       { "from": "edges", "to": "change", "kind": "creates" },

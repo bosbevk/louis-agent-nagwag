@@ -157,7 +157,12 @@ wider than the range is refused beside one as wide that passes, that an interact
 is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
 `Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three
 metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from the last
-sighting or the state's start. `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
+sighting or the state's start. It holds a half left out as no evidence too: with no half that counts nothing is
+said, and such a stretch starts the window again, while the heat sensor alone, the radar left out, says someone,
+gone and left, never in the zone. `PresenceSamplerTests` holds the same through the whole controller, with the radar
+marked down while the pretend radar still reads someone: its word wakes nothing and can't hold a visit or the zone,
+a warm body felt keeps Detection and Interaction, a radar back ok counts again, and in Alert presence finishes no
+event and releases no cause. `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
 together by hand over the pretend parts and flow, on a clock the test moves. It holds nothing checked before the
 start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
 inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
