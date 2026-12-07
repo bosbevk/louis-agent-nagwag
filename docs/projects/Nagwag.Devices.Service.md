@@ -50,8 +50,11 @@ and the settings come after it, to look things up.
 
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
-The program makes the pretend camera, presence sensor, thermal sensor and speaker, and hands them to
-`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the device's profile and the
+The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
+presence sensor, thermal sensor and speaker and hands them to `DeviceServiceBuilder`. The program gives it only the
+board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
+tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from the
+other. Inside it, the service is put together in three moves: `Create` with the device's profile and the
 program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the
 contract, one object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar
 and the heat sensor together, `WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
@@ -1068,7 +1071,8 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
+| `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, with the board's flow it is handed; the program and the failing host both build from it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
@@ -1606,11 +1610,14 @@ its reader hears the SDK's not-found and the service logs one warning naming its
 and in the whole service through `CameraScenario`. A resource is known only by its exact name: one served as
 `Health` or `CameraFrame` is refused, and one served as `health` is read. And a picture taken in Recovery is read
 there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
+`CameraCompositionTests` builds the service from `CameraComposition`, as both programs do, and holds that every
+device tool is served and that the controller opens the flow it was handed.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, and a controller that fails stops the whole service, its
 `StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Its run then fails with that same
 failure, which a test holds too. `ProcessExitTests`, in the service's own `IntegrationTests`, starts
-`Nagwag.Devices.Service.FailingHost`, the service's program line for line but on a board's flow that fails, as a
+`Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its program does, but on a
+board's flow that fails, as a
 real process, and holds that it ends with an exit code that isn't zero and names the failure; it carries the
 `Integration` category, so the unit tests' run leaves it out, and the check on GitHub runs it in a step of its own,
 on Linux. Then it runs on Kestrel's real
