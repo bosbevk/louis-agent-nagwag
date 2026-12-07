@@ -56,6 +56,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Frames/FrameResource; the two
                                # sensors' readings, SensorTools, each a typed record,
                                # presence leaving out a half the register holds not ok,
+                               # or its health check can't see,
                                # by Presence/PresenceEvidence, which the controller's
                                # sampler reads presence through too;
                                # the speaker's audio_speak, SpeechTools, within

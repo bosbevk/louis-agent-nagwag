@@ -142,6 +142,10 @@ public sealed class HealthRegister
     public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
         Locked(() => _monitoring.Mark(kind, parts, seen: true));
 
+    /// <summary>Which of these parts this way of watching can't see now, whatever their last health.</summary>
+    public IReadOnlyList<DevicePart> UnseenOf(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
+        Locked(() => _monitoring.UnseenOf(kind, parts));
+
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
     {

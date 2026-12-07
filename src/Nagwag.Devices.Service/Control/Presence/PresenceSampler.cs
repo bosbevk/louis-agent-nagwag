@@ -36,7 +36,7 @@ public sealed class PresenceSampler(
     private static readonly DevicePart[] Sensors = [DevicePart.Radar, DevicePart.HeatSensor];
 
     /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
-    private static readonly PresenceReply NothingRead = new(null, null, []);
+    private static readonly PresenceReply NothingRead = new(null, null, [], []);
 
     private int _failedInARow;
 

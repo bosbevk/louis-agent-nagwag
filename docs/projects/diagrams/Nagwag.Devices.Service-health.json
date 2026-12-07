@@ -80,6 +80,7 @@
           "+HeldWork, MarkWorkHeld, ClearHeldWork",
           "+MarkMonitoringFailed, ClearMonitoringFailed:",
           "  each part a kind can't see, on its own",
+          "+UnseenOf(kind, parts): those it can't see",
           "+Report(state): HealthReply, in one go"
         ]
       },
@@ -225,6 +226,7 @@
           "  each driver's newest check",
           "+Mark(kind, parts, seen)",
           "+MarkSeenOnly(kind, parts, seen)",
+          "+UnseenOf(kind, parts)",
           "+Faults(): a copy, in order",
           "  no lock: called under the register's"
         ]

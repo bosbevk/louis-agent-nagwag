@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
+  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, and a half its health check can't see left empty and named in Unseen; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
   "classes": {
     "types": [
       {
@@ -86,8 +86,9 @@
         "name": "PresenceReply",
         "kind": "record",
         "members": [
-          "+Radar, Heat: empty when not ok",
-          "+LeftOut: each such sensor's health"
+          "+Radar, Heat: empty when not ok or unseen",
+          "+LeftOut: each sensor not ok, its health",
+          "+Unseen: MonitoringFault of each unseen"
         ]
       },
       {

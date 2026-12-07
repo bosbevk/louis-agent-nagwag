@@ -58,7 +58,10 @@ public sealed class SensorTools
         Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and
         how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a
         reading, not an error. A sensor that isn't working gives no reading at all: its half is empty, and leftOut
-        names it, with its condition and why, so an empty half never means nobody is there.
+        names it, with its condition and why. A sensor whose health check can't see it now gives no reading either,
+        even if its last health was ok: its half is empty, and unseen names it. A sensor can be named in both. An empty
+        half is never evidence that nobody is there, nor that someone is: read leftOut and unseen to know why it is
+        empty.
         """)]
     public async Task<PresenceReply> GetPresenceAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)

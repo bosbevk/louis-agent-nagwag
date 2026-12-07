@@ -99,7 +99,7 @@
         "kind": "class",
         "members": [
           "+KeepOkHalves(reading)",
-          "  a half not ok is no evidence"
+          "  a half not ok or unseen is no evidence"
         ]
       },
       {

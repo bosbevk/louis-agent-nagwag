@@ -63,15 +63,18 @@ it, over two hundred rounds.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
 sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
-presence reading comes back as its record, the radar and the heat as two parts and nothing left out, with the same
-JSON as text; that nothing sensed comes back as nothing detected, not an error; that, on pretend sensors both reading
-someone at 2 metres, a sensor marked down is left out of the reply though it still reads, and named with its
-condition and why, the other half kept, and with both down neither half comes back; that two hotspots come back in
-order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading,
-that a cancelled call reaches the sensor's token, and that a change of state stops a reading at the sensor too,
-though the caller never cancelled, and the call answers an error; made deaf, a sensor that answers only after the
-state ended is answered as an error too, with no reading in it. A reading with no ticket, of either sensor, is
-refused and the sensor never asked.
+presence reading comes back as its record, the radar and the heat as two parts, nothing left out or unseen, with the
+same JSON as text; that nothing sensed comes back as nothing detected, not an error; that, on pretend sensors both
+reading someone at 2 metres, a sensor marked down is left out of the reply though it still reads, and named with its
+condition and why, the other half kept, and with both down neither half comes back; that a sensor ok but unseen by
+its health check is left out too, named in `unseen` and not in `leftOut`, one down and unseen is named in both, and
+both count again once the check sees them, while presence sampling failing or the thermal sensor unseen changes
+nothing; that the presence tool's schema names `unseen` and its description says what an empty half means; that two
+hotspots come back in order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor
+kept mid-reading, that a cancelled call reaches the sensor's token, and that a change of state stops a reading at
+the sensor too, though the caller never cancelled, and the call answers an error; made deaf, a sensor that answers
+only after the state ended is answered as an error too, with no reading in it. A reading with no ticket, of either
+sensor, is refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
 with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is
@@ -227,7 +230,9 @@ a warm body felt keeps Detection and Interaction, a radar back ok counts again, 
 event and releases no cause. `SamplingFailureTests`, over `FailingPresence`, holds that readings failing with no part
 at fault wake nothing, end no visit before a whole window after they come back, and leave the controller running; a
 streak is logged once, cleaned, as it starts and once as it ends, and three in a row report presence sampling
-failing until a reading clears it, while a part's own fault is the part's alone. `CameraControllerTests` drives the
+failing until a reading clears it, while a part's own fault is the part's alone. `UnseenPresenceTests`, over
+`FailingPresence` with its health check failing, holds that sensors the check can't see, reading nobody, never end a
+visit, and that once it sees them again a visit ends a whole window later. `CameraControllerTests` drives the
 controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the
 test moves. It holds nothing checked before the start signal, Boot's check bringing Watching, a clean end while
 waiting, a visit walking the states on their real inputs, an input from a state already left dropped, an input with

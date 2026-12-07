@@ -1,0 +1,57 @@
+using static Nagwag.Devices.Contract.State.OperatingState;
+using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
+
+namespace Nagwag.Devices.Service.Tests.Control.Presence;
+
+/// <summary>
+/// A presence sensor its health check can't see is no evidence either way: while the radar and the heat sensor go
+/// unseen, their readings of nobody never end a visit, and once the check sees them again, they count again.
+/// </summary>
+public class UnseenPresenceTests
+{
+    private ControllerRig _rig = null!;
+
+    [SetUp]
+    public void SetUp() => _rig = new ControllerRig();
+
+    [TearDown]
+    public async Task TearDown() => await _rig.DisposeAsync();
+
+    /// <summary>
+    /// Someone sensed, then the sensors' health check fails while they read nobody: the visit never ends, though their
+    /// last health is ok and the window has passed twice over.
+    /// </summary>
+    [Test]
+    public async Task SensorsItsCheckCantSee_NeverEndAVisit()
+    {
+        await _rig.StartWatchingAsync();
+        await _rig.SenseUntilAsync(Radar(4), Detection);
+
+        _rig.Presence.FailChecksWith(new IOException("the sensors' bus stopped answering"));
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(20));
+
+        Assert.That(_rig.States.Current, Is.EqualTo(Detection));
+    }
+
+    /// <summary>
+    /// Once the check sees the sensors again, their nobody counts again, and the visit ends a whole window later.
+    /// </summary>
+    [Test]
+    public async Task SensorsSeenAgain_CountAgain()
+    {
+        await _rig.StartWatchingAsync();
+        await _rig.SenseUntilAsync(Radar(4), Detection);
+        _rig.Presence.FailChecksWith(new IOException("the sensors' bus stopped answering"));
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(15));
+
+        _rig.Presence.StopFailingChecks();
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        var gone = await _rig.PassTimeUntilAsync(Recovery, TimeSpan.FromSeconds(20));
+
+        Assert.That(gone, Is.InRange(TimeSpan.FromSeconds(9.5), TimeSpan.FromSeconds(11)));
+    }
+}

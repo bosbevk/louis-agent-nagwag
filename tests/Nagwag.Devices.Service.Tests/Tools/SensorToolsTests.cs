@@ -6,6 +6,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Thermal;
@@ -65,6 +66,28 @@ public class SensorToolsTests
     }
 
     /// <summary>
+    /// The presence tool, as the model sees it listed, names the parts its answer has, unseen among them, and its
+    /// description tells what an empty half's leftOut and unseen say.
+    /// </summary>
+    [Test]
+    public async Task ThePresenceTool_ListsUnseen_InItsSchemaAndItsWords()
+    {
+        await using var mcp = await ServedAsync(new PretendPresenceSensor(), new PretendThermalSensor());
+
+        var tools = await mcp.Client.ListToolsAsync();
+        var presence = tools.Single(listed => listed.Name == GetPresence).ProtocolTool;
+
+        var properties = presence.OutputSchema!.Value.GetProperty("properties").EnumerateObject()
+            .Select(part => part.Name);
+        Assert.Multiple(() =>
+        {
+            Assert.That(properties, Is.EquivalentTo(new[] { "radar", "heat", "leftOut", "unseen" }));
+            Assert.That(presence.Description, Does.Contain("unseen names it"));
+            Assert.That(presence.Description, Does.Contain("never evidence that nobody is there"));
+        });
+    }
+
+    /// <summary>
     /// With both sensors ok, what they sensed comes back as the reply's record, the radar and the heat sensor as two
     /// parts and no verdict of their own, nothing left out, and the same JSON comes as text for a client that reads
     /// only text.
@@ -85,13 +108,14 @@ public class SensorToolsTests
             Assert.That(structured, Is.Not.Null);
         });
         Assert.That(structured!.Value.EnumerateObject().Select(part => part.Name),
-            Is.EqualTo(new[] { "radar", "heat", "leftOut" }));
+            Is.EqualTo(new[] { "radar", "heat", "leftOut", "unseen" }));
         var reply = ReplyOf(result);
         Assert.Multiple(() =>
         {
             Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 7.5)));
             Assert.That(reply.Heat, Is.EqualTo(new HeatReading(false)));
             Assert.That(reply.LeftOut, Is.Empty);
+            Assert.That(reply.Unseen, Is.Empty);
             Assert.That(JsonElement.DeepEquals(TextAsJson(result), structured.Value), Is.True);
         });
     }
@@ -186,6 +210,101 @@ public class SensorToolsTests
             Assert.That(reply.Heat, Is.Null);
             Assert.That(reply.LeftOut.Select(health => health.Part),
                 Is.EqualTo(new[] { DevicePart.Radar, DevicePart.HeatSensor }));
+        });
+    }
+
+    /// <summary>
+    /// With the radar ok but unseen by its health check, its half is no evidence: the reply carries no radar reading,
+    /// leaves nothing out, since its health is ok, and names it unseen by the health check, by its wire names, while
+    /// the heat sensor's half is kept.
+    /// </summary>
+    [Test]
+    public async Task TheRadarUnseen_IsNoEvidence_AndNamedUnseen_ThoughItsHealthIsOk()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Radar]);
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        var unseen = result.StructuredContent!.Value.GetProperty("unseen").EnumerateArray().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.Null);
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
+            Assert.That(reply.LeftOut, Is.Empty);
+            Assert.That(unseen.GetProperty("monitor").GetString(), Is.EqualTo("health_check_failed"));
+            Assert.That(unseen.GetProperty("parts").EnumerateArray().Select(part => part.GetString()),
+                Is.EqualTo(new[] { "radar" }));
+        });
+    }
+
+    /// <summary>
+    /// A sensor down and unseen at once is named in both: its health, and that its check can't see it.
+    /// </summary>
+    [Test]
+    public async Task ASensorDownAndUnseen_IsNamedInBoth()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkDown(DevicePart.HeatSensor, PartReason.BadReadings);
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.HeatSensor]);
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 2)));
+            Assert.That(reply.Heat, Is.Null);
+            Assert.That(reply.LeftOut.Select(health => health.Part), Is.EqualTo(new[] { DevicePart.HeatSensor }));
+            Assert.That(UnseenIn(reply), Is.EqualTo(new[] { (MonitoringKind.HealthCheck, DevicePart.HeatSensor) }));
+        });
+    }
+
+    /// <summary>Once the health check sees both sensors again, both halves count again and nothing is unseen.</summary>
+    [Test]
+    public async Task SensorsSeenAgain_CountAgain()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        DevicePart[] both = [DevicePart.Radar, DevicePart.HeatSensor];
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, both);
+        var whileUnseen = ReplyOf(await CallAsync(mcp.Client, GetPresence));
+
+        register.ClearMonitoringFailed(MonitoringKind.HealthCheck, both);
+        var seenAgain = ReplyOf(await CallAsync(mcp.Client, GetPresence));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((whileUnseen.Radar, whileUnseen.Heat), Is.EqualTo(((RadarReading?)null, (HeatReading?)null)));
+            Assert.That(UnseenIn(whileUnseen).Select(unseen => unseen.Part), Is.EqualTo(both));
+            Assert.That(seenAgain.Radar, Is.EqualTo(new RadarReading(true, 2)));
+            Assert.That(seenAgain.Heat, Is.EqualTo(new HeatReading(true)));
+            Assert.That(seenAgain.Unseen, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Only the health check's sight of the two presence sensors counts: presence sampling failing, and the thermal
+    /// sensor unseen by its check, leave both halves kept and nothing unseen in the reply.
+    /// </summary>
+    [Test]
+    public async Task OtherWaysOfWatchingAndOtherParts_AreNotUnseenHere()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]);
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.ThermalSensor]);
+
+        var reply = ReplyOf(await CallAsync(mcp.Client, GetPresence));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 2)));
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
+            Assert.That(reply.Unseen, Is.Empty);
         });
     }
 
@@ -353,6 +472,10 @@ public class SensorToolsTests
         await register.RefreshAsync(CancellationToken.None);
         return register;
     }
+
+    /// <summary>Each part the reply names unseen, with the way of watching that can't see it.</summary>
+    private static IEnumerable<(MonitoringKind Monitor, DevicePart Part)> UnseenIn(PresenceReply reply) =>
+        reply.Unseen.SelectMany(fault => fault.Parts.Select(part => (fault.Monitor, part)));
 
     /// <summary>The presence reply, read from the answer's structured content.</summary>
     private static PresenceReply ReplyOf(CallToolResult result) =>
