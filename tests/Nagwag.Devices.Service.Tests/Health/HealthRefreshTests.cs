@@ -15,9 +15,9 @@ using Nagwag.Devices.Service.Tests.Health.Fakes;
 namespace Nagwag.Devices.Service.Tests.Health;
 
 /// <summary>
-/// A refresh asks each driver on its own: one whose check throws, or answers for anything but exactly its own parts,
-/// leaves its own parts as they last stood, shown as unseen by the health check, and every other driver is still
-/// asked. Its failure is logged once as it starts and once as it ends, only a driver's newest check counts, and the
+/// A refresh asks each driver on its own: one whose check throws, answers for anything but exactly its own parts, or
+/// says one isn't fitted or isn't monitored, leaves its own parts as they last stood, shown as unseen by the health
+/// check, and every other driver is still asked. Its failure is logged once as it starts and once as it ends, only a driver's newest check counts, and the
 /// drivers the register is given must each answer for parts of their own.
 /// </summary>
 public class HealthRefreshTests
@@ -175,6 +175,43 @@ public class HealthRefreshTests
                 {
                     (LogLevel.Warning, MessageText.Format(HealthCheckMessage.HealthCheckAnsweredWrong, answered))
                 }));
+        });
+    }
+
+    /// <summary>
+    /// A check that says one of its own parts isn't fitted, or isn't monitored, is set aside whole, since the device's
+    /// setup says that and not its driver: its parts keep their last health, shown unseen, and one line names the part
+    /// and what it said. The next answer that holds is taken, and the parts are seen again with no restart.
+    /// </summary>
+    [TestCase(PartCondition.NotFitted, PartReason.NotFitted)]
+    [TestCase(PartCondition.NotMonitored, PartReason.NoDriver)]
+    public async Task AnAnswerThatSaysTheSetup_IsSetAsideWhole_UntilOneThatHolds(
+        PartCondition said, PartReason reason)
+    {
+        var held = new HeldHealthDriver();
+        var register = new HealthRegister(DeviceProfile.Camera, SourcesOf(held, _speaker), _log);
+        await AnsweredAsync(register, held, 0, CameraOk);
+
+        // The camera module's fault beside the claim would show if any of the answer were kept.
+        var claim = new PartHealth(DevicePart.HeadPosition, said, reason);
+        await AnsweredAsync(register, held, 1, Down(DevicePart.CameraModule), claim);
+        var setAside = FittedParts.Select(part => HealthIn(register, part)).ToList();
+        var unseen = UnseenIn(register);
+
+        await AnsweredAsync(register, held, 2, Down(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition));
+
+        var answered = new HealthCheckAnsweredSetupHoles("camera_module, head_position", "head_position", said.Wire());
+        var warning = MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
+        Assert.Multiple(() =>
+        {
+            Assert.That(setAside, Is.EqualTo(FittedParts.Select(PartHealth.Ok)));
+            Assert.That(unseen, Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+            Assert.That(HealthIn(register, DevicePart.CameraModule), Is.EqualTo(Down(DevicePart.CameraModule)));
+            Assert.That(HealthIn(register, DevicePart.HeadPosition),
+                Is.EqualTo(PartHealth.Ok(DevicePart.HeadPosition)));
+            Assert.That(UnseenIn(register), Is.Empty);
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[] { (LogLevel.Warning, warning), (LogLevel.Information, CheckAnswers()) }));
         });
     }
 

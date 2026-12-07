@@ -468,8 +468,13 @@ A driver's answer counts only when it holds exactly one health for each of the d
 judges that, by `Source.AnswersWhole`, since it is the source that knows which parts are its driver's. An answer
 that names a part of another driver's, names one of its own twice, or leaves one out is set aside whole, its own
 parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
-half. Each driver is asked on its own. One whose check throws, or answers wrong, leaves its parts as they last stood,
-since an error that names no part says nothing of the hardware. Its parts are shown as unseen, in the reply's
+half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored` is set aside whole the same
+way. A driver says how its parts work, ok, degraded or unavailable. Whether a part is fitted, and whether it is
+watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
+turn a fitted part into one the register no longer asks about, and the driver's next answer that holds is taken as
+usual, with no restart. A warning names the driver's parts, the part and what it said. Each driver is asked on its
+own. One whose check throws, or answers wrong, leaves its parts as they last stood, since an error that names no
+part says nothing of the hardware. Its parts are shown as unseen, in the reply's
 `Monitoring` list as `health_check_failed`, and the next driver is still asked. Because the register knows each
 driver's parts, even a driver that fails its very first check, before it ever answered, still names them. When it
 answers again, only its own parts are seen again, so another driver still failing stays shown. A
@@ -1133,8 +1138,8 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
 | `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
-| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, and one that reports a fault for a part not its own |
-| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles` and `HealthCheckNamedAnotherPartHoles`, the five lines' holes |
+| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, one that reports a fault for a part not its own, and one that says a part isn't fitted or isn't monitored |
+| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles`, `HealthCheckNamedAnotherPartHoles` and `HealthCheckAnsweredSetupHoles`, the six lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
@@ -1371,11 +1376,14 @@ part the profile doesn't watch or no driver at all are refused with the words of
 camera's own, which are taken. Over `HeldHealthDriver`, whose checks end when the test answers or fails them, an
 answer with another driver's part, a part twice beside or in place of the other, one part alone, or nothing at all is
 set aside whole: every fitted part stays ok, the camera's two show unseen, and one warning says what it answered for.
-Of two checks under way at once, an older answer after a newer failure changes nothing, the parts still not checked
-yet and unseen, and an older failure after a newer answer changes nothing either, the parts ok, seen and nothing
-logged. `MonitoringStateTests`, in `Health/Monitoring/`, holds that a driver's check is its newest until that driver
-is asked again, whatever another driver's checks do, and that a mark answers whether it changed anything, while the
-faults it hands out are a copy, in kind order with their parts in the inventory's.
+An answer that says the head is `not_fitted`, or `not_monitored`, beside the camera module down, is set aside whole
+too, with one warning naming the part and what it said; the next answer that holds is taken, the module down and the
+head ok, and both are seen again. Of two checks under way at once, an older answer after a newer failure changes
+nothing, the parts still not checked yet and unseen, and an older failure after a newer answer changes nothing
+either, the parts ok, seen and nothing logged. `MonitoringStateTests`, in `Health/Monitoring/`, holds that a
+driver's check is its newest until that driver is asked again, whatever another driver's checks do, and that a mark
+answers whether it changed anything, while the faults it hands out are a copy, in kind order with their parts in the
+inventory's.
 
 `HealthCheckFaultTests` holds a check that throws a part's fault. Of a camera seen ok, the head's fault marks the
 head down and seen while the module keeps its ok, unseen, and the log reads the mark-down and the module left unseen.

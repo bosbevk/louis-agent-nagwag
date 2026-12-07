@@ -166,7 +166,8 @@ public sealed class HealthRegister
     /// <summary>
     /// Asks the driver at this place how its parts are doing, and settles what it answers. A fault it reports for one
     /// of its parts marks that part down, and is its answer for that part alone; an answer not exactly for its own
-    /// parts, or anything else it throws, leaves its parts as they were, unseen. Each is logged once, as it changes
+    /// parts, one that says a part isn't fitted or isn't monitored, or anything else it throws, leaves its parts as
+    /// they were, unseen. Each is logged once, as it changes
     /// what is seen.
     /// </summary>
     private async Task CheckAsync(int driver, CancellationToken cancellationToken)
@@ -196,13 +197,18 @@ public sealed class HealthRegister
         }
 
         // An answer is taken whole or not at all: one that isn't exactly one health for each of the driver's own
-        // parts keeps none of it, its own parts' included.
+        // parts keeps none of it, its own parts' included. So does one that says a part isn't fitted or isn't
+        // monitored, which the device's setup says, never its driver.
         var whole = source.AnswersWhole(answers);
-        var settled = Settle(driver, asked, whole ? answers : [], seen: whole ? source.Parts : []);
-        if (settled.SightChanged && whole)
+        var setupClaim = Source.SetupClaimIn(answers);
+        var taken = whole && setupClaim is null;
+        var settled = Settle(driver, asked, taken ? answers : [], seen: taken ? source.Parts : []);
+        if (settled.SightChanged && taken)
             _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(source.Parts));
         if (settled.SightChanged && !whole)
             _logger.LogWarning("{Wrong}", HealthLines.CheckAnsweredWrong(source.Parts, answers));
+        if (settled.SightChanged && whole && setupClaim is { } claim)
+            _logger.LogWarning("{Setup}", HealthLines.CheckAnsweredSetup(source.Parts, claim));
     }
 
     /// <summary>
@@ -343,6 +349,13 @@ public sealed class HealthRegister
         /// </summary>
         public bool AnswersWhole(IReadOnlyList<PartHealth> answers) =>
             answers.Count == Parts.Count && Parts.All(part => answers.Count(answer => answer.Part == part) == 1);
+
+        /// <summary>
+        /// The first health in an answer that says a part isn't fitted or isn't monitored, which only the device's
+        /// setup may say of a part it gave a driver.
+        /// </summary>
+        public static PartHealth? SetupClaimIn(IReadOnlyList<PartHealth> answers) =>
+            answers.FirstOrDefault(answer => answer.Condition is PartCondition.NotFitted or PartCondition.NotMonitored);
     }
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>

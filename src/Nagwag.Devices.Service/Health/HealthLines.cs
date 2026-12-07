@@ -65,6 +65,16 @@ internal static class HealthLines
         return MessageText.Format(HealthCheckMessage.HealthCheckNamedAnotherPart, named);
     }
 
+    /// <summary>
+    /// A driver's health check that said one of its parts isn't fitted or isn't monitored, so its answer was set
+    /// aside and its parts are unseen.
+    /// </summary>
+    public static string CheckAnsweredSetup(IReadOnlyCollection<DevicePart> parts, PartHealth claim)
+    {
+        var answered = new HealthCheckAnsweredSetupHoles(Named(parts), claim.Part.Wire(), claim.Condition.Wire());
+        return MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
+    }
+
     /// <summary>A driver's health check that answers again for its parts.</summary>
     public static string CheckAnswers(IReadOnlyCollection<DevicePart> parts)
     {

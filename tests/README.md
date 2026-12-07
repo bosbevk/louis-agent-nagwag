@@ -146,7 +146,8 @@ failure is logged once as it starts and once as it ends,
 its words cleaned; the caller's cancellation goes back to it, while a driver's own is its failure; and sources that
 don't fit the device are refused, naming why. Over `HeldHealthDriver`, which the test answers or fails check by
 check, an answer that isn't exactly one health for each of the driver's own parts is set aside whole, its parts
-unseen and one warning naming what it answered for, and of two checks of one driver under way at once, the older
+unseen and one warning naming what it answered for, as is one that says a part is `not_fitted` or `not_monitored`,
+until the next answer that holds is taken with no restart, and of two checks of one driver under way at once, the older
 changes nothing once the newer began, in either order. `HealthCheckFaultTests` holds a check that throws a part's
 fault: its own part's marks that part down and sees it alone, leaving the driver's other parts unseen until a whole
 answer, a one-part driver's leaves nothing unseen, an older one changes nothing after a newer answer, and one for
