@@ -244,6 +244,96 @@ public class HealthRegisterTests
         Assert.That(heard, Is.Empty);
     }
 
+    /// <summary>
+    /// A check begun before the camera module was marked down, answering ok only afterwards, can't undo the mark-down:
+    /// the module stays down, and nothing more is announced.
+    /// </summary>
+    [Test]
+    public async Task AnOkThatArrivesLate_CannotUndoAMarkDown()
+    {
+        var held = new HeldHealthDriver();
+        var register = RegisterWithAHeldCamera(held);
+        var heard = Listen(register);
+
+        var refresh = register.RefreshAsync(CancellationToken.None);
+        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+        held.Answer(0, CameraOk);
+        await refresh;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(register, DevicePart.CameraModule),
+                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable,
+                    "no frame for two seconds")));
+            Assert.That(heard, Is.EqualTo(new[] { new HealthRegister.ReadinessReport(Readiness.Lost, 1) }));
+        });
+    }
+
+    /// <summary>
+    /// A check begun after the mark-down that answers ok brings the module back, and the camera with it.
+    /// </summary>
+    [Test]
+    public async Task ACheckBegunAfterAMarkDown_BringsThePartBack()
+    {
+        var held = new HeldHealthDriver();
+        var register = RegisterWithAHeldCamera(held);
+
+        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+        var refresh = register.RefreshAsync(CancellationToken.None);
+        held.Answer(0, CameraOk);
+        await refresh;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(register, DevicePart.CameraModule),
+                Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(register.Readiness, Is.EqualTo(Readiness.Ready));
+        });
+    }
+
+    /// <summary>
+    /// Of two checks under way at once, the later one's answer stands, even when the earlier answers last.
+    /// </summary>
+    [Test]
+    public async Task OfTwoChecksAtOnce_TheLaterOnesAnswerStands_EvenWhenTheEarlierAnswersLast()
+    {
+        var held = new HeldHealthDriver();
+        var register = RegisterWithAHeldCamera(held);
+        var stopped = new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "stopped streaming");
+
+        var earlier = register.RefreshAsync(CancellationToken.None);
+        var later = register.RefreshAsync(CancellationToken.None);
+        held.Answer(1, stopped, PartHealth.Ok(DevicePart.HeadPosition));
+        held.Answer(0, CameraOk);
+        await Task.WhenAll(earlier, later);
+
+        Assert.That(HealthOf(register, DevicePart.CameraModule), Is.EqualTo(stopped));
+    }
+
+    /// <summary>
+    /// While a check waits on its driver, another thread still reads the register at once, and so does a listener's,
+    /// told of a change: the register holds nothing while either waits.
+    /// </summary>
+    [Test]
+    public async Task NothingIsHeld_WhileADriverIsAsked_OrAListenerIsTold()
+    {
+        var held = new HeldHealthDriver();
+        var register = RegisterWithAHeldCamera(held);
+        var readWhileTold = false;
+        register.ReadinessChanged += _ => readWhileTold = Task.Run(() => register.Parts).Wait(Patience);
+
+        var refresh = register.RefreshAsync(CancellationToken.None);
+        var readWhileAsked = Task.Run(() => register.Readiness).Wait(Patience);
+        held.Answer(0, CameraOk);
+        await refresh;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(readWhileAsked, Is.True);
+            Assert.That(readWhileTold, Is.True);
+        });
+    }
+
     /// <summary>A new register holds no work, since the controller's work has never failed.</summary>
     [Test]
     public void ANewRegister_HoldsNoWork() => Assert.That(RegisterWithoutTheThermalSensor().HeldWork, Is.Null);
@@ -370,6 +460,13 @@ public class HealthRegisterTests
         });
     }
 
+    /// <summary>How long a read from another thread may take before the register counts as held.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
+    /// <summary>The camera's two parts, both ok, as its driver answers them.</summary>
+    private static readonly PartHealth[] CameraOk =
+        [PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition)];
+
     /// <summary>Presence, which the radar or the heat sensor gives.</summary>
     private static readonly CapabilityRule Presence = new([DevicePart.Radar, DevicePart.HeatSensor]);
 
@@ -393,6 +490,10 @@ public class HealthRegisterTests
     /// <summary>A register for the camera's profile, given every part but the thermal sensor.</summary>
     private HealthRegister RegisterWithoutTheThermalSensor() =>
         new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_camera, _frames, _presence, _speaker]);
+
+    /// <summary>The same register, its camera's two parts answered by a held driver, asked first.</summary>
+    private HealthRegister RegisterWithAHeldCamera(HeldHealthDriver held) =>
+        new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [held, _frames, _presence, _speaker]);
 
     /// <summary>Every readiness the register announces from now on, in the order it announces them.</summary>
     private static List<HealthRegister.ReadinessReport> Listen(HealthRegister register)

@@ -101,7 +101,10 @@ every part given and ok, one part marked down loses the camera exactly when it i
 requires. A part nobody answers for is never marked down, and an answer for a part not given is left out. It holds
 the register's announcements too: a refresh that makes the camera ready says so once and answers the same revision,
 a required part marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost
-while the heat sensor holds, says nothing. Held work holds too: a new register holds none, held work is kept apart
+while the heat sensor holds, says nothing. Its versions hold, over `HeldHealthDriver`, a driver whose checks wait
+for the test's answer: an ok arriving after a mark-down can't undo it, a check begun after one brings the part back,
+and of two checks under way at once the later one's answer stands, whichever answers last. Nothing is held while a
+driver is asked or a listener is told. Held work holds too: a new register holds none, held work is kept apart
 from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
 a part degraded, not checked yet, not fitted or not monitored never meets a need. `PartCallsTests` holds that a
@@ -158,7 +161,8 @@ sighting or the state's start. `CameraControllerTests` drives the controller thr
 together by hand over the pretend parts and flow, on a clock the test moves. It holds nothing checked before the
 start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
 inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
-and a danger in Fault kept until the parts are back.
+a danger in Fault kept until the parts are back, and a readiness older than one already read, or than Boot's check,
+dropped.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the

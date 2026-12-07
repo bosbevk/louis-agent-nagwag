@@ -13,6 +13,7 @@
           "  the sampler, the flow and the queue",
           "  side by side until the service stops",
           "  an old state's own input dropped",
+          "  a readiness older than one read dropped",
           "  a change: old work ended, then entry, work"
         ]
       },

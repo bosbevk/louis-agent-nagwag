@@ -436,12 +436,21 @@ cancellation, an argument the driver refused, or any other error marks nothing d
 hardware failed. A fault named for a part the call doesn't concern is the driver's own mistake: it marks nothing down,
 and is logged as a warning naming both the part and the call's parts.
 
+A driver answers in its own time, and the register holds no lock while it waits, so news can arrive late. A check
+that began before a part was marked down could answer ok after it, and that old ok mustn't bring the part back. So
+every write to a part carries a version, a number taken under the register's lock when the news was asked for. A
+check takes its version just before its driver is asked, and a mark-down takes one as it comes. A part keeps a write
+only when its version is newer than the part's last one, and drops the rest. So a check begun before a fault can't
+undo it, while a check begun after it can bring the part back. Of two checks under way at once, the later one's
+answer stands, even when the earlier one answers last. That's Fowler's Versioned Value.
+
 The register also says when the device's readiness changes, through its `ReadinessChanged` event. An answer that
 leaves the readiness as it was says nothing. And the register speaks only once it has let go of its lock, so a
-listener can never hold it up. Each change carries a revision, a number that only
-goes up, and `RefreshAsync` answers the readiness it found with the revision it reached. So a listener that just
-refreshed can tell the change its own refresh caused from a newer one. The camera's controller is that listener, and
-it only queues what it heard, as part 16 tells.
+listener can never hold it up. Each change carries a revision, a number that only goes up, and `RefreshAsync`
+answers the readiness it found with the revision it reached. Two changes made on two threads can be heard in either
+order, since each is said after the lock is let go, but the revision still tells the newer one. So a listener that
+just refreshed can tell the change its own refresh caused from a newer one. The camera's controller is that listener,
+and it only queues what it heard, as part 16 tells.
 
 Every call to a driver goes through `PartCalls`: the tools' pans, pictures, readings and utterances, and the
 controller's presence sampler and its turns of the head, in part 17. Each call names the parts it asks, the head for
@@ -619,8 +628,10 @@ Fault is still kept, as part 15 tells.
 A change of readiness only ever arrives as a queued input; the register never changes the state itself. Lost gives
 `RequiredLost`, which takes the camera to Fault from any state but Fault itself, and ready again gives
 `FaultCleared`, which takes Fault back to Boot to check again. Boot's own check raises a change too, and the controller
-already read it in the check's answer, so a change whose revision Boot's last check already reached is skipped, while
-a newer one still counts.
+already read it in the check's answer, so a change whose revision Boot's last check already reached is skipped. The
+controller also keeps the newest revision it has read, and since the register's changes can be heard out of order, a
+change no newer than that one is skipped too. So a lost heard after a newer ready can't take the camera to Fault.
+Only a change newer than both counts.
 
 Two states act on entry today, both in `ControllerActions`. Boot checks every part, as above. Recovery starts its
 clear period: it waits `ClearPeriod`, 30 seconds by default, on the device's clock and under Recovery's lease, then
@@ -786,7 +797,7 @@ This is the place to look things up.
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
-| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held, and `WaitUntilEndedAsync`; a failure with no part at fault is logged and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
@@ -839,7 +850,7 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Readiness.cs` | Whether the device is ready: waiting, ready or lost |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
@@ -1018,7 +1029,11 @@ exactly when it is one of the four the camera requires, the camera module, the f
 the speaker, and leaves it ready for any other part. A part nobody answers for is never marked down, and an answer
 for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and
 answers the same revision, a required part marked down says lost with the next revision, and a refresh that changes
-nothing, or a radar lost while the heat sensor holds, says nothing. It holds held work: a new register holds none,
+nothing, or a radar lost while the heat sensor holds, says nothing. Its versions hold, over `HeldHealthDriver`, a
+driver whose every check waits until the test answers it: an ok that arrives after a mark-down can't undo it and says
+nothing more, a check begun after a mark-down brings the part back, and of two checks under way at once the later
+one's answer stands even when the earlier one answers last. While a check waits on its driver, or a listener is told
+of a change, another thread still reads the register at once. It holds held work: a new register holds none,
 held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone.
 Asked about one need, it holds presence met while either sensor is ok and unmet with both down, naming each with its
 own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. `PartCallsTests`
@@ -1064,7 +1079,9 @@ the signal opens, that Boot's check then brings Watching, and that a controller 
 It holds a visit walking the states on their real inputs, nobody for the window before acceptance ending Detection,
 an input from a state already left dropped while one from the state now counts, an input with no row changing
 nothing and saying so, Boot's own announcement heard once, and a danger in Fault kept and bringing Alert once the
-parts are back. `ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or
+parts are back. A readiness heard after a newer one is dropped, so a lost behind a newer ready leaves the camera
+watching, and so is a lost older than Boot's check, still waiting in the queue.
+`ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or
 `FailingCamera`. The `Control/Work/` tests hold the controller's own work through it. `WorkRetriesTests` holds the
 rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn

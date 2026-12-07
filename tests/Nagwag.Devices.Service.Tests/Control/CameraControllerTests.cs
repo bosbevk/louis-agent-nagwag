@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.State;
@@ -149,6 +150,36 @@ public class CameraControllerTests
         var cleared = new InputRefusedHoles(Watching, InputKind.FaultCleared);
         var clearedLine = (LogLevel.Information, MessageText.Format(ControllerMessage.InputRefused, cleared));
         Assert.That(_rig.Logger.Lines, Does.Not.Contain(clearedLine));
+    }
+
+    /// <summary>
+    /// A readiness heard out of order is dropped: once the controller has read a newer one, an older one saying the
+    /// camera is lost can't take it to Fault.
+    /// </summary>
+    [Test]
+    public async Task AnOlderReadiness_HeardAfterANewerOne_IsDropped()
+    {
+        await _rig.StartWatchingAsync();
+
+        _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Ready, 51)));
+        _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Lost, 50)));
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+
+        Assert.That(_rig.States.Current, Is.EqualTo(Watching));
+    }
+
+    /// <summary>
+    /// Boot's check fences a readiness older than it still waiting in the queue: lost, it changes nothing.
+    /// </summary>
+    [Test]
+    public async Task AReadinessOlderThanBootsCheck_IsDropped()
+    {
+        await _rig.StartWatchingAsync();
+
+        _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Lost, 0)));
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+
+        Assert.That(_rig.States.Current, Is.EqualTo(Watching));
     }
 
     /// <summary>

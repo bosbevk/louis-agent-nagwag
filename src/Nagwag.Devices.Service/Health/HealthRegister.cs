@@ -9,13 +9,22 @@ namespace Nagwag.Devices.Service.Health;
 /// The device's own record of how each of its parts is doing, and whether everything its profile needs works. Only a
 /// part's driver can say it is ok; the register knows nothing of hardware.
 /// </summary>
+/// <remarks>
+/// Versioned Value: every write to a part carries the version taken when its news was asked for, a check's before its
+/// driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last. So a check begun
+/// before a fault can't undo it, while one begun after can bring the part back, and no lock is held while a driver
+/// answers.
+/// </remarks>
+/// <seealso href="https://martinfowler.com/articles/patterns-of-distributed-systems/versioned-value.html">Fowler: Versioned Value</seealso>
 public sealed class HealthRegister
 {
     private readonly Lock _gate = new();
     private readonly DeviceProfile _profile;
     private readonly IReadOnlyList<IReportsHealth> _drivers;
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
+    private readonly Dictionary<DevicePart, long> _written = [];
     private readonly HashSet<DevicePart> _answered = [];
+    private long _version;
     private long _revision;
     private HeldWorkReport? _heldWork;
 
@@ -79,8 +88,13 @@ public sealed class HealthRegister
     /// </summary>
     public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
+        // Each check takes a version of its own before its driver is asked, so an answer that comes back after a
+        // newer write to its part is known to be older news, and is dropped.
         foreach (var driver in _drivers)
-            Keep(await driver.CheckHealthAsync(cancellationToken));
+        {
+            var asked = NextVersion();
+            Keep(await driver.CheckHealthAsync(cancellationToken), asked);
+        }
 
         lock (_gate)
             return new ReadinessReport(ReadinessNow(), _revision);
@@ -100,7 +114,7 @@ public sealed class HealthRegister
 
     /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
     public void MarkDown(DevicePart part, string reason) =>
-        Keep([new PartHealth(part, PartCondition.Unavailable, reason)]);
+        Keep([new PartHealth(part, PartCondition.Unavailable, reason)], NextVersion());
 
     /// <summary>Keeps the work the controller stopped trying in this state, with a short word of why.</summary>
     internal void MarkWorkHeld(OperatingState state, string error)
@@ -130,18 +144,27 @@ public sealed class HealthRegister
             _ => Reasoned(part, PartCondition.NotFitted, HealthMessage.NotFitted)
         };
 
+    /// <summary>A version no write has had yet, for a check about to ask its driver or a mark-down.</summary>
+    private long NextVersion()
+    {
+        lock (_gate)
+            return ++_version;
+    }
+
     /// <summary>
-    /// Keeps what was answered for each part a driver answers for; any other part keeps how it started.
+    /// Keeps what was answered for each part a driver answers for, unless the part has had a newer write since this
+    /// news was asked for; any other part keeps how it started.
     /// </summary>
-    private void Keep(IEnumerable<PartHealth> answers)
+    private void Keep(IEnumerable<PartHealth> answers, long asked)
     {
         ReadinessReport? changed = null;
         lock (_gate)
         {
             var before = ReadinessNow();
-            foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part)))
+            foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part) && IsNewer(answer.Part, asked)))
             {
                 _parts[answer.Part] = answer;
+                _written[answer.Part] = asked;
                 _answered.Add(answer.Part);
             }
 
@@ -154,6 +177,9 @@ public sealed class HealthRegister
         if (changed is not null)
             ReadinessChanged?.Invoke(changed);
     }
+
+    /// <summary>News asked for at this version is newer than the part's last write.</summary>
+    private bool IsNewer(DevicePart part, long asked) => asked > _written.GetValueOrDefault(part);
 
     /// <summary>A part is answered for by a driver when it was given and its profile monitors it.</summary>
     private bool IsAnsweredFor(DevicePart part) =>

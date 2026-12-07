@@ -37,6 +37,9 @@ internal sealed class CameraController(
     ILogger<CameraController> logger)
     : BackgroundService
 {
+    /// <summary>The newest health revision the controller has read, so an older one heard later is old news.</summary>
+    private long _newestRevision;
+
     /// <summary>Waits for the start signal, checks the parts, then runs until the service stops.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -126,13 +129,17 @@ internal sealed class CameraController(
     }
 
     /// <summary>
-    /// A change of the device's readiness, unless Boot's last check already read it: a lost part brings Fault, and
-    /// every part back ends it.
+    /// A change of the device's readiness, unless a newer one, or Boot's last check, was read already: a lost part
+    /// brings Fault, and every part back ends it.
     /// </summary>
     private Task ReadHealthAsync(HealthRegister.ReadinessReport report, CancellationToken cancellationToken)
     {
-        if (report.Revision <= actions.CheckedRevision)
+        // The register announces outside its lock, so changes can arrive out of order; one no newer than what was read
+        // already is dropped, whichever order it came in.
+        if (report.Revision <= Math.Max(_newestRevision, actions.CheckedRevision))
             return Task.CompletedTask;
+
+        _newestRevision = report.Revision;
 
         return report.Readiness switch
         {
