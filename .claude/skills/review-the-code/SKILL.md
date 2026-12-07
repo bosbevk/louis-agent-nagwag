@@ -28,9 +28,9 @@ wrong, what is missing and what is good. Seven stops come first.
 6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to Louis on its own
    card through [`/put-a-finding`](../put-a-finding/SKILL.md), and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
-   When the change holds anything but docs and this thread built it, it starts the `code-reviewer` agent, told the
-   change, its plan, and to change nothing. Running as that agent, review directly, and never start another. A
-   docs-only change is reviewed where it was written, and the review's first paragraph says the work is its own.
+   When this thread built a change of more than docs, it starts `code-reviewer` by [the check-in](check-in.md),
+   then tells it the change, its plan, and to change nothing; as that agent, review directly, never start another.
+   A docs-only change is reviewed where it was written, and its first paragraph says the work is its own.
 
 ## The steps
 
@@ -55,7 +55,7 @@ what it ran on so Louis can see it was kept.
 
 | Where | The pair is read from | How it is set |
 |---|---|---|
-| The `code-reviewer` agent a building thread starts | The agent's own definition, `.claude/agents/code-reviewer.md`, which pins `claude-opus-5-5` and `high`, since `${CLAUDE_EFFORT}` reaches a subagent unfilled | Pinned by the agent; the review's first line names both |
+| The `code-reviewer` agent a building thread starts | What Louis reads on its row in `/tasks`, since neither the agent nor the thread can read its effort, and `CLAUDE_CODE_EFFORT_LEVEL` overrides the pin in its file | Pinned by `.claude/agents/code-reviewer.md` and checked by [the check-in](check-in.md); the first line records the pair he read |
 | A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
 | Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
 
@@ -145,7 +145,7 @@ not check*, *Louis's picks* with the date and his words, and last *Resolved*.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, and where that was read.
+- The first line names Opus 5.5 at high, and where that was read: for the agent, Louis's `/tasks`.
 - Every finding has its file and line, and its rule was read today where it is written.
 - Every record and ADR the design rules name for this kind of change is in *Checked*.
 - The build ran, and the checks by hand or the tests, or the review says why not.

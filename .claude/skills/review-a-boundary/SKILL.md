@@ -11,8 +11,9 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 
 1. **It reports, and never fixes.** The review reads, runs and reports. The thread that built the work fixes, as
    [`/review-the-code`](../review-the-code/SKILL.md) holds (Louis, 2026-11-29). From the main session, it starts
-   the `boundary-reviewer` agent, which pins Opus 5.5 at high; running as that agent, review directly, and never
-   start another.
+   the `boundary-reviewer` agent by [the check-in](../review-the-code/check-in.md), and sends the review only on
+   the Opus 5.5 at high Louis read in `/tasks`; on any other pair, no review, not even a first look. The report's
+   first line records that pair as read by him. Running as that agent, review directly, and never start another.
 2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,
    rebuilt or stopped unless Louis asked. No untrusted code run just to look at it.
 3. **No secret's value, ever.** A finding names a key, a token or a password by its name or its path. A command
@@ -130,6 +131,7 @@ limits*, and *Could not check*.
 
 ## Checks before it is shown
 
+- The first line names Opus 5.5 at high, as Louis read it in `/tasks` at the check-in.
 - No secret's value anywhere in it, and nothing was changed to gather it.
 - Nothing was tried on a real siren, relay, camera, lamp or armed state.
 - Every confirmed finding has its evidence; every other is marked a hypothesis.
