@@ -118,7 +118,11 @@ and every part in the inventory's order by its wire name, a thermal sensor not f
 among them. Held work is read with its state and its code, a read over a driver that never answers asks it nothing,
 and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
 fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
-none of that text anywhere in the health.
+none of that text anywhere in the health. `HealthRefresherTests`, beside it, holds that no driver is asked before
+the start signal opens, that the first refresh comes one period after it and each further period brings one more,
+and that a stop ends the wait and the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made,
+over `CountingHealthDriver`. `RegisterHealthCheckTests` holds the readiness read as .NET's health and that a read
+asks no driver, and `HealthOptionsValidatorTests` holds the refresh period within the clock's range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the

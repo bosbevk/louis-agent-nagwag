@@ -60,7 +60,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # device has, each registered by Hosting/FittedParts,
                                # refusing one its Health/DeviceProfile needs,
                                # each part's health kept in Health/HealthRegister, read at
-                               # nagwag://health through Health/Reporting/HealthResource, and a
+                               # nagwag://health through Health/Reporting/HealthResource,
+                               # refreshed each Health:RefreshPeriod by HealthRefresher and
+                               # read by .NET's health checks as RegisterHealthCheck, and a
                                # driver's fault marked down by Health/PartCalls; on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,

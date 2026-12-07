@@ -1,0 +1,12 @@
+namespace Nagwag.Devices.Service.Health.Reporting;
+
+/// <summary>How often the device checks its parts again on its own, from its settings.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
+public sealed record HealthOptions
+{
+    /// <summary>Where the settings sit in the program's configuration.</summary>
+    public const string Section = "Health";
+
+    /// <summary>How long the device waits between one check of every part and the next.</summary>
+    public TimeSpan RefreshPeriod { get; init; } = TimeSpan.FromSeconds(30);
+}

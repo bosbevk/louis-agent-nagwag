@@ -11,8 +11,13 @@ using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Messages.HealthSettings;
+using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
@@ -388,6 +393,35 @@ public class DeviceServiceBuilderTests
         var refusal = MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
 
         var failures = await RefusalsAsync(["--Controller:InteractionDistanceMetres=6"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>
+    /// The service refreshes its register on a timer of its own, and offers the register as its health check.
+    /// </summary>
+    [Test]
+    public async Task TheService_RefreshesItsRegister_AndOffersItAsItsHealthCheck()
+    {
+        await using var service = CameraWithoutTheThermalSensor().Build();
+        var checks = service.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(service.Services.GetServices<IHostedService>().OfType<HealthRefresher>().Count(),
+                Is.EqualTo(1));
+            Assert.That(checks.Select(check => check.Name), Is.EqualTo(new[] { RegisterHealthCheck.Name }));
+        });
+    }
+
+    /// <summary>A refresh period the device's clock can't make stops the start, and the refusal names it.</summary>
+    [Test]
+    public async Task ARefreshPeriodTheClockCantMake_IsRefused()
+    {
+        var outside = new RefreshPeriodOutsideLimitsHoles(TimeSpan.Zero, WaitLimits.Shortest, WaitLimits.Longest);
+        var refusal = MessageText.Format(HealthSettingsMessage.RefreshPeriodOutsideLimits, outside);
+
+        var failures = await RefusalsAsync(["--Health:RefreshPeriod=00:00:00"], new PretendCamera());
 
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }

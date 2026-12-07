@@ -183,6 +183,13 @@ internal sealed class FittedParts
         services.AddSingleton<PartCalls>();
         services.AddSingleton<HealthResource>();
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
+
+        // The register is checked again every refresh period on the device's clock, a period the clock can make, and
+        // .NET's health checks read it as it stands, with no publisher and no endpoint of their own.
+        services.AddSingleton<IValidateOptions<HealthOptions>, HealthOptionsValidator>();
+        services.AddOptions<HealthOptions>().BindConfiguration(HealthOptions.Section).ValidateOnStart();
+        services.AddHostedService<HealthRefresher>();
+        services.AddHealthChecks().AddCheck<RegisterHealthCheck>(RegisterHealthCheck.Name);
     }
 
     /// <summary>Every part given that answers its health, the camera's frame store with the camera.</summary>

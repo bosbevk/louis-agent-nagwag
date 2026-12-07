@@ -414,7 +414,7 @@ is the watcher's identity's to hold, in part 3.
 
 ### 12. How each part is doing: the health register
 
-![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health](diagrams/Nagwag.Devices.Service-health.svg)
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
@@ -459,8 +459,18 @@ Every call to a driver goes through `PartCalls`: the tools' pans, pictures, read
 controller's presence sampler and its turns of the head, in part 17. Each call names the parts it asks, the head for
 a pan, the camera module for a picture, the radar and the heat sensor for presence, and the thermal sensor and the
 speaker for their own. So a picture whose module fails marks the module down at once, and the call after it is
-refused at the gate, as part 18 tells; a caller's cancellation marks nothing down. Boot's check is the only refresh
-while the service runs.
+refused at the gate, as part 18 tells; a caller's cancellation marks nothing down.
+
+Boot's check is the first refresh, and `HealthRefresher` keeps the register fresh after it. It's a background service
+of every device that waits for the start signal, so no driver is asked before the service has checked where it
+listens. Then it makes a `PeriodicTimer` on the device's clock and calls `RefreshAsync` once each
+`Health:RefreshPeriod`, 30 seconds by default, never at once, so its first refresh comes one period after the signal
+opens. The loop awaits each refresh before it waits for the next tick, so two refreshes never overlap, and the timer
+keeps at most one tick waiting, so a slow refresh is never followed by a burst of them. A stop ends the wait and the
+timer with no failure.
+`HealthOptionsValidator` checks the period as the service starts, before the signal opens: it must be a wait the
+device's clock can make, by `WaitLimits`, or the service doesn't start, and the refusal names the setting, its value
+and the range.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
 failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
@@ -478,6 +488,11 @@ condition and failure code is written by its wire name, such as `camera_module`,
 `camera_operation_failed`. A read only reports what the
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
+
+.NET's own health checks read the register too, through `RegisterHealthCheck`, added with `AddHealthChecks` under
+the name `register`. It reads the readiness as it stands: ready is healthy, waiting degraded and lost unhealthy, as
+is any readiness it doesn't know. Like the resource, it asks no driver and changes nothing. The service adds no
+health endpoint and no publisher, and .NET runs a check only when one of those asks, so nothing runs it yet.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -917,6 +932,10 @@ This is the place to look things up.
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
 | `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part and the held work, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
+| `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
+| `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
+| `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
@@ -929,6 +948,8 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
 | `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
+| `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
+| `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words |
 | `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles` and `PartNotOkHoles` |
 | `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
@@ -940,12 +961,13 @@ contract with it.
 
 ## Configuration
 
-`appsettings.json` holds four things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore`
-to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
-`IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards, leaves out
-0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`;
-an id that isn't a plain name stops the program. `Device:Area` is the area the camera watches, written empty because
-it has no default, so a camera started with no area stops at once. `appsettings.Development.json` holds only the
+`appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
+`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's
+range, -35 and 35, read as `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that
+runs backwards, leaves out 0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read
+as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
+watches, written empty because it has no default, so a camera started with no area stops at once.
+`appsettings.Development.json` holds only the
 area a run from Rider uses, `front-yard`. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
@@ -965,6 +987,13 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
 | `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
 | `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
+
+The `Health` section holds one number, `RefreshPeriod`, how long the device waits between one check of every part
+and the next, 30 seconds, read as `IOptions<HealthOptions>`. It is written and checked like the controller's waits.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Health:RefreshPeriod` | `00:00:30` | How often every part is checked again once the service has started, from 1 millisecond to about 49.7 days |
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -1082,7 +1111,9 @@ tool keeps. It holds that the device's id is read as an option, that the default
 ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
 as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
 refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,
-and that an interaction distance past the radar's reach stops the start, naming both. Every test's camera watches
+and that an interaction distance past the radar's reach stops the start, naming both. It holds that the service
+refreshes its register through one `HealthRefresher` and offers the register as its one health check, named
+`register`, and that a refresh period of nothing stops the start, naming it and the range. Every test's camera watches
 `front-yard`, which `CompleteCamera` puts first among the arguments, so a test that sets an area of its own wins, and
 `CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that the range is checked
 against the camera's own reach, even beside another part that pans further, registered after the camera.
@@ -1116,7 +1147,15 @@ module not checked yet. And the whole service, through `CameraScenario`, answers
 and the camera module unavailable with the reason it was marked down with. Through `CameraScenario` too, a head whose
 driver fails with a message holding a file's path, a host's name, line breaks and a forged log line is held, and read
 as `watching` and `camera_operation_failed` alone: neither the path, the host, the forged line nor either exception's
-name is anywhere in the text.
+name is anywhere in the text. `HealthRefresherTests`, beside it, holds the refresher over a counting driver,
+`CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal
+opens, no timer is made and no driver asked, however far the clock moves; once it opens, nothing is asked at once or
+a tick before the period ends, exactly one refresh comes when it does, and each further period brings one more. A
+stop before the signal ends the wait, and a stop while the timer runs ends it, both with no failure, and nothing is
+asked after. `RegisterHealthCheckTests` holds waiting read as degraded, ready as healthy and lost as unhealthy, and
+that reading the check again and again asks no driver and leaves every part as it was. `HealthOptionsValidatorTests`
+holds the default and both ends of the clock passing, and a period of nothing, below nothing, half a millisecond or
+a millisecond past the longest refused, naming `Health:RefreshPeriod` and the range.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
@@ -1237,11 +1276,13 @@ checks no token and speaks no HTTPS, so it keeps to the loopback address and its
 memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
 how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
-with only its speaker, can't be built until its own profile is written. Only Boot's check refreshes the register while
-the service runs, and nothing reads its held work yet. Held work stays held until the state changes, and the
-controller's take isn't first in line, as part 17 tells. A picture's stamp keeps the state and the generation it
-was taken under, but not yet which event it belongs to: N2.5 reads that from the generation. The tests hold a
-second camera job while one is held mid-turn or mid-picture, but not two that arrive at almost the same instant.
+with only its speaker, can't be built until its own profile is written. A driver's check that throws during a
+periodic refresh, rather than answering, ends the refresher, which then refreshes no more. Nothing outside runs the
+health check yet, since the service has no health endpoint, and nothing reads its held work yet. Held work stays
+held until the state changes, and the controller's take isn't first in line, as part 17 tells. A picture's stamp
+keeps the state and the generation it was taken under, but not yet which event it belongs to: N2.5 reads that from
+the generation. The tests hold a second camera job while one is held mid-turn or mid-picture, but not two that arrive
+at almost the same instant.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs
