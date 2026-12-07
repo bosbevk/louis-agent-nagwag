@@ -90,8 +90,21 @@ public sealed class ToolGate(
         }
 
         tool = known;
-        var now = states.Ticket;
-        refused = RefusalFor(known, now.State);
+        StateTicket now;
+        try
+        {
+            now = states.Ticket;
+            refused = RefusalFor(known, now.State);
+        }
+        // Deciding is the gate's own work, so a failure in it leaves as the gate's one fixed failure, never the SDK's
+        // words or its own, and is kept in the device's log.
+        catch (Exception failure)
+        {
+            var failed = new AdmissionFailedHoles(known.Wire(), DiagnosticText.From(failure));
+            logger.LogWarning("{Failed}", MessageText.Format(GateLogMessage.AdmissionFailed, failed));
+            throw new ToolFailedException();
+        }
+
         if (refused is not null)
             return false;
 

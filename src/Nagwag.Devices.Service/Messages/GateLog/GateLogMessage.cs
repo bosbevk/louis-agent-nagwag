@@ -4,7 +4,10 @@ using Nagwag.Devices.Service.Messages.GateLog.Holes;
 
 namespace Nagwag.Devices.Service.Messages.GateLog;
 
-/// <summary>What the camera's gate logs about a call it let in that didn't end as its tool answered.</summary>
+/// <summary>
+/// What the camera's gate logs about a call it let in that didn't end as its tool answered, or one it failed to decide
+/// on.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum GateLogMessage
 {
@@ -22,5 +25,9 @@ public enum GateLogMessage
 
     [Description("{Tool} failed with no part at fault: {Error}")]
     [Holes(typeof(ToolFailedHoles))]
-    ToolFailed
+    ToolFailed,
+
+    [Description("Deciding whether {Tool} may run failed, so the call was answered as failed: {Error}")]
+    [Holes(typeof(AdmissionFailedHoles))]
+    AdmissionFailed
 }

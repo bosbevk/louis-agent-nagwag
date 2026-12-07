@@ -1,16 +1,22 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Messages.GateLog;
+using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Gate;
 
@@ -25,15 +31,17 @@ public class AlwaysAllowedTests
 
     private CameraStates _states = null!;
     private HealthRegister _register = null!;
+    private RecordingLogger<ToolGate> _log = null!;
     private bool _reached;
 
-    /// <summary>A camera in Boot, its thermal sensor given and not checked yet.</summary>
+    /// <summary>A camera in Boot, its thermal sensor given and not checked yet, and the gate's log kept.</summary>
     [SetUp]
     public void SetUp()
     {
         _states = new CameraStates(TimeProvider.System);
         HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
         _register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
+        _log = new RecordingLogger<ToolGate>();
         _reached = false;
     }
 
@@ -96,6 +104,34 @@ public class AlwaysAllowedTests
         });
     }
 
+    /// <summary>
+    /// A list that fails while the gate asks it fails the gate's deciding, and the call is answered with the gate's one
+    /// fixed failure, never the SDK's words or the failure's own; the failure is logged, cleaned, and nothing is
+    /// reached.
+    /// </summary>
+    [Test]
+    public async Task AFailureWhileDeciding_IsAnsweredWithTheGatesFixedFailure()
+    {
+        var broken = new InvalidOperationException("lost /dev/i2c-1\r\nfail: forged line");
+        await using var mcp = await ServedAsync(new CallPermissions(new BrokenToolList(broken)));
+
+        var result = await mcp.Client.CallToolAsync(Probe.Wire());
+
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var failed = new AdmissionFailedHoles(Probe.Wire(), DiagnosticText.From(broken));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(expected));
+            Assert.That(_reached, Is.False);
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[]
+                {
+                    (LogLevel.Warning, MessageText.Format(GateLogMessage.AdmissionFailed, failed))
+                }));
+        });
+    }
+
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>
         string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
@@ -103,7 +139,7 @@ public class AlwaysAllowedTests
     /// <summary>The probe served behind a gate with these permissions.</summary>
     private Task<InMemoryMcp> ServedAsync(CallPermissions permissions)
     {
-        var gate = new ToolGate(_states, permissions, _register, NullLogger<ToolGate>.Instance);
+        var gate = new ToolGate(_states, permissions, _register, _log);
         return InMemoryMcp.StartAsync([ProbeTool()], [], filters: filters => filters.CallToolFilters.Add(gate.Guard));
     }
 

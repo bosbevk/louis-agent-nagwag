@@ -95,6 +95,25 @@ public class PartHealthTests
         Assert.That(refusal.ParamName, Is.EqualTo("reason"));
     }
 
+    /// <summary>
+    /// A number that isn't one of the conditions, or isn't one of the parts, is refused the same way, naming which,
+    /// so a health never holds what has no name to travel by.
+    /// </summary>
+    [Test]
+    public void AConditionOrAPartThatIsntOne_IsRefused()
+    {
+        var condition = Assert.Throws<ArgumentException>(() =>
+            _ = new PartHealth(DevicePart.Radar, (PartCondition)42, PartReason.NoResponse));
+        var part = Assert.Throws<ArgumentException>(() =>
+            _ = new PartHealth((DevicePart)42, PartCondition.Unavailable, PartReason.NoResponse));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(condition.ParamName, Is.EqualTo("condition"));
+            Assert.That(part.ParamName, Is.EqualTo("part"));
+        });
+    }
+
     /// <summary>Every part travels by a name of its own.</summary>
     [Test]
     public void EveryPart_HasAWireNameOfItsOwn() => AssertEachHasItsOwnWireName<DevicePart>();

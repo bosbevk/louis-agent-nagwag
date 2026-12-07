@@ -969,6 +969,11 @@ in those words: "thermal_get_hotspots needs a part that isn't ok, so nothing was
 unavailable, the grid went dark." So with the radar down and the heat sensor fine, presence still runs. With both
 down it's refused, naming each sensor with its own reason.
 
+Deciding is the gate's own work, so a failure while it reads the state or asks the register leaves as its own one
+fixed failure, the same one a tool's failure leaves as below, and never as the SDK's words or the failure's. The gate
+logs it at Warning, cleaned: "Deciding whether thermal_get_hotspots may run failed, so the call was answered as
+failed", then the cleaned error. No tool is reached.
+
 A call its state and its parts allow is let in: the gate puts the ticket in the call's own request context, through
 `AdmittedCall`, and hands the call on.
 
@@ -1144,8 +1149,8 @@ This is the place to look things up.
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
 | `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
-| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned |
-| `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles` and `ToolFailedHoles` |
+| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; and of a call it failed to decide on, cleaned |
+| `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles` and `AdmissionFailedHoles` |
 | `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
@@ -1548,7 +1553,9 @@ holds that the tool on the always-allowed list is let in all the same, and refus
 probe's, in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it,
 though the probe is always allowed. Over this in-memory transport no `Mcp-Name` header stands in front, so the gate
 is the first to read the name; over HTTP the SDK refuses a name with spaces around it before the gate, since the
-header it mirrors the name into can't keep them. `ToolGateTests` drives
+header it mirrors the name into can't keep them. Over a `BrokenToolList`, an always-allowed list that fails whenever
+it is asked, the gate's deciding fails, and the call is answered with the gate's one fixed failure, logged cleaned
+once, with nothing reached. `ToolGateTests` drives
 the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
 words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a

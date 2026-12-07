@@ -8,11 +8,17 @@ namespace Nagwag.Devices.Contract.Health;
 public sealed record PartHealth
 {
     /// <summary>
-    /// A part's health. One that isn't ok with no reason, one that is ok with a reason, and a code that isn't one of
-    /// the reasons are refused.
+    /// A part's health. A number that isn't one of the parts, conditions or reasons is refused, and so is one that
+    /// isn't ok with no reason, or is ok with a reason.
     /// </summary>
     public PartHealth(DevicePart part, PartCondition condition, PartReason? reason)
     {
+        // The part and its condition each travel by a name of their own, so a number that is neither is refused.
+        if (!Enum.IsDefined(part))
+            throw new ArgumentException(null, nameof(part));
+        if (!Enum.IsDefined(condition))
+            throw new ArgumentException(null, nameof(condition));
+
         // A reason is given exactly when the part isn't ok, and it is one of the codes, so nothing else can travel.
         var isOk = condition == PartCondition.Ok;
         if (isOk == reason.HasValue || (reason is { } code && !Enum.IsDefined(code)))

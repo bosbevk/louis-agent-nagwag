@@ -197,7 +197,8 @@ starts empty; and that a tool put on that list is let in in every state. `ToolNe
 its needs, each exactly its own parts as the test writes them out, and that none names a part the camera's profile
 doesn't monitor. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
 yet: on the always-allowed list it is let in all the same, and off it it is refused, and a name only like its own,
-in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it.
+in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it; and with a
+list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure and logged cleaned.
 `ToolGateTests` drives the whole service through `CameraScenario`. Four calls their state doesn't allow, such as a
 pan in Watching or the speaker in Detection, are refused in the gate's words, naming the tool and the state, and
 seven their state allows reach their tool. A caller's pan while the controller sweeps is refused, and the head stays

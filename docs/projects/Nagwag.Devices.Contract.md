@@ -165,9 +165,10 @@ A part that isn't ok always says why, as a `PartReason`, a code the device owns,
 are nine. The register's own are not checked yet, not fitted, not monitored and no driver; a driver's are no
 response, bad readings, position lost, overheated, and hardware fault for any other fault the hardware reports. A
 health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
-number that isn't one of the nine: the constructor refuses each, naming `reason`. Every part, every condition and
-every reason travels by a name of its own, marked with `[WireName]`, such as `head_position`, `not_monitored` and
-`no_response`.
+number that isn't one of the nine: the constructor refuses each, naming `reason`. It refuses a part or a condition
+that is a number that isn't one of them as well, naming `part` or `condition`, so a health never holds what has no
+name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
+`[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
 
 When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
 `PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
@@ -324,7 +325,8 @@ heat sensor, in that order, and that no reader can change them.
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the nine codes, each by its wire name, in order. It
 holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
-with no reason, and that a number that isn't a code is refused, each naming `reason`. It holds that every part and
+with no reason, and that a number that isn't a code is refused, each naming `reason`, while a part or a condition
+that isn't one is refused naming `part` or `condition`. It holds that every part and
 every condition has a wire name of its own, and that `PartFailedException` names the part, the reason and the
 driver's words it was given, the camera module and the speaker, keeps those words out of its message, and refuses a
 number that isn't a code. `ReadinessTests`, in `Health/Reporting/`, holds that a
