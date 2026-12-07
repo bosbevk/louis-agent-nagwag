@@ -2,7 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 
-namespace Nagwag.Devices.Service.Tests.Tools;
+namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A camera whose driver writes every picture into the same buffer, as a real driver may: each picture is the buffer

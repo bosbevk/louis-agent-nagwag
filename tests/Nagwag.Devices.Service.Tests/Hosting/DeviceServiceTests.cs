@@ -11,7 +11,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
-using Nagwag.Devices.Service.Tests.Tools;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 

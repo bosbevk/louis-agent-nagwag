@@ -2,7 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 
-namespace Nagwag.Devices.Service.Tests.Tools;
+namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A presence and heat sensor that never finishes a reading on its own, so a test can cancel the call mid-read and

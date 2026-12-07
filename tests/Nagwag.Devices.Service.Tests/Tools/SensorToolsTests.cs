@@ -6,6 +6,7 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;

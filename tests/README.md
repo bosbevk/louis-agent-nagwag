@@ -24,7 +24,8 @@ terms' link), and every entry its picture. Run them with
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
 and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
-network. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
+network. Its `Tools/` tests share four test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`, `HeldSensor`,
+`HeldSpeaker` and `ReusingCamera`, each told below where a test uses it. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
 pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never

@@ -758,7 +758,8 @@ state, so the input counts only there.
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
 its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't a whole
 number refused before the camera is asked, and a cancelled pan.
-`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. `CaptureFrameTests` calls the picture tool the
+`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
+`HeldSpeaker` and `ReusingCamera`, sit apart from the tests in `Tools/Fakes/`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,

@@ -2,7 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 
-namespace Nagwag.Devices.Service.Tests.Tools;
+namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A camera that stays mid-turn, or mid-picture, until the test lets it go, so a test can ask for more while the

@@ -2,7 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Emulators.Speech;
 
-namespace Nagwag.Devices.Service.Tests.Tools;
+namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A speaker that keeps playing until the test lets it stop, cancelled or not, so a test can ask for more while it
