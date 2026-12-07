@@ -23,6 +23,23 @@ public class WorkFailuresTests
     public void AnyOtherFailure_IsTheControllersOwnWork(Exception failure) =>
         Assert.That(WorkFailures.Of(failure), Is.EqualTo(WorkFailure.ControllerWorkFailed));
 
+    /// <summary>
+    /// The head's turn failing is told by the driver's own failure inside it, never by the wrapper, which says
+    /// nothing of its own.
+    /// </summary>
+    [Test]
+    public void TheHeadsTurnFailing_IsToldByTheDriversOwnFailure()
+    {
+        var driver = new InvalidOperationException("the motor lost its place");
+
+        Assert.That(WorkFailures.Cause(new HeadTurnFailedException(driver)), Is.SameAs(driver));
+    }
+
+    /// <summary>Any other failure is told as it is.</summary>
+    [TestCaseSource(nameof(OtherFailures))]
+    public void AnyOtherFailure_IsToldAsItIs(Exception failure) =>
+        Assert.That(WorkFailures.Cause(failure), Is.SameAs(failure));
+
     /// <summary>Failures that come from anywhere but the head's turn.</summary>
     private static IEnumerable<Exception> OtherFailures() =>
     [

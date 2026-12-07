@@ -192,9 +192,9 @@ with its code and why; a change during a rest cancelling the retry; held work fo
 that fails as its state ends dropped as stale, neither retried nor held; and a failure whose message breaks lines
 logged as one clean line each time. Its `Control/Work/Failures/` tests hold what a failure is and says.
 `WorkFailuresTests` holds the head's turn as the one camera operation, and every other failure as the controller's
-own work. `DiagnosticTextTests` holds the word of why: the head's turn told by the driver's own failure, controls,
-line breaks, separators and direction controls made spaces, white space collapsed and trimmed, a joined emoji kept
-whole, and the text cut to 200 at a whole character.
+own work, and the head's turn told by the driver's own failure. `DiagnosticTextTests`, in `Diagnostics/`, holds the
+word of why: controls, line breaks, separators and direction controls made spaces, white space collapsed and trimmed,
+a joined emoji kept whole, and the text cut to 200 at a whole character.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the

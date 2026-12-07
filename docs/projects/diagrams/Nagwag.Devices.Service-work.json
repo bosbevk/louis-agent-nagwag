@@ -105,7 +105,8 @@
         "kind": "static",
         "members": [
           "+Of(failure): WorkFailure",
-          "  the head's turn, or the controller's"
+          "  the head's turn, or the controller's",
+          "+Cause(failure): the one the log tells"
         ]
       },
       {

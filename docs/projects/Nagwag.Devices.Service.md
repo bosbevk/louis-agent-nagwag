@@ -734,8 +734,9 @@ where it reached, and no new turn starts. The controller waits for that work to 
 begins, so two states' work never overlap.
 
 When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
-means. It gives the failure two names, one for the world and one for the device's own log, and both come from
-`Control/Work/Failures/`, the folder for what a failure is and says, apart from the work itself.
+means. It gives the failure two names, one for the world and one for the device's own log. What the failure is comes
+from `Control/Work/Failures/`, apart from the work itself, and how a word of why is made safe for the log comes from
+`Diagnostics/`, which the whole service shares and which depends on nothing in it.
 
 The first is a code, a `WorkFailure` from the contract, which `WorkFailures.Of` picks by where the failure came from.
 The head's turn failing is `camera_operation_failed`, and everything else is `controller_work_failed`. It is never
@@ -743,13 +744,13 @@ picked by the exception's type, since the same type can come from the driver or 
 refusal past the camera's reach and a delay too long to wait are both an out-of-range argument. The code is what
 leaves the device, as part 12 tells.
 
-The second is a short word of why for the log: the kind of error and its message, never the stack. `DiagnosticText`
-makes it, and the head's turn failing is told by the driver's own failure inside it, never by the wrapper, which says
-nothing of its own. The word is made to be safe in a log. Every control character, line break, line or paragraph
-separator and direction control in the message becomes a space. White space collapses to one space and is trimmed,
-and the whole is cut to 200 letters on the edge of a whole character, so an emoji is kept whole or left out whole. So
-a message can't write a line of its own into the log, or turn the rest of a line around. A zero-width joiner stays,
-since it holds an emoji's parts together.
+The second is a short word of why for the log: the kind of error and its message, never the stack.
+`WorkFailures.Cause` says which failure is told: the head's turn failing is told by the driver's own failure inside
+it, never by the wrapper, which says nothing of its own. `DiagnosticText` then makes the word, made to be safe in a
+log. Every control character, line break, line or paragraph separator and direction control in the message becomes a
+space. White space collapses to one space and is trimmed, and the whole is cut to 200 letters on the edge of a whole
+character, so an emoji is kept whole or left out whole. So a message can't write a line of its own into the log, or
+turn the rest of a line around. A zero-width joiner stays, since it holds an emoji's parts together.
 
 `OngoingWork` logs the failure as a warning, with the state, the code and the clean word, and there is no other path
 for the raw text to reach the log. It keeps the code for the controller. Then it queues `WorkFailed`, stamped with its
@@ -855,9 +856,9 @@ This is the place to look things up.
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
-| `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else |
+| `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
-| `Control/Work/Failures/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`, the head's turn told by the driver's failure inside it: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Diagnostics/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
@@ -1179,12 +1180,13 @@ and a failure whose message carries a line break, an escape and a bell logged as
 and the held line with its code alone. The `Control/Work/Failures/` tests sit with the classes they test.
 `WorkFailuresTests` holds the head's turn failing as a camera operation, and any other failure as the controller's own
 work, even one of the type a driver throws with a driver's message, an out-of-range argument, a timeout or a
-cancellation. `DiagnosticTextTests` holds the word itself: the head's turn told by the driver's own failure inside
-it; a plain message kept behind its type; a line break, an escape and a bell made one space; each of the fifteen
-separators and direction controls made a space; white space collapsed and trimmed; a blank message leaving the type
-alone; an emoji joined by a zero-width joiner kept whole; a long message cut to 200; an emoji across the bound left
-out whole, even where its first two code points would fit; and no message, however long, leaving a control or more
-than 200 letters. `CameraStartTests`, in `State/`, drives the camera as the builder puts it together, through
+cancellation; and the head's turn told by the driver's own failure inside it, any other failure as it is.
+`DiagnosticTextTests`, in `Diagnostics/`, holds the word itself: a plain message kept behind its type; a line break,
+an escape and a bell made one space; each of the fifteen separators and direction controls made a space; white space
+collapsed and trimmed; a blank message leaving the type alone; an emoji joined by a zero-width joiner kept whole; a
+long message cut to 200; an emoji across the bound left out whole, even where its first two code points would fit;
+and no message, however long, leaving a control or more than 200 letters. `CameraStartTests`, in `State/`, drives the
+camera as the builder puts it together, through
 `CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by `HeldStart`.
 It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it passes,
 that nothing is checked or moved when it fails, and that the controller then ends cleanly.

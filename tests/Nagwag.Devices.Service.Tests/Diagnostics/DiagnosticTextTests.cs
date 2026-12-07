@@ -1,6 +1,6 @@
-using Nagwag.Devices.Service.Control.Work.Failures;
+using Nagwag.Devices.Service.Diagnostics;
 
-namespace Nagwag.Devices.Service.Tests.Control.Work.Failures;
+namespace Nagwag.Devices.Service.Tests.Diagnostics;
 
 /// <summary>
 /// A failure's word of why for the log is its type and message on one clean line: every control character, line
@@ -20,16 +20,6 @@ public class DiagnosticTextTests
     public void APlainMessage_IsKeptBehindItsType() =>
         Assert.That(DiagnosticText.From(new InvalidOperationException("the sweep lost its place")),
             Is.EqualTo("InvalidOperationException: the sweep lost its place"));
-
-    /// <summary>
-    /// The head's turn failing is told by the driver's own failure inside it, never by the wrapper, which says
-    /// nothing of its own.
-    /// </summary>
-    [Test]
-    public void TheHeadsTurnFailing_IsToldByTheDriversOwnFailure() =>
-        Assert.That(
-            DiagnosticText.From(new HeadTurnFailedException(new InvalidOperationException("the motor lost its place"))),
-            Is.EqualTo("InvalidOperationException: the motor lost its place"));
 
     /// <summary>
     /// A carriage return, a line feed, an escape and a bell can't start a line of their own: each becomes a space, and

@@ -89,8 +89,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # each state's own work in Control/Work: OngoingWork, the
                                # supervisor, rests a failed work by WorkRetries or holds
                                # it on the register with Failures/WorkFailures' code, and
-                               # logs why as Failures/DiagnosticText makes it (Failures/
-                               # holds what a failure is and says); Watching's Sweep and
+                               # logs why as Diagnostics/DiagnosticText, the service's one
+                               # log cleaner, makes it (Failures/ holds what a failure
+                               # is); Watching's Sweep and
                                # Recovery's RecoveryReturn turn the head only through
                                # HeadTurns, which waits for a caller's job in CameraWork
                                # and throws Failures/HeadTurnFailedException for a

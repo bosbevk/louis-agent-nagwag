@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Work.Failures;
+using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.State;
@@ -99,7 +100,7 @@ public sealed class OngoingWork(
         var code = WorkFailures.Of(failure);
         Volatile.Write(ref _lastFailure, (int)code);
 
-        var failed = new WorkFailedHoles(state, code.Wire(), DiagnosticText.From(failure));
+        var failed = new WorkFailedHoles(state, code.Wire(), DiagnosticText.From(WorkFailures.Cause(failure)));
         logger.LogWarning("{Failed}", MessageText.Format(ControllerMessage.WorkFailed, failed));
         queue.Write(new ControlInput.Made(StateInput.WorkFailed(isCurrentGeneration: true), ticket));
     }

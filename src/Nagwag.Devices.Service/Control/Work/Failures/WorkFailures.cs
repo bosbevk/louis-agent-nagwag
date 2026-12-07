@@ -11,4 +11,11 @@ public static class WorkFailures
     /// <summary>The code for this failure of the controller's own work.</summary>
     public static WorkFailure Of(Exception failure) =>
         failure is HeadTurnFailedException ? WorkFailure.CameraOperationFailed : WorkFailure.ControllerWorkFailed;
+
+    /// <summary>
+    /// The failure the log tells: the driver's own inside the head's turn, since that wrapper says nothing of its own,
+    /// and any other as it is.
+    /// </summary>
+    public static Exception Cause(Exception failure) =>
+        failure is HeadTurnFailedException { InnerException: { } driver } ? driver : failure;
 }

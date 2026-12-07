@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 
-namespace Nagwag.Devices.Service.Control.Work.Failures;
+namespace Nagwag.Devices.Service.Diagnostics;
 
 /// <summary>
 /// A failure's word of why for the device's own log: its type and message on one clean line, at most 200 letters, so
@@ -26,15 +26,11 @@ public static class DiagnosticText
         "\U0000061C\U0000200E\U0000200F\U0000202A\U0000202B\U0000202C\U0000202D\U0000202E" +
         "\U00002066\U00002067\U00002068\U00002069");
 
-    /// <summary>
-    /// The failure's type and message on one clean line, cut on the edge of a whole character. The head's turn failing
-    /// is told by the driver's own failure inside it, since the wrapper says nothing of its own.
-    /// </summary>
+    /// <summary>The failure's type and message on one clean line, cut on the edge of a whole character.</summary>
     public static string From(Exception failure)
     {
-        var told = failure is HeadTurnFailedException { InnerException: { } driver } ? driver : failure;
-        var type = told.GetType().Name;
-        var message = OnOneLine(told.Message);
+        var type = failure.GetType().Name;
+        var message = OnOneLine(failure.Message);
         var text = message.Length == 0 ? type : $"{type}: {message}";
         return CutAtAWholeCharacter(text);
     }
