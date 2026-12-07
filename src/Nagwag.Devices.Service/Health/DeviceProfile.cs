@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -54,7 +55,7 @@ public sealed class DeviceProfile
             [DevicePart.Microphones] = PartPolicy.NotMonitored,
             [DevicePart.Speaker] = PartPolicy.Required,
             [DevicePart.BoardLink] = PartPolicy.NotMonitored
-        }, [new CapabilityRule([DevicePart.Radar, DevicePart.HeatSensor])]);
+        }, [new CapabilityRule(IPresenceSensor.Parts)]);
 
     /// <summary>What the device needs that any one of several parts gives.</summary>
     public IReadOnlyList<CapabilityRule> Capabilities { get; }

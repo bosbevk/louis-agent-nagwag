@@ -20,7 +20,7 @@ public sealed class PretendPresenceSensor : IPresenceSensor
     private static readonly PresenceReading Nothing = new(new RadarReading(false, 0), new HeatReading(false));
 
     private readonly Lock _gate = new();
-    private readonly PretendHealth _health = new(DevicePart.Radar, DevicePart.HeatSensor);
+    private readonly PretendHealth _health = new([.. IPresenceSensor.Parts]);
     private PresenceReading _reading = Nothing;
 
     /// <summary>Its radar reaches 5 metres, the most the LD2410C's manual declares for the real one.</summary>

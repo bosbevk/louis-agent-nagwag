@@ -191,7 +191,7 @@ internal sealed class FittedParts
         [
             new(_camera is not null, _ => _camera!, [DevicePart.CameraModule, DevicePart.HeadPosition]),
             new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
-            new(_presence is not null, _ => _presence!, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(_presence is not null, _ => _presence!, IPresenceSensor.Parts),
             new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
             new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker])
         ];

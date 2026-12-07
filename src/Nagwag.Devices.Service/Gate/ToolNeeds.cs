@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Health;
 
@@ -16,7 +17,7 @@ public static class ToolNeeds
         {
             DeviceTool.CameraCaptureFrame => [Part(DevicePart.CameraModule), Part(DevicePart.FrameStore)],
             DeviceTool.CameraSetPan => [Part(DevicePart.HeadPosition)],
-            DeviceTool.MotionGetPresence => [new CapabilityRule([DevicePart.Radar, DevicePart.HeatSensor])],
+            DeviceTool.MotionGetPresence => [new CapabilityRule(IPresenceSensor.Parts)],
             DeviceTool.ThermalGetHotspots => [Part(DevicePart.ThermalSensor)],
             DeviceTool.AudioSpeak => [Part(DevicePart.Speaker)],
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)

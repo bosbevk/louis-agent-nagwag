@@ -32,9 +32,6 @@ public sealed class PresenceSampler(
     /// <summary>How many samples in a row must fail before sampling is reported as failing.</summary>
     private const int FailingAfter = 3;
 
-    /// <summary>The parts a reading asks.</summary>
-    private static readonly DevicePart[] Sensors = [DevicePart.Radar, DevicePart.HeatSensor];
-
     /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
     private static readonly PresenceReply NothingRead = new(null, null, [], [], []);
 
@@ -64,7 +61,7 @@ public sealed class PresenceSampler(
         PresenceReading reading;
         try
         {
-            reading = await calls.RunAsync(Sensors, presence.ReadAsync, cancellationToken);
+            reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, cancellationToken);
         }
         catch (PartFailedException)
         {
@@ -97,7 +94,7 @@ public sealed class PresenceSampler(
     {
         _failedInARow++;
         if (_failedInARow == FailingAfter)
-            register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, Sensors);
+            register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
         if (_failedInARow != 1)
             return;
 
@@ -112,7 +109,7 @@ public sealed class PresenceSampler(
             return;
 
         _failedInARow = 0;
-        register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, Sensors);
+        register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
         logger.LogInformation("{Recovered}", MessageText.Template(ControllerMessage.PresenceSamplingRecovered));
     }
 }

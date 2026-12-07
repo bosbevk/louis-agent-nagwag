@@ -14,13 +14,10 @@ namespace Nagwag.Devices.Service.Presence;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: a presence reading counts only while its health check can see its sensor</seealso>
 public sealed class PresenceEvidence(HealthRegister register)
 {
-    /// <summary>The two sensors presence is read from, the radar first.</summary>
-    private static readonly DevicePart[] Sensors = [DevicePart.Radar, DevicePart.HeatSensor];
-
     /// <summary>
     /// The two sensors' trust now, taken before a reading so the reading can be held to it afterwards.
     /// </summary>
-    public IReadOnlyList<PartTrust> TrustNow() => register.TrustOf(Sensors);
+    public IReadOnlyList<PartTrust> TrustNow() => register.TrustOf(IPresenceSensor.Parts);
 
     /// <summary>
     /// The reading with each half kept only when its sensor was trusted before the read and after it, with no change

@@ -19,8 +19,6 @@ namespace Nagwag.Devices.Service.Tools;
 /// </summary>
 public sealed class SensorTools
 {
-    /// <summary>The parts a presence reading asks.</summary>
-    private static readonly DevicePart[] PresenceParts = [DevicePart.Radar, DevicePart.HeatSensor];
 
     /// <summary>The part a search for hotspots asks.</summary>
     private static readonly DevicePart[] Thermal = [DevicePart.ThermalSensor];
@@ -74,7 +72,7 @@ public sealed class SensorTools
     {
         using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
         var before = _evidence.TrustNow();
-        var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, callOrState.Token);
+        var reading = await _calls.RunAsync(IPresenceSensor.Parts, _presence!.ReadAsync, callOrState.Token);
 
         // A driver that answers after the call or its state ended answers for a state the camera has left.
         callOrState.Token.ThrowIfCancellationRequested();

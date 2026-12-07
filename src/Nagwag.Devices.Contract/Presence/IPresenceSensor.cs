@@ -8,6 +8,9 @@ namespace Nagwag.Devices.Contract.Presence;
 /// </summary>
 public interface IPresenceSensor : IReportsHealth
 {
+    /// <summary>The parts a presence sensor answers for, the radar and the heat sensor, in that order.</summary>
+    static IReadOnlyList<DevicePart> Parts { get; } = [DevicePart.Radar, DevicePart.HeatSensor];
+
     /// <summary>
     /// How far its radar can sense at all, in metres, as its maker declares it: no setting may ask it to judge further
     /// than this. It is a maximum, never a promise that every target is seen that far.
