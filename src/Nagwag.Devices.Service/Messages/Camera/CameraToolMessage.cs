@@ -19,6 +19,9 @@ public enum CameraToolMessage
     [Description("The camera is taking a picture. Ask again once it has taken it.")]
     CameraCapturing,
 
+    [Description("The camera's state changed after this call was let in, so the camera wasn't asked. Ask again.")]
+    StateChanged,
+
     [Description("""
         The picture is {Bytes} bytes, more than the {MaxBytes} bytes the camera keeps in all. It was not kept.
         """)]

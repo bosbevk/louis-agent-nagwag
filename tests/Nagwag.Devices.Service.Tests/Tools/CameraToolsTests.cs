@@ -8,9 +8,9 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
@@ -29,14 +29,25 @@ public class CameraToolsTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private FrameStore _store = null!;
+    private CameraStates _states = null!;
 
-    /// <summary>A store for the pictures the camera's tools keep, though a pan keeps none.</summary>
+    /// <summary>
+    /// A store for the pictures the camera's tools keep, though a pan keeps none, and the camera's state.
+    /// </summary>
     [SetUp]
-    public void SetUp() => _store = new FrameStore(FrameLimits.Default, TimeProvider.System);
+    public void SetUp()
+    {
+        _store = new FrameStore(FrameLimits.Default, TimeProvider.System);
+        _states = new CameraStates();
+    }
 
-    /// <summary>The store's timer goes with it.</summary>
+    /// <summary>The store's timer and the state's lease go with them.</summary>
     [TearDown]
-    public void TearDown() => _store.Dispose();
+    public void TearDown()
+    {
+        _store.Dispose();
+        _states.Dispose();
+    }
 
     /// <summary>The tool is listed under its wire name and title, with the four hints a client reads.</summary>
     [Test]
@@ -275,7 +286,7 @@ public class CameraToolsTests
     /// The camera's tools for this camera, within the eye's range, keeping pictures in the test's store.
     /// </summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera) =>
-        new CameraTools(EyeRange, camera, _store, new FrameAddress("camera")).ServerTools;
+        new CameraTools(EyeRange, camera, _store, new FrameAddress("camera"), new CameraWork(_states)).ServerTools;
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

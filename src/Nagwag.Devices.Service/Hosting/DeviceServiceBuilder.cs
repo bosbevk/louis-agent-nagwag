@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting;
@@ -147,8 +148,10 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddOptions<DeviceOptions>().BindConfiguration(DeviceOptions.Section).ValidateOnStart();
 
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
-        // part's token. Each part given adds its own tools, and the camera its pictures' resource.
+        // part's token. The camera's state is one for the whole device, and the camera's and the speaker's turns are
+        // taken under its gate. Each part given adds its own tools, and the camera its pictures' resource.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
+        _web.Services.AddSingleton<CameraStates>();
         if (_camera is { } camera)
             AddCamera(camera);
         if (_presence is not null || _thermal is not null)
@@ -195,6 +198,7 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddSingleton(CreateFrameStore);
         _web.Services.AddSingleton(CreateFrameAddress);
         _web.Services.AddSingleton<FrameResource>();
+        _web.Services.AddSingleton<CameraWork>();
         _web.Services.AddSingleton(CreateCameraTools);
         _web.Services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => AddTools(server, cameraTools.ServerTools));
@@ -252,7 +256,8 @@ public sealed class DeviceServiceBuilder
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
-        return new CameraTools(range, camera, store, address);
+        var work = services.GetRequiredService<CameraWork>();
+        return new CameraTools(range, camera, store, address, work);
     }
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>

@@ -424,6 +424,50 @@ Nothing reads the table yet: the controller that will feed it its inputs and act
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
+### 14. A generation and a lease: work that can't outlive its state
+
+![A generation and a lease: CameraStates uses the TransitionTable, makes the StateTicket of the state now and the Held guard, which alone asks whether a ticket is current; CameraWork and SpeechTurn hold CameraStates and take their turn under its gate](diagrams/Nagwag.Devices.Service-lease.svg)
+
+The table says where the camera goes; `CameraStates` is where it is. It holds the state now, starting in Boot, with
+two things beside it. The generation is a number that goes up by one at every change, starting at 1. The lease is a
+cancellation token that lives exactly as long as the state does. Together they make a `StateTicket`, which anything
+that starts work in a state can carry.
+
+`TryChange` reads an input through the table, under one lock, the gate. When the row moves the state, the state, the
+next generation and a new lease are swapped in together, so nothing can ever see a new state with an old generation.
+Then, once the gate is let go, the old lease is cancelled and let go, because cancelling runs whatever was registered
+on it and that must never happen under the lock. A row that keeps the state, such as a second cause joining an alert,
+keeps its generation and its lease, so the work running in it carries on. An input with no row changes nothing.
+Fifty asking for the same change at once make exactly one.
+
+That's the lease pattern from Fowler's patterns of distributed systems. Work started under a state holds a token
+that dies with the state, so it can't outlive it. The generation adds what a token alone can't: it tells a call from
+an earlier state apart from one of this state, even when both still hold a ticket.
+
+The camera's and the speaker's turns take their turn under that same gate, so checking a ticket and taking the turn
+happen as one step, with no change of state between them. They reach the gate only through `Hold()`, which enters it
+and hands back a guard, `CameraStates.Held`. Only the guard can ask whether a ticket is still current, so no turn can
+ask without the gate held. The guard is a ref struct, so the compiler refuses to keep it across an `await`: no turn
+can hold the gate while it waits. That's the Scoped Locking idiom, the gate held for exactly the guard's scope, and
+the gate itself never leaves `CameraStates`.
+
+So each turn has a second way in, with a ticket. `CameraWork` takes the camera for a job under the ticket it was let
+in with, and `SpeechTurn` the speaker. A ticket from an earlier state is refused first, before busy or resting is
+even looked at, and it marks nothing: "The camera's state changed after this call was let in, so the camera wasn't
+asked. Ask again." The speaker's refusal says the same of the speaker. A current ticket then meets the turn's own
+rules as before, so a busy camera still says what it's busy with. Once taken, the turn hands back the call's own
+token joined to the ticket's lease. Work that runs on it stops when the caller cancels or when its state ends: a turn
+caught by a change of state stops where it reached, as a cancelled pan always does.
+
+A ticket's lease may already be ended and let go by the time it is joined, and its token still reads as cancelled and
+still cancels what it is joined to, so work that starts that late stops as it starts.
+
+Nothing hands out tickets yet, so the camera's and the speaker's tools still take their turn the way they always
+have, with no ticket to check, under the same gate. The camera's tools are given the one `CameraWork` the builder
+makes, rather than each making their own, so one camera has one turn.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
@@ -448,14 +492,15 @@ This is the place to look things up.
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
 | `State/InputKind.cs` | The seventeen kinds of input, from the health register, the sensors, the clock, the events and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, and its lease, a token cancelled when that state ends |
+| `State/CameraStates.cs` | The camera's state now, starting in Boot, with its generation and lease as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
-| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
+| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; with a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: the limits first, then the turn, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
-| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent |
+| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; with a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
 | `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id; it answers its own part, the frame store, ok |
@@ -471,9 +516,9 @@ This is the place to look things up.
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, and an id that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles` and `DeviceIdNotPlainHoles` |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, a picture too large, when and where one was taken, and not found |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, when and where one was taken, and not found |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
-| `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, resting, cut off, and said in full |
+| `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
 | `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
@@ -542,7 +587,12 @@ holds a second utterance refused while the first plays, an utterance cut off at 
 speaker is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only
 once it stops, and an utterance in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
 the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
-counted from silence, and one turn given when many ask at once.
+counted from silence, and one turn given when many ask at once. With a ticket, they hold a current one taking the
+turn with a token joined to the lease, a cancelled call cancelling that token, a ticket from an earlier state refused
+with the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as
+speaking, and one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Tools/`, holds the camera's
+work the same way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan
+does, and frees the camera for the next job.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
@@ -575,6 +625,11 @@ marks nothing, and that a fault for another part marks nothing and is logged, th
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs that have no row
 in their state, such as presence in Boot or in Fault.
+`CameraStatesTests`, beside it, holds `CameraStates`. A new one is in Boot at generation 1 with a live lease, and a
+change moves the state, counts the next generation and ends the old lease. An input with no row changes nothing, and
+a row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
+cancels what it is joined to. A ticket is current until the state changes, and fifty asking to leave Boot at once
+make one change.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and

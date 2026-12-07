@@ -36,6 +36,12 @@ size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a pictur
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
 and a cancelled picture frees the camera for the next job.
 
+Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
+the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
+state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while the camera
+turns is refused naming the turn; and fifty asking at once get one take. With `HeldCamera`, a turn under way whose
+state ends stops where it reached, and the camera is free for the next job once it is let go.
+
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
 sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
 presence reading comes back as its record, the radar and the heat as two parts, with the same JSON as text; that
@@ -52,7 +58,10 @@ speaker is silent, then rests five seconds, and that a caller's cancellation rea
 only once it stops. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
 characters as a person counts them, emoji and accents included, and gives each refusal its own text;
 `SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
-and one turn given when fifty ask at once.
+and one turn given when fifty ask at once. It holds the turn taken with a ticket too: a current one takes it with the
+call's token joined to the lease, which the call's cancellation cancels, and one from an earlier state is refused as
+stale, even while the speaker speaks, and leaves it free. A current ticket while it speaks is refused as speaking,
+and fifty asking at once with a ticket get one turn.
 
 Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
 resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
@@ -77,7 +86,11 @@ argument marks nothing, and that a fault named for another part marks nothing an
 Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-two
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
 its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs no row
-takes from their state, such as presence in Boot or in Fault, or a fault cleared in Watching.
+takes from their state, such as presence in Boot or in Fault, or a fault cleared in Watching. `CameraStatesTests`
+holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts the next
+generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps its
+generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, and fifty
+asking to leave Boot at once make one change.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,

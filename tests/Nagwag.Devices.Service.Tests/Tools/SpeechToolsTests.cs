@@ -7,6 +7,7 @@ using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
@@ -26,10 +27,19 @@ public class SpeechToolsTests
     private static readonly SpeechLimits Limits = SpeechLimits.Default;
 
     private FakeTimeProvider _clock = null!;
+    private CameraStates _states = null!;
 
-    /// <summary>A clock that moves only when a test moves it.</summary>
+    /// <summary>A clock that moves only when a test moves it, and the camera's state.</summary>
     [SetUp]
-    public void SetUp() => _clock = new FakeTimeProvider();
+    public void SetUp()
+    {
+        _clock = new FakeTimeProvider();
+        _states = new CameraStates();
+    }
+
+    /// <summary>The state's lease goes with it.</summary>
+    [TearDown]
+    public void TearDown() => _states.Dispose();
 
     /// <summary>
     /// The tool is listed under its title: it changes the world outside, destroys nothing, is heard again each time,
@@ -220,7 +230,7 @@ public class SpeechToolsTests
     /// <summary>A server with the tool for this speaker, on the test's clock, and a client connected.</summary>
     private Task<InMemoryMcp> ServedAsync(ISpeaker speaker)
     {
-        var turn = new SpeechTurn(Limits, _clock);
+        var turn = new SpeechTurn(Limits, _clock, _states);
         return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools);
     }
 

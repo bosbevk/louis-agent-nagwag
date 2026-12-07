@@ -8,7 +8,6 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Frames;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
@@ -27,15 +26,19 @@ public sealed class CameraTools
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
-    private readonly CameraWork _work = new();
+    private readonly CameraWork _work;
 
-    /// <summary>The camera's tools, for a camera that turns within these limits and keeps its pictures here.</summary>
-    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address)
+    /// <summary>
+    /// The camera's tools, for a camera that turns within these limits, keeps its pictures here and does one job at a
+    /// time by the work it is given.
+    /// </summary>
+    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work)
     {
         _limits = limits;
         _camera = camera;
         _store = store;
         _address = address;
+        _work = work;
 
         // Turning changes the world outside the program and destroys nothing, and the same angle twice leaves the
         // camera where once did.

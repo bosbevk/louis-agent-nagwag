@@ -59,7 +59,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (CameraOptions, checked by CameraOptionsValidator) and the
                                # device's id another (DeviceOptions, DeviceOptionsValidator);
                                # and State/TransitionTable, the rows that change the
-                               # camera's state, each read from a StateInput
+                               # camera's state, each read from a StateInput, and
+                               # State/CameraStates, the state now with its generation
+                               # and lease, under whose gate CameraWork and SpeechTurn
+                               # take their turn
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

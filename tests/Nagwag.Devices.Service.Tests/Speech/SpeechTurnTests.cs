@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Tests.Speech;
 
@@ -13,15 +14,23 @@ namespace Nagwag.Devices.Service.Tests.Speech;
 public class SpeechTurnTests
 {
     private FakeTimeProvider _clock = null!;
+    private CameraStates _states = null!;
     private SpeechTurn _turn = null!;
 
-    /// <summary>A turn with the device's own limits, on a clock that moves only when a test moves it.</summary>
+    /// <summary>
+    /// A turn with the device's own limits, on a clock that moves only when a test moves it, under the camera's state.
+    /// </summary>
     [SetUp]
     public void SetUp()
     {
         _clock = new FakeTimeProvider();
-        _turn = new SpeechTurn(SpeechLimits.Default, _clock);
+        _states = new CameraStates();
+        _turn = new SpeechTurn(SpeechLimits.Default, _clock, _states);
     }
+
+    /// <summary>The state's lease goes with it.</summary>
+    [TearDown]
+    public void TearDown() => _states.Dispose();
 
     /// <summary>A free speaker gives its turn.</summary>
     [Test]
@@ -98,6 +107,110 @@ public class SpeechTurnTests
             {
                 start.Wait();
                 return _turn.TryTake(out var _);
+            }))
+            .ToList();
+
+        start.Set();
+        var answers = await Task.WhenAll(asking);
+
+        Assert.That(answers.Count(taken => taken), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A ticket of the state now takes the speaker, and the token handed back stops when the call is cancelled or the
+    /// state ends.
+    /// </summary>
+    [Test]
+    public void ATicketOfTheStateNow_TakesTheSpeaker_WithTheCallJoinedToTheLease()
+    {
+        using var call = new CancellationTokenSource();
+
+        var taken = _turn.TryTake(_states.Ticket, call.Token, out var joined, out var refusal);
+        using (joined)
+        {
+            Assert.That(taken, Is.True);
+            Assert.That(refusal, Is.Null);
+            Assert.That(joined!.IsCancellationRequested, Is.False);
+
+            _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+
+            Assert.That(joined.IsCancellationRequested, Is.True);
+        }
+    }
+
+    /// <summary>The call's own cancellation reaches the token handed back.</summary>
+    [Test]
+    public void ACancelledCall_CancelsTheTokenHandedBack()
+    {
+        using var call = new CancellationTokenSource();
+        _turn.TryTake(_states.Ticket, call.Token, out var joined, out _);
+        Assert.That(joined, Is.Not.Null);
+        using (joined)
+        {
+            call.Cancel();
+
+            Assert.That(joined!.IsCancellationRequested, Is.True);
+        }
+    }
+
+    /// <summary>
+    /// A ticket from before the state changed is refused, saying so, and the speaker is neither taken nor set resting.
+    /// </summary>
+    [Test]
+    public void ATicketFromAnEarlierState_IsRefused_AndTheSpeakerStaysFree()
+    {
+        var stale = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+
+        var taken = _turn.TryTake(stale, CancellationToken.None, out var joined, out var refusal);
+        var next = _turn.TryTake(_states.Ticket, CancellationToken.None, out var nextJoined, out _);
+        nextJoined?.Dispose();
+
+        Assert.That(taken, Is.False);
+        Assert.That(joined, Is.Null);
+        Assert.That(refusal, Is.EqualTo(MessageText.Template(SpeechToolMessage.StateChanged)));
+        Assert.That(next, Is.True);
+    }
+
+    /// <summary>A ticket from before the state changed is refused as such even while the speaker is speaking.</summary>
+    [Test]
+    public void ATicketFromAnEarlierState_WhileSpeaking_IsRefusedAsStale()
+    {
+        var stale = _states.Ticket;
+        _turn.TryTake(out _);
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+
+        _turn.TryTake(stale, CancellationToken.None, out _, out var refusal);
+
+        Assert.That(refusal, Is.EqualTo(MessageText.Template(SpeechToolMessage.StateChanged)));
+    }
+
+    /// <summary>A ticket of the state now, while the speaker is speaking, is refused saying it is speaking.</summary>
+    [Test]
+    public void ATicketOfTheStateNow_WhileSpeaking_IsRefusedAsSpeaking()
+    {
+        _turn.TryTake(out _);
+
+        var taken = _turn.TryTake(_states.Ticket, CancellationToken.None, out var joined, out var refusal);
+
+        Assert.That(taken, Is.False);
+        Assert.That(joined, Is.Null);
+        Assert.That(refusal, Is.EqualTo(MessageText.Template(SpeechToolMessage.Speaking)));
+    }
+
+    /// <summary>Of many asking at once with a ticket of the state now, exactly one is given the turn.</summary>
+    [Test]
+    public async Task ManyAskingAtOnceWithATicket_ExactlyOneIsGivenTheTurn()
+    {
+        var ticket = _states.Ticket;
+        using var start = new ManualResetEventSlim();
+        var asking = Enumerable.Range(0, 50)
+            .Select(asker => Task.Run(() =>
+            {
+                start.Wait();
+                var taken = _turn.TryTake(ticket, CancellationToken.None, out var joined, out _);
+                joined?.Dispose();
+                return taken;
             }))
             .ToList();
 

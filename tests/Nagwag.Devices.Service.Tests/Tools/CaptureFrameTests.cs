@@ -8,6 +8,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
@@ -29,18 +30,26 @@ public class CaptureFrameTests
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
+    private CameraStates _states = null!;
 
-    /// <summary>A store with the real limits, on a clock that moves only when a test moves it.</summary>
+    /// <summary>
+    /// A store with the real limits, on a clock that moves only when a test moves it, and the camera's state.
+    /// </summary>
     [SetUp]
     public void SetUp()
     {
         _clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 21, 30, 5, TimeSpan.Zero));
         _store = new FrameStore(FrameLimits.Default, _clock);
+        _states = new CameraStates();
     }
 
-    /// <summary>The store's timer goes with it.</summary>
+    /// <summary>The store's timer and the state's lease go with them.</summary>
     [TearDown]
-    public void TearDown() => _store.Dispose();
+    public void TearDown()
+    {
+        _store.Dispose();
+        _states.Dispose();
+    }
 
     /// <summary>
     /// The tool is listed under its wire name and title: it only looks, destroys nothing, keeps a new picture each
@@ -213,7 +222,7 @@ public class CaptureFrameTests
     /// <summary>A server with the camera's tools and the frame resource on this test's store, and a client.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera)
     {
-        var tools = new CameraTools(EyeRange, camera, _store, GateCamera);
+        var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states));
         return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)]);
     }
 
