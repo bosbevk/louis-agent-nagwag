@@ -663,9 +663,12 @@ change no newer than that one is skipped too. So a lost heard after a newer read
 Only a change newer than both counts.
 
 Two states act on entry today, both in `ControllerActions`. Boot checks every part, as above. Recovery starts its
-clear period: it waits `ClearPeriod`, 30 seconds by default, on the device's clock and under Recovery's lease, then
-queues `ClearPeriodEnded`, stamped with Recovery's ticket, which takes the camera back to Watching. A Recovery that
-ends sooner cancels the wait, so its end is never said.
+clear period, a timer `StartTimer` hands back to the controller: it waits `ClearPeriod`, 30 seconds by default, on
+the device's clock, then queues `ClearPeriodEnded`, stamped with Recovery's ticket, which takes the camera back to
+Watching. A Recovery that ends sooner, or the controller's stop, cancels the wait, so its end is never said, and that
+is no failure. The controller watches the timer as one of its own tasks, beside the sampler, the flow and the queue,
+without waiting for it, so it reads its next input at once. Any other failure of the timer, such as a clock that
+can't make it, fails the controller, and it is seen at once, even while the controller waits for its next input.
 
 Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
 radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
@@ -710,8 +713,10 @@ what the radar can sense, which the presence sensor states for itself as `RadarR
 one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
 the program, naming the setting and its value, and *Configuration* below says how to write each.
 
-If the sampler, the flow or the queue fails, the other two are stopped and the failure ends the controller. When the
-service stops, the controller ends only once the state's work has.
+If the sampler, the flow, the queue or a state's timer fails, the others are stopped and the failure ends the
+controller. When the service stops, the controller ends only once the state's work and its timers have. The queue has
+no bound and is never closed, so a write into it is never refused, before the controller reads it, while it does and
+after it stops, and no input is lost on the way in.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -874,7 +879,7 @@ This is the place to look things up.
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
-| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
@@ -883,9 +888,9 @@ This is the place to look things up.
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
 | `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
-| `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader |
+| `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
-| `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; Recovery waits its clear period and answers `ClearPeriodEnded` |
+| `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, the sample period shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in |
@@ -1209,10 +1214,17 @@ It holds a visit walking the states on their real inputs, nobody for the window 
 an input from a state already left dropped while one from the state now counts, an input with no row changing
 nothing and saying so, Boot's own announcement heard once, and a danger in Fault kept and bringing Alert once the
 parts are back. A readiness heard after a newer one is dropped, so a lost behind a newer ready leaves the camera
-watching, and so is a lost older than Boot's check, still waiting in the queue.
-`ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or
-`FailingCamera`. The `Control/Work/` tests hold the controller's own work through it. `WorkRetriesTests` holds the
-rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that isn't a failure refused.
+watching, and so is a lost older than Boot's check, still waiting in the queue. `ClearPeriodTests`, beside it, holds
+Recovery's clear period: its end bringing Watching thirty seconds on, someone sensed again ending it with the state
+and the camera staying in Detection past its end with the controller still running, and the service's stop in
+Recovery ending it with no failure. Over `BrokenClock`, a test clock that throws its own failure for a timer of one
+length, a clock that can't make the clear period fails the controller with that failure, and the failure is seen
+while the controller waits for its next input, with the clock standing still. `ControlQueueTests` holds that a write
+is never refused: one before any reader and one after a reader stopped both reach the next reader, in order.
+`ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or
+another clock, such as `BrokenClock`. The `Control/Work/` tests hold the controller's own work through it.
+`WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that
+isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
 and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
 head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning

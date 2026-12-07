@@ -36,6 +36,9 @@ internal sealed class ControllerRig : IAsyncDisposable
     /// <summary>How long a test waits, in real time, for the controller to reach a state.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>When a test's clock starts: nine at night.</summary>
+    public static readonly DateTimeOffset NineAtNight = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
+
     /// <summary>How far the clock moves at a time when a test lets time pass: one sample period.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
@@ -57,7 +60,20 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>The controller and everything it reads, on this camera, not yet started.</summary>
     public ControllerRig(ICamera camera)
+        : this(camera, new FakeTimeProvider(NineAtNight))
     {
+    }
+
+    /// <summary>The controller and everything it reads, on the pretend camera and this clock, not started.</summary>
+    public ControllerRig(FakeTimeProvider clock)
+        : this(new PretendCamera(), clock)
+    {
+    }
+
+    /// <summary>The controller and everything it reads, on this camera and this clock, not yet started.</summary>
+    private ControllerRig(ICamera camera, FakeTimeProvider clock)
+    {
+        Clock = clock;
         Camera = camera;
         States = new CameraStates(Clock);
         Work = new CameraWork(States);
@@ -80,7 +96,7 @@ internal sealed class ControllerRig : IAsyncDisposable
     }
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
+    public FakeTimeProvider Clock { get; }
 
     /// <summary>The camera the controller turns.</summary>
     public ICamera Camera { get; }

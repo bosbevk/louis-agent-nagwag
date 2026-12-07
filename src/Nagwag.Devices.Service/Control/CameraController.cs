@@ -39,6 +39,14 @@ internal sealed class CameraController(
     ILogger<CameraController> logger)
     : BackgroundService
 {
+    private readonly Lock _gate = new();
+
+    /// <summary>The timers its states started that haven't been seen to end well, watched beside its parts.</summary>
+    private readonly List<Task> _timers = [];
+
+    /// <summary>Says a timer was added since the watched ones were last taken.</summary>
+    private TaskCompletionSource _timerAdded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>The newest health revision the controller has read, so an older one heard later is old news.</summary>
     private long _newestRevision;
 
@@ -70,8 +78,9 @@ internal sealed class CameraController(
     }
 
     /// <summary>
-    /// Samples the sensors, reads the event flow and reads the queue, side by side, until the service stops. One that
-    /// fails stops the others, and its failure ends the controller.
+    /// Samples the sensors, reads the event flow and reads the queue, side by side, until the service stops, and
+    /// watches every timer a state starts beside them. One that fails stops the others, and its failure ends the
+    /// controller.
     /// </summary>
     private async Task RunAsync(CancellationToken stoppingToken)
     {
@@ -82,14 +91,43 @@ internal sealed class CameraController(
             [sampler.RunAsync(running.Token), ReadFlowAsync(running.Token), ReadQueueAsync(running.Token)];
         while (parts.Count > 0)
         {
-            var ended = await Task.WhenAny(parts);
+            // A timer added while this waits wakes it, so its failure is seen even while the queue waits for input.
+            var (timers, added) = WatchedTimers();
+            var ended = await Task.WhenAny([.. parts, .. timers, added]);
             parts.Remove(ended);
             if (!ended.IsFaulted)
                 continue;
 
             await running.CancelAsync();
-            await Task.WhenAll(parts).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await Task.WhenAll([.. parts, .. WatchedTimers().Timers])
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             await ended;
+        }
+
+        await Task.WhenAll(WatchedTimers().Timers);
+    }
+
+    /// <summary>Hands a timer a state started to the controller to watch.</summary>
+    private void Watch(Task timer)
+    {
+        lock (_gate)
+        {
+            _timers.Add(timer);
+            _timerAdded.TrySetResult();
+        }
+    }
+
+    /// <summary>
+    /// The timers still to watch, those that ended well let go, and the signal of the next one added.
+    /// </summary>
+    private (Task[] Timers, Task Added) WatchedTimers()
+    {
+        lock (_gate)
+        {
+            _timers.RemoveAll(timer => timer.IsCompletedSuccessfully);
+            if (_timerAdded.Task.IsCompleted)
+                _timerAdded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return ([.. _timers], _timerAdded.Task);
         }
     }
 
@@ -190,6 +228,7 @@ internal sealed class CameraController(
             return;
 
         await actions.EnterAsync(transition.To, ticket, cancellationToken);
+        Watch(actions.StartTimer(transition.To, ticket, cancellationToken));
         if (states.Ticket.Generation == ticket.Generation)
             ongoing.Start(transition.To, ticket, cancellationToken);
     }

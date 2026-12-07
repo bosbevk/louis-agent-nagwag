@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence holds as ok, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence holds as ok, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -12,6 +12,8 @@
           "ExecuteAsync: the signal, Boot, then",
           "  the sampler, the flow and the queue",
           "  side by side until the service stops",
+          "  and every timer a state starts",
+          "  one that fails ends the controller",
           "  an old state's own input dropped",
           "  a readiness older than one read dropped",
           "  a change: old work ended, then entry, work"
@@ -55,7 +57,9 @@
           "+CheckedRevision",
           "+EnterAsync(state, ticket, token)",
           "  Boot checks every part",
-          "  Recovery starts its clear period"
+          "+StartTimer(state, ticket, token)",
+          "  Recovery's clear period, for the",
+          "  controller to watch"
         ]
       },
       {

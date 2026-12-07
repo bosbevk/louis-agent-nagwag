@@ -180,7 +180,10 @@ together by hand over the pretend parts and flow, on a clock the test moves. It 
 start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
 inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
 a danger in Fault kept until the parts are back, and a readiness older than one already read, or than Boot's check,
-dropped.
+dropped. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end bringing
+Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`, a clock that can't
+make it failing the controller, seen even while the controller waits for input. `ControlQueueTests` holds that a
+write is never refused, before a reader or after one stopped.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
