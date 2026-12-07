@@ -858,7 +858,7 @@ This is the place to look things up.
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
-| `Diagnostics/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
@@ -1185,8 +1185,10 @@ cancellation; and the head's turn told by the driver's own failure inside it, an
 an escape and a bell made one space; each of the fifteen separators and direction controls made a space; white space
 collapsed and trimmed; a blank message leaving the type alone; an emoji joined by a zero-width joiner kept whole; a
 long message cut to 200; an emoji across the bound left out whole, even where its first two code points would fit;
-and no message, however long, leaving a control or more than 200 letters. `CameraStartTests`, in `State/`, drives the
-camera as the builder puts it together, through
+and no message, however long, leaving a control or more than 200 letters. A driver's own words come out exactly as the
+same words in a failure's message do, none or only white space leave nothing, and long words are cut at 200 with an
+emoji across the bound left out whole. `CameraStartTests`, in `State/`, drives the camera as the builder puts it
+together, through
 `CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by `HeldStart`.
 It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it passes,
 that nothing is checked or moved when it fails, and that the controller then ends cleanly.

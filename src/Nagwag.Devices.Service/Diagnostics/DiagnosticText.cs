@@ -5,8 +5,8 @@ using System.Text;
 namespace Nagwag.Devices.Service.Diagnostics;
 
 /// <summary>
-/// A failure's word of why for the device's own log: its type and message on one clean line, at most 200 letters, so
-/// a message can never write a line of its own into the log or turn the rest of a line around.
+/// A word of why for the device's own log, a failure's type and message or a driver's own words, on one clean line of
+/// at most 200 letters, so it can never write a line of its own into the log or turn the rest of a line around.
 /// </summary>
 /// <remarks>
 /// It goes no further than the log. A clean message can still name a path or a host, so what leaves the device is a
@@ -34,6 +34,9 @@ public static class DiagnosticText
         var text = message.Length == 0 ? type : $"{type}: {message}";
         return CutAtAWholeCharacter(text);
     }
+
+    /// <summary>A driver's own words on one clean line, cut the same way; none at all when it gave none.</summary>
+    public static string From(string? detail) => CutAtAWholeCharacter(OnOneLine(detail ?? string.Empty));
 
     /// <summary>
     /// The words of the text with one space between each: every run of white space, control characters, line

@@ -115,6 +115,7 @@
         "kind": "static",
         "members": [
           "+From(failure): one clean line",
+          "+From(detail): a driver's words, alike",
           "  at most 200 letters, for the log"
         ]
       },

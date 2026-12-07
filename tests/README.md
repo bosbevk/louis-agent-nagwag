@@ -194,7 +194,8 @@ logged as one clean line each time. Its `Control/Work/Failures/` tests hold what
 `WorkFailuresTests` holds the head's turn as the one camera operation, and every other failure as the controller's
 own work, and the head's turn told by the driver's own failure. `DiagnosticTextTests`, in `Diagnostics/`, holds the
 word of why: controls, line breaks, separators and direction controls made spaces, white space collapsed and trimmed,
-a joined emoji kept whole, and the text cut to 200 at a whole character.
+a joined emoji kept whole, and the text cut to 200 at a whole character, a driver's own words cleaned exactly as the
+same words in a failure's message.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the

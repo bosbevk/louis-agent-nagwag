@@ -107,4 +107,36 @@ public class DiagnosticTextTests
             Assert.That(text.IndexOf(RightToLeftOverride, StringComparison.Ordinal), Is.EqualTo(-1));
         });
     }
+
+    /// <summary>
+    /// A driver's own words come out cleaned exactly as the same words in a failure's message do: one rule, whichever
+    /// way in.
+    /// </summary>
+    [Test]
+    public void ADriversWords_AreCleanedAsAFailuresMessageIs()
+    {
+        const string words =
+            $"lost /var/lib/head.cal\r\nfail: forged\U0000001B[2J\U00000007 {RightToLeftOverride}{Technologist}  end";
+        const string type = "InvalidOperationException: ";
+
+        var asMessage = DiagnosticText.From(new InvalidOperationException(words));
+
+        Assert.That(DiagnosticText.From(words), Is.EqualTo(asMessage[type.Length..]));
+    }
+
+    /// <summary>No words, or only white space and controls, leave nothing to log.</summary>
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" \r\n\t\U00000007 ")]
+    public void NoWords_LeaveNothing(string? words) =>
+        Assert.That(DiagnosticText.From(words), Is.Empty);
+
+    /// <summary>A driver's long words are cut at 200, and an emoji across the bound is left out whole.</summary>
+    [Test]
+    public void ADriversLongWords_AreCutAtAWholeCharacter()
+    {
+        var before = new string('x', DiagnosticText.MaxLength - 3);
+
+        Assert.That(DiagnosticText.From($"{before}{Technologist}tail"), Is.EqualTo(before));
+    }
 }
