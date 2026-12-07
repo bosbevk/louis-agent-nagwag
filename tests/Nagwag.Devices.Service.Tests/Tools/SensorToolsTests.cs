@@ -1,6 +1,7 @@
 using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -252,6 +253,33 @@ public class SensorToolsTests
 
         Assert.That(async () => await reading, Throws.InstanceOf<OperationCanceledException>());
         await sensor.Cancelled.WaitAsync(Patience);
+    }
+
+    /// <summary>
+    /// A reading under way when the camera leaves the state it was let in under is stopped at the sensor, though its
+    /// caller never cancelled: the state's end reaches the sensor's token, and the call answers an error, never a
+    /// reading.
+    /// </summary>
+    [TestCase(GetPresence)]
+    [TestCase(GetHotspots)]
+    public async Task AReadingUnderWay_IsStoppedAtTheSensor_WhenItsStateEnds(string name)
+    {
+        var sensor = new HeldSensor();
+        using var states = new CameraStates(new FakeTimeProvider());
+        var tools = ToolsOver(sensor, sensor, await CheckedRegisterAsync(sensor, sensor));
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(states));
+        var reading = CallAsync(mcp.Client, name);
+        await sensor.Reading.WaitAsync(Patience);
+
+        states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var stopped = await Task.WhenAny(sensor.Cancelled, Task.Delay(Patience)) == sensor.Cancelled;
+        var result = await reading;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The state ended, and the sensor's reading went on.");
+            Assert.That(result.IsError, Is.True);
+        });
     }
 
     /// <summary>

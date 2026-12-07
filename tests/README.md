@@ -67,8 +67,10 @@ presence reading comes back as its record, the radar and the heat as two parts a
 JSON as text; that nothing sensed comes back as nothing detected, not an error; that, on pretend sensors both reading
 someone at 2 metres, a sensor marked down is left out of the reply though it still reads, and named with its
 condition and why, the other half kept, and with both down neither half comes back; that two hotspots come back in
-order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
-reaches the sensor's token. A reading with no ticket, of either sensor, is refused and the sensor never asked.
+order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading,
+that a cancelled call reaches the sensor's token, and that a change of state stops a reading at the sensor too,
+though the caller never cancelled, and the call answers an error. A reading with no ticket, of either sensor, is
+refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
 with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is

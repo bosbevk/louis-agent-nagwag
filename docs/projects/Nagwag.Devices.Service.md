@@ -347,11 +347,12 @@ with too.
 ### 10. Who is there, and where it's warm: two readings as records
 
 The client calls `motion_get_presence`, which takes no input. `SensorTools` asks the presence sensor for a reading
-with the call's token. The answer is the contract's `PresenceReply`, a typed record, sent as MCP's structured
-content: a JSON object with three parts, `radar`, `heat` and `leftOut`. The radar says whether it saw something move
-and how far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded
-into one verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying
-no, and never an error.
+with the call's token joined to the lease of the state the call was let in under, which part 14 tells. A reading takes
+no turn, but it still stops when the camera leaves that state, as a pan or an utterance does. The answer is the
+contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with three parts,
+`radar`, `heat` and `leftOut`. The radar says whether it saw something move and how far away, in metres, and the heat
+sensor whether it felt a body's warmth. They stay two parts, never folded into one verdict, so a later check can see
+which of them agreed. Nothing detected is a reading too, both parts saying no, and never an error.
 
 A sensor that isn't working gives no reading at all, even when its driver still answers one. After the read, the
 tool hands the reading to `PresenceEvidence`, the one filter the controller's sampler reads presence through too, in
@@ -1026,7 +1027,7 @@ This is the place to look things up.
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls`, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: a reading's halves kept only while the register holds each sensor as ok, asked after the read, and each half left out named as the register holds it |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
@@ -1169,10 +1170,11 @@ the SDK answers an address nothing serves, under the default version and under `
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
 and object schemas, a presence reading answered as its record with the radar and the heat apart, nothing left out,
 and the same JSON as text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an
-empty list, and a cancelled call that reaches the sensor's token, and each reading with no ticket refused with the
-sensor never asked. On pretend sensors that both read someone at 2 metres, it holds the radar marked down left out and
-named by its wire names, the heat sensor's half kept; the heat sensor marked down left out the same way, the radar's
-kept; and with both marked down, no reading at all and both named in order.
+empty list, a cancelled call that reaches the sensor's token, a reading caught by a change of state stopped at the
+sensor and answered as an error, and each reading with no ticket refused with the sensor never asked. On pretend
+sensors that both read someone at 2 metres, it holds the radar marked down left out and named by its wire names, the
+heat sensor's half kept; the heat sensor marked down left out the same way, the radar's kept; and with both marked
+down, no reading at all and both named in order.
 `HeldSensor` is a sensor those tests keep mid-reading.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
 its one input, an utterance that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the

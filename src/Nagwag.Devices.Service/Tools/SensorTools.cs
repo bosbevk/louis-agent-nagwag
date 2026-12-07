@@ -63,8 +63,8 @@ public sealed class SensorTools
     public async Task<PresenceReply> GetPresenceAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        RequireAdmitted(call, DeviceTool.MotionGetPresence);
-        var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, cancellationToken);
+        using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
+        var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, callOrState.Token);
         return _evidence.KeepOkHalves(reading);
     }
 
@@ -76,19 +76,23 @@ public sealed class SensorTools
     public async Task<ThermalReading> GetHotspotsAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        RequireAdmitted(call, DeviceTool.ThermalGetHotspots);
-        var hotspots = await _calls.RunAsync(Thermal, _thermal!.FindHotspotsAsync, cancellationToken);
+        using var callOrState = JoinedToItsState(call, DeviceTool.ThermalGetHotspots, cancellationToken);
+        var hotspots = await _calls.RunAsync(Thermal, _thermal!.FindHotspotsAsync, callOrState.Token);
         return new ThermalReading(hotspots);
     }
 
     /// <summary>
-    /// A reading no gate let in reads nothing. Its answer is a record, so the refusal is thrown, and the SDK answers
-    /// it as the tool's error, with these words.
+    /// The call's token joined to the lease of the state the gate let it in under, so the sensor stops when either
+    /// ends. A reading no gate let in reads nothing: its answer is a record, so the refusal is thrown, and the SDK
+    /// answers it as the tool's error, with these words.
     /// </summary>
-    private static void RequireAdmitted(RequestContext<CallToolRequestParams> call, DeviceTool tool)
+    private static CancellationTokenSource JoinedToItsState(
+        RequestContext<CallToolRequestParams> call, DeviceTool tool, CancellationToken cancellationToken)
     {
-        if (!AdmittedCall.TryFindTicket(call, tool, out _, out var notAdmitted))
+        if (!AdmittedCall.TryFindTicket(call, tool, out var ticket, out var notAdmitted))
             throw new McpException(notAdmitted);
+
+        return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
     }
 
     /// <summary>
