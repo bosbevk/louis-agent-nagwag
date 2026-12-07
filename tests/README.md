@@ -22,9 +22,10 @@ the picture a test shows from its folder. The pretend presence sensor, thermal s
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still
 read. A part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head a pan,
 the camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands
-the camera what a test sends, in its order. It also holds that every one of the camera's night pictures has its entry
-in `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
-terms' link), and every entry its picture. Run them with
+the camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is
+lost as the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every
+one of the camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public
+domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
@@ -213,11 +214,12 @@ failing until a reading clears it, while a part's own fault is the part's alone.
 controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the
 test moves. It holds nothing checked before the start signal, Boot's check bringing Watching, a clean end while
 waiting, a visit walking the states on their real inputs, an input from a state already left dropped, an input with
-no row logged, Boot's own announcement heard once, a danger in Fault kept until the parts are back, and a readiness
-older than one already read, or than Boot's check, dropped. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end bringing
-Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`, a clock that can't
-make it failing the controller, seen even while the controller waits for input. `ControlQueueTests` holds that a
-write is never refused, before a reader or after one stopped.
+no row logged, Boot's own announcement heard once, a danger in Fault kept until the parts are back, a readiness older
+than one already read, or than Boot's check, dropped, and an alert request sent while the flow is down bringing Alert
+once it opens again. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end
+bringing Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`, a clock
+that can't make it failing the controller, seen even while the controller waits for input. `ControlQueueTests`
+holds that a write is never refused, before a reader or after one stopped.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
@@ -244,7 +246,11 @@ input the ledger answers before anything else. `EventLedgerTests` holds the corr
 clears, a ledger made again over the same closed-request store among them, which proves ledger recreation, not a
 restart, and whether the driving event was accepted. `EventPromotionTests` holds how a pending event earns its turn and takes it, oldest first and once, with its
 outcomes fed again in order. `AlertCausesTests` holds the focus and the three roles kept apart, and
-`AlertThroughFaultTests` the causes kept through Fault and Boot and Alert restored on the way back.
+`AlertThroughFaultTests` the causes kept through Fault and Boot and Alert restored on the way back. `FlowReaderTests`
+holds the reader that opens the event flow again after a loss, one, two, then every four seconds and from one again
+once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in its order, the outage
+and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait, through its own
+`ScriptedFlow`, and the service's stop ending it with no further try.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,

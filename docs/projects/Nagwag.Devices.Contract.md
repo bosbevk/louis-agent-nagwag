@@ -219,6 +219,14 @@ valid. Both inputs refuse a default id, naming `EventId` or `RequestId`, and an 
 `Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. Turning an id or an input
 into the bytes of a message comes with the board's side, so nothing here reads one from text yet.
 
+A flow has a connection to the board, and the contract says how its reader learns of it. The reader calls
+`OpenAsync` first, which ends only once the flow is connected and its subscription accepted, and only then reads.
+When the connection is lost, or can't be made, the flow throws `FlowLostException`, from `Events/Failures/`, whether
+on the open or in the middle of a read. It's the one failure that says the trouble is the transport's and passes, so
+a reader opens the flow again after it, and after nothing else. It can carry the transport's own failure inside it.
+The flow never promises to hand an input on exactly once: one can come again after a new connection, so a reader
+keeps each by its id.
+
 ![The event flow: IEventFlow hands out FlowInput, a closed set of two sealed cases, an EventOutcome holding a DeviceEventId and an OutcomeKind, and an AlertControl holding an AlertRequestId and an AlertControlKind; neither id converts to the other or to a Guid](diagrams/Nagwag.Devices.Contract-events.svg)
 
 *Decided in:* [decision record 0002](../adr/0002-tools-over-mcp-events-over-mqtt.md),
@@ -263,7 +271,8 @@ This is the place to look things up.
 | `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
 | `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
-| `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `ReadAllAsync(cancellationToken)`, in the order they came |
+| `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
+| `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
 | `Events/OutcomeKind.cs` | `Accepted`, `Confirmed`, `NotConfirmed`, `DangerConfirmed` and `Finished`, each with the name it travels by |
 | `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |

@@ -130,10 +130,17 @@ classes, so the device service can't reach it.
 
 The camera hears what the siren's board decided about its events, and its alert requests and clears, on one flow.
 Until the board's side is built, `PretendEventFlow` stands in for it. A test calls `Send` with an outcome or a
-control, and whoever reads the flow gets each one in the order it was sent, none dropped. A reader with nothing to
-read waits for the next input, and stops waiting when it cancels. Inside, it's a .NET channel with no limit and one
-reader, the camera's. `Send`, like `Sense`, belongs to the pretend class, so the device service, which holds only the
-contract's `IEventFlow`, can't reach it.
+control, and whoever reads the flow gets each one in the order it was sent, none dropped. A reader opens the flow
+first, as the contract asks, and a read before any open, or after the connection was dropped and before the next
+open, is refused. A reader with nothing to read waits for the next input, and stops waiting when it cancels.
+
+A test can play a board that goes away, too. `Drop` cuts the connection a reader holds, so its read ends with the
+contract's `FlowLostException`. `HoldDown` makes every open from then on lost the same way, and `Restore` lets the
+next one connect. What a test sends meanwhile isn't lost: it waits, in its order, for the reader that opens the flow
+again. `Attempts` counts every open a reader tried, lost or not. Inside, it's a .NET channel with no limit and one
+reader, the camera's, and a connection is a cancellation source that `Drop` cancels. `Send`, `Drop`, `HoldDown` and
+`Restore`, like `Sense`, belong to the pretend class, so the device service, which holds only the contract's
+`IEventFlow`, can't reach them.
 
 ## Structure
 
@@ -150,7 +157,7 @@ This is the place to look things up.
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
-| `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then `ReadAllAsync` answers each input in the order sent, until the reader cancels |
+| `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
 
 ## Configuration
 
@@ -197,7 +204,10 @@ thermal sensor though a test had it sense someone and set it only degraded, and 
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
-that cancels stops waiting.
+that cancels stops waiting as its own cancellation, never as a loss. A read before the flow is open is refused. An
+open while the flow is held down is lost, and the first after it is restored opens it, two attempts in all. A drop
+ends the read under way as lost, a read after it is refused until the flow is opened again, and the two inputs sent
+meanwhile are read after that, in their order.
 
 ## Limits and plans
 

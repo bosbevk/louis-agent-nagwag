@@ -29,15 +29,18 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # and its Monitoring, each a MonitoringFault of a
                                # MonitoringKind and the parts it can't see;
                                # State/, the camera's nine OperatingStates; and Events/,
-                               # the board's event flow, IEventFlow, of FlowInput, on two
-                               # ids, DeviceEventId and AlertRequestId, that never mix
+                               # the board's event flow, IEventFlow, opened before it is
+                               # read, of FlowInput, on two ids, DeviceEventId and
+                               # AlertRequestId, that never mix, and in Events/Failures/
+                               # FlowLostException, the one loss a reader tries again
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which turns at once,
                                # refuses past its reach of -35 to 35, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
                                # their manifest; the pretend presence sensor, thermal
                                # sensor and speaker, in their own folders; and
-                               # Events/PretendEventFlow, the board's word as a test sends it
+                               # Events/PretendEventFlow, the board's word as a test sends it,
+                               # with a connection a test can drop or hold down
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -87,7 +90,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # and lease, under whose gate CameraWork and SpeechTurn
                                # take their turn; and Control/Events/EventLedger, what the
                                # camera knows of its events and the alert's causes, with
-                               # its records, AlertCauses and the ClosedRequests store;
+                               # its records, AlertCauses and the ClosedRequests store,
+                               # and Control/Events/FlowReader, which opens the flow again
+                               # after each loss, one, two, then every four seconds;
                                # and Control/CameraController, which FittedParts registers
                                # for a camera given its event flow: once the signal opens,
                                # Boot's check, then one ControlQueue read one change at a

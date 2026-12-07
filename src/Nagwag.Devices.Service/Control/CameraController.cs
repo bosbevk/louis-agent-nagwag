@@ -1,6 +1,5 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
-using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
@@ -35,7 +34,7 @@ internal sealed class CameraController(
     ControllerActions actions,
     OngoingWork ongoing,
     PresenceSampler sampler,
-    IEventFlow flow,
+    FlowReader flow,
     ILogger<CameraController> logger)
     : BackgroundService
 {
@@ -88,7 +87,7 @@ internal sealed class CameraController(
 
         // The sampler's clock is set before the queue is read, so a reading after the first change is never missed.
         List<Task> parts =
-            [sampler.RunAsync(running.Token), ReadFlowAsync(running.Token), ReadQueueAsync(running.Token)];
+            [sampler.RunAsync(running.Token), flow.RunAsync(running.Token), ReadQueueAsync(running.Token)];
         while (parts.Count > 0)
         {
             // A timer added while this waits wakes it, so its failure is seen even while the queue waits for input.
@@ -129,13 +128,6 @@ internal sealed class CameraController(
                 _timerAdded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             return ([.. _timers], _timerAdded.Task);
         }
-    }
-
-    /// <summary>Puts each input of the event flow on the queue, as it comes.</summary>
-    private async Task ReadFlowAsync(CancellationToken cancellationToken)
-    {
-        await foreach (var input in flow.ReadAllAsync(cancellationToken))
-            queue.Write(new ControlInput.FromFlow(input));
     }
 
     /// <summary>Takes each input in turn, and runs what it does to its end before the next.</summary>

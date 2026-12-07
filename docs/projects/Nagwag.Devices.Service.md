@@ -664,7 +664,7 @@ offered.
 
 ### 16. The camera's controller: one queue, one change at a time
 
-![The camera's controller: CameraController waits for StartupSignal, holds the ControlQueue, ControllerActions and the PresenceSampler; the queue holds ControlInputs, a made or sensed one carrying its StateTicket; the sampler makes PresenceEdges, which make the PresenceChanges; the actions and the sampler write into the queue and read ControllerOptions, which ControllerOptionsValidator checks, each wait against WaitLimits](diagrams/Nagwag.Devices.Service-controller.svg)
+![The camera's controller: CameraController waits for StartupSignal, holds the ControlQueue, ControllerActions, the FlowReader, which opens the event flow again after each loss, and the PresenceSampler; the queue holds ControlInputs, a made or sensed one carrying its StateTicket; the sampler makes PresenceEdges, which make the PresenceChanges; the actions and the sampler write into the queue and read ControllerOptions, which ControllerOptionsValidator checks, each wait against WaitLimits](diagrams/Nagwag.Devices.Service-controller.svg)
 
 The table says where the camera may go, and the ledger what its events say. `CameraController` is what puts them to
 work. It's a background service the builder adds for a camera, so it starts with the service, and the first thing it
@@ -685,6 +685,24 @@ waits for the old state's work to end, since the change has already stopped it. 
 answers are fed first. Then the new state's entry runs, and after it the new state's work, unless a follow-up already
 moved the camera on, so a state the camera only passed through never acts. That's the Event-Driven Consumer from
 Enterprise Integration Patterns, with a single reader, so two changes can never interleave.
+
+The board's outcomes and controls reach the queue through `FlowReader`, which opens the flow before it reads it. The
+contract's `OpenAsync` ends only once the flow is connected and its subscription accepted, and a read before that is
+refused. When the connection is lost, or can't be made, the flow throws the contract's `FlowLostException`, and that's
+the one failure the reader tries again. It waits one second, then two, then four, and every four seconds after that
+until the flow opens; once it opens, the next loss starts again from one second. The outage is logged once, as a
+warning with why, cleaned by `DiagnosticText`, and its end once, at information. So a board away for an hour leaves
+two lines, not nine hundred. Any other failure, such as an open the board refuses or an input that can't be read,
+isn't tried again: it stops the reader, and the controller with it, since trying a fault in the code again would only
+loop. A flow that ends while the camera still reads it does the same, and so does a read cancelled by anything but the
+service's own stop, because either would leave the camera deaf to the board. The service's stop ends the reader at
+once, with no further try. That's Microsoft's Retry pattern, with a capped exponential backoff, kept to the transient
+fault alone.
+
+What the board sends while the flow is down isn't lost: the flow keeps it, and the reader puts it on the queue, in its
+order, once the flow opens. The flow doesn't promise to hand an input on exactly once, though, so an input can come
+again after a new connection. The ledger already holds for that, as part 15 tells: a duplicate outcome is ignored, and
+a request already open or already cleared is no new cause.
 
 An input the controller's own work made carries the `StateTicket` of the state that made it, and counts only in that
 state. When its generation isn't the camera's now, it is dropped before the table, logged at debug. That's a fencing
@@ -963,7 +981,7 @@ This is the place to look things up.
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
-| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
@@ -994,10 +1012,11 @@ This is the place to look things up.
 | `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
 | `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
+| `Control/Events/FlowReader.cs` | Opens the event flow, then puts each input on the queue; a `FlowLostException` is tried again after one, two, then every four seconds, from one again once it opens, its outage logged once and its end once; any other failure, a flow that ends or a read cancelled by no stop of the service's stops it |
 | `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
-| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again |
-| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles` and `PresenceSamplingFailedHoles` |
+| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with |
+| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles` |
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, the sample period not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
@@ -1302,6 +1321,15 @@ oldest goes first, a turn is taken once, and a `NotConfirmed` alone, an invalid 
 `AlertCausesTests` holds the focus and the three roles apart, and `AlertThroughFaultTests` the causes across Fault: a
 danger in Fault and a request in Boot are kept and restore Alert, a closed request stays out, one of two causes ended
 leaves the other to restore Alert, the only cause ended leaves Watching, and an open cause beats an eligible event.
+`FlowReaderTests`, beside them, holds the reader over the pretend flow on `WatchedClock`, which says each time a timer
+is made, so a test moves the clock only once the reader waits. A flow held down is tried again exactly one, two, then
+four seconds after each failure, and four after that, not a moment before. A dropped connection is opened again a
+second later and the reading goes on, an open flow starts the waits again from one second, and what was sent while it
+was down reaches the queue once it opens, in its order. An outage is logged once, as a warning naming the loss, and
+its end once, at information. A flow that ends, or whose read is cancelled by no stop of ours, stops the reader with
+`EventFlowEnded`'s words. An open the flow refuses, an input it can't read and a fault in its code each stop the
+reader as they are, after one open and with no wait, through `ScriptedFlow`, a flow the test scripts to fail or end.
+The service's stop, while the reader waits or while it reads, ends it with no further try.
 The `Control/` tests hold the controller. `ControllerOptionsValidatorTests` holds that the defaults pass; that each
 of the five waits at nothing, at half a millisecond and a millisecond past the longest is refused naming it and the
 range; that a negative wait is refused as it was written, and every wait at the clock's either end passes; that each
@@ -1336,13 +1364,15 @@ It holds a visit walking the states on their real inputs, nobody for the window 
 an input from a state already left dropped while one from the state now counts, an input with no row changing
 nothing and saying so, Boot's own announcement heard once, and a danger in Fault kept and bringing Alert once the
 parts are back. A readiness heard after a newer one is dropped, so a lost behind a newer ready leaves the camera
-watching, and so is a lost older than Boot's check, still waiting in the queue. `ClearPeriodTests`, beside it, holds
-Recovery's clear period: its end bringing Watching thirty seconds on, someone sensed again ending it with the state
-and the camera staying in Detection past its end with the controller still running, and the service's stop in
-Recovery ending it with no failure. Over `BrokenClock`, a test clock that throws its own failure for a timer of one
-length, a clock that can't make the clear period fails the controller with that failure, and the failure is seen
-while the controller waits for its next input, with the clock standing still. `ControlQueueTests` holds that a write
-is never refused: one before any reader and one after a reader stopped both reach the next reader, in order.
+watching, and so is a lost older than Boot's check, still waiting in the queue. An alert request the board sends
+while the flow's connection is lost brings Alert once the flow opens again, a second or so later, on its second open.
+`ClearPeriodTests`, beside it, holds Recovery's clear period: its end bringing Watching thirty seconds on, someone
+sensed again ending it with the state and the camera staying in Detection past its end with the controller still
+running, and the service's stop in Recovery ending it with no failure. Over `BrokenClock`, a test clock that throws
+its own failure for a timer of one length, a clock that can't make the clear period fails the controller with that
+failure, and the failure is seen while the controller waits for its next input, with the clock standing still.
+`ControlQueueTests` holds that a write is never refused: one before any reader and one after a reader stopped both
+reach the next reader, in order.
 `ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or
 another clock, such as `BrokenClock`. The `Control/Work/` tests hold the controller's own work through it.
 `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that
@@ -1430,7 +1460,9 @@ is. Nothing outside runs the health check yet, since the service has no health e
 work yet. Held work stays held until the state changes, and the controller's take isn't first in line, as part 17
 tells. A picture's stamp keeps the state and the generation it was taken under, but not yet which event it belongs
 to: N2.5 reads that from the generation. The tests hold a second camera job while one is held mid-turn or
-mid-picture, but not two that arrive at almost the same instant.
+mid-picture, but not two that arrive at almost the same instant. Only the pretend flow stands behind the event flow,
+so its connection, its subscription and what it keeps while it is down are the pretend one's: the board's own flow
+comes with part 4, and the pretend flow's tests are written against the contract alone, for that flow to pass too.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs

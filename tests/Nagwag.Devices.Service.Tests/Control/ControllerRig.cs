@@ -19,7 +19,6 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
-using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -94,8 +93,9 @@ internal sealed class ControllerRig : IAsyncDisposable
         var evidence = new PresenceEvidence(Register);
         var sampler =
             new PresenceSampler(Presence, evidence, calls, Register, States, Queue, options, Clock, SamplerLogger);
+        var reader = new FlowReader(Flow, Queue, Clock, FlowLogger);
         _controller = new CameraController(
-            Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, Flow, Logger);
+            Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, reader, Logger);
     }
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
@@ -133,6 +133,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the controller's ongoing work logged.</summary>
     public RecordingLogger<OngoingWork> WorkLogger { get; } = new();
+
+    /// <summary>What the flow reader logged.</summary>
+    public RecordingLogger<FlowReader> FlowLogger { get; } = new();
 
     /// <summary>What the presence sampler logged.</summary>
     public RecordingLogger<PresenceSampler> SamplerLogger { get; } = new();

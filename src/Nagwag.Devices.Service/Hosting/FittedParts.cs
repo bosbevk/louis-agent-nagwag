@@ -106,13 +106,14 @@ internal sealed class FittedParts
     }
 
     /// <summary>
-    /// Runs the camera's states: the flow it reads, what it knows of its events, its one queue of inputs, the actions
-    /// each state takes, the work each state does with the head, the presence it samples, and the controller that
-    /// reads them all once the service has started.
+    /// Runs the camera's states: the flow it reads, and opens again when it's lost, what it knows of its events, its
+    /// one queue of inputs, the actions each state takes, the work each state does with the head, the presence it
+    /// samples, and the controller that reads them all once the service has started.
     /// </summary>
     private static void AddController(IServiceCollection services, IEventFlow flow)
     {
         services.AddSingleton(flow);
+        services.AddSingleton<FlowReader>();
         services.AddSingleton<ClosedRequests>();
         services.AddSingleton(CreateEventLedger);
         services.AddSingleton<ControlQueue>();

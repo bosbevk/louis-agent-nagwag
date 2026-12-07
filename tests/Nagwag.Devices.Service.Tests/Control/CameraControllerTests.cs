@@ -16,7 +16,7 @@ namespace Nagwag.Devices.Service.Tests.Control;
 /// <summary>
 /// The camera's controller reads every input from one queue and runs each change to its end. It does nothing before
 /// the service's start signal opens, runs Boot's check, walks the states on the sensors, the event flow, the clock and
-/// the health register, and drops its own inputs that come from a state it already left.
+/// the health register, drops its own inputs that come from a state it already left, and reads on through a lost flow.
 /// </summary>
 public class CameraControllerTests
 {
@@ -203,6 +203,26 @@ public class CameraControllerTests
 
         await _rig.UntilAsync(Alert);
         Assert.That(heldInFault, Is.EqualTo(Fault));
+    }
+
+    /// <summary>
+    /// An alert request the board sends while the flow's connection is lost isn't lost with it: the flow opens again a
+    /// second later, and the camera reads it and enters Alert.
+    /// </summary>
+    [Test]
+    public async Task AnAlertSentWhileTheFlowIsDown_BringsAlert_OnceItOpensAgain()
+    {
+        await _rig.StartWatchingAsync();
+
+        _rig.Flow.Drop();
+        _rig.Flow.Send(new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request));
+        var waited = await _rig.PassTimeUntilAsync(Alert, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waited, Is.InRange(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)));
+            Assert.That(_rig.Flow.Attempts, Is.EqualTo(2));
+        });
     }
 
     /// <summary>The flow brings this outcome for the event, and the camera reaches this state.</summary>

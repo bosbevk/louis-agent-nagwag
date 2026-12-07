@@ -5,8 +5,8 @@ using Nagwag.Devices.Service.Messages.Control.Holes;
 namespace Nagwag.Devices.Service.Messages.Control;
 
 /// <summary>
-/// What the camera's controller logs about an input that changed nothing, its own work failing, and its presence
-/// sampling failing and coming back.
+/// What the camera's controller logs about an input that changed nothing, its own work failing, its presence
+/// sampling failing and coming back, and its event flow lost, open again, or ended.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ControllerMessage
@@ -41,5 +41,21 @@ public enum ControllerMessage
     PresenceSamplingFailed,
 
     [Description("Presence sampling reads again.")]
-    PresenceSamplingRecovered
+    PresenceSamplingRecovered,
+
+    [Description("""
+        The event flow lost its connection to the siren's board ({Error}), so the camera opens it again, waiting one,
+        two, then four seconds between tries, until it opens.
+        """)]
+    [Holes(typeof(EventFlowLostHoles))]
+    EventFlowLost,
+
+    [Description("The event flow is open again, and the camera reads it.")]
+    EventFlowRecovered,
+
+    [Description("""
+        The event flow ended while the camera still read it, which a board's flow never does, so the camera's
+        controller stopped.
+        """)]
+    EventFlowEnded
 }
