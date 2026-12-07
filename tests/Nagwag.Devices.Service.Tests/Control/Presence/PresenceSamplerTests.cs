@@ -79,6 +79,35 @@ public class PresenceSamplerTests
         Assert.That(_rig.States.Current, Is.EqualTo(Detection));
     }
 
+    /// <summary>
+    /// One reading that hangs longer than the window and then comes back with nobody never ends the visit: the time it
+    /// hung read nothing. Readings on time after it end the visit a whole window later.
+    /// </summary>
+    [Test]
+    public async Task AStalledReadOfNobody_NeverEndsAVisit_UntilAWholeWindowOfReadings()
+    {
+        await _rig.StartWatchingAsync();
+        await _rig.SenseUntilAsync(Radar(4), Detection);
+        var stalls = 0;
+
+        // The next reading hangs fifteen seconds, longer than the window, and comes back with nobody there.
+        _rig.Presence.Sense(Nobody());
+        _rig.Presence.DuringRead(() =>
+        {
+            if (Interlocked.Increment(ref stalls) == 1)
+                _rig.Clock.Advance(TimeSpan.FromSeconds(15));
+        });
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        var afterTheStall = _rig.States.Current;
+        var toEnd = await _rig.PassTimeUntilAsync(Recovery, TimeSpan.FromSeconds(12));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterTheStall, Is.EqualTo(Detection));
+            Assert.That(toEnd, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(8.5)));
+        });
+    }
+
     /// <summary>With the radar down, the heat sensor feeling nobody for a minute never ends Tracking.</summary>
     [Test]
     public async Task TheHeatSensorAlone_FeelingNobody_NeverEndsTracking()

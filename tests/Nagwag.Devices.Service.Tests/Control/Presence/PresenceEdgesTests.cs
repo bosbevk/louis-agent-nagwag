@@ -86,9 +86,9 @@ public class PresenceEdgesTests
     {
         _edges.Observe(First, At(1), Radar(2));
 
-        var early = _edges.Observe(First, At(10.5), Nobody());
+        var early = Readings(First, 1.5, 10.5, Nobody());
         var onTime = _edges.Observe(First, At(11), Nobody());
-        var later = _edges.Observe(First, At(20), Nobody());
+        var later = Readings(First, 11.5, 20, Nobody());
 
         Assert.Multiple(() =>
         {
@@ -104,7 +104,7 @@ public class PresenceEdgesTests
     [Test]
     public void WithNobodySeen_TheWindowCountsFromTheStatesStart()
     {
-        var early = _edges.Observe(First, At(9.5), Nobody());
+        var early = Readings(First, 0.5, 9.5, Nobody());
         var onTime = _edges.Observe(First, At(10), Nobody());
 
         Assert.Multiple(() =>
@@ -119,10 +119,10 @@ public class PresenceEdgesTests
     public void ASightingInsideTheWindow_StartsItAgain()
     {
         _edges.Observe(First, At(1), Radar(4));
-        _edges.Observe(First, At(5), Nobody());
+        Readings(First, 1.5, 7.5, Nobody());
         _edges.Observe(First, At(8), Warmth());
 
-        var notYet = _edges.Observe(First, At(17.5), Nobody());
+        var notYet = Readings(First, 8.5, 17.5, Nobody());
         var onTime = _edges.Observe(First, At(18), Nobody());
 
         Assert.Multiple(() =>
@@ -142,7 +142,7 @@ public class PresenceEdgesTests
         _edges.Observe(First, At(1), Radar(2));
 
         var oneReadingPast = _edges.Observe(First, At(1.5), Radar(4));
-        var notYet = _edges.Observe(First, At(10.5), Radar(4));
+        var notYet = Readings(First, 2, 10.5, Radar(4));
         var onTime = _edges.Observe(First, At(11), Radar(4));
 
         Assert.Multiple(() =>
@@ -179,7 +179,7 @@ public class PresenceEdgesTests
         _edges.Observe(First, At(0.5), Radar(2));
         _edges.Observe(First, At(15), NothingCounts());
 
-        var soon = _edges.Observe(First, At(15.5), Nobody());
+        var soon = Readings(First, 15.5, 24.5, Nobody());
         var aWindowLater = _edges.Observe(First, At(25), Nobody());
 
         Assert.Multiple(() =>
@@ -187,6 +187,40 @@ public class PresenceEdgesTests
             Assert.That(soon, Is.Empty);
             Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
         });
+    }
+
+    /// <summary>
+    /// A reading of nobody that comes after a gap no reading covered, as a read that hung would, is no evidence of
+    /// absence: the window starts again there, and gone and left come only a whole window of readings later.
+    /// </summary>
+    [Test]
+    public void NobodyAfterAGap_NeverEndsAVisit_UntilAWholeWindowOfReadings()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var afterAStall = _edges.Observe(First, At(15.5), Nobody());
+        var notYet = Readings(First, 16, 25, Nobody());
+        var aWindowLater = _edges.Observe(First, At(25.5), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterAStall, Is.Empty);
+            Assert.That(notYet, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
+    /// A sighting after a gap no reading covered still counts at once: a late reading of someone is someone.
+    /// </summary>
+    [Test]
+    public void ASightingAfterAGap_StillCounts()
+    {
+        Readings(First, 0.5, 2, Nobody());
+
+        var afterAStall = _edges.Observe(First, At(15), Radar(2));
+
+        Assert.That(afterAStall, Is.EqualTo(new[] { Sensed, InZone }));
     }
 
     /// <summary>
@@ -207,7 +241,7 @@ public class PresenceEdgesTests
         var coldForAMinute = Enumerable.Range(24, 60)
             .SelectMany(second => _edges.Observe(nextState, At(second), HeatAlone(false)))
             .ToList();
-        var radarBackSoon = _edges.Observe(nextState, At(84), Nobody());
+        var radarBackSoon = Readings(nextState, 84, 92.5, Nobody());
         var aWindowLater = _edges.Observe(nextState, At(93), Nobody());
 
         Assert.Multiple(() =>
@@ -222,6 +256,18 @@ public class PresenceEdgesTests
 
     /// <summary>The time this many seconds after the first state began.</summary>
     private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
+
+    /// <summary>
+    /// The same reading every half second, the sampler's pace, from one time to another, both included, and every
+    /// change they make, in order.
+    /// </summary>
+    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading)
+    {
+        var said = new List<PresenceChange>();
+        for (var seconds = from; seconds <= to; seconds += 0.5)
+            said.AddRange(_edges.Observe(ticket, At(seconds), reading));
+        return said;
+    }
 
     /// <summary>The radar sees someone this far away, and nothing warm, both sensors ok.</summary>
     private static PresenceReply Radar(double metres) =>

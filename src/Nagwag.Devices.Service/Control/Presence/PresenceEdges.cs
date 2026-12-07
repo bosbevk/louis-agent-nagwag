@@ -11,13 +11,17 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
-/// it again. The window counts from the latest of the last sighting, the state's own start and the last reading
-/// nothing counted in, so a single reading past the zone, a slow first sample or a stretch of no evidence never ends
-/// a visit early: unknown is not absence.
+/// it again. The window counts from the latest of the last sighting, the state's own start, the last reading
+/// nothing counted in and the last reading after a gap no reading covered, so a single reading past the zone, a slow
+/// first sample, a read that hung or a stretch of no evidence never ends a visit early: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
 {
+    // How many sample periods may pass between two readings, one missed sample allowed, before the time between
+    // them counts as unknown.
+    private const int SamplesAGapMaySpan = 2;
+
     private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone);
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left);
     private long _generation;
@@ -36,12 +40,14 @@ public sealed class PresenceEdges(ControllerOptions options)
             _zone.Rearm(ticket.Since);
         }
 
-        // Each says a sighting at once, and an absence only once the window has passed.
+        // Each says a sighting at once, and an absence only once the window has passed with readings all through it:
+        // a reading later than one missed sample means a stretch no reading covered.
         var window = options.CorroborationWindow;
+        var longestGap = options.PresenceSamplePeriod * SamplesAGapMaySpan;
         PresenceChange?[] said =
         [
-            _presence.Read(Sensed(reading), now, window),
-            _zone.Read(InZone(reading), now, window)
+            _presence.Read(Sensed(reading), now, window, longestGap),
+            _zone.Read(InZone(reading), now, window, longestGap)
         ];
         return [.. said.Where(change => change is not null).Select(change => change!.Value)];
     }
@@ -84,6 +90,7 @@ public sealed class PresenceEdges(ControllerOptions options)
     private sealed class Edge(PresenceChange rises, PresenceChange falls)
     {
         private DateTimeOffset _missingSince;
+        private DateTimeOffset _lastRead;
         private bool _risen;
         private bool _fallen;
 
@@ -91,22 +98,27 @@ public sealed class PresenceEdges(ControllerOptions options)
         public void Rearm(DateTimeOffset since)
         {
             _missingSince = since;
+            _lastRead = since;
             _risen = false;
             _fallen = false;
         }
 
         /// <summary>The change this reading makes to the condition, if it makes one.</summary>
-        public PresenceChange? Read(Evidence evidence, DateTimeOffset now, TimeSpan window)
+        public PresenceChange? Read(Evidence evidence, DateTimeOffset now, TimeSpan window, TimeSpan longestGap)
         {
+            var gap = now - _lastRead;
+            _lastRead = now;
+
+            // A sighting counts at once, however late its reading came.
             if (evidence == Evidence.Seen)
             {
                 _missingSince = now;
                 return Said(ref _risen, rises);
             }
 
-            // Unknown is not absence: a time when nothing counted can't be counted as nobody there, so the window
-            // starts again.
-            if (evidence == Evidence.Unknown)
+            // Unknown is not absence: a time when nothing counted, or a gap no reading covered, can't be counted as
+            // nobody there, so the window starts again.
+            if (evidence == Evidence.Unknown || gap > longestGap)
             {
                 _missingSince = now;
                 return null;
