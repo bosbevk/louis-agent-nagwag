@@ -5,8 +5,8 @@ using Nagwag.Devices.Service.Messages.Gate.Holes;
 namespace Nagwag.Devices.Service.Messages.Gate;
 
 /// <summary>
-/// What a caller hears when the camera's gate doesn't let its call in, and why, or when a call it let in was cut off by
-/// a change of state or failed on the device.
+/// What a caller hears when the camera's gate doesn't let its call in, and why, or when a call it let in had arguments
+/// that couldn't be read, was cut off by a change of state, or failed on the device.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum GateMessage
@@ -30,6 +30,10 @@ public enum GateMessage
     [Description("{Part} is {Condition}, {Reason}")]
     [Holes(typeof(PartNotOkHoles))]
     PartNotOk,
+
+    [Description("The arguments for {Tool} couldn't be read against its input schema; check each one and call again.")]
+    [Holes(typeof(ArgumentsUnreadableHoles))]
+    ArgumentsUnreadable,
 
     [Description("The camera's state changed while this call ran; ask again.")]
     StateChangedDuringCall,

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -49,10 +50,17 @@ public sealed class ToolGate(
             {
                 return await next(call, cancellationToken);
             }
-            // Whatever the tool threw stays here: only the gate's own answer leaves, for the caller and the SDK alike.
+            // The SDK's own protocol error before the tool began, such as a tool it doesn't know, is the SDK's to
+            // answer, as it threw it.
+            catch (McpProtocolException) when (!cancellationToken.IsCancellationRequested &&
+                                               !AdmittedCall.HasBegun(call))
+            {
+                throw;
+            }
+            // Whatever else was thrown stays here: only the gate's own answer leaves, for the caller and the SDK alike.
             catch (Exception failure)
             {
-                return Settle(tool.Value, ticket, failure, cancellationToken);
+                return Settle(tool.Value, ticket, AdmittedCall.HasBegun(call), failure, cancellationToken);
             }
         };
 
@@ -85,15 +93,25 @@ public sealed class ToolGate(
     }
 
     /// <summary>
-    /// Answers a call its tool didn't finish: the caller's own cancellation goes back as theirs, a change of state is
-    /// answered "ask again", and anything else is logged here and leaves as one fixed failure.
+    /// Answers a call its tool didn't finish: the caller's own cancellation goes back as theirs, arguments that
+    /// couldn't be read are the caller's to check, a change of state is answered "ask again", and anything else is
+    /// logged here and leaves as one fixed failure.
     /// </summary>
     private CallToolResult Settle(
-        DeviceTool tool, StateTicket ticket, Exception failure, CancellationToken cancellationToken)
+        DeviceTool tool, StateTicket ticket, bool begun, Exception failure, CancellationToken cancellationToken)
     {
         // The caller gave up, whatever else happened: a cancellation of the gate's own, on the caller's token, is the
         // one the SDK knows as the caller's.
         cancellationToken.ThrowIfCancellationRequested();
+
+        // The tool never began, so the SDK couldn't read its arguments; no lease reaches the call before that.
+        if (!begun)
+        {
+            var notRead = new ArgumentsNotReadHoles(tool.Wire(), DiagnosticText.From(failure));
+            logger.LogInformation("{NotRead}", MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead));
+            var unreadable = new ArgumentsUnreadableHoles(tool.Wire());
+            return Refusal(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable));
+        }
 
         // The camera left the state the call was let in under, and the caller still waits for an answer.
         if (ticket.Lease.IsCancellationRequested)

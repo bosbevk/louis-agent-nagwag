@@ -8,6 +8,10 @@ namespace Nagwag.Devices.Service.Messages.GateLog;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum GateLogMessage
 {
+    [Description("{Tool}'s arguments couldn't be read, and its caller was told to check them: {Error}")]
+    [Holes(typeof(ArgumentsNotReadHoles))]
+    ArgumentsNotRead,
+
     [Description("{Tool} was cut off as the camera left {State}, and its caller was told to ask again.")]
     [Holes(typeof(CallCutOffHoles))]
     CallCutOff,

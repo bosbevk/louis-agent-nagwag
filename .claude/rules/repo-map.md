@@ -107,7 +107,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # need Gate/ToolNeeds names is met by a part that is ok,
                                # its StateTicket carried to the tool by Gate/AdmittedCall,
                                # and which settles a call that throws: the caller's
-                               # cancellation as its own, a cut-off lease "ask again",
+                               # cancellation as its own, before its tool began (which
+                               # AdmittedCall marks first) the SDK's protocol error
+                               # thrown on and any other "check its arguments", then a
+                               # cut-off lease "ask again", and
                                # anything else logged and left as one fixed
                                # Gate/Failures/ToolFailedException;
                                # and Gate/ReadGate, the filter on every resource read,

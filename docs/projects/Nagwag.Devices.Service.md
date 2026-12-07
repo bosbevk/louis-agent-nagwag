@@ -255,12 +255,12 @@ caller the camera didn't move. A plain answer that only reads like an error woul
 The range is always asked first, so a pan past it is refused for the range even while the camera is busy.
 
 An angle that isn't a whole number never reaches the range at all. The tool takes `degrees` as a whole number, and
-the MCP SDK can't read 1.5, a number too big for one such as 1e400, or a word such as `"NaN"` as one, so it throws
-before the tool runs, and the camera is never asked. The SDK reads a call's arguments behind the gate of part 18,
-so the gate settles that throw as it settles any failure: the caller reads its one fixed message, marked `isError`,
-and the device's own log says why: "camera_set_pan failed with no part at fault", then the SDK's `JsonException`
-and its message, cleaned. A call missing its angle goes the same way, with the SDK's `ArgumentException`. With no gate in front of
-it, the SDK answers such a call itself with "An error occurred invoking 'camera_set_pan'."
+the MCP SDK can't read 1.5, a number too big for one such as 1e400, a word such as `"NaN"`, or `null` as one, so
+it throws before the tool begins, and the camera is never asked. A call missing its angle goes the same way. The
+gate of part 18 stands around that reading, and it knows the tool never began, so the failure is the caller's. The
+caller reads, marked `isError`: "The arguments for camera_set_pan couldn't be read against its input schema; check
+each one and call again." The device logs it once at Information, with the SDK's exception cleaned. With no gate in
+front of it, the SDK answers such a call itself with "An error occurred invoking 'camera_set_pan'."
 
 ### 6. One job at a time: a pan or a picture while the camera is busy, refused
 
@@ -871,6 +871,18 @@ and nothing of the tool's. That fresh cancellation is the one the SDK knows as t
 exception and no driver's words. This comes first, so when the caller gave up and the state changed too, the caller's
 cancellation wins.
 
+Next, whether the tool began. Every tool takes its ticket first, through `AdmittedCall.TryFindTicket`, and that
+marks the call as begun before it looks for the ticket, so a tool that found none still began. The SDK reads a
+call's arguments inside the gate's filter, before the tool's own code runs. So a failure before the mark is the
+call's, whatever the exception's type: a caller's angle of 1.5 and a broken reading inside a tool can both throw
+an argument exception, and only when it was thrown can tell them apart. An `McpProtocolException` the SDK threw
+before the tool began, such as "Unknown tool", is thrown on as it was, so the SDK answers it as a protocol error.
+Any other failure before it gets the gate's own answer, marked `isError`, by the tool's registered name: "The
+arguments for camera_set_pan couldn't be read against its input schema; check each one and call again." The gate
+logs one line at Information, the SDK's exception cleaned by `DiagnosticText` and never handed over whole:
+"camera_set_pan's arguments couldn't be read, and its caller was told to check them", then the cleaned error. No
+lease reaches a call before its tool began, so a change of state can't be why it failed, and the lease isn't read.
+
 Next, the lease of the ticket the call was let in under. When the camera left that state while the caller still
 waits, the work was cut off on purpose, as part 14 tells. That's no failure of the device, so the gate answers the
 call itself, marked `isError`: "The camera's state changed while this call ran; ask again." It logs one line at
@@ -878,8 +890,8 @@ Information, naming the tool and the state it was let in under, read from that t
 "camera_set_pan was cut off as the camera left Detection, and its caller was told to ask again." No exception is
 handed to the log or to the SDK.
 
-Anything else is a failure, a driver's own cancellation with neither token cancelled too. The gate logs it at Warning
-in the device's own words. A part's failure is logged by its code alone: "thermal_get_hotspots failed with its
+Anything else, once the tool began, is a failure, a driver's own cancellation with neither token cancelled too. The
+gate logs it at Warning in the device's own words. A part's failure is logged by its code alone: "thermal_get_hotspots failed with its
 part's fault, no_response." Any other is logged cleaned by `DiagnosticText`, its type and message on one line of at
 most 200 characters, and never as an exception object. Then the gate throws `ToolFailedException`, an `McpException`
 with one fixed message and no inner exception. The SDK shows an `McpException`'s message to the caller, so the caller
@@ -946,13 +958,13 @@ This is the place to look things up.
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by every half that counts, each once in a state; the zone by the radar, or with it left out, nobody by a quiet heat sensor; with no half that counts nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
-| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
 | `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
 | `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its name is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
-| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, answers the ticket or the refusal that names the tool |
+| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, marks the call as begun before it looks, then answers the ticket or the refusal that names the tool; `HasBegun` tells the gate whether the tool began |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
@@ -1006,10 +1018,10 @@ This is the place to look things up.
 | `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
-| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, the state changed while it ran, and the device's one fixed failure |
-| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles` and `PartNotOkHoles` |
-| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: cut off by a change of state, failed with its part's code, and failed with no part at fault, cleaned |
-| `Messages/GateLog/Holes/` | `CallCutOffHoles`, `ToolPartFailedHoles` and `ToolFailedHoles` |
+| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
+| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
+| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned |
+| `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles` and `ToolFailedHoles` |
 | `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
@@ -1342,9 +1354,15 @@ SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held until 
 outside the gate that sees what the gate gives back. It holds a caller's cancellation ending in a fresh cancellation
 on the caller's own token, with no inner exception; a change of state answered "ask again" with one Information line
 naming the tool and Boot; the caller winning when both cancel; and a stray cancellation, a part's failure and any
-other failure each leaving as the fixed message, logged by code or cleaned. In each, no line the SDK logged holds the
-tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service and fails the camera's
-motor, the presence sensor and the speaker in turn, holding the same for a pan, a presence reading and an utterance.
+other failure each leaving as the fixed message, logged by code or cleaned. Before the probe began, a failure asks
+its caller to check its arguments, with one Information line and no exception, even when the state changed, while the
+caller's cancellation still wins and the SDK's own protocol error is thrown on as it was. A tool the SDK doesn't
+know stays its protocol error, and a probe that began and found no ticket is the device's failure. In each, no line
+the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
+and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the thermal sensor's part
+and the speaker in turn, holding the same for all five tools. An angle of 1.5, 1e400, `"NaN"`, `null`, a word
+holding a secret, or none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no
+error and nothing it held.
 `ReadGateTests` holds the read gate. A picture and the health are each readable in all nine states. An address
 nothing serves
 gets exactly the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read:

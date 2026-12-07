@@ -1,6 +1,8 @@
+using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -11,6 +13,7 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
@@ -20,12 +23,16 @@ namespace Nagwag.Devices.Service.Tests.Gate.Failures;
 /// <summary>
 /// A call the gate let in that doesn't end as its tool answered: the caller's own cancellation comes back as a fresh
 /// one on the caller's token, a change of state is answered "ask again", and any other failure leaves as one fixed
-/// message. Nothing of the tool's own failure reaches the MCP SDK's log. A probe tool stands behind a real gate, in
-/// Boot, and a filter outside the gate sees exactly what the gate gives back.
+/// message. A failure before the tool began is the call's: its caller is asked to check its arguments, and the SDK's
+/// own protocol error is left to the SDK. Nothing of the tool's own failure reaches the MCP SDK's log. A probe tool
+/// stands behind a real gate, in Boot, and a filter outside the gate sees exactly what the gate gives back.
 /// </summary>
 public class ToolFailureTests
 {
     private const DeviceTool Probe = DeviceTool.ThermalGetHotspots;
+
+    /// <summary>A tool the gate always lets in, which no tool on the server answers.</summary>
+    private const DeviceTool Unserved = DeviceTool.AudioSpeak;
 
     /// <summary>Words only the tool's own failure carries, which no log of the SDK's may hold.</summary>
     private const string Secret = "the driver's key is at /etc/nagwag/device.pem";
@@ -37,6 +44,8 @@ public class ToolFailureTests
     private ILoggerFactory _factory = null!;
     private InMemoryMcp _mcp = null!;
     private Func<CancellationToken, Exception>? _failure;
+    private bool _begins;
+    private bool _ticketLost;
     private Exception? _toolThrew;
     private Exception? _gateThrew;
     private CancellationToken _requestToken;
@@ -53,6 +62,8 @@ public class ToolFailureTests
         _logs = new RecordingLogs();
         _factory = new LoggerFactory([_logs]);
         _failure = null;
+        _begins = true;
+        _ticketLost = false;
         _toolThrew = null;
         _gateThrew = null;
         _reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,7 +71,11 @@ public class ToolFailureTests
         _requestCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var permissions = new CallPermissions(new HashSet<DeviceTool> { Probe });
+        var permissions = new CallPermissions(new HashSet<DeviceTool>
+        {
+            Probe,
+            Unserved
+        });
         var register =
             new HealthRegister(DeviceProfile.Camera, new HashSet<DevicePart> { DevicePart.ThermalSensor }, []);
         var gate = new ToolGate(_states, permissions, register, _factory.CreateLogger<ToolGate>());
@@ -68,6 +83,7 @@ public class ToolFailureTests
         {
             filters.CallToolFilters.Add(Watch);
             filters.CallToolFilters.Add(gate.Guard);
+            filters.CallToolFilters.Add(LoseTheTicket);
         }, logs: _factory);
     }
 
@@ -220,6 +236,140 @@ public class ToolFailureTests
         });
     }
 
+    /// <summary>
+    /// A failure before the tool began is the call's: the caller is asked to check its arguments, by the tool's own
+    /// name, and the gate logs one Information line, cleaned, with no exception.
+    /// </summary>
+    [Test]
+    public async Task AFailureBeforeTheToolBegan_AsksTheCallerToCheckItsArguments()
+    {
+        _begins = false;
+        _failure = _ => new JsonException(Secret);
+
+        var result = await CallLetGoAsync();
+
+        AssertTheArgumentsAskedFor(result);
+    }
+
+    /// <summary>
+    /// A change of state can't have cut off a tool that never began, so a failure before it is still the call's.
+    /// </summary>
+    [Test]
+    public async Task TheStateChangesBeforeTheToolBegan_ItIsStillTheArguments()
+    {
+        _begins = false;
+        _failure = _ => new JsonException(Secret);
+        var call = _mcp.Client.CallToolAsync(Probe.Wire()).AsTask();
+        await _reached.Task.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        _letGo.SetResult();
+        var result = await call.WaitAsync(Patience);
+
+        AssertTheArgumentsAskedFor(result);
+    }
+
+    /// <summary>The caller cancels a call whose tool never began: the caller's cancellation still wins.</summary>
+    [Test]
+    public async Task TheCallerCancelsBeforeTheToolBegan_TheCallersCancellationWins()
+    {
+        _begins = false;
+        _failure = _ => new JsonException(Secret);
+        using var cancel = new CancellationTokenSource();
+        var call = _mcp.Client.CallToolAsync(Probe.Wire(), cancellationToken: cancel.Token).AsTask();
+        await _reached.Task.WaitAsync(Patience);
+
+        await cancel.CancelAsync();
+        await _requestCancelled.Task.WaitAsync(Patience);
+        _letGo.SetResult();
+        await _answered.Task.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(async () => await call, Throws.InstanceOf<OperationCanceledException>());
+            AssertAFreshCancellationOnTheCallersToken();
+            Assert.That(GateLines(), Is.Empty);
+        });
+    }
+
+    /// <summary>The SDK's own protocol error before the tool began is left to the SDK, as it threw it.</summary>
+    [Test]
+    public void AProtocolErrorBeforeTheToolBegan_IsLeftToTheSdk()
+    {
+        _begins = false;
+        _failure = _ => new McpProtocolException(Secret, McpErrorCode.InvalidParams);
+        _letGo.SetResult();
+
+        var thrown = Assert.CatchAsync(async () => await _mcp.Client.CallToolAsync(Probe.Wire()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.TypeOf<McpProtocolException>());
+            Assert.That((thrown as McpProtocolException)?.ErrorCode, Is.EqualTo(McpErrorCode.InvalidParams));
+            Assert.That(_gateThrew, Is.SameAs(_toolThrew));
+            Assert.That(GateLines(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A tool the gate lets in that no tool answers stays the SDK's protocol error, never a tool result.
+    /// </summary>
+    [Test]
+    public void AnUnknownTool_StaysAProtocolError()
+    {
+        var thrown = Assert.CatchAsync(async () => await _mcp.Client.CallToolAsync(Unserved.Wire()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.TypeOf<McpProtocolException>());
+            Assert.That((thrown as McpProtocolException)?.ErrorCode, Is.EqualTo(McpErrorCode.InvalidParams));
+            Assert.That(thrown?.Message, Does.Contain("Unknown tool"));
+            Assert.That(GateLines(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A tool that began and found no ticket failed on the device: its failure is never taken for the caller's
+    /// arguments.
+    /// </summary>
+    [Test]
+    public async Task AToolThatBeganWithNoTicket_IsTheDevicesFailure()
+    {
+        _ticketLost = true;
+
+        var result = await CallLetGoAsync();
+
+        var failed = new ToolFailedHoles(Probe.Wire(), DiagnosticText.From(_toolThrew!));
+        Assert.Multiple(() =>
+        {
+            AssertTheFixedFailure(result);
+            Assert.That(GateLines().Select(line => line.Text),
+                Is.EqualTo([MessageText.Format(GateLogMessage.ToolFailed, failed)]));
+            AssertTheSdkSawNothingOfTheFailure();
+        });
+    }
+
+    /// <summary>
+    /// The caller was asked to check its arguments by the tool's own name, the gate logged it once at Information,
+    /// cleaned and with no exception, and the SDK logged nothing of it.
+    /// </summary>
+    private void AssertTheArgumentsAskedFor(CallToolResult result)
+    {
+        var unreadable = new ArgumentsUnreadableHoles(Probe.Wire());
+        var notRead = new ArgumentsNotReadHoles(Probe.Wire(), DiagnosticText.From(_toolThrew!));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable)));
+            Assert.That(_gateThrew, Is.Null);
+            Assert.That(GateLines().Select(line => line.Text),
+                Is.EqualTo([MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead)]));
+            Assert.That(GateLines().Select(line => line.Level), Is.EqualTo([LogLevel.Information]));
+            Assert.That(GateLines().Select(line => line.Exception), Is.EqualTo(new Exception?[] { null }));
+            AssertTheSdkSawNothingOfTheFailure();
+        });
+    }
+
     /// <summary>Calls the probe and lets it go at once, with nothing cancelled.</summary>
     private async Task<CallToolResult> CallLetGoAsync()
     {
@@ -314,13 +464,34 @@ public class ToolFailureTests
     }
 
     /// <summary>
-    /// Waits for the test to let it go, then fails as the test says, on its call's token joined with its state's
-    /// lease, as the camera's work and the speaker's turn do; or answers.
+    /// The filter inside the gate: when the test says so, takes the call's ticket away before its tool runs.
+    /// </summary>
+    private McpRequestHandler<CallToolRequestParams, CallToolResult> LoseTheTicket(
+        McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
+        (call, cancellationToken) =>
+        {
+            if (_ticketLost)
+                call.Items.Clear();
+            return next(call, cancellationToken);
+        };
+
+    /// <summary>
+    /// Begins as every tool does, by finding its ticket, unless the test says it fails before it began, as when its
+    /// arguments can't be read. Then waits for the test to let it go, and fails as the test says, on its call's token
+    /// joined with its state's lease, as the camera's work and the speaker's turn do; or answers.
     /// </summary>
     private async Task<string> RunProbeAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        var ticket = AdmittedCall.TicketOf(call)!;
+        // A tool with no ticket fails as the sensors' tools do.
+        StateTicket? ticket = null;
+        if (_begins && !AdmittedCall.TryFindTicket(call, Probe, out ticket, out var notAdmitted))
+        {
+            _toolThrew = new McpException(notAdmitted);
+            throw _toolThrew;
+        }
+
+        ticket ??= AdmittedCall.TicketOf(call)!;
         using var joined = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
         _reached.TrySetResult();
         await _letGo.Task;

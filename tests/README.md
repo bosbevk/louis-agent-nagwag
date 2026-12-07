@@ -169,9 +169,14 @@ gate in front of a probe tool held until the test lets it go, with a filter outs
 the gate gives back. A caller who cancels gets a fresh cancellation on its own token, with no inner exception. A
 change of state is answered "ask again", with one Information line naming the tool and the state it was let in
 under. When both happen, the caller's cancellation wins. A stray cancellation, a part's failure and any other failure
-each leave as the gate's one fixed message, logged by the part's code or cleaned. In every case no line the SDK
-logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service and
-fails the camera's motor, the presence sensor and the speaker, with `FailingSpeaker`, holding the same for each.
+each leave as the gate's one fixed message, logged by the part's code or cleaned. A failure before the probe began
+asks its caller to check its arguments, with one Information line, even when the state changed. The caller's
+cancellation still wins there, and the SDK's own protocol error is thrown on as it was. A tool the SDK doesn't know
+stays its protocol error, and a probe that began and found no ticket is the device's failure. In every case no line
+the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
+and fails each of the five tools in its driver, the speaker with `FailingSpeaker` and the radar with a reading that
+can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
+camera, and its caller is asked to check its arguments.
 
 `ReadGateTests` holds the read gate in front of every resource read. A picture and the health are each readable in
 all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource

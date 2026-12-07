@@ -17,8 +17,9 @@ namespace Nagwag.Devices.Service.Gate;
 /// </summary>
 public static class AdmittedCall
 {
-    // Named for this service, so no filter or handler of the SDK's or anyone else's uses the same key.
+    // Named for this service, so no filter or handler of the SDK's or anyone else's uses the same keys.
     private const string TicketKey = "Nagwag.Devices.Service.Gate.AdmittedCall.Ticket";
+    private const string BegunKey = "Nagwag.Devices.Service.Gate.AdmittedCall.Begun";
 
     /// <summary>Gives this call the ticket it was admitted under.</summary>
     public static void Admit(RequestContext<CallToolRequestParams> call, StateTicket ticket) =>
@@ -29,8 +30,14 @@ public static class AdmittedCall
         call.Items.TryGetValue(TicketKey, out var held) ? held as StateTicket : null;
 
     /// <summary>
-    /// Finds the ticket this call of the tool was admitted under, or says that no gate let it in, so the tool runs
-    /// nothing.
+    /// Whether the call's tool began: its handler was entered, past the SDK's reading of its arguments. A failure
+    /// before that is the call's, and one after it the device's.
+    /// </summary>
+    public static bool HasBegun(RequestContext<CallToolRequestParams> call) => call.Items.ContainsKey(BegunKey);
+
+    /// <summary>
+    /// Marks the tool as begun, then finds the ticket this call of the tool was admitted under, or says that no gate
+    /// let it in, so the tool runs nothing. Every tool calls it first.
     /// </summary>
     public static bool TryFindTicket(
         RequestContext<CallToolRequestParams> call,
@@ -38,6 +45,10 @@ public static class AdmittedCall
         [NotNullWhen(true)] out StateTicket? ticket,
         [NotNullWhen(false)] out string? refusal)
     {
+        // Marked before the ticket is looked for, so a call that reached its tool with no ticket still began there,
+        // and its failure is never taken for the caller's arguments.
+        call.Items[BegunKey] = true;
+
         ticket = TicketOf(call);
         if (ticket is not null)
         {
