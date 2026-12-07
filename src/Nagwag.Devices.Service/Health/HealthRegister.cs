@@ -219,7 +219,7 @@ public sealed class HealthRegister
         PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
         var settled = Settle(checking, asked, down, seen: own ? [failed.Part] : []);
         if (!own && settled.SightChanged)
-            _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
+            _logger.LogWarning("{Warning}", HealthLines.CheckNamedAnotherPart(parts, failed));
         if (settled.PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
         if (settled.SightChanged && own)

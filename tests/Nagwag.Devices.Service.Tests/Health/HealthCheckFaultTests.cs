@@ -78,13 +78,13 @@ public class HealthCheckFaultTests
         for (var check = 0; check < 3; check++)
             await _register.RefreshAsync(CancellationToken.None);
 
-        var named = new FailedPartNotInCallHoles("speaker", "camera_module, head_position");
+        var named = new HealthCheckNamedAnotherPartHoles("camera_module, head_position", "speaker");
+        var line = MessageText.Format(HealthCheckMessage.HealthCheckNamedAnotherPart, named);
         Assert.Multiple(() =>
         {
             Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
             Assert.That(_register.Parts, Is.EqualTo(before));
-            Assert.That(_log.Lines,
-                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.FailedPartNotInCall, named)) }));
+            Assert.That(_log.Lines, Is.EqualTo(new[] { (LogLevel.Warning, line) }));
         });
     }
 

@@ -55,6 +55,16 @@ internal static class HealthLines
         return MessageText.Format(HealthCheckMessage.HealthCheckAnsweredWrong, wrong);
     }
 
+    /// <summary>
+    /// A driver's health check that reported another driver's part failed, so nothing was marked down and its own
+    /// parts are unseen.
+    /// </summary>
+    public static string CheckNamedAnotherPart(IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
+    {
+        var named = new HealthCheckNamedAnotherPartHoles(Named(parts), failed.Part.Wire());
+        return MessageText.Format(HealthCheckMessage.HealthCheckNamedAnotherPart, named);
+    }
+
     /// <summary>A driver's health check that answers again for its parts.</summary>
     public static string CheckAnswers(IReadOnlyCollection<DevicePart> parts)
     {

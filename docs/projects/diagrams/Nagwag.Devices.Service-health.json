@@ -214,7 +214,8 @@
         "members": [
           "HealthCheckFailed, HealthCheckAnswers",
           "HealthCheckAnsweredWrong",
-          "HealthCheckAnsweredOnlyFault"
+          "HealthCheckAnsweredOnlyFault",
+          "HealthCheckNamedAnotherPart"
         ]
       },
       {

@@ -150,7 +150,8 @@ unseen and one warning naming what it answered for, and of two checks of one dri
 changes nothing once the newer began, in either order. `HealthCheckFaultTests` holds a check that throws a part's
 fault: its own part's marks that part down and sees it alone, leaving the driver's other parts unseen until a whole
 answer, a one-part driver's leaves nothing unseen, an older one changes nothing after a newer answer, and one for
-another driver's part changes no part, leaves its own parts unseen, and is logged once.
+another driver's part changes no part, leaves its own parts unseen, and is logged once, in the health check's own
+words.
 `Health/Monitoring/MonitoringStateTests` holds the newest check of each driver, and the faults handed out as a copy,
 in order. These four test doubles, with
 `UncheckableCamera`, the pretend camera whose health check a test can make throw, live in `Health/Fakes/`, as the

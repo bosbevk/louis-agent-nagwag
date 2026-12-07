@@ -493,9 +493,11 @@ The register logs these changes itself, and only once each, after it has let go 
 starts to fail is logged as a warning naming its parts, with what it threw cleaned onto one line by `DiagnosticText`,
 never the exception itself. A check that starts to answer wrong is a warning too, naming the driver's parts and the
 parts it answered for, and so is one that answers with its own part's fault, naming the part and the others it left
-unseen. Checks that go on failing log nothing more, and the first that answers again is logged once,
-as information. So a camera whose check fails every 30 seconds for an hour and then answers leaves two lines,
-not 121. The lines come from `HealthLines`, the one place the health log's words are put together.
+unseen. A check that reports another driver's part failed is a warning of its own, saying the part isn't one of
+its parts, that no part was marked down, and that the driver's parts remain unseen; a tool call's fault for a part
+outside the call keeps the call's own line. Checks that go on failing log nothing more, and the first that answers
+again is logged once, as information. So a camera whose check fails every 30 seconds for an hour and then answers
+leaves two lines, not 121. The lines come from `HealthLines`, the one place the health log's words are put together.
 
 From those answers the profile works out whether the device is ready, its readiness, one of the contract's
 `Readiness` values: waiting, ready or lost. The register holds the parts and which of them have answered, and asks
@@ -1121,8 +1123,8 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
 | `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
-| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, and one that answers only with one part's fault |
-| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles` and `HealthCheckAnsweredOnlyFaultHoles`, the four lines' holes |
+| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, and one that reports a fault for a part not its own |
+| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles` and `HealthCheckNamedAnotherPartHoles`, the five lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |

@@ -503,17 +503,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M2219 197H2478" />
       <text class="cls-member" x="2219" y="215" text-anchor="start">PartMarkedDown, PartMarkedDownSaying</text>
       <text class="cls-member" x="2219" y="229" text-anchor="start">FailedPartNotInCall</text>
-      <rect class="cls-cover" x="2205" y="520" width="287" height="124" rx="14" />
-      <rect class="mrq-glass" x="2205" y="520" width="287" height="124" rx="14" />
-      <rect class="mrq-edge" x="2229" y="519.5" width="239" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2219" y="538" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2233" y="556.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="2257" y="548" text-anchor="start">HealthCheckMessage</text>
-      <text class="pic-note" x="2257" y="564" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M2219 584H2478" />
-      <text class="cls-member" x="2219" y="602" text-anchor="start">HealthCheckFailed, HealthCheckAnswers</text>
-      <text class="cls-member" x="2219" y="616" text-anchor="start">HealthCheckAnsweredWrong</text>
-      <text class="cls-member" x="2219" y="630" text-anchor="start">HealthCheckAnsweredOnlyFault</text>
+      <rect class="cls-cover" x="2205" y="513" width="287" height="138" rx="14" />
+      <rect class="mrq-glass" x="2205" y="513" width="287" height="138" rx="14" />
+      <rect class="mrq-edge" x="2229" y="512.5" width="239" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2219" y="531" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2233" y="549.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="2257" y="541" text-anchor="start">HealthCheckMessage</text>
+      <text class="pic-note" x="2257" y="557" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M2219 577H2478" />
+      <text class="cls-member" x="2219" y="595" text-anchor="start">HealthCheckFailed, HealthCheckAnswers</text>
+      <text class="cls-member" x="2219" y="609" text-anchor="start">HealthCheckAnsweredWrong</text>
+      <text class="cls-member" x="2219" y="623" text-anchor="start">HealthCheckAnsweredOnlyFault</text>
+      <text class="cls-member" x="2219" y="637" text-anchor="start">HealthCheckNamedAnotherPart</text>
       <rect class="cls-cover" x="2205" y="921" width="287" height="110" rx="14" />
       <rect class="mrq-glass" x="2205" y="921" width="287" height="110" rx="14" />
       <rect class="mrq-edge" x="2229" y="920.5" width="239" height="1.6" rx="0" />
