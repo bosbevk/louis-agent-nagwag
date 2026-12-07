@@ -117,7 +117,8 @@ changed the part. `PartCallsTests` holds that a fault for the call's part marks 
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
 cancellation or a refused argument marks nothing, and that a fault named for another part marks nothing and is
 logged as a warning, through `RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a
-register nothing else reads.
+register nothing else reads. These three test doubles live in `Health/Fakes/`, as the tools' doubles live in
+`Tools/Fakes/`.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored

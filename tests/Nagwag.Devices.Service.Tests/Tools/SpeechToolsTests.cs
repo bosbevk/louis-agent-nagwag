@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 

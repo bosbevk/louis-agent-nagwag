@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 
-namespace Nagwag.Devices.Service.Tests.Health;
+namespace Nagwag.Devices.Service.Tests.Health.Fakes;
 
 /// <summary>
 /// A driver whose every health check waits until the test answers it, so a test can let a check answer late, after a

@@ -7,6 +7,7 @@ using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 

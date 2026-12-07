@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 

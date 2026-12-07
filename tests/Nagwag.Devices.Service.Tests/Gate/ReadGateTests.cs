@@ -15,6 +15,7 @@ using Nagwag.Devices.Service.Messages.Reads;
 using Nagwag.Devices.Service.Messages.Reads.Holes;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Gate;

@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Health;
 
-namespace Nagwag.Devices.Service.Tests.Health;
+namespace Nagwag.Devices.Service.Tests.Health.Fakes;
 
 /// <summary>
 /// The way to the drivers for a tool's own test, over a register nothing else reads: a fault still marks its part down

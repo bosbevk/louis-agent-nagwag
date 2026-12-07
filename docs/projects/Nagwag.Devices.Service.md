@@ -1155,7 +1155,7 @@ to Fault and the next picture is refused naming the module. A thermal sensor fai
 the same way, the camera keeps watching, and the next search is refused naming the sensor. A speaker failing in
 Alert says nothing and is marked down, and the next utterance is refused in Fault. A picture the caller cancels while
 `HeldCamera` takes it leaves the module ok and the camera in Detection. The tools' own tests build their tools over
-`LonePartCalls`, in the tests' `Health/`, a way to the drivers over a register nothing else reads, and
+`LonePartCalls`, in the tests' `Health/Fakes/`, a way to the drivers over a register nothing else reads, and
 `SensorToolsTests` over its own register.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it

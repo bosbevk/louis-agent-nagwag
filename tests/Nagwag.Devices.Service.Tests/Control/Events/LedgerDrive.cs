@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Control.Events;
 

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Nagwag.Devices.Service.Tests.Health;
+namespace Nagwag.Devices.Service.Tests.Health.Fakes;
 
 /// <summary>A logger that keeps every line written to it, with its level, for a test to read.</summary>
 internal sealed class RecordingLogger<TCategory> : ILogger<TCategory>

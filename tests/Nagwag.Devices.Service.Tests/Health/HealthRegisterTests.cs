@@ -7,6 +7,7 @@ using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 
