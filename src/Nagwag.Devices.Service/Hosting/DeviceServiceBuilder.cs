@@ -3,11 +3,13 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Start;
@@ -156,6 +158,12 @@ public sealed class DeviceServiceBuilder
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
         _parts.Register(_web.Services, _profile);
+
+        // Every tool call passes the gate first, which lets in only what the camera's state allows, under its ticket.
+        _web.Services.AddSingleton(CallPermissions.Camera);
+        _web.Services.AddSingleton<ToolGate>();
+        _web.Services.AddOptions<McpServerOptions>()
+            .Configure<ToolGate>((server, gate) => server.Filters.Request.CallToolFilters.Add(gate.Guard));
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.

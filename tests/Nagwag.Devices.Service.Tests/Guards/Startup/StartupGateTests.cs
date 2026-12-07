@@ -11,6 +11,8 @@ using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.State;
+using Nagwag.Devices.Contract.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards.Startup;
 
@@ -88,25 +90,26 @@ public class StartupGateTests
         });
     }
 
-    /// <summary>Once the check passes, the same pan reaches the tool and turns the camera.</summary>
+    /// <summary>
+    /// Once the check passes, the same pan reaches the tool and turns the camera, once the camera is in Detection,
+    /// where a caller may pan.
+    /// </summary>
     [Test]
     public async Task OnceTheCheckPasses_TheSameRequestIsServed()
     {
-        var camera = new PretendCamera();
-        var held = new HeldStart();
-        await using var service = HeldService(camera, held);
-        var server = InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
-        var starting = service.StartAsync();
-        await held.Reached.WaitAsync(Patience);
+        await using var scenario = new CameraScenario();
+        var starting = await scenario.StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
 
-        held.Release();
+        scenario.Held.Release();
         await starting.WaitAsync(Patience);
-        var pan = await PanRequest.SendAsync(server, Asked, ThisMachine);
+        await scenario.UntilAsync(OperatingState.Watching);
+        await scenario.WalkToDetectionAsync();
+        var pan = await PanRequest.SendAsync(scenario.Server, Asked, ThisMachine);
 
         Assert.Multiple(() =>
         {
             Assert.That(pan, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(camera.Degrees, Is.EqualTo(Asked));
+            Assert.That(scenario.Camera.Degrees, Is.EqualTo(Asked));
         });
     }
 

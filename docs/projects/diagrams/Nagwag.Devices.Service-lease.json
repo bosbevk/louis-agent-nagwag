@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: a generation and a lease",
-  "caption": "CameraStates holds the camera's state, its generation and its lease, and changes all three at once by the TransitionTable, cancelling the lease of the state that ended. Its gate is reached only through Hold(), a guard that alone asks whether a StateTicket is still current. CameraWork and SpeechTurn take their turn under that gate: with a ticket, a turn is refused when the state has changed since, and hands back the call's token joined to the ticket's lease; without one, as the tools still take it, no ticket is checked.",
+  "caption": "CameraStates holds the camera's state, its generation and its lease, and changes all three at once by the TransitionTable, cancelling the lease of the state that ended. Its gate is reached only through Hold(), a guard that alone asks whether a StateTicket is still current. CameraWork and SpeechTurn take their turn under that gate, always with a ticket: a turn is refused when the state has changed since, and otherwise hands back the call's token joined to the ticket's lease.",
   "classes": {
     "types": [
       {
@@ -49,7 +49,6 @@
         "name": "CameraWork",
         "kind": "class",
         "members": [
-          "+TryTake(job, out busy)",
           "+TryTake(job, ticket, token, out joined, out refusal)",
           "+Free()"
         ]
@@ -59,7 +58,6 @@
         "name": "SpeechTurn",
         "kind": "class",
         "members": [
-          "+TryTake(out refusal)",
           "+TryTake(ticket, token, out joined, out refusal)",
           "+Free()"
         ]

@@ -11,6 +11,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Tests.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
@@ -45,11 +46,12 @@ public class DeviceServiceTests
     public async Task TheService_ServesAPicture_AtAnAddressWithItsDeviceId()
     {
         var camera = new ReusingCamera(32);
-        await using var device = await InMemoryDeviceService.StartAsync(camera, "--Device:Id=gate-camera");
+        await using var scenario = new CameraScenario(camera, "--Device:Id=gate-camera");
+        await scenario.StartInDetectionAsync();
 
-        var taken = await device.Client.CallToolAsync("camera_capture_frame").AsTask().WaitAsync(Patience);
+        var taken = await scenario.Client.CallToolAsync("camera_capture_frame").AsTask().WaitAsync(Patience);
         var link = taken.Content.OfType<ResourceLinkBlock>().Single();
-        var read = await device.Client.ReadResourceAsync(link.Uri);
+        var read = await scenario.Client.ReadResourceAsync(link.Uri);
 
         Assert.That(link.Uri, Does.StartWith("nagwag://camera/gate-camera/frames/"));
         Assert.That(((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray(),
@@ -114,15 +116,19 @@ public class DeviceServiceTests
         });
     }
 
-    /// <summary>A pan cancelled on the client over HTTP reaches the camera, which stops where it got to.</summary>
+    /// <summary>
+    /// A pan cancelled on the client over HTTP reaches the camera, which stops where it got to. The camera is in
+    /// Detection, where a caller may pan.
+    /// </summary>
     [Test]
     public async Task APanCancelledOverHttp_StopsTheCamera_WhereItReached()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartInDetectionAsync();
         using var cancel = new CancellationTokenSource();
         var arguments = new Dictionary<string, object?> { ["degrees"] = 30 };
-        var pan = device.Client.CallToolAsync("camera_set_pan", arguments, cancellationToken: cancel.Token).AsTask();
+        var pan = scenario.Client.CallToolAsync("camera_set_pan", arguments, cancellationToken: cancel.Token).AsTask();
         await camera.Turning.WaitAsync(Patience);
 
         await cancel.CancelAsync();

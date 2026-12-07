@@ -22,13 +22,6 @@ public sealed class CameraWork(CameraStates states)
     private CameraJob? _underWay;
     private TaskCompletionSource? _freed;
 
-    /// <summary>Takes the camera for this job with no ticket to check, or says what it is already busy with.</summary>
-    public bool TryTake(CameraJob job, [MaybeNullWhen(true)] out CameraBusy busy)
-    {
-        using var held = states.Hold();
-        return TryTakeFree(job, out busy);
-    }
-
     /// <summary>
     /// Takes the camera for this job under the ticket it was let in with, and hands back the call's token joined to
     /// the ticket's lease; or says why not, a state that changed since or the job under way.

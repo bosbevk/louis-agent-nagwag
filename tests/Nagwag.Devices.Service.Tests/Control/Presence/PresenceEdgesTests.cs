@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.State;
@@ -16,7 +17,7 @@ public class PresenceEdgesTests
     /// <summary>When the first state in each test began.</summary>
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
-    private static readonly StateTicket First = new(2, Start, CancellationToken.None);
+    private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
 
     private PresenceEdges _edges = null!;
 
@@ -42,7 +43,7 @@ public class PresenceEdgesTests
     public void SomeoneStillThere_IsSaidAgain_InANewState()
     {
         _edges.Observe(First, At(0.5), Radar(4));
-        var next = new StateTicket(3, At(1), CancellationToken.None);
+        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None);
 
         var inTheNext = _edges.Observe(next, At(1.5), Radar(4));
 

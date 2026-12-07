@@ -31,13 +31,13 @@ public sealed class CameraStates(TimeProvider clock) : IDisposable
         }
     }
 
-    /// <summary>The ticket of the state now: its generation, its lease and when it began.</summary>
+    /// <summary>The ticket of the state now: the state, its generation, its lease and when it began.</summary>
     public StateTicket Ticket
     {
         get
         {
             lock (_gate)
-                return new StateTicket(_generation, _since, _lease.Token);
+                return new StateTicket(_generation, _current, _since, _lease.Token);
         }
     }
 

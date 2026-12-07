@@ -1,5 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Gate;
@@ -21,4 +27,26 @@ public static class AdmittedCall
     /// <summary>The ticket this call was admitted under, or none when the gate gave it none.</summary>
     public static StateTicket? TicketOf(RequestContext<CallToolRequestParams> call) =>
         call.Items.TryGetValue(TicketKey, out var held) ? held as StateTicket : null;
+
+    /// <summary>
+    /// Finds the ticket this call of the tool was admitted under, or says that no gate let it in, so the tool runs
+    /// nothing.
+    /// </summary>
+    public static bool TryFindTicket(
+        RequestContext<CallToolRequestParams> call,
+        DeviceTool tool,
+        [NotNullWhen(true)] out StateTicket? ticket,
+        [NotNullWhen(false)] out string? refusal)
+    {
+        ticket = TicketOf(call);
+        if (ticket is not null)
+        {
+            refusal = null;
+            return true;
+        }
+
+        var notAdmitted = new NotAdmittedHoles(tool.Wire());
+        refusal = MessageText.Format(GateMessage.NotAdmitted, notAdmitted);
+        return false;
+    }
 }

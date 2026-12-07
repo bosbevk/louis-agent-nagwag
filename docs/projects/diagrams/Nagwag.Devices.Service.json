@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits. Once its addresses are checked, its controller runs the camera's states on the sensors, the event flow and each part's health.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, lets a tool in only in a state that allows it, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits. Once its addresses are checked, its controller runs the camera's states on the sensors, the event flow and each part's health.",
   "cards": {
     "rows": [
       {
@@ -22,6 +22,12 @@
             "icon": "shield",
             "title": "Start on loopback",
             "text": "127.0.0.1 and [::1] alone, shut until checked; a foreign Host or Origin is refused."
+          },
+          {
+            "id": "gate",
+            "icon": "shield",
+            "title": "The gate",
+            "text": "Every tool call, let in only when the camera's state allows that tool, with the state's ticket."
           },
           {
             "id": "tool",
@@ -98,6 +104,7 @@
     ],
     "links": [
       { "from": "top", "to": "start" },
+      { "from": "top", "to": "gate" },
       { "from": "top", "to": "tool" },
       { "from": "top", "to": "readings" },
       { "from": "top", "to": "speech" },

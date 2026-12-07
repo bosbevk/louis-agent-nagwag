@@ -1,11 +1,17 @@
 using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -19,6 +25,10 @@ public class SensorToolsTests
 {
     private const string GetPresence = "motion_get_presence";
     private const string GetHotspots = "thermal_get_hotspots";
+
+    /// <summary>A ticket a reading is let in under: a reading takes no turn, so any ticket will do.</summary>
+    private static readonly StateTicket AnyTicket =
+        new(1, OperatingState.Watching, DateTimeOffset.UnixEpoch, CancellationToken.None);
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -109,6 +119,28 @@ public class SensorToolsTests
         Assert.That(JsonElement.DeepEquals(TextAsJson(two), two.StructuredContent!.Value), Is.True);
     }
 
+    /// <summary>
+    /// A reading no gate let in is refused as the tool's error, which ends with why, and the sensor is never asked.
+    /// </summary>
+    [TestCase(GetPresence)]
+    [TestCase(GetHotspots)]
+    public async Task AReadingWithNoTicket_IsRefused_AndTheSensorIsNotAsked(string name)
+    {
+        var sensor = new HeldSensor();
+        await using var mcp = await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor).ServerTools);
+        var notAdmitted = new NotAdmittedHoles(name);
+
+        var result = await CallAsync(mcp.Client, name);
+
+        var text = string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(text, Does.EndWith(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(sensor.Reading.IsCompleted, Is.False);
+        });
+    }
+
     /// <summary>A reading whose call is cancelled passes the cancellation on to the sensor.</summary>
     [TestCase(GetPresence)]
     [TestCase(GetHotspots)]
@@ -126,9 +158,12 @@ public class SensorToolsTests
         await sensor.Cancelled.WaitAsync(Patience);
     }
 
-    /// <summary>A server with the sensors' tools for these two sensors, and a client connected to it.</summary>
+    /// <summary>
+    /// A server with the sensors' tools for these two sensors, every call let in under a ticket, and a client
+    /// connected to it.
+    /// </summary>
     private static Task<InMemoryMcp> ServedAsync(IPresenceSensor presence, IThermalSensor thermal) =>
-        InMemoryMcp.StartAsync(new SensorTools(presence, thermal).ServerTools);
+        InMemoryMcp.StartAsync(new SensorTools(presence, thermal).ServerTools, [], filters: Admitting.Under(AnyTicket));
 
     /// <summary>Calls a reading's tool, which takes no input; a call that never answers fails the test.</summary>
     private static async Task<CallToolResult> CallAsync(

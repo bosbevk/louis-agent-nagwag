@@ -1,10 +1,17 @@
+using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
+using ModelContextProtocol.Client;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
@@ -26,12 +33,20 @@ internal sealed class CameraScenario : IAsyncDisposable
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
     private readonly DeviceService _service;
+    private McpClient? _client;
 
     /// <summary>The service built around the pretend camera, not yet started.</summary>
-    public CameraScenario()
+    public CameraScenario() : this(new PretendCamera())
     {
+    }
+
+    /// <summary>The service built around this camera, with these arguments, not yet started.</summary>
+    public CameraScenario(ICamera camera, params string[] args)
+    {
+        Camera = camera;
+
         // The clock and the hold are given before the builder registers anything, so the clock is the device's.
-        _service = CompleteCamera.Create(Camera)
+        _service = CompleteCamera.Create(camera, Presence, Flow, args)
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services =>
@@ -45,8 +60,20 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>The clock the whole device runs on.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
 
-    /// <summary>The pretend camera the service turns.</summary>
-    public PretendCamera Camera { get; } = new();
+    /// <summary>The camera the service turns.</summary>
+    public ICamera Camera { get; }
+
+    /// <summary>The pretend presence sensor, which the test makes sense someone.</summary>
+    public PretendPresenceSensor Presence { get; } = new();
+
+    /// <summary>The pretend event flow, which the test speaks through for the brain.</summary>
+    public PretendEventFlow Flow { get; } = new();
+
+    /// <summary>The test server the service runs on, for a request whose every header the test sets.</summary>
+    public TestServer Server => (TestServer)_service.Services.GetRequiredService<IServer>();
+
+    /// <summary>The client connected to the service's /mcp, once the service has started.</summary>
+    public McpClient Client => _client ?? throw new InvalidOperationException("The scenario hasn't started.");
 
     /// <summary>The work that holds the service's start before its address check.</summary>
     public HeldStart Held { get; } = new();
@@ -75,6 +102,67 @@ internal sealed class CameraScenario : IAsyncDisposable
         return starting;
     }
 
+    /// <summary>
+    /// Starts the service on the loopback addresses, lets its start go on, waits for the camera to watch, and
+    /// connects a client.
+    /// </summary>
+    public async Task StartWatchingAsync()
+    {
+        var starting = await StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
+        Held.Release();
+        await starting.WaitAsync(Patience);
+        await UntilAsync(OperatingState.Watching);
+
+        _client = await InMemoryDeviceService.ConnectAsync(Server);
+    }
+
+    /// <summary>Starts the camera watching, then walks it to Detection.</summary>
+    public async Task StartInDetectionAsync()
+    {
+        await StartWatchingAsync();
+        await WalkToDetectionAsync();
+    }
+
+    /// <summary>
+    /// A scenario around this camera, with these arguments, started in Detection, where a caller may pan; for a test
+    /// whose proof that a request was served is the camera turning.
+    /// </summary>
+    public static async Task<CameraScenario> InDetectionAsync(ICamera camera, params string[] args)
+    {
+        var scenario = new CameraScenario(camera, args);
+        await scenario.StartInDetectionAsync();
+        return scenario;
+    }
+
+    /// <summary>
+    /// From Watching, the radar sees someone and a sample period passes, so the camera is in Detection before its
+    /// sweep turns it. The clock then stands still, and so does the state.
+    /// </summary>
+    public async Task WalkToDetectionAsync()
+    {
+        Presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
+        await PassTimeAsync(TimeSpan.FromMilliseconds(500));
+        await UntilAsync(OperatingState.Detection);
+    }
+
+    /// <summary>Starts the camera watching, then the brain asks for an alert, which takes the camera to it.</summary>
+    public async Task StartInAlertAsync()
+    {
+        await StartWatchingAsync();
+        Flow.Send(new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request));
+        await UntilAsync(OperatingState.Alert);
+    }
+
+    /// <summary>Starts the camera in this state, one of the three a test reaches with no event of its own.</summary>
+    public Task StartInAsync(OperatingState state) =>
+        state switch
+        {
+            OperatingState.Watching => StartWatchingAsync(),
+            OperatingState.Detection => StartInDetectionAsync(),
+            OperatingState.Alert => StartInAlertAsync(),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+        };
+
     /// <summary>Waits, in real time, for the camera to reach this state, without moving the clock.</summary>
     public async Task UntilAsync(OperatingState state)
     {
@@ -97,10 +185,12 @@ internal sealed class CameraScenario : IAsyncDisposable
         }
     }
 
-    /// <summary>Lets go of a hold still in place, then stops the service.</summary>
+    /// <summary>Lets go of a hold still in place, closes the client, then stops the service.</summary>
     public async ValueTask DisposeAsync()
     {
         Held.Release();
+        if (_client is not null)
+            await _client.DisposeAsync();
         await _service.DisposeAsync();
     }
 }

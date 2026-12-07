@@ -21,16 +21,6 @@ public sealed class SpeechTurn(SpeechLimits limits, TimeProvider clock, CameraSt
     private DateTimeOffset? _restsUntil;
 
     /// <summary>
-    /// Takes the speaker for one utterance with no ticket to check, or says it is speaking or resting, and for how
-    /// long.
-    /// </summary>
-    public bool TryTake([MaybeNullWhen(true)] out string refusal)
-    {
-        using var held = states.Hold();
-        return TryTakeFree(out refusal);
-    }
-
-    /// <summary>
     /// Takes the speaker under the ticket the utterance was let in with, and hands back the call's token joined to the
     /// ticket's lease; or says why not, a state that changed since, speaking, or resting and for how long.
     /// </summary>

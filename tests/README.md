@@ -30,7 +30,9 @@ pan inside the camera's range turns the pretend camera and answers its angle; an
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
-and once a pan ends, however it ends, the camera takes the next.
+and once a pan ends, however it ends, the camera takes the next. Each call there is let in under the camera's state
+now by `Admitting`, a filter in the tests' `Gate/` that stands in for the gate. A pan with no ticket is refused and
+the camera stays put, and so is one let in under a state the camera has since left, refused as stale.
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type
@@ -39,7 +41,8 @@ reading the link gives the very picture the pretend camera showed. With `Reusing
 picture into one buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its
 size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
-and a cancelled picture frees the camera for the next job.
+and a cancelled picture frees the camera for the next job. A picture with no ticket is refused and the camera isn't
+asked, and one let in under a state since left is refused with none taken.
 
 Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -55,7 +58,7 @@ sensors. They hold that each is listed with its title, four hints and an output 
 presence reading comes back as its record, the radar and the heat as two parts, with the same JSON as text; that
 nothing sensed comes back as nothing detected, not an error; that two hotspots come back in order, inside a
 `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
-reaches the sensor's token.
+reaches the sensor's token. A reading with no ticket, of either sensor, is refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
 with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is
@@ -63,7 +66,8 @@ answered as said; that a text too long, blank, with markup or with a control cha
 and the speaker never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a
 second utterance is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
 speaker is silent, then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn
-only once it stops. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
+only once it stops. An utterance with no ticket, and one let in under a state since left, is refused and nothing is
+said. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
 characters as a person counts them, emoji and accents included, and gives each refusal its own text;
 `SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
 and one turn given when fifty ask at once. It holds the turn taken with a ticket too: a current one takes it with the
@@ -102,11 +106,21 @@ takes from their state, such as presence in Boot or in Fault, a fault cleared in
 anywhere but Watching. `CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and
 a change moves it, counts the next generation and ends the old lease, while an input with no row changes nothing. A
 row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
-cancels what it is joined to, fifty asking to leave Boot at once make one change, and a ticket says when its state
-began. `CameraStartTests` drives the camera as its builder puts it together, through `CameraScenario`, served in
-memory with the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is
+cancels what it is joined to, fifty asking to leave Boot at once make one change, and a ticket says its state and
+when that state began. `CameraStartTests` drives the camera as its builder puts it together, through
+`CameraScenario`, served in memory with the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is
 checked while the address check is held, that Boot's check brings Watching once it passes, that nothing is checked
-or moved when it fails, and that the controller then ends cleanly.
+or moved when it fails, and that the controller then ends cleanly. `CameraScenario` can also start a camera in
+Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with a client
+connected.
+
+Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each of the forty-five cells, nine states by five
+tools, allowed exactly when decision record 0017's table says so; that the camera's list of tools always allowed
+starts empty; and that a tool put on that list is let in in every state. `ToolGateTests` drives the whole service
+through `CameraScenario`. Four calls their state doesn't allow, such as a pan in Watching or the speaker in
+Detection, are refused in the gate's words, naming the tool and the state, and seven their state allows reach their
+tool. A caller's pan while the controller sweeps is refused, and the head stays where the sweep turned it. A name
+that isn't one of the device's tools is refused too.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a
@@ -146,8 +160,8 @@ and that a setting there but empty is refused too. `ReloadTests` starts the serv
 of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint
 is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
-`Host` and `Origin` each test names. They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served,
-and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
+`Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
+They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
 with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
 403: `null`, two values, one with a trailing slash or capitals, one that isn't an origin or carries more than a
 scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera.
@@ -156,8 +170,8 @@ The start's two tests sit together in `Guards/Startup/`, a test folder of their 
 the source's `Guards/`. `StartupGateTests` hold the service's start with `HeldStart`, work
 in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
-same pan is served once the check passes; and that when the check refuses an address, the service is refused as
-before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
+same pan is served once the check passes and the camera has reached Detection; and that when the check refuses an
+address, the service is refused as before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
 nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together, and every one of them, the guards' too, builds a

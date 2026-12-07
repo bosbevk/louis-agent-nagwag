@@ -2,13 +2,17 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -152,6 +156,45 @@ public class CaptureFrameTests
         });
     }
 
+    /// <summary>A picture no gate let in is refused, saying so, and the camera is never asked.</summary>
+    [Test]
+    public async Task APictureWithNoTicket_IsRefused_AndTheCameraIsNotAsked()
+    {
+        var camera = new HeldCamera(stopsAt: 0);
+        await using var mcp = await ServedAsync(camera, filters: null);
+        var notAdmitted = new NotAdmittedHoles(CaptureFrame);
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(camera.CapturesAsked, Is.Zero);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>A picture let in under a state the camera has since left is refused as stale; none is taken.</summary>
+    [Test]
+    public async Task APictureFromAStateLeft_IsRefused_AndNoneIsTaken()
+    {
+        var camera = new HeldCamera(stopsAt: 0);
+        var inBoot = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await using var mcp = await ServedAsync(camera, Admitting.Under(inBoot));
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(camera.CapturesAsked, Is.Zero);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
     /// <summary>While a pan is under way, a picture is refused, naming the turn, and the camera isn't asked.</summary>
     [Test]
     public async Task APictureWhileTurning_IsRefused_NamingTheTurn()
@@ -220,11 +263,17 @@ public class CaptureFrameTests
         Assert.That(camera.Degrees, Is.EqualTo(20));
     }
 
-    /// <summary>A server with the camera's tools and the frame resource on this test's store, and a client.</summary>
-    private Task<InMemoryMcp> ServedAsync(ICamera camera)
+    /// <summary>
+    /// A server with the camera's tools and the frame resource on this test's store, every call let in under the
+    /// camera's state now, and a client.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera) => ServedAsync(camera, Admitting.Now(_states));
+
+    /// <summary>The same server, its calls let in, or not, by these filters.</summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
         var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states));
-        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)]);
+        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
     }
 
     /// <summary>Asks for a picture, as the brain will; a call that never answers fails the test.</summary>

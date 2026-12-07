@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
@@ -247,16 +248,20 @@ public class DeviceServiceBuilderTests
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }
 
-    /// <summary>A narrower range from the settings is the one the tool keeps; past it the camera stays put.</summary>
+    /// <summary>
+    /// A narrower range from the settings is the one the tool keeps; past it the camera stays put. The camera is in
+    /// Detection, where a caller may pan.
+    /// </summary>
     [Test]
     public async Task ANarrowerRange_IsTheOneTheToolKeeps()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera, RangeArguments(-10, 10));
+        await using var scenario = new CameraScenario(camera, RangeArguments(-10, 10));
+        await scenario.StartInDetectionAsync();
         var pastLimit = new PanPastLimitHoles(20, -10, 10);
         var arguments = new Dictionary<string, object?> { ["degrees"] = 20 };
 
-        var result = await device.Client.CallToolAsync("camera_set_pan", arguments);
+        var result = await scenario.Client.CallToolAsync("camera_set_pan", arguments);
 
         Assert.Multiple(() =>
         {

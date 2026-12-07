@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
@@ -61,19 +62,25 @@ public sealed class SpeechTools
     public async Task<CallToolResult> SpeakAsync(
         [Description("The plain words to say, at most 200 characters, on one line, with no markup.")]
         string text,
+        RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
     {
-        // A text the device won't say, or an utterance while the speaker speaks or rests, is refused, marked as an
-        // error, and the speaker is never asked.
+        // A call no gate let in runs nothing.
+        if (!AdmittedCall.TryFindTicket(call, DeviceTool.AudioSpeak, out var ticket, out var notAdmitted))
+            return Answer(notAdmitted, isError: true);
+
+        // A text the device won't say, or an utterance in a state left since it was let in, or while the speaker
+        // speaks or rests, is refused, marked as an error, and the speaker is never asked.
         if (!_limits.TryAccept(text, out var notSaid))
             return Answer(notSaid, isError: true);
-        if (!_turn.TryTake(out var notNow))
+        if (!_turn.TryTake(ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
-        // The speaker hears the caller's cancellation and the deadline alike. It returns only once it is silent, so
-        // the turn is freed, and the rest starts, only then, however the utterance ended.
+        // The speaker hears the caller's cancellation, the state's end and the deadline alike. It returns only once it
+        // is silent, so the turn is freed, and the rest starts, only then, however the utterance ended.
+        using var callOrState = joined;
         using var deadline = new CancellationTokenSource(_limits.Deadline, _clock);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(callOrState.Token, deadline.Token);
         try
         {
             await _speaker.SpeakAsync(text, _limits.VolumePercent, either.Token);

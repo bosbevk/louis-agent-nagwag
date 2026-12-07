@@ -10,7 +10,10 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -54,7 +57,7 @@ public class CameraToolsTests
     [Test]
     public async Task TheList_NamesSetPan_WithItsTitleAndHints()
     {
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(new PretendCamera()));
+        await using var mcp = await ServedAsync(new PretendCamera());
 
         var tool = await ListedSetPanAsync(mcp.Client);
 
@@ -73,7 +76,7 @@ public class CameraToolsTests
     [Test]
     public async Task TheDescriptions_ReachTheListingAndTheInputSchema()
     {
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(new PretendCamera()));
+        await using var mcp = await ServedAsync(new PretendCamera());
         var method = typeof(CameraTools).GetMethod(nameof(CameraTools.SetPanAsync))!;
         var degrees = method.GetParameters()[0];
 
@@ -93,7 +96,7 @@ public class CameraToolsTests
     public async Task APanInsideTheRange_TurnsTheCamera_AndAnswersItsAngle()
     {
         var camera = new PretendCamera();
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
 
         var result = await PanAsync(mcp.Client, 30);
 
@@ -111,7 +114,7 @@ public class CameraToolsTests
     {
         var camera = new PretendCamera();
         await camera.PanToAsync(10, CancellationToken.None);
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
         var refusal = new PanPastLimitHoles(400, -35, 35);
 
         var result = await PanAsync(mcp.Client, 400);
@@ -122,6 +125,45 @@ public class CameraToolsTests
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, refusal)));
             Assert.That(TextOf(result), Does.Contain("400").And.Contain("-35"));
             Assert.That(camera.Degrees, Is.EqualTo(10));
+        });
+    }
+
+    /// <summary>A pan no gate let in is refused, saying so, and the camera is never asked to turn.</summary>
+    [Test]
+    public async Task APanWithNoTicket_IsRefused_AndTheCameraStaysPut()
+    {
+        var camera = new PretendCamera();
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        var notAdmitted = new NotAdmittedHoles(SetPan);
+
+        var result = await PanAsync(mcp.Client, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(camera.Degrees, Is.EqualTo(0));
+        });
+    }
+
+    /// <summary>
+    /// A pan let in under a state the camera has since left is refused as stale, and the camera is never asked.
+    /// </summary>
+    [Test]
+    public async Task APanFromAStateLeft_IsRefused_AndTheCameraStaysPut()
+    {
+        var camera = new PretendCamera();
+        var inBoot = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: Admitting.Under(inBoot));
+
+        var result = await PanAsync(mcp.Client, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(camera.Degrees, Is.EqualTo(0));
         });
     }
 
@@ -136,7 +178,7 @@ public class CameraToolsTests
     {
         var camera = new HeldCamera(stopsAt: 0);
         camera.LetGo();
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
         var arguments = new Dictionary<string, object?> { ["degrees"] = JsonElement.Parse(degrees) };
 
         var result = await mcp.Client.CallToolAsync(SetPan, arguments).AsTask().WaitAsync(Patience);
@@ -154,7 +196,7 @@ public class CameraToolsTests
     public async Task APanWhileTurning_IsRefused_NamingTheTurn()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
         var first = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
         var turning = new CameraTurningHoles(30);
@@ -177,7 +219,7 @@ public class CameraToolsTests
     public async Task APanPastTheRangeWhileTurning_IsRefusedForTheRange()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
         var first = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
         var pastLimit = new PanPastLimitHoles(400, -35, 35);
@@ -199,7 +241,7 @@ public class CameraToolsTests
     public async Task ACancelledPan_StopsTheCamera_WhereItReached()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
 
         var cancelled = await CancelAPanAsync(mcp.Client, camera);
 
@@ -215,7 +257,7 @@ public class CameraToolsTests
     public async Task AfterACancelledPan_TheCameraTakesTheNext()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
+        await using var mcp = await ServedAsync(camera);
         await CancelAPanAsync(mcp.Client, camera);
         camera.LetGo();
 
@@ -288,6 +330,10 @@ public class CameraToolsTests
     /// </summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera) =>
         new CameraTools(EyeRange, camera, _store, new FrameAddress("camera"), new CameraWork(_states)).ServerTools;
+
+    /// <summary>The camera's tools for this camera, each call let in under the camera's state now.</summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera) =>
+        InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: Admitting.Now(_states));
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

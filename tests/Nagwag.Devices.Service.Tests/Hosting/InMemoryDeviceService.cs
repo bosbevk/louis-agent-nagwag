@@ -52,6 +52,13 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
         var server = TellAddresses(service, LoopbackAddresses);
         await service.StartAsync();
 
+        var client = await ConnectAsync(server);
+        return new InMemoryDeviceService(service, server, client);
+    }
+
+    /// <summary>A client connected to the /mcp of the service on this test server, over Streamable HTTP.</summary>
+    public static async Task<McpClient> ConnectAsync(TestServer server)
+    {
         var endpoint = new Uri(server.BaseAddress, "/mcp");
         var http = new HttpClientTransportOptions
         {
@@ -59,9 +66,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
             TransportMode = HttpTransportMode.StreamableHttp
         };
         var transport = new HttpClientTransport(http, server.CreateClient(), loggerFactory: null, ownsHttpClient: true);
-        var client = await McpClient.CreateAsync(transport);
-
-        return new InMemoryDeviceService(service, server, client);
+        return await McpClient.CreateAsync(transport);
     }
 
     /// <summary>The test server under a service built for it, told these addresses before the service starts.</summary>

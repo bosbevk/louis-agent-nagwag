@@ -1,9 +1,12 @@
 using System.ComponentModel;
 using LouisAgent.Choices;
+using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Gate;
 
 namespace Nagwag.Devices.Service.Tools;
 
@@ -39,18 +42,34 @@ public sealed class SensorTools
         how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a
         reading, not an error.
         """)]
-    public Task<PresenceReading> GetPresenceAsync(CancellationToken cancellationToken) =>
-        _presence!.ReadAsync(cancellationToken);
+    public Task<PresenceReading> GetPresenceAsync(
+        RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
+    {
+        RequireAdmitted(call, DeviceTool.MotionGetPresence);
+        return _presence!.ReadAsync(cancellationToken);
+    }
 
     /// <summary>The warm regions the thermal sensor sees now, in the order it found them.</summary>
     [Description("""
         Reads the warm regions the thermal sensor sees on its 32 by 24 grid, each with its column and row, its width and
         height in cells, and its peak temperature in degrees Celsius. An empty list means nothing is warm.
         """)]
-    public async Task<ThermalReading> GetHotspotsAsync(CancellationToken cancellationToken)
+    public async Task<ThermalReading> GetHotspotsAsync(
+        RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
+        RequireAdmitted(call, DeviceTool.ThermalGetHotspots);
         var hotspots = await _thermal!.FindHotspotsAsync(cancellationToken);
         return new ThermalReading(hotspots);
+    }
+
+    /// <summary>
+    /// A reading no gate let in reads nothing. Its answer is a record, so the refusal is thrown, and the SDK answers
+    /// it as the tool's error, with these words.
+    /// </summary>
+    private static void RequireAdmitted(RequestContext<CallToolRequestParams> call, DeviceTool tool)
+    {
+        if (!AdmittedCall.TryFindTicket(call, tool, out _, out var notAdmitted))
+            throw new McpException(notAdmitted);
     }
 
     /// <summary>

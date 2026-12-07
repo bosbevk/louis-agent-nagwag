@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards;
 
@@ -22,7 +22,7 @@ public class OriginGuardTests
     public async Task NoOrigin_IsServed()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, ThisMachine);
 
@@ -36,7 +36,7 @@ public class OriginGuardTests
     public async Task AnOriginOfThisService_IsServed(string host, string origin)
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, host, origin);
 
@@ -64,7 +64,7 @@ public class OriginGuardTests
     public async Task AnOriginNotThisServices_IsAnswered403(string origin)
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, ThisMachine, origin);
 
@@ -76,7 +76,7 @@ public class OriginGuardTests
     public async Task TwoOrigins_AreAnswered403()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, ThisMachine, "http://127.0.0.1:5100",
             "http://127.0.0.1:5100");

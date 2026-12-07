@@ -2,12 +2,16 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -41,6 +45,43 @@ public class SpeechToolsTests
     /// <summary>The state's lease goes with it.</summary>
     [TearDown]
     public void TearDown() => _states.Dispose();
+
+    /// <summary>An utterance no gate let in is refused, saying so, and the speaker never says it.</summary>
+    [Test]
+    public async Task AnUtteranceWithNoTicket_IsRefused_AndNothingIsSaid()
+    {
+        var speaker = new PretendSpeaker();
+        await using var mcp = await ServedAsync(speaker, filters: null);
+        var notAdmitted = new NotAdmittedHoles(Speak);
+
+        var result = await CallAsync(mcp.Client, Hello);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
+
+    /// <summary>An utterance let in under a state the camera has since left is refused as stale, not said.</summary>
+    [Test]
+    public async Task AnUtteranceFromAStateLeft_IsRefused_AndNothingIsSaid()
+    {
+        var speaker = new PretendSpeaker();
+        var inBoot = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await using var mcp = await ServedAsync(speaker, Admitting.Under(inBoot));
+
+        var result = await CallAsync(mcp.Client, Hello);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.StateChanged)));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
 
     /// <summary>
     /// The tool is listed under its title: it changes the world outside, destroys nothing, is heard again each time,
@@ -228,11 +269,17 @@ public class SpeechToolsTests
         });
     }
 
-    /// <summary>A server with the tool for this speaker, on the test's clock, and a client connected.</summary>
-    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker)
+    /// <summary>
+    /// A server with the tool for this speaker, on the test's clock, every call let in under the camera's state now,
+    /// and a client connected.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker) => ServedAsync(speaker, Admitting.Now(_states));
+
+    /// <summary>The same server, its calls let in, or not, by these filters.</summary>
+    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker, Action<McpRequestFilters>? filters)
     {
         var turn = new SpeechTurn(Limits, _clock, _states);
-        return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools);
+        return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools, [], filters: filters);
     }
 
     /// <summary>Asks for an utterance to be said; a call that never answers fails the test.</summary>

@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 947" width="944" height="947" role="img" aria-label="Nagwag.Devices.Service at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 997" width="944" height="997" role="img" aria-label="Nagwag.Devices.Service at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Service at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="947" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="997" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Service at a glance</text>
@@ -209,25 +209,28 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="crd-rail" x="-8" y="153.3" width="912" height="1.5" rx="0" />
       <path class="crd-line" d="M448 138V154" />
       <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M65.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M65.5 154V186" />
-      <path class="crd-line" d="M218.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M218.5 154V186" />
-      <path class="crd-line" d="M371.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M371.5 154V186" />
-      <path class="crd-line" d="M524.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M524.5 154V186" />
-      <path class="crd-line" d="M677.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M677.5 154V186" />
-      <path class="crd-line" d="M830.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M830.5 154V186" />
+      <path class="crd-line" d="M54.6 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M54.6 154V186" />
+      <path class="crd-line" d="M185.7 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M185.7 154V186" />
+      <path class="crd-line" d="M316.9 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M316.9 154V186" />
+      <path class="crd-line" d="M448 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M448 154V186" />
+      <path class="crd-line" d="M579.1 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M579.1 154V186" />
+      <path class="crd-line" d="M710.3 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M710.3 154V186" />
+      <path class="crd-line" d="M841.4 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M841.4 154V186" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="65.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="218.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="371.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="524.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="677.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="830.5" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="54.6" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="185.7" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="316.9" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="448" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="579.1" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="710.3" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="841.4" cy="154" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" />
@@ -237,150 +240,178 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Nagwag.Devices.Service</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">A program. MCP over Streamable HTTP at /mcp, port 5100.</text>
-      <rect class="mrq-glass" x="0" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="75" height="1.6" rx="0" />
+      <rect class="mrq-glass" x="0" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="28" y="185.5" width="53.1" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-name" x="18" y="262" text-anchor="start">Start on</text>
       <text class="crd-name" x="18" y="283" text-anchor="start">loopback</text>
-      <text class="pic-text" x="18" y="311" text-anchor="start">127.0.0.1 and</text>
-      <text class="pic-text" x="18" y="329" text-anchor="start">[::1] alone,</text>
-      <text class="pic-text" x="18" y="347" text-anchor="start">shut until</text>
-      <text class="pic-text" x="18" y="365" text-anchor="start">checked; a</text>
-      <text class="pic-text" x="18" y="383" text-anchor="start">foreign Host or</text>
-      <text class="pic-text" x="18" y="401" text-anchor="start">Origin is</text>
-      <text class="pic-text" x="18" y="419" text-anchor="start">refused.</text>
-      <rect class="mrq-glass" x="153" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="181" y="185.5" width="75" height="1.6" rx="0" />
-      <rect class="crd-tint" x="171" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(179 212) scale(0.75)">
+      <text class="pic-text" x="18" y="311" text-anchor="start">127.0.0.1</text>
+      <text class="pic-text" x="18" y="329" text-anchor="start">and [::1]</text>
+      <text class="pic-text" x="18" y="347" text-anchor="start">alone, shut</text>
+      <text class="pic-text" x="18" y="365" text-anchor="start">until</text>
+      <text class="pic-text" x="18" y="383" text-anchor="start">checked; a</text>
+      <text class="pic-text" x="18" y="401" text-anchor="start">foreign</text>
+      <text class="pic-text" x="18" y="419" text-anchor="start">Host or</text>
+      <text class="pic-text" x="18" y="437" text-anchor="start">Origin is</text>
+      <text class="pic-text" x="18" y="455" text-anchor="start">refused.</text>
+      <rect class="mrq-glass" x="131.1" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="159.1" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="149.1" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(157.1 212) scale(0.75)">
+        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+      </g>
+      <text class="crd-name" x="149.1" y="262" text-anchor="start">The gate</text>
+      <text class="pic-text" x="149.1" y="290" text-anchor="start">Every tool</text>
+      <text class="pic-text" x="149.1" y="308" text-anchor="start">call, let</text>
+      <text class="pic-text" x="149.1" y="326" text-anchor="start">in only</text>
+      <text class="pic-text" x="149.1" y="344" text-anchor="start">when the</text>
+      <text class="pic-text" x="149.1" y="362" text-anchor="start">camera's</text>
+      <text class="pic-text" x="149.1" y="380" text-anchor="start">state</text>
+      <text class="pic-text" x="149.1" y="398" text-anchor="start">allows that</text>
+      <text class="pic-text" x="149.1" y="416" text-anchor="start">tool, with</text>
+      <text class="pic-text" x="149.1" y="434" text-anchor="start">the state's</text>
+      <text class="pic-text" x="149.1" y="452" text-anchor="start">ticket.</text>
+      <rect class="mrq-glass" x="262.3" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="290.3" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="280.3" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(288.3 212) scale(0.75)">
         <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
         <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
       </g>
-      <text class="crd-name" x="171" y="262" text-anchor="start">The</text>
-      <text class="crd-name" x="171" y="283" text-anchor="start">camera's</text>
-      <text class="crd-name" x="171" y="304" text-anchor="start">tools</text>
-      <text class="pic-text" x="171" y="332" text-anchor="start">camera_set_pan,</text>
-      <text class="pic-text" x="171" y="350" text-anchor="start">refused past</text>
-      <text class="pic-text" x="171" y="368" text-anchor="start">the range, and</text>
-      <text class="pic-text" x="171" y="386" text-anchor="start">camera_capture_frame,</text>
-      <text class="pic-text" x="171" y="404" text-anchor="start">answered as a</text>
-      <text class="pic-text" x="171" y="422" text-anchor="start">link.</text>
-      <rect class="mrq-glass" x="306" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="334" y="185.5" width="75" height="1.6" rx="0" />
-      <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(332 212) scale(0.75)">
+      <text class="crd-name" x="280.3" y="262" text-anchor="start">The</text>
+      <text class="crd-name" x="280.3" y="283" text-anchor="start">camera's</text>
+      <text class="crd-name" x="280.3" y="304" text-anchor="start">tools</text>
+      <text class="pic-text" x="280.3" y="332" text-anchor="start">camera_set_pan,</text>
+      <text class="pic-text" x="280.3" y="350" text-anchor="start">refused</text>
+      <text class="pic-text" x="280.3" y="368" text-anchor="start">past the</text>
+      <text class="pic-text" x="280.3" y="386" text-anchor="start">range, and</text>
+      <text class="pic-text" x="280.3" y="404" text-anchor="start">camera_capture_frame,</text>
+      <text class="pic-text" x="280.3" y="422" text-anchor="start">answered as</text>
+      <text class="pic-text" x="280.3" y="440" text-anchor="start">a link.</text>
+      <rect class="mrq-glass" x="393.4" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="421.4" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="411.4" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(419.4 212) scale(0.75)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
         <path d="M21 21l-6 -6" />
       </g>
-      <text class="crd-name" x="324" y="262" text-anchor="start">Two</text>
-      <text class="crd-name" x="324" y="283" text-anchor="start">readings</text>
-      <text class="pic-text" x="324" y="311" text-anchor="start">motion_get_presence</text>
-      <text class="pic-text" x="324" y="329" text-anchor="start">and</text>
-      <text class="pic-text" x="324" y="347" text-anchor="start">thermal_get_hotspots,</text>
-      <text class="pic-text" x="324" y="365" text-anchor="start">each a typed</text>
-      <text class="pic-text" x="324" y="383" text-anchor="start">record with its</text>
-      <text class="pic-text" x="324" y="401" text-anchor="start">schema.</text>
-      <rect class="mrq-glass" x="459" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="487" y="185.5" width="75" height="1.6" rx="0" />
-      <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(485 212) scale(0.75)">
+      <text class="crd-name" x="411.4" y="262" text-anchor="start">Two</text>
+      <text class="crd-name" x="411.4" y="283" text-anchor="start">readings</text>
+      <text class="pic-text" x="411.4" y="311" text-anchor="start">motion_get_presence</text>
+      <text class="pic-text" x="411.4" y="329" text-anchor="start">and</text>
+      <text class="pic-text" x="411.4" y="347" text-anchor="start">thermal_get_hotspots,</text>
+      <text class="pic-text" x="411.4" y="365" text-anchor="start">each a</text>
+      <text class="pic-text" x="411.4" y="383" text-anchor="start">typed</text>
+      <text class="pic-text" x="411.4" y="401" text-anchor="start">record with</text>
+      <text class="pic-text" x="411.4" y="419" text-anchor="start">its schema.</text>
+      <rect class="mrq-glass" x="524.6" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="552.6" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="542.6" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(550.6 212) scale(0.75)">
         <path d="M8 9h8" />
         <path d="M8 13h6" />
         <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z" />
       </g>
-      <text class="crd-name" x="477" y="262" text-anchor="start">One</text>
-      <text class="crd-name" x="477" y="283" text-anchor="start">utterance</text>
-      <text class="pic-text" x="477" y="311" text-anchor="start">audio_speak:</text>
-      <text class="pic-text" x="477" y="329" text-anchor="start">plain, at most</text>
-      <text class="pic-text" x="477" y="347" text-anchor="start">200 characters,</text>
-      <text class="pic-text" x="477" y="365" text-anchor="start">one at a time,</text>
-      <text class="pic-text" x="477" y="383" text-anchor="start">a rest after,</text>
-      <text class="pic-text" x="477" y="401" text-anchor="start">cut off at 15</text>
-      <text class="pic-text" x="477" y="419" text-anchor="start">s.</text>
-      <rect class="mrq-glass" x="612" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="640" y="185.5" width="75" height="1.6" rx="0" />
-      <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(638 212) scale(0.75)">
+      <text class="crd-name" x="542.6" y="262" text-anchor="start">One</text>
+      <text class="crd-name" x="542.6" y="283" text-anchor="start">utterance</text>
+      <text class="pic-text" x="542.6" y="311" text-anchor="start">audio_speak:</text>
+      <text class="pic-text" x="542.6" y="329" text-anchor="start">plain, at</text>
+      <text class="pic-text" x="542.6" y="347" text-anchor="start">most 200</text>
+      <text class="pic-text" x="542.6" y="365" text-anchor="start">characters,</text>
+      <text class="pic-text" x="542.6" y="383" text-anchor="start">one at a</text>
+      <text class="pic-text" x="542.6" y="401" text-anchor="start">time, a</text>
+      <text class="pic-text" x="542.6" y="419" text-anchor="start">rest after,</text>
+      <text class="pic-text" x="542.6" y="437" text-anchor="start">cut off at</text>
+      <text class="pic-text" x="542.6" y="455" text-anchor="start">15 s.</text>
+      <rect class="mrq-glass" x="655.7" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="683.7" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="673.7" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(681.7 212) scale(0.75)">
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 7v5l3 3" />
       </g>
-      <text class="crd-name" x="630" y="262" text-anchor="start">One job at</text>
-      <text class="crd-name" x="630" y="283" text-anchor="start">a time</text>
-      <text class="pic-text" x="630" y="311" text-anchor="start">A pan or a</text>
-      <text class="pic-text" x="630" y="329" text-anchor="start">picture while</text>
-      <text class="pic-text" x="630" y="347" text-anchor="start">the camera is</text>
-      <text class="pic-text" x="630" y="365" text-anchor="start">busy is</text>
-      <text class="pic-text" x="630" y="383" text-anchor="start">refused, never</text>
-      <text class="pic-text" x="630" y="401" text-anchor="start">queued.</text>
-      <rect class="mrq-glass" x="765" y="186" width="131" height="256" rx="14" />
-      <rect class="mrq-edge" x="793" y="185.5" width="75" height="1.6" rx="0" />
-      <rect class="crd-tint" x="783" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(791 212) scale(0.75)">
+      <text class="crd-name" x="673.7" y="262" text-anchor="start">One job</text>
+      <text class="crd-name" x="673.7" y="283" text-anchor="start">at a time</text>
+      <text class="pic-text" x="673.7" y="311" text-anchor="start">A pan or a</text>
+      <text class="pic-text" x="673.7" y="329" text-anchor="start">picture</text>
+      <text class="pic-text" x="673.7" y="347" text-anchor="start">while the</text>
+      <text class="pic-text" x="673.7" y="365" text-anchor="start">camera is</text>
+      <text class="pic-text" x="673.7" y="383" text-anchor="start">busy is</text>
+      <text class="pic-text" x="673.7" y="401" text-anchor="start">refused,</text>
+      <text class="pic-text" x="673.7" y="419" text-anchor="start">never</text>
+      <text class="pic-text" x="673.7" y="437" text-anchor="start">queued.</text>
+      <rect class="mrq-glass" x="786.9" y="186" width="109.1" height="289" rx="14" />
+      <rect class="mrq-edge" x="814.9" y="185.5" width="53.1" height="1.6" rx="0" />
+      <rect class="crd-tint" x="804.9" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(812.9 212) scale(0.75)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="crd-name" x="783" y="262" text-anchor="start">Its parts</text>
-      <text class="pic-text" x="783" y="290" text-anchor="start">Checked against</text>
-      <text class="pic-text" x="783" y="308" text-anchor="start">the camera's</text>
-      <text class="pic-text" x="783" y="326" text-anchor="start">profile, and</text>
-      <text class="pic-text" x="783" y="344" text-anchor="start">each one's</text>
-      <text class="pic-text" x="783" y="362" text-anchor="start">health kept:</text>
-      <text class="pic-text" x="783" y="380" text-anchor="start">the pretend</text>
-      <text class="pic-text" x="783" y="398" text-anchor="start">ones today.</text>
-      <rect class="crd-quiet" x="0" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(20 488) scale(0.75)">
+      <text class="crd-name" x="804.9" y="262" text-anchor="start">Its parts</text>
+      <text class="pic-text" x="804.9" y="290" text-anchor="start">Checked</text>
+      <text class="pic-text" x="804.9" y="308" text-anchor="start">against the</text>
+      <text class="pic-text" x="804.9" y="326" text-anchor="start">camera's</text>
+      <text class="pic-text" x="804.9" y="344" text-anchor="start">profile,</text>
+      <text class="pic-text" x="804.9" y="362" text-anchor="start">and each</text>
+      <text class="pic-text" x="804.9" y="380" text-anchor="start">one's</text>
+      <text class="pic-text" x="804.9" y="398" text-anchor="start">health</text>
+      <text class="pic-text" x="804.9" y="416" text-anchor="start">kept: the</text>
+      <text class="pic-text" x="804.9" y="434" text-anchor="start">pretend</text>
+      <text class="pic-text" x="804.9" y="452" text-anchor="start">ones today.</text>
+      <rect class="crd-quiet" x="0" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(20 521) scale(0.75)">
         <path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
         <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
         <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
       </g>
-      <text class="crd-name quiet" x="50" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="50" y="521" text-anchor="start">pictures</text>
-      <text class="pic-text" x="20" y="547" text-anchor="start">Kept in</text>
-      <text class="pic-text" x="20" y="564" text-anchor="start">memory, at</text>
-      <text class="pic-text" x="20" y="581" text-anchor="start">most 20 and 16</text>
-      <text class="pic-text" x="20" y="598" text-anchor="start">MiB for ten</text>
-      <text class="pic-text" x="20" y="615" text-anchor="start">minutes, and</text>
-      <text class="pic-text" x="20" y="632" text-anchor="start">read back with</text>
-      <text class="pic-text" x="20" y="649" text-anchor="start">resources/read.</text>
-      <rect class="crd-quiet" x="153" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(173 488) scale(0.75)">
+      <text class="crd-name quiet" x="50" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="50" y="554" text-anchor="start">pictures</text>
+      <text class="pic-text" x="20" y="580" text-anchor="start">Kept in</text>
+      <text class="pic-text" x="20" y="597" text-anchor="start">memory, at</text>
+      <text class="pic-text" x="20" y="614" text-anchor="start">most 20 and 16</text>
+      <text class="pic-text" x="20" y="631" text-anchor="start">MiB for ten</text>
+      <text class="pic-text" x="20" y="648" text-anchor="start">minutes, and</text>
+      <text class="pic-text" x="20" y="665" text-anchor="start">read back with</text>
+      <text class="pic-text" x="20" y="682" text-anchor="start">resources/read.</text>
+      <rect class="crd-quiet" x="153" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(173 521) scale(0.75)">
         <path d="M8 9h8" />
         <path d="M8 13h6" />
         <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z" />
       </g>
-      <text class="crd-name quiet" x="203" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="203" y="521" text-anchor="start">words</text>
-      <text class="pic-text" x="173" y="547" text-anchor="start">Every refusal</text>
-      <text class="pic-text" x="173" y="564" text-anchor="start">from an enum,</text>
-      <text class="pic-text" x="173" y="581" text-anchor="start">filled from</text>
-      <text class="pic-text" x="173" y="598" text-anchor="start">its holes</text>
-      <text class="pic-text" x="173" y="615" text-anchor="start">record.</text>
-      <rect class="crd-quiet" x="306" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(326 488) scale(0.75)">
+      <text class="crd-name quiet" x="203" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="203" y="554" text-anchor="start">words</text>
+      <text class="pic-text" x="173" y="580" text-anchor="start">Every refusal</text>
+      <text class="pic-text" x="173" y="597" text-anchor="start">from an enum,</text>
+      <text class="pic-text" x="173" y="614" text-anchor="start">filled from</text>
+      <text class="pic-text" x="173" y="631" text-anchor="start">its holes</text>
+      <text class="pic-text" x="173" y="648" text-anchor="start">record.</text>
+      <rect class="crd-quiet" x="306" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(326 521) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="crd-name quiet" x="356" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="356" y="521" text-anchor="start">settings</text>
-      <text class="pic-text" x="326" y="547" text-anchor="start">The log</text>
-      <text class="pic-text" x="326" y="564" text-anchor="start">levels, a</text>
-      <text class="pic-text" x="326" y="581" text-anchor="start">camera range</text>
-      <text class="pic-text" x="326" y="598" text-anchor="start">that may only</text>
-      <text class="pic-text" x="326" y="615" text-anchor="start">narrow, the</text>
-      <text class="pic-text" x="326" y="632" text-anchor="start">device's id</text>
-      <text class="pic-text" x="326" y="649" text-anchor="start">and area, the</text>
-      <text class="pic-text" x="326" y="666" text-anchor="start">controller's</text>
-      <text class="pic-text" x="326" y="683" text-anchor="start">numbers.</text>
-      <rect class="crd-quiet" x="459" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(479 488) scale(0.75)">
+      <text class="crd-name quiet" x="356" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="356" y="554" text-anchor="start">settings</text>
+      <text class="pic-text" x="326" y="580" text-anchor="start">The log</text>
+      <text class="pic-text" x="326" y="597" text-anchor="start">levels, a</text>
+      <text class="pic-text" x="326" y="614" text-anchor="start">camera range</text>
+      <text class="pic-text" x="326" y="631" text-anchor="start">that may only</text>
+      <text class="pic-text" x="326" y="648" text-anchor="start">narrow, the</text>
+      <text class="pic-text" x="326" y="665" text-anchor="start">device's id</text>
+      <text class="pic-text" x="326" y="682" text-anchor="start">and area, the</text>
+      <text class="pic-text" x="326" y="699" text-anchor="start">controller's</text>
+      <text class="pic-text" x="326" y="716" text-anchor="start">numbers.</text>
+      <rect class="crd-quiet" x="459" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(479 521) scale(0.75)">
         <path d="M7 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M7 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M17 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
@@ -388,71 +419,74 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M9 18h6a2 2 0 0 0 2 -2v-5" />
         <path d="M14 14l3 -3l3 3" />
       </g>
-      <text class="crd-name quiet" x="509" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="509" y="521" text-anchor="start">states</text>
-      <text class="pic-text" x="479" y="547" text-anchor="start">Nine, changed</text>
-      <text class="pic-text" x="479" y="564" text-anchor="start">only by the</text>
-      <text class="pic-text" x="479" y="581" text-anchor="start">twenty-four</text>
-      <text class="pic-text" x="479" y="598" text-anchor="start">rows of one</text>
-      <text class="pic-text" x="479" y="615" text-anchor="start">table, with a</text>
-      <text class="pic-text" x="479" y="632" text-anchor="start">generation and</text>
-      <text class="pic-text" x="479" y="649" text-anchor="start">a lease.</text>
-      <rect class="crd-quiet" x="612" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(632 488) scale(0.75)">
+      <text class="crd-name quiet" x="509" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="509" y="554" text-anchor="start">states</text>
+      <text class="pic-text" x="479" y="580" text-anchor="start">Nine, changed</text>
+      <text class="pic-text" x="479" y="597" text-anchor="start">only by the</text>
+      <text class="pic-text" x="479" y="614" text-anchor="start">twenty-four</text>
+      <text class="pic-text" x="479" y="631" text-anchor="start">rows of one</text>
+      <text class="pic-text" x="479" y="648" text-anchor="start">table, with a</text>
+      <text class="pic-text" x="479" y="665" text-anchor="start">generation and</text>
+      <text class="pic-text" x="479" y="682" text-anchor="start">a lease.</text>
+      <rect class="crd-quiet" x="612" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(632 521) scale(0.75)">
         <path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
         <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
         <path d="M3 6l0 13" />
         <path d="M12 6l0 13" />
         <path d="M21 6l0 13" />
       </g>
-      <text class="crd-name quiet" x="662" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="662" y="521" text-anchor="start">events</text>
-      <text class="pic-text" x="632" y="547" text-anchor="start">The driving</text>
-      <text class="pic-text" x="632" y="564" text-anchor="start">event, the</text>
-      <text class="pic-text" x="632" y="581" text-anchor="start">pending ones</text>
-      <text class="pic-text" x="632" y="598" text-anchor="start">and the</text>
-      <text class="pic-text" x="632" y="615" text-anchor="start">alert's</text>
-      <text class="pic-text" x="632" y="632" text-anchor="start">causes, which</text>
-      <text class="pic-text" x="632" y="649" text-anchor="start">outlive a</text>
-      <text class="pic-text" x="632" y="666" text-anchor="start">fault.</text>
-      <rect class="crd-quiet" x="765" y="468" width="131" height="229" rx="14" />
-      <g class="crd-icon quiet" transform="translate(785 488) scale(0.75)">
+      <text class="crd-name quiet" x="662" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="662" y="554" text-anchor="start">events</text>
+      <text class="pic-text" x="632" y="580" text-anchor="start">The driving</text>
+      <text class="pic-text" x="632" y="597" text-anchor="start">event, the</text>
+      <text class="pic-text" x="632" y="614" text-anchor="start">pending ones</text>
+      <text class="pic-text" x="632" y="631" text-anchor="start">and the</text>
+      <text class="pic-text" x="632" y="648" text-anchor="start">alert's</text>
+      <text class="pic-text" x="632" y="665" text-anchor="start">causes, which</text>
+      <text class="pic-text" x="632" y="682" text-anchor="start">outlive a</text>
+      <text class="pic-text" x="632" y="699" text-anchor="start">fault.</text>
+      <rect class="crd-quiet" x="765" y="501" width="131" height="229" rx="14" />
+      <g class="crd-icon quiet" transform="translate(785 521) scale(0.75)">
         <path d="M12 4l-8 4l8 4l8 -4l-8 -4" />
         <path d="M4 12l8 4l8 -4" />
         <path d="M4 16l8 4l8 -4" />
       </g>
-      <text class="crd-name quiet" x="815" y="502" text-anchor="start">Its</text>
-      <text class="crd-name quiet" x="815" y="521" text-anchor="start">controller</text>
-      <text class="pic-text" x="785" y="547" text-anchor="start">Once the</text>
-      <text class="pic-text" x="785" y="564" text-anchor="start">addresses are</text>
-      <text class="pic-text" x="785" y="581" text-anchor="start">checked:</text>
-      <text class="pic-text" x="785" y="598" text-anchor="start">Boot's check,</text>
-      <text class="pic-text" x="785" y="615" text-anchor="start">then one queue</text>
-      <text class="pic-text" x="785" y="632" text-anchor="start">read one</text>
-      <text class="pic-text" x="785" y="649" text-anchor="start">change at a</text>
-      <text class="pic-text" x="785" y="666" text-anchor="start">time.</text>
+      <text class="crd-name quiet" x="815" y="535" text-anchor="start">Its</text>
+      <text class="crd-name quiet" x="815" y="554" text-anchor="start">controller</text>
+      <text class="pic-text" x="785" y="580" text-anchor="start">Once the</text>
+      <text class="pic-text" x="785" y="597" text-anchor="start">addresses are</text>
+      <text class="pic-text" x="785" y="614" text-anchor="start">checked:</text>
+      <text class="pic-text" x="785" y="631" text-anchor="start">Boot's check,</text>
+      <text class="pic-text" x="785" y="648" text-anchor="start">then one queue</text>
+      <text class="pic-text" x="785" y="665" text-anchor="start">read one</text>
+      <text class="pic-text" x="785" y="682" text-anchor="start">change at a</text>
+      <text class="pic-text" x="785" y="699" text-anchor="start">time.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="761" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="794" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="783" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="816" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="811" width="896" height="88" rx="8" />
-  <g class="note-icon" transform="translate(12 821) scale(0.6667)">
+  <rect class="notebar" x="0" y="844" width="896" height="105" rx="8" />
+  <g class="note-icon" transform="translate(12 854) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="833">
-    <tspan class="note-rest">A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the</tspan>
+  <text class="notes" x="38" y="866">
+    <tspan class="note-rest">A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, lets a tool in</tspan>
   </text>
-  <text class="notes" x="38" y="850">
-    <tspan class="note-rest">camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as</tspan>
+  <text class="notes" x="38" y="883">
+    <tspan class="note-rest">only in a state that allows it, refuses what the camera mustn't do before the camera is asked, serves back the</tspan>
   </text>
-  <text class="notes" x="38" y="867">
-    <tspan class="note-rest">records, and says one plain utterance at a time within the speaker's limits. Once its addresses are checked, its</tspan>
+  <text class="notes" x="38" y="900">
+    <tspan class="note-rest">pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the</tspan>
   </text>
-  <text class="notes" x="38" y="884">
-    <tspan class="note-rest">controller runs the camera's states on the sensors, the event flow and each part's health.</tspan>
+  <text class="notes" x="38" y="917">
+    <tspan class="note-rest">speaker's limits. Once its addresses are checked, its controller runs the camera's states on the sensors, the event</tspan>
+  </text>
+  <text class="notes" x="38" y="934">
+    <tspan class="note-rest">flow and each part's health.</tspan>
   </text>
 </svg>

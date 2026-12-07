@@ -82,7 +82,7 @@ public class CameraWorkTests
     public void ATicketFromAnEarlierState_WhileTheCameraIsBusy_IsRefusedAsStale()
     {
         var stale = _states.Ticket;
-        _work.TryTake(CameraJob.TurnTo(20), out _);
+        TakeNow(CameraJob.TurnTo(20), out _);
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
         _work.TryTake(CameraJob.Capture, stale, CancellationToken.None, out _, out var refusal);
@@ -94,7 +94,7 @@ public class CameraWorkTests
     [Test]
     public void ATicketOfTheStateNow_WhileTheCameraTurns_IsRefusedAsTurning()
     {
-        _work.TryTake(CameraJob.TurnTo(20), out _);
+        TakeNow(CameraJob.TurnTo(20), out _);
 
         var taken = _work.TryTake(CameraJob.Capture, _states.Ticket, CancellationToken.None, out var joined,
             out var refusal);
@@ -160,7 +160,7 @@ public class CameraWorkTests
     [Test]
     public async Task TheControllersTake_WaitsForACallersJob_ThenTakesTheCamera()
     {
-        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+        Assert.That(TakeNow(CameraJob.Capture, out _), Is.True);
 
         var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
         await Task.Delay(TimeSpan.FromMilliseconds(50), CancellationToken.None);
@@ -169,12 +169,12 @@ public class CameraWorkTests
         _work.Free();
         using var joined = await taking.WaitAsync(Patience);
 
-        var asked = _work.TryTake(CameraJob.Capture, out var busy);
+        var asked = TakeNow(CameraJob.Capture, out var refusal);
         Assert.Multiple(() =>
         {
             Assert.That(joined.IsCancellationRequested, Is.False);
             Assert.That(asked, Is.False);
-            Assert.That(busy?.Refusal(), Is.EqualTo(TurningRefusal(10)));
+            Assert.That(refusal, Is.EqualTo(TurningRefusal(10)));
         });
     }
 
@@ -195,14 +195,14 @@ public class CameraWorkTests
     [Test]
     public void AStateThatChangesWhileTheControllerWaits_EndsTheWait_AndTakesNothing()
     {
-        _work.TryTake(CameraJob.Capture, out _);
+        TakeNow(CameraJob.Capture, out _);
         var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
 
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
         Assert.That(async () => await taking.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
         _work.Free();
-        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+        Assert.That(TakeNow(CameraJob.Capture, out _), Is.True);
     }
 
     /// <summary>
@@ -213,14 +213,14 @@ public class CameraWorkTests
     public async Task AServiceThatStopsWhileTheControllerWaits_EndsTheWait_AndTakesNothing()
     {
         using var stopping = new CancellationTokenSource();
-        _work.TryTake(CameraJob.Capture, out _);
+        TakeNow(CameraJob.Capture, out _);
         var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, stopping.Token);
 
         await stopping.CancelAsync();
 
         Assert.That(async () => await taking.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
         _work.Free();
-        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+        Assert.That(TakeNow(CameraJob.Capture, out _), Is.True);
     }
 
     /// <summary>
@@ -232,7 +232,7 @@ public class CameraWorkTests
     {
         for (var round = 0; round < 200; round++)
         {
-            _work.TryTake(CameraJob.Capture, out _);
+            TakeNow(CameraJob.Capture, out _);
             var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var freeing = Task.Run(async () =>
             {
@@ -250,6 +250,14 @@ public class CameraWorkTests
             (await taking.WaitAsync(Patience)).Dispose();
             _work.Free();
         }
+    }
+
+    /// <summary>A caller's take of the camera under the ticket of the state now, or why not.</summary>
+    private bool TakeNow(CameraJob job, out string? refusal)
+    {
+        var taken = _work.TryTake(job, _states.Ticket, CancellationToken.None, out var joined, out refusal);
+        joined?.Dispose();
+        return taken;
     }
 
     /// <summary>The refusal a caller hears while the camera turns to this angle.</summary>

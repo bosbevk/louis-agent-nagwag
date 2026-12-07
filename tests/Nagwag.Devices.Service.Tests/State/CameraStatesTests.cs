@@ -51,6 +51,26 @@ public class CameraStatesTests
     }
 
     /// <summary>
+    /// A ticket says the state it was made in, read with its generation in one go, so the two always belong
+    /// together.
+    /// </summary>
+    [Test]
+    public void ATicket_SaysItsState()
+    {
+        var inBoot = _states.Ticket;
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var inWatching = _states.Ticket;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inBoot.State, Is.EqualTo(OperatingState.Boot));
+            Assert.That(inWatching.State, Is.EqualTo(OperatingState.Watching));
+            Assert.That(inWatching.Generation, Is.EqualTo(inBoot.Generation + 1));
+        });
+    }
+
+    /// <summary>
     /// A ticket says when its state began: Boot when the camera started, a new state when the change was made, and a
     /// row that keeps the state keeps its start.
     /// </summary>

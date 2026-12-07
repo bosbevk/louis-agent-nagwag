@@ -81,7 +81,11 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # supervisor, rests a failed work by WorkRetries or holds
                                # it on the register; Watching's Sweep and Recovery's
                                # RecoveryReturn turn the head only through HeadTurns,
-                               # which waits for a caller's job in CameraWork
+                               # which waits for a caller's job in CameraWork; and
+                               # Gate/ToolGate, MCP's filter on every tool call, which
+                               # lets a call in only when Gate/CallPermissions says the
+                               # camera's state allows it, its StateTicket carried to
+                               # the tool by Gate/AdmittedCall
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -91,7 +95,7 @@ tests/                         # one test project per project in src/; today the
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
-                               # controller and its own work
+                               # controller and its own work, and the gate
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

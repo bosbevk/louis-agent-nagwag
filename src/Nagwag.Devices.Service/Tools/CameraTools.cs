@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
@@ -85,8 +86,13 @@ public sealed class CameraTools
             against the camera's range.
             """)]
         int degrees,
+        RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
     {
+        // A call no gate let in runs nothing.
+        if (!AdmittedCall.TryFindTicket(call, DeviceTool.CameraSetPan, out var ticket, out var notAdmitted))
+            return Answer(notAdmitted, isError: true);
+
         // Past the range the camera is never asked: the caller hears why, marked as an error, so it can't be read as
         // a turn that happened.
         if (!_limits.Allows(degrees))
@@ -96,20 +102,22 @@ public sealed class CameraTools
             return Answer(refusal, isError: true);
         }
 
-        // While the camera is busy, the pan is refused, saying with what, and the camera isn't asked.
+        // In a state left since the call was let in, or while the camera is busy, the pan is refused, saying why, and
+        // the camera isn't asked.
         var turn = CameraJob.TurnTo(degrees);
-        if (!_work.TryTake(turn, out var busy))
-            return Answer(busy.Refusal(), isError: true);
+        if (!_work.TryTake(turn, ticket, cancellationToken, out var joined, out var notNow))
+            return Answer(notNow, isError: true);
 
-        // The call's token goes on to the camera, so a cancelled call stops the motor; however the pan ends, the
-        // camera is freed for the next one.
+        // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
+        // ends stops the motor; however the pan ends, the camera is freed for the next one.
         try
         {
-            await _camera.PanToAsync(degrees, cancellationToken);
+            await _camera.PanToAsync(degrees, joined.Token);
         }
         finally
         {
             _work.Free();
+            joined.Dispose();
         }
 
         return Answer(_camera.Degrees.ToString(CultureInfo.InvariantCulture), isError: false);
@@ -123,24 +131,31 @@ public sealed class CameraTools
         Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten
         minutes, and when and where it was taken.
         """)]
-    public async Task<CallToolResult> CaptureFrameAsync(CancellationToken cancellationToken)
+    public async Task<CallToolResult> CaptureFrameAsync(
+        RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        // While the camera is busy, the picture is refused, saying with what, and the camera isn't asked.
-        if (!_work.TryTake(CameraJob.Capture, out var busy))
-            return Answer(busy.Refusal(), isError: true);
+        // A call no gate let in runs nothing.
+        if (!AdmittedCall.TryFindTicket(call, DeviceTool.CameraCaptureFrame, out var ticket, out var notAdmitted))
+            return Answer(notAdmitted, isError: true);
 
-        // The call's token goes on to the camera, and the angle is read while the camera is still held, so no pan can
+        // In a state left since the call was let in, or while the camera is busy, the picture is refused, saying why,
+        // and the camera isn't asked.
+        if (!_work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
+            return Answer(notNow, isError: true);
+
+        // The joined token goes on to the camera, and the angle is read while the camera is still held, so no pan can
         // move it between the picture and the angle; however the picture ends, the camera is freed.
         CameraFrame frame;
         int degrees;
         try
         {
-            frame = await _camera.CaptureAsync(cancellationToken);
+            frame = await _camera.CaptureAsync(joined.Token);
             degrees = _camera.Degrees;
         }
         finally
         {
             _work.Free();
+            joined.Dispose();
         }
 
         // The store keeps every picture but one larger than all it may hold, which is refused, naming both sizes.

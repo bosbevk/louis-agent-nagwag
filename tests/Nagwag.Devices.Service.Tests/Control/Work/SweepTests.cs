@@ -142,13 +142,15 @@ public class SweepTests
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
 
-        var taken = rig.Work.TryTake(CameraJob.TurnTo(20), out var busy);
+        var taken = rig.Work.TryTake(CameraJob.TurnTo(20), rig.States.Ticket, CancellationToken.None, out var joined,
+            out var refusal);
 
         var turning = new CameraTurningHoles(5);
         Assert.Multiple(() =>
         {
             Assert.That(taken, Is.False);
-            Assert.That(busy?.Refusal(), Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
+            Assert.That(joined, Is.Null);
+            Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
         });
     }
 
@@ -158,7 +160,10 @@ public class SweepTests
     {
         await using var rig = new ControllerRig();
         await rig.StartWatchingAsync();
-        Assert.That(rig.Work.TryTake(CameraJob.Capture, out _), Is.True);
+        var taken = rig.Work.TryTake(CameraJob.Capture, rig.States.Ticket, CancellationToken.None, out var joined,
+            out _);
+        joined?.Dispose();
+        Assert.That(taken, Is.True);
 
         await rig.PassTimeAsync(AWhile);
         var whileHeld = rig.Camera.Degrees;

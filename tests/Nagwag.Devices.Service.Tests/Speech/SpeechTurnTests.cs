@@ -36,7 +36,7 @@ public class SpeechTurnTests
     [Test]
     public void AFreeSpeaker_GivesItsTurn()
     {
-        var taken = _turn.TryTake(out var refusal);
+        var taken = TakeNow(out var refusal);
 
         Assert.That(taken, Is.True);
         Assert.That(refusal, Is.Null);
@@ -46,9 +46,9 @@ public class SpeechTurnTests
     [Test]
     public void ASecondTurn_WhileTheFirstIsHeld_IsRefused_SayingTheSpeakerIsSpeaking()
     {
-        _turn.TryTake(out _);
+        TakeNow(out _);
 
-        var taken = _turn.TryTake(out var refusal);
+        var taken = TakeNow(out var refusal);
 
         Assert.That(taken, Is.False);
         Assert.That(refusal, Is.EqualTo(MessageText.Template(SpeechToolMessage.Speaking)));
@@ -61,14 +61,14 @@ public class SpeechTurnTests
     [Test]
     public void AfterATurn_TheSpeakerRestsFiveSeconds_SayingTheSecondsLeft()
     {
-        _turn.TryTake(out _);
+        TakeNow(out _);
         _turn.Free();
 
-        var atOnce = _turn.TryTake(out var fiveLeft);
+        var atOnce = TakeNow(out var fiveLeft);
         _clock.Advance(TimeSpan.FromSeconds(4.5));
-        var halfASecondBefore = _turn.TryTake(out var oneLeft);
+        var halfASecondBefore = TakeNow(out var oneLeft);
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        var atFive = _turn.TryTake(out var none);
+        var atFive = TakeNow(out var none);
 
         Assert.That(atOnce, Is.False);
         Assert.That(fiveLeft, Is.EqualTo(CoolingDown(5)));
@@ -84,13 +84,13 @@ public class SpeechTurnTests
     [Test]
     public void TheRest_StartsWhenTheTurnIsFreed_NotWhenItWasTaken()
     {
-        _turn.TryTake(out _);
+        TakeNow(out _);
         _clock.Advance(TimeSpan.FromSeconds(12));
         _turn.Free();
 
-        var atOnce = _turn.TryTake(out var fiveLeft);
+        var atOnce = TakeNow(out var fiveLeft);
         _clock.Advance(TimeSpan.FromSeconds(5));
-        var atFive = _turn.TryTake(out _);
+        var atFive = TakeNow(out _);
 
         Assert.That(atOnce, Is.False);
         Assert.That(fiveLeft, Is.EqualTo(CoolingDown(5)));
@@ -106,7 +106,7 @@ public class SpeechTurnTests
             .Select(_ => Task.Run(() =>
             {
                 start.Wait();
-                return _turn.TryTake(out var _);
+                return TakeNow(out var _);
             }))
             .ToList();
 
@@ -177,7 +177,7 @@ public class SpeechTurnTests
     public void ATicketFromAnEarlierState_WhileSpeaking_IsRefusedAsStale()
     {
         var stale = _states.Ticket;
-        _turn.TryTake(out _);
+        TakeNow(out _);
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
         _turn.TryTake(stale, CancellationToken.None, out _, out var refusal);
@@ -189,7 +189,7 @@ public class SpeechTurnTests
     [Test]
     public void ATicketOfTheStateNow_WhileSpeaking_IsRefusedAsSpeaking()
     {
-        _turn.TryTake(out _);
+        TakeNow(out _);
 
         var taken = _turn.TryTake(_states.Ticket, CancellationToken.None, out var joined, out var refusal);
 
@@ -218,6 +218,14 @@ public class SpeechTurnTests
         var answers = await Task.WhenAll(asking);
 
         Assert.That(answers.Count(taken => taken), Is.EqualTo(1));
+    }
+
+    /// <summary>An utterance's take of the speaker under the ticket of the state now, or why not.</summary>
+    private bool TakeNow(out string? refusal)
+    {
+        var taken = _turn.TryTake(_states.Ticket, CancellationToken.None, out var joined, out refusal);
+        joined?.Dispose();
+        return taken;
     }
 
     /// <summary>The refusal that says how many whole seconds of rest are left.</summary>

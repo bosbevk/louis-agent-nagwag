@@ -67,7 +67,7 @@
         "name": "CameraWork",
         "kind": "class",
         "members": [
-          "+TryTake(job, out busy): a caller",
+          "+TryTake(job, ticket, token, out joined, out refusal): a caller",
           "+TakeWhenFreeAsync(job, ticket, token)",
           "+Free(): wakes a waiting take"
         ]

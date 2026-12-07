@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows that tool, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -22,8 +22,9 @@ radar and the heat sensor apart, and `thermal_get_hotspots` reads where the ther
 it has, and serves only their tools, but it won't start without a part its kind of device needs. Once it runs, it
 keeps a record of how each of its parts is doing.
 
-What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
-a picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
+What matters most is what the service refuses. It turns down any tool the camera's state doesn't allow, such as a
+pan while the camera sweeps its room. It turns down an angle past the camera's range, and any job, a pan or a
+picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
 speaker speaks or rests, and cuts off one that runs past its deadline. Each is refused in its own code, before the
 part is asked. So whatever a model asks, and whatever its prompt says, the device can't be told to do what it
 mustn't. That's
@@ -40,7 +41,8 @@ an address that finds no picture is answered not found. Then the two sensors are
 Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last come the
 record the service keeps of each part's health, the table of what changes the camera's state, the generation and
 lease that keep work inside its state, the ledger of what the camera knows of its events, and the controller that
-puts them all to work. The types and the settings come after it, to look things up.
+puts them all to work. The gate comes last, which lets a caller's tool in only in a state that allows it. The types
+and the settings come after it, to look things up.
 
 ## How it works
 
@@ -234,9 +236,10 @@ The service serves MCP stateless, so each request stands alone.
 
 ### 4. A pan inside the range
 
-The client calls `camera_set_pan` with `degrees` set to 30. `CameraTools` asks the range first, `PanLimits`, which
+The client calls `camera_set_pan` with `degrees` set to 30. The camera is in Detection, a state that allows a pan, so
+the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the range first, `PanLimits`, which
 answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take the camera for
-this job, a `CameraJob` turning to 30. The camera is free, so the pan goes ahead.
+this job, a `CameraJob` turning to 30, under the call's ticket. The camera is free, so the pan goes ahead.
 
 The tool asks the camera to turn, passing on the call's cancellation token. Once the turn is done, however it ended,
 the camera is freed for the next pan. The answer is the angle the camera now faces, `30`, as plain text.
@@ -351,7 +354,9 @@ say each is read-only, destroys nothing, is idempotent (reading twice changes no
 world outside the program).
 
 A call cancelled by its caller passes its cancellation on to the sensor. Each tool is served only when its sensor was
-given, so a device with only a presence sensor lists `motion_get_presence` alone.
+given, so a device with only a presence sensor lists `motion_get_presence` alone. Like every tool, a reading is asked
+only once the gate of part 18 has let its call in. A call that reaches either tool with no ticket is answered as an
+error that says so, and the sensor is never asked.
 
 ### 11. One plain utterance at a time: the speaker
 
@@ -507,10 +512,9 @@ caught by a change of state stops where it reached, as a cancelled pan always do
 A ticket's lease may already be ended and let go by the time it is joined, and its token still reads as cancelled and
 still cancels what it is joined to, so work that starts that late stops as it starts.
 
-No tool is handed a ticket yet, so the camera's and the speaker's tools still take their turn the way they always
-have, with no ticket to check, under the same gate. The controller's own turns of the head do carry one, as part 17
-tells. The camera's tools and the controller are given the one `CameraWork` the builder makes, rather than each
-making their own, so one camera has one turn.
+Every turn is taken with a ticket now. A caller's tool brings the one its call was let in with, as part 18 tells, and
+the controller's own turns of the head bring their state's, as part 17 tells. The camera's tools and the controller
+are given the one `CameraWork` the builder makes, rather than each making their own, so one camera has one turn.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -676,16 +680,50 @@ That's a supervisor, as Erlang's OTP has one: the work reports, and the controll
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) and
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 18. The gate: a tool only in a state that allows it
+
+A camera that's sweeping its room shouldn't be turned away by a caller, and one that has only just started shouldn't
+take pictures for anyone. So every tool call meets the gate before it reaches its tool. The gate, `ToolGate`, is the
+call filter the builder hands the service's MCP server, so it runs in front of every tool there is, and a tool added
+later can't skip it.
+
+The gate first reads the call's name as one of the device's tools, the contract's `DeviceTool`. A name that isn't one
+is refused there and then: "camera_fly isn't a tool of this device, so nothing was asked." Then it reads the camera's
+ticket, once. Part 14 tells how a ticket is made: it holds the state's generation, its lease and, since the gate needs
+it, the state itself, all copied together under `CameraStates`' lock. So the state the gate checks and the ticket the
+tool carries can't come from two different moments.
+
+The gate asks `CallPermissions` whether that state allows that tool. Its answers are the table of
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each tool. A pan is allowed
+in Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching. A presence reading is
+allowed in every state but Boot and Tracking. The thermal reading is allowed in Watching, Verification, Tracking,
+Interaction, Alert and Fault, and the speaker only in Interaction and Alert. A cell the table leaves empty is refused,
+so in Boot nothing is let in at all. `CallPermissions` also keeps a list of tools let in whatever the state, for a
+tool such as a stop. The camera's list is empty today.
+
+A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
+the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
+carries on where it was. A call the state allows is let in: the gate puts the ticket in the call's own request
+context, through `AdmittedCall`, and hands the call on.
+
+Every tool then looks for that ticket before anything else. The camera's tools and the speaker's take their turn
+under it, as part 14 tells, so a call let in just before the state changed is refused as stale at its take, and the
+camera isn't asked. A call that reaches a tool with no ticket, which only happens when no gate stood in front of it,
+is refused too: "camera_set_pan wasn't let in by the camera's gate, so nothing was asked." That's the Gatekeeper
+pattern, one place deciding what may pass, with every tool failing closed behind it.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums, and the admitted call with the ticket it carries](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, which every tool reads](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, and the part calls |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
@@ -710,7 +748,9 @@ This is the place to look things up.
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period and queues each change, stamped with the state the reading was taken in |
 | `Control/Presence/PresenceEdges.cs` | Turns readings into changes: sensed and in the zone said at once, gone and left once the window has passed with no sighting, each once in a state |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
-| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from a call filter to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none. No filter or tool uses it yet |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once, a tool its state doesn't allow refused `isError` naming the tool and the state, and an allowed call admitted with the ticket and handed on |
+| `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state, empty for `Camera`; and `Allows(state, tool)` |
+| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, answers the ticket or the refusal that names the tool |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
@@ -725,16 +765,16 @@ This is the place to look things up.
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a number not more than zero, the sample period not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
-| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, `Since`, when the state began, and its lease, a token cancelled when that state ends |
-| `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with its generation, lease and start as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
-| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; with a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
+| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
+| `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
+| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
-| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: the limits first, then the turn, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each answering its record as structured content with its schema |
+| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
-| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; with a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
+| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
 | `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id; it answers its own part, the frame store, ok |
@@ -756,6 +796,8 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
 | `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
+| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, and not a tool of this device |
+| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles` and `NotAToolHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -818,17 +860,20 @@ the ticket of its state, so the input counts only there. A new state's work is a
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
-`CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
-its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't a whole
-number refused before the camera is asked, and a cancelled pan.
+`CameraToolsTests` calls the tool through a real MCP client and server, joined in memory, with each call let in
+under the camera's state now by `Admitting`, a filter of the tests' `Gate/` that stands in for the gate. It holds the
+listing with its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't
+a whole number refused before the camera is asked, and a cancelled pan. It holds too that a pan with no ticket is
+refused with the camera unmoved, and that one let in under a state the camera has since left is refused as stale.
 `HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
 `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
 fault, sit apart from the tests in `Tools/Fakes/`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
-and a cancelled picture that frees the camera. `FrameStoreTests` holds the store's limits on a clock the test
-moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
+and a cancelled picture that frees the camera. It holds a picture with no ticket refused with the camera never asked,
+and one let in under a state since left refused with none taken. `FrameStoreTests` holds the store's limits on a
+clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
 fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
 nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It holds too that the
 store answers its own part ok. `FrameIdTests` holds
@@ -840,13 +885,15 @@ as the SDK answers an address nothing serves, under the default version and unde
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
 and object schemas, a presence reading answered as its record with the radar and the heat apart and the same JSON as
 text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
-cancelled call that reaches the sensor's token. `HeldSensor` is a sensor those tests keep mid-reading.
+cancelled call that reaches the sensor's token, and each reading with no ticket refused with the sensor never asked.
+`HeldSensor` is a sensor those tests keep mid-reading.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
 its one input, an utterance that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the
 speaker never asked. With `HeldSpeaker`, a speaker that plays on until the test lets it stop, cancelled or not, it
 holds a second utterance refused while the first plays, an utterance cut off at 15 seconds and refused again until the
 speaker is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only
-once it stops, and an utterance in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
+once it stops, and an utterance in the rest refused. An utterance with no ticket, and one let in under a state since
+left, is refused with nothing said. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
 the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
 counted from silence, and one turn given when many ask at once. With a ticket, they hold a current one taking the
 turn with a token joined to the lease, a cancelled call cancelling that token, a ticket from an earlier state refused
@@ -859,13 +906,14 @@ or the service stops, and never misses a free that races it, over two hundred ro
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
-`PanRequest`, with the `Host` and `Origin` each names. They hold that this machine's names and the service's own
+`PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a
+pan is allowed. They hold that this machine's names and the service's own
 origins are served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved.
 The start's two tests sit together in the tests' `Guards/Startup/`, while their classes stay in `Guards/`.
 `StartupGateTests` hold the service's start with `HeldStart` after the server serves and before the address check.
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
-passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
-gate, its start signal nor the service's container is part of the public API. `StartupSignalTests` holds the signal
+passes and the camera has reached Detection, and that a service the check refuses still answers 503 after its
+refusal. They also hold that neither the gate, its start signal nor the service's container is part of the public API. `StartupSignalTests` holds the signal
 on its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at
 once and a second open is harmless, and a waiter that gives up stops waiting.
 Every hosting and guard test builds a complete camera through `CompleteCamera`, and only the tests of a missing part
@@ -903,7 +951,7 @@ in their state, such as presence in Boot or in Fault, or `AlertStanding` anywher
 change moves the state, counts the next generation and ends the old lease. An input with no row changes nothing, and
 a row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
 cancels what it is joined to. A ticket is current until the state changes, and fifty asking to leave Boot at once
-make one change. A ticket says when its state began, on the clock `CameraStates` is given.
+make one change. A ticket says its state, and when that state began, on the clock `CameraStates` is given.
 The `Control/Events/` tests drive `CameraStates` and the ledger together, through `LedgerDrive`, as the controller
 will: an input that moves the state is followed by the ledger, and whatever it answers is fed next, in order.
 `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives, the driving event's
@@ -949,6 +997,14 @@ state ends dropped as stale, neither retried nor held. `CameraStartTests`, in `S
 `CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by
 `HeldStart`. It holds that nothing is checked while the address check is held, that Boot's check brings Watching once
 it passes, that nothing is checked or moved when it fails, and that the controller then ends cleanly.
+`CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test reaches with no
+event of its own, and connects a client, for the tests whose call the gate must let in.
+The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five
+tools, allowed exactly when record 0017's table says so, the camera's always-allowed list empty, and a tool put on
+that list let in in every state. `ToolGateTests` drives the whole service through `CameraScenario`. It holds four
+calls their state doesn't allow refused in the gate's words, naming the tool and the state, and seven that their
+state allows reaching their tool. It holds a caller's pan refused while the controller sweeps in Watching, the head
+left where the sweep turned it, and a name that isn't a tool refused.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
@@ -967,7 +1023,9 @@ how long. A reading's record reaches a client as structured content, but no agen
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
 with only its speaker, can't be built until its own profile is written. Only Boot's check refreshes the register while
 the service runs, and nothing reads its held work yet. Held work stays held until the state changes, and the
-controller's take isn't first in line, as part 17 tells. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+controller's take isn't first in line, as part 17 tells. The gate lets a tool in by the camera's state alone: it
+doesn't ask whether the parts the tool needs are healthy, and reading a picture back through `resources/read` doesn't
+pass it. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
 two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
@@ -976,8 +1034,9 @@ two that arrive at almost the same instant. What comes next is in [the work log]
 readings; [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend parts; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 a device's limits; [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md), a picture
 returned by reference; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
-call will carry; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's
-projects.
+call will carry; [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), the camera's own
+states and what each lets a caller do; [the building block view](../architecture/05-building-block-view.md), where
+it sits among Nagwag's projects.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)
