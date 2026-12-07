@@ -1,7 +1,6 @@
 using System.Net;
 using System.Reflection;
 using LouisAgent.Abstractions.Messages;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,6 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
@@ -152,8 +150,7 @@ public class StartupGateTests
 
     /// <summary>The service in memory for this camera, with this work holding its start.</summary>
     private static DeviceService HeldService(PretendCamera camera, HeldStart held) =>
-        DeviceServiceBuilder.Create([])
-            .WithCamera(camera)
+        CompleteCamera.Create(camera)
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services => services.AddSingleton<IHostedService>(held)))

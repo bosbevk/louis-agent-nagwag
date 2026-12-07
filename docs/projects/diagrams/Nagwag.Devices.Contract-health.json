@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part, for a hardware fault and nothing else.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else.",
   "classes": {
     "types": [
       {
@@ -81,7 +81,8 @@
         "name": "PartFailedException",
         "kind": "class",
         "members": [
-          "+Part",
+          "+Part, Reason",
+          "  a reason never blank",
           "  a hardware fault, and nothing else"
         ]
       }

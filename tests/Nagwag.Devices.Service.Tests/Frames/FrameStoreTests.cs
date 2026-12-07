@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Frames;
 
 namespace Nagwag.Devices.Service.Tests.Frames;
@@ -28,6 +29,15 @@ public class FrameStoreTests
     /// <summary>The store's timer goes with it.</summary>
     [TearDown]
     public void TearDown() => _store.Dispose();
+
+    /// <summary>The store answers for itself as one part of the device, and it is ok.</summary>
+    [Test]
+    public async Task TheStore_AnswersItsOwnPartOk()
+    {
+        var health = await _store.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.FrameStore) }));
+    }
 
     /// <summary>A picture kept is found, and found again after it was read.</summary>
     [Test]

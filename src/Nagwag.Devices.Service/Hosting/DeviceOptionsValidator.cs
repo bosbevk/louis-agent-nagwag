@@ -1,7 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
-using Nagwag.Devices.Service.Messages.Start;
-using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Messages.Settings;
+using Nagwag.Devices.Service.Messages.Settings.Holes;
 
 namespace Nagwag.Devices.Service.Hosting;
 
@@ -23,7 +23,7 @@ public sealed class DeviceOptionsValidator : IValidateOptions<DeviceOptions>
             return ValidateOptionsResult.Success;
 
         var notPlain = new DeviceIdNotPlainHoles(options.Id);
-        var refusal = MessageText.Format(DeviceServiceStartMessage.DeviceIdNotPlain, notPlain);
+        var refusal = MessageText.Format(SettingsMessage.DeviceIdNotPlain, notPlain);
         return ValidateOptionsResult.Fail(refusal);
     }
 

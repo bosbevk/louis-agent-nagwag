@@ -1,0 +1,125 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
+  "caption": "The builder takes the device's profile and refuses a part the profile needs that it wasn't given. It registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. The register works out whether the device is ready.",
+  "classes": {
+    "types": [
+      {
+        "id": "builder",
+        "name": "DeviceServiceBuilder",
+        "kind": "class",
+        "members": [
+          "+Create(profile, args)",
+          "  each With adds the parts it brings",
+          "+Build(): a missing part refused first"
+        ]
+      },
+      {
+        "id": "profile",
+        "name": "DeviceProfile",
+        "kind": "class",
+        "members": [
+          "+Camera",
+          "+Capabilities",
+          "+PolicyOf(part)",
+          "+TryFindMissing(fitted, out refusal)"
+        ]
+      },
+      {
+        "id": "policy",
+        "name": "PartPolicy",
+        "kind": "enum",
+        "members": [
+          "Required, Optional, NotMonitored"
+        ]
+      },
+      {
+        "id": "rule",
+        "name": "CapabilityRule",
+        "kind": "record",
+        "members": [
+          "+AnyOf: radar or heat sensor"
+        ]
+      },
+      {
+        "id": "register",
+        "name": "HealthRegister",
+        "kind": "class",
+        "members": [
+          "+Parts: all thirteen, in order",
+          "+Readiness",
+          "+RefreshAsync(token)",
+          "+MarkDown(part, reason)"
+        ]
+      },
+      {
+        "id": "readiness",
+        "name": "Readiness",
+        "kind": "enum",
+        "members": [
+          "Waiting, Ready, Lost"
+        ]
+      },
+      {
+        "id": "calls",
+        "name": "PartCalls",
+        "kind": "class",
+        "members": [
+          "+RunAsync(parts, call, token)",
+          "  a PartFailedException for its part",
+          "  marks it down, and the caller gets it"
+        ]
+      },
+      {
+        "id": "reports",
+        "name": "IReportsHealth",
+        "kind": "interface",
+        "members": [
+          "+CheckHealthAsync(token)",
+          "  the camera, the sensors, the speaker"
+        ]
+      },
+      {
+        "id": "store",
+        "name": "FrameStore",
+        "kind": "class",
+        "members": [
+          "+CheckHealthAsync(token)",
+          "  its own part, ok while it runs"
+        ]
+      },
+      {
+        "id": "failed",
+        "name": "PartFailedException",
+        "kind": "class",
+        "members": [
+          "+Part, Reason"
+        ]
+      },
+      {
+        "id": "said",
+        "name": "HealthMessage",
+        "kind": "enum",
+        "members": [
+          "NotCheckedYet, DriverNotImplemented",
+          "NotFitted, FailedPartNotInCall"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "builder", "to": "profile", "kind": "holds" },
+      { "from": "builder", "to": "register", "kind": "creates" },
+      { "from": "builder", "to": "calls", "kind": "creates" },
+      { "from": "profile", "to": "policy", "kind": "holds" },
+      { "from": "profile", "to": "rule", "kind": "holds" },
+      { "from": "register", "to": "profile", "kind": "holds" },
+      { "from": "register", "to": "reports", "kind": "holds" },
+      { "from": "register", "to": "readiness", "kind": "creates" },
+      { "from": "register", "to": "said", "kind": "uses" },
+      { "from": "store", "to": "reports", "kind": "implements" },
+      { "from": "calls", "to": "register", "kind": "holds" },
+      { "from": "calls", "to": "failed", "kind": "uses" },
+      { "from": "calls", "to": "said", "kind": "uses" }
+    ]
+  }
+}

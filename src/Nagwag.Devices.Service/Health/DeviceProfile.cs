@@ -1,0 +1,91 @@
+using System.Diagnostics.CodeAnalysis;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
+
+namespace Nagwag.Devices.Service.Health;
+
+/// <summary>
+/// What a kind of device is made of: a policy for every part of the hardware, and the capabilities any one of several
+/// parts gives. The service checks it was given what the profile needs before it starts.
+/// </summary>
+/// <remarks>
+/// A part's policy is written here, never worked out from whether a driver exists, so a driver that arrives later
+/// doesn't make its part required by arriving: its policy changes here, on purpose.
+/// </remarks>
+public sealed class DeviceProfile
+{
+    private readonly IReadOnlyDictionary<DevicePart, PartPolicy> _policies;
+
+    /// <summary>
+    /// A profile with a policy for each part, and its capabilities. One that leaves a part out is refused.
+    /// </summary>
+    public DeviceProfile(IReadOnlyDictionary<DevicePart, PartPolicy> policies,
+        IReadOnlyList<CapabilityRule> capabilities)
+    {
+        // The profile describes the whole hardware, so a part added to the inventory needs its policy here too.
+        if (Enum.GetValues<DevicePart>().Any(part => !policies.ContainsKey(part)))
+            throw new ArgumentException(null, nameof(policies));
+
+        _policies = policies;
+        Capabilities = capabilities;
+    }
+
+    /// <summary>
+    /// The camera of Rev L: its module, its frame store, its head's position and its speaker required, presence from
+    /// the radar or the heat sensor, the thermal sensor welcome, and the parts no driver answers for yet named.
+    /// </summary>
+    public static DeviceProfile Camera { get; } = new(
+        new Dictionary<DevicePart, PartPolicy>
+        {
+            [DevicePart.CameraModule] = PartPolicy.Required,
+            [DevicePart.FrameStore] = PartPolicy.Required,
+            [DevicePart.HeadPosition] = PartPolicy.Required,
+            [DevicePart.ServoSupply] = PartPolicy.NotMonitored,
+            [DevicePart.CoreSupply] = PartPolicy.NotMonitored,
+            [DevicePart.Radar] = PartPolicy.Optional,
+            [DevicePart.HeatSensor] = PartPolicy.Optional,
+            [DevicePart.ThermalSensor] = PartPolicy.Optional,
+            [DevicePart.Sonar] = PartPolicy.NotMonitored,
+            [DevicePart.InfraredLights] = PartPolicy.NotMonitored,
+            [DevicePart.Microphones] = PartPolicy.NotMonitored,
+            [DevicePart.Speaker] = PartPolicy.Required,
+            [DevicePart.BoardLink] = PartPolicy.NotMonitored
+        }, [new CapabilityRule([DevicePart.Radar, DevicePart.HeatSensor])]);
+
+    /// <summary>What the device needs that any one of several parts gives.</summary>
+    public IReadOnlyList<CapabilityRule> Capabilities { get; }
+
+    /// <summary>What the profile says of this part.</summary>
+    public PartPolicy PolicyOf(DevicePart part) => _policies[part];
+
+    /// <summary>Finds the first thing the device needs that these parts don't give, and says what it is.</summary>
+    public bool TryFindMissing(IReadOnlySet<DevicePart> fitted, [NotNullWhen(true)] out string? refusal)
+    {
+        var missingPart = Enum.GetValues<DevicePart>()
+            .Where(part => PolicyOf(part) == PartPolicy.Required)
+            .Where(part => !fitted.Contains(part))
+            .Select(part => (DevicePart?)part)
+            .FirstOrDefault();
+        if (missingPart is { } required)
+        {
+            var named = new RequiredPartMissingHoles(required.Wire());
+            refusal = MessageText.Format(DeviceServiceStartMessage.RequiredPartMissing, named);
+            return true;
+        }
+
+        var missingCapability = Capabilities.FirstOrDefault(rule => !rule.AnyOf.Any(fitted.Contains));
+        if (missingCapability is not null)
+        {
+            var names = string.Join(" or ", missingCapability.AnyOf.Select(anyOf => anyOf.Wire()));
+            var parts = new RequiredCapabilityMissingHoles(names);
+            refusal = MessageText.Format(DeviceServiceStartMessage.RequiredCapabilityMissing, parts);
+            return true;
+        }
+
+        refusal = null;
+        return false;
+    }
+}

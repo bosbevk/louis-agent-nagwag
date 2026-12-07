@@ -19,7 +19,8 @@ the tools its device offers, and when one is called it does the job or says why 
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud. Each part behind them is a pretend one. A device is given only the parts
-it has, and serves only their tools.
+it has, and serves only their tools, but it won't start without a part its kind of device needs. Once it runs, it
+keeps a record of how each of its parts is doing.
 
 What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
 a picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
@@ -36,8 +37,8 @@ answers only a request addressed to this machine, from no web page but its own.
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
-Last, the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. The types and the
-settings come after it, to look things up.
+Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last comes the
+record the service keeps of each part's health. The types and the settings come after it, to look things up.
 
 ## How it works
 
@@ -46,17 +47,32 @@ settings come after it, to look things up.
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The program makes the pretend camera, presence sensor, thermal sensor and speaker, and hands them to
-`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the program's arguments, a `With`
-for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one object that both
-turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together,
-`WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`. Each part is optional, so a device is given
-only what it has: one that only senses gets no camera, and the wall disc only its speaker. A builder given no part at
-all refuses to build, saying it has no part to serve and naming the four it could be given.
+`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the device's profile and the
+program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the
+contract, one object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar
+and the heat sensor together, `WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
+
+The profile, `DeviceProfile`, says what a kind of device is made of. It gives each of the hardware's thirteen parts a
+policy: required, optional, or not monitored. Not monitored means the device has the part, but no driver answers for
+it yet. The camera's profile requires its camera module, its frame store, its head's position and its speaker. It
+needs presence from the radar or the heat sensor, either will do, and takes the thermal sensor as optional. Its two
+power supplies, its sonar, its infrared lights, its microphones and its link to the siren's board are not monitored.
+A part's policy is written in the profile, never worked out from whether a driver exists. So a driver that comes later
+doesn't make its part required just by arriving; its policy changes in the profile, on purpose.
+
+Each `With` tells the builder which parts it brings. The camera brings its module, its head's position and the frame
+store the service keeps its pictures in. The presence sensor brings the radar and the heat sensor, and the thermal
+sensor and the speaker bring themselves. `Build` checks them against the profile first, before anything else is built
+and before any listener opens. A required part that wasn't given stops it, naming the part by the name it travels
+by: "The device service was built without its speaker, which the device needs, so it did not start." The first one
+missing, in the inventory's order, is the one named. A capability with none of its parts given stops it too, naming
+them as `radar or heat_sensor`. The check is of what was given, never of whether it works: only a part's driver can
+say that, once the service runs, as part 12 tells.
 
 What a part brings is registered only when it is given. The camera brings its range, its pictures' store, their
 address and the resource that reads them, and its two tools. The sensors bring their readings' tools, one for each
-sensor given. The speaker brings its limits, its turn and its tool. A device with no camera lists no camera tool and
-declares no resources at all.
+sensor given. The speaker brings its limits, its turn and its tool. So a camera without its thermal sensor starts,
+but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
 `internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
@@ -110,10 +126,11 @@ exception.
 The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
 service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
-then, and the tools need the range. The range must run from a lower angle to a higher one. It must also sit inside
-the camera's own reach, which the camera states in code. So the settings can narrow how far the camera turns, never
-widen it. A range that breaks either rule stops the program with an `OptionsValidationException`, naming the
-numbers.
+then, and the tools need the range. The range must run from a lower angle to a higher one. It must keep 0, the
+straight ahead the camera was calibrated to and returns to, so 5 to 30 is refused while 0 to 10 starts. And it must
+sit inside the camera's own reach, which the camera states in code. So the settings can narrow how far the camera
+turns, never widen it. A range that breaks any of these rules stops the program with an
+`OptionsValidationException`, naming the numbers.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
 `camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
@@ -126,8 +143,8 @@ that clock only when none is registered yet, so a test can give the service a cl
 store it makes `FrameAddress` from the checked id, and the resource that reads pictures back, `FrameResource`, which
 joins the MCP server's resources as the tools join its tools.
 
-Every stop here throws, with its words from `DeviceServiceStartMessage`. Nothing is logged as a warning and carried
-past.
+Every stop here throws, with its words from `DeviceServiceStartMessage`, or from `SettingsMessage` when a setting the
+options check is refused. Nothing is logged as a warning and carried past.
 
 *Decided in:* [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md),
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md), [the framework's ADR 0024](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md)
@@ -344,6 +361,37 @@ is the watcher's identity's to hold, in part 3.
 
 *Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 12. How each part is doing: the health register
+
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it](diagrams/Nagwag.Devices.Service-health.svg)
+
+The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
+holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
+A part that was given starts unavailable, with the reason "not checked yet", since nothing has asked its driver. A
+part that wasn't given is not fitted. A part the profile doesn't monitor reads "driver not implemented", given or not,
+so it is never shown as healthy when no driver has said so.
+
+Only a part's driver can say the part is ok. `RefreshAsync` asks each driver the device was given, and the frame
+store, which answers its own part ok for as long as the service runs. The register keeps what each driver answers
+for a part that was given and that the profile monitors, and leaves out any other answer.
+
+From those answers the register works out whether the device is ready, its `Readiness`. The device is lost once a
+required part has answered anything but ok, a degraded one too, or once every part of a capability has failed or
+wasn't given. It's ready once every required part and at least one part of each capability have answered ok. Until
+then it waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
+
+The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
+the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
+unavailable at once, with the reason the exception carries, and the caller still gets the same exception. A
+cancellation, an argument the driver refused, or any other error marks nothing down, since none of them says the
+hardware failed. A fault named for a part the call doesn't concern is the driver's own mistake: it marks nothing down,
+and is logged as a warning naming both the part and the call's parts.
+
+No tool calls its driver through `PartCalls` yet, and nothing reads the register or refreshes it while the service
+runs.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
@@ -352,11 +400,11 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor and speaker, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: no part refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, for the sensors their readings' tools, and for a speaker its limits, its turn on the system's clock unless one is given, and its tool; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor and speaker, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
+| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` notes the parts it brings; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, for the sensors their readings' tools, and for a speaker its limits, its turn on the system's clock unless one is given, and its tool; the health register with the drivers given and the frame store, and the part calls; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
-| `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
+| `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
 | `Hosting/DeviceOptions.cs` | The device's id from the `Device` settings, an option, `camera` by default |
 | `Hosting/DeviceOptionsValidator.cs` | Checks the id as an option: a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
@@ -374,15 +422,25 @@ This is the place to look things up.
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
-| `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
+| `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id; it answers its own part, the frame store, ok |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`: an address of its own read from the store, anything else not found as the SDK answers it |
-| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: seven texts |
-| `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
+| `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
+| `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
+| `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready |
+| `Health/Readiness.cs` | Whether the device is ready: waiting, ready or lost |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
+| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, an address setting, an address that isn't loopback, and no address to check |
+| `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
+| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, and an id that isn't a plain name |
+| `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles` and `DeviceIdNotPlainHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, a picture too large, when and where one was taken, and not found |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
+| `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
+| `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -392,8 +450,8 @@ contract with it.
 
 `appsettings.json` holds three things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore`
 to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
-`IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards or reaches
-past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that
+`IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards, leaves out
+0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that
 isn't a plain name stops the program. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
@@ -430,7 +488,8 @@ holds the refusal of a picture too large, a picture refused mid-turn, a pan and 
 and a cancelled picture that frees the camera. `FrameStoreTests` holds the store's limits on a clock the test
 moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
 fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
-nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. `FrameIdTests` holds
+nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It holds too that the
+store answers its own part ok. `FrameIdTests` holds
 that ids differ, are 22 URL-safe characters and read back only from that one text, and `FrameAddressTests` that an
 address reads back only when it rebuilds to itself, with sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the
 SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
@@ -457,13 +516,25 @@ origins are served, and that every other `Host` gets 400 and every other `Origin
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
 passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
 gate nor the service's container is part of the public API.
-`DeviceServiceBuilderTests` holds the builder's refusals, a builder with no part among them, and that a service given
-only a presence sensor lists only its tool and declares no resources, while one given only a camera lists the
-camera's two, and one given only a speaker, as the wall disc will be, lists only `audio_speak`. It holds that the
-range is read as an option, and that a narrower range is the one the tool keeps. It holds that the device's id is
+Every hosting and guard test builds a complete camera through `CompleteCamera`, and only the tests of a missing part
+leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder given nothing, refused for its
+camera module, a camera with no speaker, refused naming it, and one with nothing that senses presence, refused
+naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It holds that the
+register starts with each part as the builder was given it, and that a complete camera lists its five tools and
+declares its pictures' resource. It holds that the range is read as an option, that one leaving out 0 is refused
+beside two ending at 0 that start, and that a narrower range is the one the tool keeps. It holds that the device's id is
 read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
 name, beside four plain ones that start. `CameraOptionsValidatorTests` holds that the range is checked against the
 camera's own reach, even beside another part that pans further, registered after the camera.
+The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
+each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
+with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
+was given, every part in order, every driver ok making the camera ready and claiming nothing else, a failed radar
+beside a working heat sensor leaving it ready, and both presence parts failed, a required part degraded or a part
+marked down before any check losing it. A part nobody answers for is never marked down, and an answer for a part not
+given is left out. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
+the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
+marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
@@ -479,7 +550,9 @@ for twenty pictures isn't measured on a real camera's pictures either: part 7 me
 checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in
 memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
 how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
-client, part 1, isn't built. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
+with only its speaker, can't be built until its own profile is written. Nothing refreshes or reads the register while the service runs
+yet, so it stays as it started. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
 two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

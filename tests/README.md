@@ -59,7 +59,19 @@ read to the resource's match and read with the address just as sent. Then, on a 
 moves, a picture is read as its own bytes twice, and seven addresses that find no picture, three malformed, another
 device's, a guessed id, a picture pushed out and one past ten minutes, are each answered with the same code and words
 as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
-asks for `2025-11-25`.
+asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, and that the store
+answers its own part ok.
+
+Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
+for each of the thirteen parts, presence as the radar or the heat sensor, a profile leaving out a part refused, and
+what a camera with no speaker or nothing that senses presence is missing, in the refusal's words.
+`HealthRegisterTests` holds a register on the pretend camera, presence sensor and speaker and a frame store: it waits
+with each part as given, every driver ok makes the camera ready, a failed radar beside a working heat sensor leaves
+it ready, and both presence parts failed, a required part degraded or one marked down before any check lose it. A part
+nobody answers for is never marked down, and an answer for a part not given is left out. `PartCallsTests` holds that a
+fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
+argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
+`RecordingLogger`.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
@@ -78,13 +90,15 @@ same pan is served once the check passes; and that when the check refuses an add
 before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
 nor the service's container is public.
 
-Its `Hosting/` tests hold the service as its builder puts it together. `DeviceServiceBuilderTests` holds that the
-builder refuses to build with no part, saying it has none to serve, and that its web host change is internal, for
-the tests alone. A service given only a presence sensor lists only `motion_get_presence` and declares no resources,
-one given only a camera lists the camera's two tools, and one given only a speaker lists only `audio_speak`. It refuses
-such a setting before anything is built, even one a web host change adds. The camera's range is read as an option,
-one set the wrong way round or wider than the camera turns is refused before the service serves, and a narrower one
-is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
+Its `Hosting/` tests hold the service as its builder puts it together, and every one of them, the guards' too, builds a
+complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that
+the builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given
+nothing, the speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor
+is built, and its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete
+camera lists its five tools and declares its pictures' resource, and the web host change is internal, for the tests
+alone. It refuses an address setting before anything is built, even one a web host change adds. The camera's range
+is read as an option, one set the wrong way round, leaving out 0 or wider than the camera turns is refused before the
+service serves, one ending at 0 starts, and a narrower one is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
 that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
 `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach even when
 another part that pans, standing in for a spotlight, is registered after it with a wider reach.

@@ -45,7 +45,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
-                               # device has, refusing one with none, on the loopback
+                               # device has, refusing one its Health/DeviceProfile needs,
+                               # each part's health kept in Health/HealthRegister and a
+                               # driver's fault marked down by Health/PartCalls; on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by

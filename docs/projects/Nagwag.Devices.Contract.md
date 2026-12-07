@@ -137,9 +137,10 @@ part that isn't ok always says why: a health that isn't ok with a blank reason c
 refuses it, naming `Reason`. Every part and every condition travels by a name of its own, marked with `[WireName]`,
 such as `head_position` and `not_monitored`.
 
-When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part. It throws it
-for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a refused
-argument for a fault.
+When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part and why, such
+as "no frame for two seconds". The reason becomes the part's health, so a blank one is refused, naming `reason`. It
+throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
+refused argument for a fault.
 
 ## Structure
 
@@ -167,7 +168,7 @@ This is the place to look things up.
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a reason never blank when it isn't ok; `Ok(part)` |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
-| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, and of nothing else |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
 
 ## Configuration
 
@@ -200,15 +201,16 @@ are refused, naming `Metres`.
 `PartHealthTests`, in `Health/`, holds that an ok part needs no reason, and that the parts are exactly the camera's
 thirteen. It holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, and that
 each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
-wire name of its own, and that `PartFailedException` names the part it was given, the camera module and the speaker.
+wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
+and the speaker, and refuses an empty or blank reason.
 
 ## Limits and plans
 
 It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
 emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
 all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
-sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. Nothing answers
-for those parts yet: answering them as not monitored is the device service's, and it doesn't do so yet. The other
+sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
+answers for itself inside the device service, and the device service's register holds the rest as not monitored. The other
 tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes

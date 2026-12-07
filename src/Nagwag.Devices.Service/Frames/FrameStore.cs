@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Frames;
 
@@ -12,7 +13,7 @@ namespace Nagwag.Devices.Service.Frames;
 /// refuses the new entry, and it compacts the least recently used first, where here the newest is always kept and
 /// the oldest goes. Dropping a picture lets the garbage collector free its bytes later; they are not wiped.
 /// </remarks>
-public sealed class FrameStore : IDisposable
+public sealed class FrameStore : IReportsHealth, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly FrameLimits _limits;
@@ -105,6 +106,10 @@ public sealed class FrameStore : IDisposable
 
     /// <summary>Stops the timer; the pictures go with the store.</summary>
     public void Dispose() => _timer.Dispose();
+
+    /// <summary>The store is in the service's own memory, so it works for as long as the service runs.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.FrameStore)]);
 
     /// <summary>The timer's work: drops every picture that has turned too old, and waits for the next.</summary>
     private void LetGoOfTheOld()

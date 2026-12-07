@@ -1,0 +1,184 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Messages.Health;
+
+namespace Nagwag.Devices.Service.Tests.Health;
+
+/// <summary>
+/// The register starts each part given unchecked, each other not fitted and each part with no driver not monitored,
+/// keeps what the drivers answer, marks a part down at once, and says whether everything the camera needs works.
+/// </summary>
+public class HealthRegisterTests
+{
+    private PretendCamera _camera = null!;
+    private PretendPresenceSensor _presence = null!;
+    private PretendSpeaker _speaker = null!;
+    private FrameStore _frames = null!;
+
+    /// <summary>A camera's pretend parts, all ok, and a frame store of its own.</summary>
+    [SetUp]
+    public void SetUp()
+    {
+        _camera = new PretendCamera();
+        _presence = new PretendPresenceSensor();
+        _speaker = new PretendSpeaker();
+        _frames = new FrameStore(FrameLimits.Default, TimeProvider.System);
+    }
+
+    /// <summary>The frame store's timer goes with it.</summary>
+    [TearDown]
+    public void TearDown() => _frames.Dispose();
+
+    /// <summary>
+    /// Before any check, a part given is unavailable and not checked yet, the thermal sensor not given is not fitted,
+    /// and a part with no driver is not monitored. Nothing has failed, so the register waits.
+    /// </summary>
+    [Test]
+    public void ANewRegister_HoldsEachPartAsItWasGiven_AndWaits()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(register, DevicePart.Speaker),
+                Is.EqualTo(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, NotCheckedYet)));
+            Assert.That(HealthOf(register, DevicePart.ThermalSensor),
+                Is.EqualTo(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, NotFitted)));
+            Assert.That(HealthOf(register, DevicePart.Microphones),
+                Is.EqualTo(new PartHealth(DevicePart.Microphones, PartCondition.NotMonitored, NoDriver)));
+            Assert.That(register.Readiness, Is.EqualTo(Readiness.Waiting));
+        });
+    }
+
+    /// <summary>The register always holds the whole hardware, in the inventory's order.</summary>
+    [Test]
+    public void TheRegister_HoldsEveryPart_InOrder() =>
+        Assert.That(RegisterWithoutTheThermalSensor().Parts.Select(health => health.Part),
+            Is.EqualTo(Enum.GetValues<DevicePart>()));
+
+    /// <summary>
+    /// Once every driver answered ok, every part given is ok and the camera is ready, while a part with no driver
+    /// stays not monitored and the thermal sensor not fitted.
+    /// </summary>
+    [Test]
+    public async Task EveryDriverOk_MakesTheCameraReady_AndClaimsNothingElse()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        await register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(register.Readiness, Is.EqualTo(Readiness.Ready));
+            Assert.That(HealthOf(register, DevicePart.FrameStore), Is.EqualTo(PartHealth.Ok(DevicePart.FrameStore)));
+            Assert.That(HealthOf(register, DevicePart.Sonar).Condition, Is.EqualTo(PartCondition.NotMonitored));
+            Assert.That(HealthOf(register, DevicePart.ThermalSensor).Condition, Is.EqualTo(PartCondition.NotFitted));
+        });
+    }
+
+    /// <summary>The radar failed while the heat sensor holds: presence holds, so the camera is still ready.</summary>
+    [Test]
+    public async Task TheRadarFailed_WithTheHeatSensorOk_LeavesTheCameraReady()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo for ten seconds");
+        _presence.Answer(silent);
+
+        await register.RefreshAsync(CancellationToken.None);
+
+        Assert.That(HealthOf(register, DevicePart.Radar), Is.EqualTo(silent));
+        Assert.That(register.Readiness, Is.EqualTo(Readiness.Ready));
+    }
+
+    /// <summary>Both presence parts failed: presence is lost, and with it the camera.</summary>
+    [Test]
+    public async Task BothPresencePartsFailed_LosesTheCamera()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        _presence.Answer(new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo"));
+        _presence.Answer(new PartHealth(DevicePart.HeatSensor, PartCondition.Degraded, "reads cold"));
+
+        await register.RefreshAsync(CancellationToken.None);
+
+        Assert.That(register.Readiness, Is.EqualTo(Readiness.Lost));
+    }
+
+    /// <summary>A required part answering degraded is lost too: a required part is ok or it is a fault.</summary>
+    [Test]
+    public async Task ARequiredPartDegraded_LosesTheCamera()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        _speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Degraded, "amplifier too hot"));
+
+        await register.RefreshAsync(CancellationToken.None);
+
+        Assert.That(register.Readiness, Is.EqualTo(Readiness.Lost));
+    }
+
+    /// <summary>
+    /// A required part marked down before any check loses the camera at once, though the others haven't answered.
+    /// </summary>
+    [Test]
+    public void ARequiredPartMarkedDown_LosesTheCamera_BeforeAnyCheck()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+
+        Assert.That(HealthOf(register, DevicePart.CameraModule),
+            Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no frame for two seconds")));
+        Assert.That(register.Readiness, Is.EqualTo(Readiness.Lost));
+    }
+
+    /// <summary>A part not fitted, or with no driver, can't be marked down: nothing answers for it.</summary>
+    [TestCase(DevicePart.ThermalSensor, PartCondition.NotFitted)]
+    [TestCase(DevicePart.Microphones, PartCondition.NotMonitored)]
+    public void APartNobodyAnswersFor_IsNeverMarkedDown(DevicePart part, PartCondition stays)
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        register.MarkDown(part, "a fault for a part that isn't there");
+
+        Assert.That(HealthOf(register, part).Condition, Is.EqualTo(stays));
+    }
+
+    /// <summary>A driver answering for a part the device wasn't given changes nothing for that part.</summary>
+    [Test]
+    public async Task AnAnswerForAPartNotGiven_IsLeftOut()
+    {
+        var thermal = new PretendThermalSensor();
+        var register = new HealthRegister(DeviceProfile.Camera, CameraWithoutTheThermalSensor,
+            [_camera, _frames, _presence, _speaker, thermal]);
+
+        await register.RefreshAsync(CancellationToken.None);
+
+        Assert.That(HealthOf(register, DevicePart.ThermalSensor).Condition, Is.EqualTo(PartCondition.NotFitted));
+    }
+
+    /// <summary>The parts a camera with no thermal sensor is given.</summary>
+    private static readonly HashSet<DevicePart> CameraWithoutTheThermalSensor =
+    [
+        DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
+        DevicePart.HeatSensor, DevicePart.Speaker
+    ];
+
+    private static string NotCheckedYet => MessageText.Template(HealthMessage.NotCheckedYet);
+
+    private static string NotFitted => MessageText.Template(HealthMessage.NotFitted);
+
+    private static string NoDriver => MessageText.Template(HealthMessage.DriverNotImplemented);
+
+    /// <summary>A register for the camera's profile, given every part but the thermal sensor.</summary>
+    private HealthRegister RegisterWithoutTheThermalSensor() =>
+        new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_camera, _frames, _presence, _speaker]);
+
+    /// <summary>One part's health as the register holds it now.</summary>
+    private static PartHealth HealthOf(HealthRegister register, DevicePart part) =>
+        register.Parts.Single(health => health.Part == part);
+}

@@ -6,8 +6,8 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Messages.Start;
-using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Messages.Settings;
+using Nagwag.Devices.Service.Messages.Settings.Holes;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
@@ -37,7 +37,7 @@ public class CameraOptionsValidatorTests
         {
             Assert.That(result.Failed, Is.True);
             Assert.That(result.FailureMessage,
-                Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.CameraRangeBeyondReach, beyond)));
+                Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond)));
         });
     }
 

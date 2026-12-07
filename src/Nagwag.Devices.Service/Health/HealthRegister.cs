@@ -1,0 +1,123 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Messages.Health;
+
+namespace Nagwag.Devices.Service.Health;
+
+/// <summary>
+/// The device's own record of how each of its parts is doing, and whether everything its profile needs works. Only a
+/// part's driver can say it is ok; the register knows nothing of hardware.
+/// </summary>
+public sealed class HealthRegister
+{
+    private readonly Lock _gate = new();
+    private readonly DeviceProfile _profile;
+    private readonly IReadOnlyList<IReportsHealth> _drivers;
+    private readonly Dictionary<DevicePart, PartHealth> _parts = [];
+    private readonly HashSet<DevicePart> _answered = [];
+
+    /// <summary>
+    /// A register for this profile, the parts the device was given, and the drivers that answer for them.
+    /// </summary>
+    public HealthRegister(DeviceProfile profile, IReadOnlySet<DevicePart> fitted, IReadOnlyList<IReportsHealth> drivers)
+    {
+        _profile = profile;
+        _drivers = drivers;
+        foreach (var part in Enum.GetValues<DevicePart>())
+            _parts[part] = StartingHealth(part, fitted.Contains(part));
+    }
+
+    /// <summary>Every part of the hardware as it stands now, in the inventory's order.</summary>
+    public IReadOnlyList<PartHealth> Parts
+    {
+        get
+        {
+            lock (_gate)
+                return [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
+        }
+    }
+
+    /// <summary>Whether everything the profile needs is working, by what has answered so far.</summary>
+    public Readiness Readiness
+    {
+        get
+        {
+            lock (_gate)
+                return ReadinessNow();
+        }
+    }
+
+    /// <summary>
+    /// Asks every driver how its parts are doing, and keeps what each answers for a part it was given.
+    /// </summary>
+    public async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        foreach (var driver in _drivers)
+            Keep(await driver.CheckHealthAsync(cancellationToken));
+    }
+
+    /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
+    public void MarkDown(DevicePart part, string reason) =>
+        Keep([new PartHealth(part, PartCondition.Unavailable, reason)]);
+
+    /// <summary>
+    /// A part with no driver yet is not monitored, one given is unavailable until its driver answers, and any other
+    /// is not fitted.
+    /// </summary>
+    private PartHealth StartingHealth(DevicePart part, bool given) =>
+        (_profile.PolicyOf(part), given) switch
+        {
+            (PartPolicy.NotMonitored, _) => Reasoned(part, PartCondition.NotMonitored,
+                HealthMessage.DriverNotImplemented),
+            (_, true) => Reasoned(part, PartCondition.Unavailable, HealthMessage.NotCheckedYet),
+            _ => Reasoned(part, PartCondition.NotFitted, HealthMessage.NotFitted)
+        };
+
+    /// <summary>
+    /// Keeps what was answered for each part a driver answers for; any other part keeps how it started.
+    /// </summary>
+    private void Keep(IEnumerable<PartHealth> answers)
+    {
+        lock (_gate)
+        {
+            foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part)))
+            {
+                _parts[answer.Part] = answer;
+                _answered.Add(answer.Part);
+            }
+        }
+    }
+
+    /// <summary>A part is answered for by a driver when it was given and its profile monitors it.</summary>
+    private bool IsAnsweredFor(DevicePart part) =>
+        _profile.PolicyOf(part) != PartPolicy.NotMonitored && _parts[part].Condition != PartCondition.NotFitted;
+
+    /// <summary>
+    /// Lost once a required part, or every part of a capability, has failed; ready once all answered ok; else
+    /// waiting.
+    /// </summary>
+    private Readiness ReadinessNow()
+    {
+        var required = Enum.GetValues<DevicePart>().Where(part => _profile.PolicyOf(part) == PartPolicy.Required)
+            .ToList();
+        if (required.Any(HasFailed) || _profile.Capabilities.Any(rule => rule.AnyOf.All(HasFailedOrIsMissing)))
+            return Readiness.Lost;
+
+        var allOk = required.All(IsOk) && _profile.Capabilities.All(rule => rule.AnyOf.Any(IsOk));
+        return allOk ? Readiness.Ready : Readiness.Waiting;
+    }
+
+    /// <summary>A part that answered, or was marked down, and isn't ok.</summary>
+    private bool HasFailed(DevicePart part) => _answered.Contains(part) && !IsOk(part);
+
+    /// <summary>A part that failed, or that the device wasn't given, so it can't hold a capability.</summary>
+    private bool HasFailedOrIsMissing(DevicePart part) =>
+        HasFailed(part) || _parts[part].Condition == PartCondition.NotFitted;
+
+    /// <summary>A part whose driver last said it is ok.</summary>
+    private bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
+
+    /// <summary>A health that isn't ok, with the register's own reason for it.</summary>
+    private static PartHealth Reasoned(DevicePart part, PartCondition condition, HealthMessage reason) =>
+        new(part, condition, MessageText.Template(reason));
+}

@@ -6,11 +6,9 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Tools;
@@ -62,8 +60,7 @@ public class DeviceServiceTests
     [Test]
     public async Task AServerWithNoAddressToCheck_IsStopped()
     {
-        await using var service = DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        await using var service = CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web.UseTestServer())
             .Build();
 
@@ -143,7 +140,7 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_TheServiceListensOnLoopbackOnly()
     {
-        await using var service = DeviceServiceBuilder.Create([]).WithCamera(new PretendCamera()).Build();
+        await using var service = CompleteCamera.Create(new PretendCamera()).Build();
 
         await service.StartAsync();
 
@@ -158,8 +155,7 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_AnAddressBeyondTheTwo_StopsTheService_NamingIt()
     {
-        await using var service = DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        await using var service = CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Parse("127.0.0.2"), 5101)))
             .Build();
         var notLoopback = new AddressNotLoopbackHoles("http://127.0.0.2:5101");
@@ -174,8 +170,7 @@ public class DeviceServiceTests
     /// The service in memory with this work running inside it, and no address told, so it is refused as it starts.
     /// </summary>
     private static DeviceService ServiceWith(StoppingWork work) =>
-        DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services => services.AddSingleton<IHostedService>(work)))

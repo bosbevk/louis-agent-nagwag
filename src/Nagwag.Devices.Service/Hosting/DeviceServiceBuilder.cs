@@ -6,11 +6,13 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Speech;
@@ -42,24 +44,33 @@ public sealed class DeviceServiceBuilder
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 
     private readonly WebApplicationBuilder _web;
+    private readonly DeviceProfile _profile;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
+    private readonly HashSet<DevicePart> _fitted = [];
     private ICamera? _camera;
     private IPresenceSensor? _presence;
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
 
-    /// <summary>A builder for the service, reading the program's settings.</summary>
-    private DeviceServiceBuilder(WebApplicationBuilder web) => _web = web;
+    /// <summary>A builder for a device of this profile, reading the program's settings.</summary>
+    private DeviceServiceBuilder(WebApplicationBuilder web, DeviceProfile profile)
+    {
+        _web = web;
+        _profile = profile;
+    }
 
-    /// <summary>Starts putting the service together, with the program's arguments.</summary>
-    public static DeviceServiceBuilder Create(string[] args) => new(WebApplication.CreateBuilder(args));
+    /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
+    public static DeviceServiceBuilder Create(DeviceProfile profile, string[] args) =>
+        new(WebApplication.CreateBuilder(args), profile);
 
     /// <summary>
     /// The camera the service turns and takes pictures with: the pretend one, or later a real one's driver.
     /// </summary>
     public DeviceServiceBuilder WithCamera(ICamera camera)
     {
+        // A camera brings its module and its head, and the service keeps its pictures in a store of its own.
         _camera = camera;
+        _fitted.UnionWith([DevicePart.CameraModule, DevicePart.HeadPosition, DevicePart.FrameStore]);
         return this;
     }
 
@@ -67,6 +78,7 @@ public sealed class DeviceServiceBuilder
     public DeviceServiceBuilder WithPresenceSensor(IPresenceSensor presence)
     {
         _presence = presence;
+        _fitted.UnionWith([DevicePart.Radar, DevicePart.HeatSensor]);
         return this;
     }
 
@@ -74,6 +86,7 @@ public sealed class DeviceServiceBuilder
     public DeviceServiceBuilder WithThermalSensor(IThermalSensor thermal)
     {
         _thermal = thermal;
+        _fitted.Add(DevicePart.ThermalSensor);
         return this;
     }
 
@@ -81,6 +94,7 @@ public sealed class DeviceServiceBuilder
     public DeviceServiceBuilder WithSpeaker(ISpeaker speaker)
     {
         _speaker = speaker;
+        _fitted.Add(DevicePart.Speaker);
         return this;
     }
 
@@ -99,9 +113,10 @@ public sealed class DeviceServiceBuilder
     /// </summary>
     public DeviceService Build()
     {
-        // A service with no part has nothing to serve, so it refuses here rather than start with no tool.
-        if (_camera is null && _presence is null && _thermal is null && _speaker is null)
-            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.NoParts));
+        // A device missing a part its profile needs is refused before anything is built. This checks what was given,
+        // never whether it works: only its driver can say that, once the service runs.
+        if (_profile.TryFindMissing(_fitted, out var missing))
+            throw new InvalidOperationException(missing);
 
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
@@ -140,6 +155,7 @@ public sealed class DeviceServiceBuilder
             AddSensors();
         if (_speaker is { } speaker)
             AddSpeaker(speaker);
+        AddHealth();
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
@@ -205,6 +221,27 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddSingleton<SpeechTools>();
         _web.Services.AddOptions<McpServerOptions>()
             .Configure<SpeechTools>((server, speechTools) => AddTools(server, speechTools.ServerTools));
+    }
+
+    /// <summary>
+    /// Keeps the device's health: a register of the parts given, each answered for by its own driver, and the one way
+    /// every call reaches a driver.
+    /// </summary>
+    private void AddHealth()
+    {
+        var fitted = _fitted.ToHashSet();
+        _web.Services.AddSingleton(services => new HealthRegister(_profile, fitted, DriversOf(services)));
+        _web.Services.AddSingleton<PartCalls>();
+    }
+
+    /// <summary>Every part given that answers its health, the camera's frame store with the camera.</summary>
+    private IReadOnlyList<IReportsHealth> DriversOf(IServiceProvider services)
+    {
+        IReportsHealth?[] given =
+        [
+            _camera, _camera is null ? null : services.GetRequiredService<FrameStore>(), _presence, _thermal, _speaker
+        ];
+        return [.. given.OfType<IReportsHealth>()];
     }
 
     /// <summary>The camera's tools, within the range its checked settings give.</summary>

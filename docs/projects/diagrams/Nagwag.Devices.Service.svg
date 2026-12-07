@@ -325,12 +325,13 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-name" x="783" y="262" text-anchor="start">Its parts</text>
-      <text class="pic-text" x="783" y="290" text-anchor="start">Each optional,</text>
-      <text class="pic-text" x="783" y="308" text-anchor="start">at least one:</text>
-      <text class="pic-text" x="783" y="326" text-anchor="start">the pretend</text>
-      <text class="pic-text" x="783" y="344" text-anchor="start">camera, two</text>
-      <text class="pic-text" x="783" y="362" text-anchor="start">sensors and</text>
-      <text class="pic-text" x="783" y="380" text-anchor="start">speaker today.</text>
+      <text class="pic-text" x="783" y="290" text-anchor="start">Checked against</text>
+      <text class="pic-text" x="783" y="308" text-anchor="start">the camera's</text>
+      <text class="pic-text" x="783" y="326" text-anchor="start">profile, and</text>
+      <text class="pic-text" x="783" y="344" text-anchor="start">each one's</text>
+      <text class="pic-text" x="783" y="362" text-anchor="start">health kept:</text>
+      <text class="pic-text" x="783" y="380" text-anchor="start">the pretend</text>
+      <text class="pic-text" x="783" y="398" text-anchor="start">ones today.</text>
       <rect class="crd-quiet" x="0" y="468" width="284" height="108" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 488) scale(0.75)">
         <path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />

@@ -67,11 +67,26 @@ public class PartHealthTests
     [Test]
     public void EveryCondition_HasAWireNameOfItsOwn() => AssertEachHasItsOwnWireName<PartCondition>();
 
-    /// <summary>A driver's sign of a fault names the part that failed.</summary>
+    /// <summary>A driver's sign of a fault names the part that failed, and why.</summary>
     [TestCase(DevicePart.CameraModule)]
     [TestCase(DevicePart.Speaker)]
-    public void APartFailed_NamesThePart(DevicePart part) =>
-        Assert.That(new PartFailedException(part).Part, Is.EqualTo(part));
+    public void APartFailed_NamesThePartAndWhy(DevicePart part)
+    {
+        var failed = new PartFailedException(part, "no frame for two seconds");
+
+        Assert.That(failed.Part, Is.EqualTo(part));
+        Assert.That(failed.Reason, Is.EqualTo("no frame for two seconds"));
+    }
+
+    /// <summary>A fault with no reason is refused, naming the reason, as a health that isn't ok is.</summary>
+    [TestCase("")]
+    [TestCase(" ")]
+    public void APartFailed_WithNoReason_IsRefused(string reason)
+    {
+        var refusal = Assert.Throws<ArgumentException>(() => _ = new PartFailedException(DevicePart.Radar, reason));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("reason"));
+    }
 
     /// <summary>Each member of the enum is marked with a wire name, and no two share one.</summary>
     private static void AssertEachHasItsOwnWireName<TChoice>()
