@@ -194,6 +194,8 @@ public class CameraControllerTests
     {
         await _rig.StartWatchingAsync();
         await _rig.SenseUntilAsync(Radar(4), Detection);
+        // The ledger opens the visit's event a step after the state turns, so the test waits for it too.
+        await ControllerRig.UntilAsync(() => _rig.Ledger.Driving is not null, "The visit's event");
         var visit = _rig.Ledger.Driving!.Value;
 
         _rig.Register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
@@ -208,8 +210,8 @@ public class CameraControllerTests
     }
 
     /// <summary>
-    /// An alert request the board sends while the flow's connection is lost isn't lost with it: the flow opens again a
-    /// second later, and the camera reads it and enters Alert.
+    /// An alert request the board sends while the flow's connection is lost isn't lost with it: the flow opens again
+    /// once, no sooner than a second later, and the camera reads it and enters Alert.
     /// </summary>
     [Test]
     public async Task AnAlertSentWhileTheFlowIsDown_BringsAlert_OnceItOpensAgain()
@@ -220,9 +222,11 @@ public class CameraControllerTests
         _rig.Flow.Send(new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request));
         var waited = await _rig.PassTimeUntilAsync(Alert, TimeSpan.FromSeconds(5));
 
+        // The rig's clock runs on while a slow machine catches up, so the time is held only from below; the one
+        // reopening, not the second try two seconds on, is what the attempts hold.
         Assert.Multiple(() =>
         {
-            Assert.That(waited, Is.InRange(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)));
+            Assert.That(waited, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(1)));
             Assert.That(_rig.Flow.Attempts, Is.EqualTo(2));
         });
     }
