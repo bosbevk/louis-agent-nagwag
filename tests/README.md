@@ -8,7 +8,8 @@ name that keeps the same rule, a camera's picture as `camera_frame` and its heal
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. It also holds the contract's
+a code. Each of a part's nine reasons has its owner written out, the register's four and a driver's five, and a
+driver's fault refuses a reason that isn't its own, or a part that isn't one. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
@@ -147,8 +148,9 @@ its words cleaned; the caller's cancellation goes back to it, while a driver's o
 don't fit the device are refused, naming why. Over `HeldHealthDriver`, which the test answers or fails check by
 check, an answer that isn't exactly one health for each of the driver's own parts is set aside whole, its parts
 unseen and one warning naming what it answered for, as is one that says a part is `not_fitted` or `not_monitored`,
-until the next answer that holds is taken with no restart, and of two checks of one driver under way at once, the older
-changes nothing once the newer began, in either order. `HealthCheckFaultTests` holds a check that throws a part's
+or gives one of the register's own reasons under unavailable or degraded, until the next answer that holds is taken
+with no restart, and of two checks of one driver under way at once, the older changes nothing once the newer began,
+in either order. `HealthCheckFaultTests` holds a check that throws a part's
 fault: its own part's marks that part down and sees it alone, leaving the driver's other parts unseen until a whole
 answer, a one-part driver's leaves nothing unseen, an older one changes nothing after a newer answer, and one for
 another driver's part changes no part, leaves its own parts unseen, and is logged once, in the health check's own

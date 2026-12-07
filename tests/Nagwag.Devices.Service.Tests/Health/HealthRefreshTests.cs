@@ -179,12 +179,17 @@ public class HealthRefreshTests
     }
 
     /// <summary>
-    /// A check that says one of its own parts isn't fitted, or isn't monitored, is set aside whole, since the device's
-    /// setup says that and not its driver: its parts keep their last health, shown unseen, and one line names the part
-    /// and what it said. The next answer that holds is taken, and the parts are seen again with no restart.
+    /// A check that says one of its own parts isn't fitted or isn't monitored, by its condition or by a reason only the
+    /// register gives, is set aside whole, since the device's setup says that and not its driver: its parts keep their
+    /// last health, shown unseen, and one line names the part and what it said. The next answer that holds is taken,
+    /// and the parts are seen again with no restart.
     /// </summary>
     [TestCase(PartCondition.NotFitted, PartReason.NotFitted)]
     [TestCase(PartCondition.NotMonitored, PartReason.NoDriver)]
+    [TestCase(PartCondition.Unavailable, PartReason.NotFitted)]
+    [TestCase(PartCondition.Degraded, PartReason.NoDriver)]
+    [TestCase(PartCondition.Unavailable, PartReason.NotCheckedYet)]
+    [TestCase(PartCondition.Degraded, PartReason.NotMonitored)]
     public async Task AnAnswerThatSaysTheSetup_IsSetAsideWhole_UntilOneThatHolds(
         PartCondition said, PartReason reason)
     {
@@ -200,7 +205,8 @@ public class HealthRefreshTests
 
         await AnsweredAsync(register, held, 2, Down(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition));
 
-        var answered = new HealthCheckAnsweredSetupHoles("camera_module, head_position", "head_position", said.Wire());
+        var answered = new HealthCheckAnsweredSetupHoles(
+            "camera_module, head_position", "head_position", said.Wire(), reason.Wire());
         var warning = MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
         Assert.Multiple(() =>
         {

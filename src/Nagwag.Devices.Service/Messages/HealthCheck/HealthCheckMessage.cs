@@ -42,8 +42,8 @@ public enum HealthCheckMessage
     HealthCheckNamedAnotherPart,
 
     [Description("""
-        The health check of {Parts} answered that {Part} is {Condition}, but the device's setup says that, not its
-        driver, so its answer was set aside and their last health stands, unseen.
+        The health check of {Parts} answered that {Part} is {Condition}, {Reason}, but the device's setup says that,
+        not its driver, so its answer was set aside and their last health stands, unseen.
         """)]
     [Holes(typeof(HealthCheckAnsweredSetupHoles))]
     HealthCheckAnsweredSetup

@@ -468,11 +468,15 @@ A driver's answer counts only when it holds exactly one health for each of the d
 judges that, by `Source.AnswersWhole`, since it is the source that knows which parts are its driver's. An answer
 that names a part of another driver's, names one of its own twice, or leaves one out is set aside whole, its own
 parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
-half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored` is set aside whole the same
-way. A driver says how its parts work, ok, degraded or unavailable. Whether a part is fitted, and whether it is
+half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored`, or gives one of the
+register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored` or `no_driver`, under any condition, is set
+aside whole the same way. A driver says how its parts work, ok, degraded or unavailable, and why only by one of its
+five reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
 watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
-turn a fitted part into one the register no longer asks about, and the driver's next answer that holds is taken as
-usual, with no restart. A warning names the driver's parts, the part and what it said. Each driver is asked on its
+turn a fitted part into one the register no longer asks about, nor show a reason only the register gives, and the
+driver's next answer that holds is taken as usual, with no restart. A warning names the driver's parts, the part,
+the condition and the reason it gave. A fault a driver throws holds to the same owners: the contract refuses one
+with a register's reason, or a part that isn't one, before it is ever thrown. Each driver is asked on its
 own. One whose check throws, or answers wrong, leaves its parts as they last stood, since an error that names no
 part says nothing of the hardware. Its parts are shown as unseen, in the reply's
 `Monitoring` list as `health_check_failed`, and the next driver is still asked. Because the register knows each
@@ -1390,8 +1394,9 @@ part the profile doesn't watch or no driver at all are refused with the words of
 camera's own, which are taken. Over `HeldHealthDriver`, whose checks end when the test answers or fails them, an
 answer with another driver's part, a part twice beside or in place of the other, one part alone, or nothing at all is
 set aside whole: every fitted part stays ok, the camera's two show unseen, and one warning says what it answered for.
-An answer that says the head is `not_fitted`, or `not_monitored`, beside the camera module down, is set aside whole
-too, with one warning naming the part and what it said; the next answer that holds is taken, the module down and the
+An answer that says the head is `not_fitted`, or `not_monitored`, or is unavailable or degraded for one of the
+register's own four reasons, beside the camera module down, is set aside whole too, with one warning naming the part,
+its condition and its reason; the next answer that holds is taken, the module down and the
 head ok, and both are seen again. Of two checks under way at once, an older answer after a newer failure changes
 nothing, the parts still not checked yet and unseen, and an older failure after a newer answer changes nothing
 either, the parts ok, seen and nothing logged. `MonitoringStateTests`, in `Health/Monitoring/`, holds that a

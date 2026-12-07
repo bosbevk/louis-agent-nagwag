@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
@@ -351,11 +352,12 @@ public sealed class HealthRegister
             answers.Count == Parts.Count && Parts.All(part => answers.Count(answer => answer.Part == part) == 1);
 
         /// <summary>
-        /// The first health in an answer that says a part isn't fitted or isn't monitored, which only the device's
-        /// setup may say of a part it gave a driver.
+        /// The first health in an answer that says what only the device's setup or its register may say of a part it
+        /// gave a driver: that it isn't fitted or isn't monitored, or a reason that isn't a driver's to give.
         /// </summary>
         public static PartHealth? SetupClaimIn(IReadOnlyList<PartHealth> answers) =>
-            answers.FirstOrDefault(answer => answer.Condition is PartCondition.NotFitted or PartCondition.NotMonitored);
+            answers.FirstOrDefault(answer => answer.Condition is PartCondition.NotFitted or PartCondition.NotMonitored
+                || answer.Reason is { } reason && !PartReasonOwnership.IsDrivers(reason));
     }
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>

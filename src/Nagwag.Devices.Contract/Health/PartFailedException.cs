@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Health.Reasons;
+
 namespace Nagwag.Devices.Contract.Health;
 
 /// <summary>
@@ -6,12 +8,18 @@ namespace Nagwag.Devices.Contract.Health;
 /// </summary>
 public sealed class PartFailedException : Exception
 {
-    /// <summary>The part named as failed, why, and what the driver said, if anything. A code that isn't one is
-    /// refused.</summary>
+    /// <summary>
+    /// The part named as failed, why, and what the driver said, if anything. A part that isn't one is refused, and so
+    /// is a reason that isn't a driver's to give.
+    /// </summary>
     public PartFailedException(DevicePart part, PartReason reason, string? detail = null)
     {
-        // The reason becomes the part's health, which holds only a code that is one.
-        if (!Enum.IsDefined(reason))
+        // The part is named in the device's log and its health, so it must be one that has a name.
+        if (!Enum.IsDefined(part))
+            throw new ArgumentException(null, nameof(part));
+
+        // The reason becomes the part's health, and a driver speaks only of its hardware, never the device's setup.
+        if (!PartReasonOwnership.IsDrivers(reason))
             throw new ArgumentException(null, nameof(reason));
 
         Part = part;

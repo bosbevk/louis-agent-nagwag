@@ -71,7 +71,8 @@ internal static class HealthLines
     /// </summary>
     public static string CheckAnsweredSetup(IReadOnlyCollection<DevicePart> parts, PartHealth claim)
     {
-        var answered = new HealthCheckAnsweredSetupHoles(Named(parts), claim.Part.Wire(), claim.Condition.Wire());
+        var answered = new HealthCheckAnsweredSetupHoles(
+            Named(parts), claim.Part.Wire(), claim.Condition.Wire(), claim.Reason?.Wire());
         return MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
     }
 

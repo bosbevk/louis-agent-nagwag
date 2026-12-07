@@ -156,6 +156,40 @@ public class PartHealthTests
         Assert.That(refusal.ParamName, Is.EqualTo("reason"));
     }
 
+    /// <summary>
+    /// A driver's fault gives only a driver's reason: one of the register's own, which says the device's setup or its
+    /// checks, is refused, naming the reason.
+    /// </summary>
+    [TestCase(PartReason.NotCheckedYet)]
+    [TestCase(PartReason.NotFitted)]
+    [TestCase(PartReason.NotMonitored)]
+    [TestCase(PartReason.NoDriver)]
+    public void APartFailed_WithTheRegistersReason_IsRefused(PartReason reason)
+    {
+        var refusal = Assert.Throws<ArgumentException>(() => _ = new PartFailedException(DevicePart.Radar, reason));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("reason"));
+    }
+
+    /// <summary>Each of a driver's own five reasons is kept as given.</summary>
+    [TestCase(PartReason.NoResponse)]
+    [TestCase(PartReason.BadReadings)]
+    [TestCase(PartReason.PositionLost)]
+    [TestCase(PartReason.Overheated)]
+    [TestCase(PartReason.HardwareFault)]
+    public void APartFailed_WithADriversReason_IsKept(PartReason reason) =>
+        Assert.That(new PartFailedException(DevicePart.Radar, reason).Reason, Is.EqualTo(reason));
+
+    /// <summary>A number that isn't one of the parts is refused, naming the part, as a health's is.</summary>
+    [Test]
+    public void APartFailed_WithAPartThatIsntOne_IsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartFailedException((DevicePart)42, PartReason.NoResponse));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("part"));
+    }
+
     /// <summary>Each member of the enum is marked with a wire name, and no two share one.</summary>
     private static void AssertEachHasItsOwnWireName<TChoice>()
         where TChoice : struct, Enum
