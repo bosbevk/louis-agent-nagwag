@@ -9,9 +9,10 @@ using Nagwag.Devices.Service.Settings;
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
-/// Checks the controller's numbers as the service starts: each is more than zero, the sensors are read faster than
-/// the window that judges them, Recovery turns back before its clear period ends, the sweep step fits the camera's
-/// range, and the interaction distance is within the radar's own reach.
+/// Checks the controller's numbers as the service starts: each wait is one the device's clock can make and each other
+/// number more than zero, the sensors are read faster than the window that judges them, Recovery turns back before
+/// its clear period ends, the sweep step fits the camera's range, and the interaction distance is within the radar's
+/// own reach.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -21,26 +22,38 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
     /// <summary>Passes numbers that keep every rule, and names each rule any of them breaks.</summary>
     public ValidateOptionsResult Validate(string? name, ControllerOptions options)
     {
-        List<string> refusals = [.. NotPositive(options), .. BrokenRelations(options)];
+        List<string> refusals = [.. WaitsOutsideLimits(options), .. NotPositive(options), .. BrokenRelations(options)];
         return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
     }
 
-    /// <summary>A refusal for each of the seven numbers that is zero or less, in the settings' order.</summary>
+    /// <summary>A refusal for each of the five waits the device's clock can't make, in the settings' order.</summary>
+    private static IEnumerable<string> WaitsOutsideLimits(ControllerOptions options)
+    {
+        (string Setting, TimeSpan Wait)[] waits =
+        [
+            (nameof(options.CorroborationWindow), options.CorroborationWindow),
+            (nameof(options.ClearPeriod), options.ClearPeriod),
+            (nameof(options.PresenceSamplePeriod), options.PresenceSamplePeriod),
+            (nameof(options.SweepDwell), options.SweepDwell),
+            (nameof(options.RecoveryObserveTime), options.RecoveryObserveTime)
+        ];
+
+        foreach (var (setting, wait) in waits.Where(wait => !WaitLimits.Allows(wait.Wait)))
+        {
+            var outside = new WaitOutsideLimitsHoles(setting, Written(wait), Written(WaitLimits.Shortest),
+                Written(WaitLimits.Longest));
+            yield return MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside);
+        }
+    }
+
+    /// <summary>A refusal for each of the two plain numbers that is zero or less, in the settings' order.</summary>
     private static IEnumerable<string> NotPositive(ControllerOptions options)
     {
         (string Setting, bool Positive, string Value)[] numbers =
         [
-            (nameof(options.CorroborationWindow), options.CorroborationWindow > TimeSpan.Zero,
-                Written(options.CorroborationWindow)),
-            (nameof(options.ClearPeriod), options.ClearPeriod > TimeSpan.Zero, Written(options.ClearPeriod)),
             (nameof(options.InteractionDistanceMetres), options.InteractionDistanceMetres > 0,
                 Written(options.InteractionDistanceMetres)),
-            (nameof(options.PresenceSamplePeriod), options.PresenceSamplePeriod > TimeSpan.Zero,
-                Written(options.PresenceSamplePeriod)),
-            (nameof(options.SweepStepDegrees), options.SweepStepDegrees > 0, Written(options.SweepStepDegrees)),
-            (nameof(options.SweepDwell), options.SweepDwell > TimeSpan.Zero, Written(options.SweepDwell)),
-            (nameof(options.RecoveryObserveTime), options.RecoveryObserveTime > TimeSpan.Zero,
-                Written(options.RecoveryObserveTime))
+            (nameof(options.SweepStepDegrees), options.SweepStepDegrees > 0, Written(options.SweepStepDegrees))
         ];
 
         foreach (var number in numbers.Where(number => !number.Positive))

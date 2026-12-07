@@ -73,7 +73,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # with the camera's range an option from its settings
                                # (Settings/CameraOptions, checked by CameraOptionsValidator)
                                # and the device's id and its area another
-                               # (Settings/DeviceOptions, DeviceOptionsValidator);
+                               # (Settings/DeviceOptions, DeviceOptionsValidator), every
+                               # wait a setting names within Settings/WaitLimits;
                                # and State/TransitionTable, the rows that change the
                                # camera's state, each read from a StateInput, and
                                # State/CameraStates, the state now with its generation

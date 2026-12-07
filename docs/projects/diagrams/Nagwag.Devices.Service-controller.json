@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence holds as ok, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence holds as ok, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -119,8 +119,19 @@
         "kind": "class",
         "members": [
           "+Validate(name, options)",
-          "  every number more than zero",
+          "  each wait within WaitLimits,",
+          "  each other number more than zero,",
           "  and their relations"
+        ]
+      },
+      {
+        "id": "waits",
+        "name": "WaitLimits",
+        "kind": "static",
+        "members": [
+          "+Shortest: 1 ms",
+          "+Longest: 4294967294 ms",
+          "+Allows(duration)"
         ]
       },
       {
@@ -149,7 +160,8 @@
       { "from": "sampler", "to": "edges", "kind": "creates" },
       { "from": "sampler", "to": "options", "kind": "uses" },
       { "from": "edges", "to": "change", "kind": "creates" },
-      { "from": "validator", "to": "options", "kind": "uses" }
+      { "from": "validator", "to": "options", "kind": "uses" },
+      { "from": "validator", "to": "waits", "kind": "uses" }
     ]
   }
 }

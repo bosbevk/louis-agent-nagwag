@@ -23,7 +23,7 @@ public class ControllerOptionsValidatorTests
     public void TheDefaults_Pass() =>
         Assert.That(Validate(new ControllerOptions()).Succeeded, Is.True);
 
-    /// <summary>Each number of zero is refused, naming the setting and its value as written.</summary>
+    /// <summary>Each of the two plain numbers at zero is refused, naming the setting and its value written.</summary>
     [TestCaseSource(nameof(Zeroes))]
     public void ANumberOfZero_IsRefused_NamingIt(ControllerOptions options, string setting, string value)
     {
@@ -35,17 +35,54 @@ public class ControllerOptionsValidatorTests
             Does.Contain(MessageText.Format(ControllerSettingsMessage.SettingNotPositive, notPositive)));
     }
 
-    /// <summary>A negative duration is refused as written, sign and all.</summary>
-    [Test]
-    public void ANegativeDuration_IsRefused_AsWritten()
+    /// <summary>
+    /// Each wait the clock can't make, nothing, half a millisecond or a millisecond past the longest, is refused,
+    /// naming the setting, its value as written and the waits allowed.
+    /// </summary>
+    [TestCaseSource(nameof(WaitsOutside))]
+    public void AWaitTheClockCantMake_IsRefused_NamingIt(ControllerOptions options, string setting, string value)
     {
-        var options = new ControllerOptions { SweepDwell = TimeSpan.FromSeconds(-1) };
-        var notPositive = new SettingNotPositiveHoles(nameof(ControllerOptions.SweepDwell), "-00:00:01");
+        var outside = new WaitOutsideLimitsHoles(setting, value, "00:00:00.0010000", "49.17:02:47.2940000");
 
         var result = Validate(options);
 
         Assert.That(result.FailureMessage,
-            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SettingNotPositive, notPositive)));
+            Does.Contain(MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside)));
+    }
+
+    /// <summary>A negative wait is refused as written, sign and all, and for nothing else.</summary>
+    [Test]
+    public void ANegativeWait_IsRefused_AsWritten()
+    {
+        var options = new ControllerOptions { SweepDwell = TimeSpan.FromSeconds(-1) };
+        var outside = new WaitOutsideLimitsHoles(nameof(ControllerOptions.SweepDwell), "-00:00:01",
+            "00:00:00.0010000", "49.17:02:47.2940000");
+
+        var result = Validate(options);
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside)));
+    }
+
+    /// <summary>Every wait at the shortest the clock makes, or at the longest, passes, its relations kept.</summary>
+    [Test]
+    public void WaitsAtTheClocksEnds_Pass()
+    {
+        var shortest = new ControllerOptions
+        {
+            CorroborationWindow = WaitLimits.Longest,
+            ClearPeriod = WaitLimits.Longest,
+            PresenceSamplePeriod = WaitLimits.Shortest,
+            SweepDwell = WaitLimits.Shortest,
+            RecoveryObserveTime = WaitLimits.Shortest
+        };
+        var longest = shortest with { SweepDwell = WaitLimits.Longest };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Validate(shortest).Succeeded, Is.True);
+            Assert.That(Validate(longest).Succeeded, Is.True);
+        });
     }
 
     /// <summary>A sample period as long as the corroboration window is refused, naming both.</summary>
@@ -134,28 +171,45 @@ public class ControllerOptionsValidatorTests
         });
     }
 
-    /// <summary>Each of the seven numbers set to zero, with its setting's name and its value as written.</summary>
+    /// <summary>Each of the two plain numbers set to zero, with its setting's name and its value as written.</summary>
     private static IEnumerable<TestCaseData> Zeroes()
     {
-        yield return Zero(new ControllerOptions { CorroborationWindow = TimeSpan.Zero },
-            nameof(ControllerOptions.CorroborationWindow), "00:00:00");
-        yield return Zero(new ControllerOptions { ClearPeriod = TimeSpan.Zero },
-            nameof(ControllerOptions.ClearPeriod), "00:00:00");
-        yield return Zero(new ControllerOptions { InteractionDistanceMetres = 0 },
+        yield return Named("Zero", new ControllerOptions { InteractionDistanceMetres = 0 },
             nameof(ControllerOptions.InteractionDistanceMetres), "0");
-        yield return Zero(new ControllerOptions { PresenceSamplePeriod = TimeSpan.Zero },
-            nameof(ControllerOptions.PresenceSamplePeriod), "00:00:00");
-        yield return Zero(new ControllerOptions { SweepStepDegrees = 0 },
+        yield return Named("Zero", new ControllerOptions { SweepStepDegrees = 0 },
             nameof(ControllerOptions.SweepStepDegrees), "0");
-        yield return Zero(new ControllerOptions { SweepDwell = TimeSpan.Zero },
-            nameof(ControllerOptions.SweepDwell), "00:00:00");
-        yield return Zero(new ControllerOptions { RecoveryObserveTime = TimeSpan.Zero },
-            nameof(ControllerOptions.RecoveryObserveTime), "00:00:00");
     }
 
-    /// <summary>One number of zero, named for its setting.</summary>
-    private static TestCaseData Zero(ControllerOptions options, string setting, string value) =>
-        new TestCaseData(options, setting, value).SetName($"Zero: {setting}");
+    /// <summary>
+    /// Each of the five waits at nothing, at half a millisecond and a millisecond past the longest, with its setting's
+    /// name and its value as written.
+    /// </summary>
+    private static IEnumerable<TestCaseData> WaitsOutside()
+    {
+        (string Name, TimeSpan Value, string Written)[] outside =
+        [
+            ("Nothing", TimeSpan.Zero, "00:00:00"),
+            ("Half a millisecond", TimeSpan.FromTicks(5_000), "00:00:00.0005000"),
+            ("Past the longest", WaitLimits.Longest + TimeSpan.FromMilliseconds(1), "49.17:02:47.2950000")
+        ];
+        foreach (var (name, value, written) in outside)
+        {
+            yield return Named(name, new ControllerOptions { CorroborationWindow = value },
+                nameof(ControllerOptions.CorroborationWindow), written);
+            yield return Named(name, new ControllerOptions { ClearPeriod = value },
+                nameof(ControllerOptions.ClearPeriod), written);
+            yield return Named(name, new ControllerOptions { PresenceSamplePeriod = value },
+                nameof(ControllerOptions.PresenceSamplePeriod), written);
+            yield return Named(name, new ControllerOptions { SweepDwell = value },
+                nameof(ControllerOptions.SweepDwell), written);
+            yield return Named(name, new ControllerOptions { RecoveryObserveTime = value },
+                nameof(ControllerOptions.RecoveryObserveTime), written);
+        }
+    }
+
+    /// <summary>One setting's case, named for what it holds and the setting.</summary>
+    private static TestCaseData Named(string what, ControllerOptions options, string setting, string value) =>
+        new TestCaseData(options, setting, value).SetName($"{what}: {setting}");
 
     /// <summary>Checks the numbers beside the default camera range and a pretend radar that reaches 5 metres.</summary>
     private static ValidateOptionsResult Validate(ControllerOptions options) =>

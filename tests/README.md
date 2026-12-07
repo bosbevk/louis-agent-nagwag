@@ -159,7 +159,8 @@ logs one warning naming the address, with the gate alone and in the whole servic
 read there, read the same back in Watching, and its stamp says Recovery with the generation it was taken under.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
-that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a
+that each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is
+refused as written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a
 sample period as long as the window and an observe time as long as the clear period are refused, that a sweep step
 wider than the range is refused beside one as wide that passes, that an interaction distance past the radar's reach
 is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
@@ -242,6 +243,7 @@ first among the program's arguments, so a test that sets its own area wins, and 
 event flow.
 In `Settings/`, `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach
 even when another part that pans, standing in for a spotlight, is registered after it with a wider reach.
+`WaitLimitsTests` holds the waits allowed to .NET's own delay and timer on the device's clock, both ends included.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled

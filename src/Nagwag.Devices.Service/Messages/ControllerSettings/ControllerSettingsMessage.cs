@@ -18,6 +18,14 @@ public enum ControllerSettingsMessage
     SettingNotPositive,
 
     [Description("""
+        The controller's wait Controller:{Setting} is {Value}, and a wait must be from {Shortest} to {Longest}, the
+        waits the device's clock can make, so the device service did not start. A duration is written as hours,
+        minutes and seconds, such as "00:00:10".
+        """)]
+    [Holes(typeof(WaitOutsideLimitsHoles))]
+    WaitOutsideLimits,
+
+    [Description("""
         The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, which isn't shorter than
         the corroboration window, Controller:CorroborationWindow {CorroborationWindow}. So the device service did not
         start.
