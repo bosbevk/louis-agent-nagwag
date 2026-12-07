@@ -443,8 +443,12 @@ goes up, and `RefreshAsync` answers the readiness it found with the revision it 
 refreshed can tell the change its own refresh caused from a newer one. The camera's controller is that listener, and
 it only queues what it heard, as part 16 tells.
 
-No tool calls its driver through `PartCalls` yet; the controller's presence sampler and its turns of the head, in
-part 17, do. Boot's check is the only refresh while the service runs.
+Every call to a driver goes through `PartCalls`: the tools' pans, pictures, readings and utterances, and the
+controller's presence sampler and its turns of the head, in part 17. Each call names the parts it asks, the head for
+a pan, the camera module for a picture, the radar and the heat sensor for presence, and the thermal sensor and the
+speaker for their own. So a picture whose module fails marks the module down at once, and the call after it is
+refused at the gate, as part 18 tells; a caller's cancellation marks nothing down. Boot's check is the only refresh
+while the service runs.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
 failed too often to try again. `HeldWork` is that report, a `HeldWorkReport` of the state the work belonged to and a
@@ -818,12 +822,12 @@ This is the place to look things up.
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each answering its record as structured content with its schema; presence as a `PresenceReply`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
-| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls`, each answering its record as structured content with its schema; presence as a `PresenceReply`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
+| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
@@ -967,6 +971,15 @@ work the same way, and one thing more: a turn under way whose state ends stops w
 does, and frees the camera for the next job. It holds the controller's take too: it waits while a caller's job holds
 the camera and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes
 or the service stops, and never misses a free that races it, over two hundred rounds.
+`DriverFaultTests`, in `Tools/`, fails a part the register holds ok while its tool's call is under way, through the
+whole service that `CameraScenario` builds. The gate lets the call in, the pretend part throws its fault, and the
+call fails. It holds that the camera module failing during a picture is marked down with its reason, the camera goes
+to Fault and the next picture is refused naming the module. A thermal sensor failing during a search is marked down
+the same way, the camera keeps watching, and the next search is refused naming the sensor. A speaker failing in
+Alert says nothing and is marked down, and the next utterance is refused in Fault. A picture the caller cancels while
+`HeldCamera` takes it leaves the module ok and the camera in Detection. The tools' own tests build their tools over
+`LonePartCalls`, in the tests' `Health/`, a way to the drivers over a register nothing else reads, and
+`SensorToolsTests` over its own register.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
@@ -1000,15 +1013,18 @@ each part's policy, presence as the radar or the heat sensor, a profile leaving 
 with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
 was given, every part in order, every driver ok making the camera ready and claiming nothing else, a failed radar
 beside a working heat sensor leaving it ready, and both presence parts failed, a required part degraded or a part
-marked down before any check losing it. A part nobody answers for is never marked down, and an answer for a part not
-given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and answers the same
-revision, a required part marked down says lost with the next revision, and a refresh that changes nothing, or a
-radar lost while the heat sensor holds, says nothing. It holds held work: a new register holds none, held work is
-kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one
-need, it holds presence met while either sensor is ok and unmet with both down, naming each with its own reason, and
-a need never met by a part degraded, not checked yet, not fitted or not monitored. `PartCallsTests` holds that a
-call that works answers what the driver answered, that a fault for the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
-marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
+marked down before any check losing it. With every part of the camera given and ok, one part marked down loses it
+exactly when it is one of the four the camera requires, the camera module, the frame store, the head's position and
+the speaker, and leaves it ready for any other part. A part nobody answers for is never marked down, and an answer
+for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and
+answers the same revision, a required part marked down says lost with the next revision, and a refresh that changes
+nothing, or a radar lost while the heat sensor holds, says nothing. It holds held work: a new register holds none,
+held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone.
+Asked about one need, it holds presence met while either sensor is ok and unmet with both down, naming each with its
+own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. `PartCallsTests`
+holds that a call that works answers what the driver answered, that a fault for the call's part marks it down and
+reaches the caller as the same exception, that a cancellation or a refused argument marks nothing, and that a fault
+for another part marks nothing and is logged, through `RecordingLogger`.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row

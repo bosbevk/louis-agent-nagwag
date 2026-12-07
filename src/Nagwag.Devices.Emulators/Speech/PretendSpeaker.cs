@@ -43,6 +43,10 @@ public sealed class PretendSpeaker : ISpeaker
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 
+        // A speaker a test failed says nothing: the utterance fails as a real driver's does, naming the speaker.
+        if (_health.FaultOf(DevicePart.Speaker) is { } fault)
+            return Task.FromException(fault);
+
         var said = new Utterance(text, volumePercent);
         lock (_gate)
             _said.Add(said);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -76,8 +77,11 @@ public class SensorToolsTests
         var result = await CallAsync(mcp.Client, GetPresence);
 
         var structured = result.StructuredContent;
-        Assert.That(result.IsError, Is.Not.True);
-        Assert.That(structured, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(structured, Is.Not.Null);
+        });
         Assert.That(structured!.Value.EnumerateObject().Select(part => part.Name),
             Is.EqualTo(new[] { "radar", "heat", "leftOut" }));
         var reply = ReplyOf(result);
@@ -196,11 +200,14 @@ public class SensorToolsTests
 
         var two = await CallAsync(mcp.Client, GetHotspots);
 
-        Assert.That(none.IsError, Is.Not.True);
-        Assert.That(HotspotsOf(none), Is.Empty);
-        Assert.That(two.IsError, Is.Not.True);
-        Assert.That(HotspotsOf(two), Is.EqualTo(sensed));
-        Assert.That(JsonElement.DeepEquals(TextAsJson(two), two.StructuredContent!.Value), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(none.IsError, Is.Not.True);
+            Assert.That(HotspotsOf(none), Is.Empty);
+            Assert.That(two.IsError, Is.Not.True);
+            Assert.That(HotspotsOf(two), Is.EqualTo(sensed));
+            Assert.That(JsonElement.DeepEquals(TextAsJson(two), two.StructuredContent!.Value), Is.True);
+        });
     }
 
     /// <summary>
@@ -212,7 +219,8 @@ public class SensorToolsTests
     {
         var sensor = new HeldSensor();
         var register = await CheckedRegisterAsync(sensor, sensor);
-        await using var mcp = await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor, register).ServerTools);
+        await using var mcp =
+            await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor, register, CallsOver(register)).ServerTools);
         var notAdmitted = new NotAdmittedHoles(name);
 
         var result = await CallAsync(mcp.Client, name);
@@ -253,8 +261,11 @@ public class SensorToolsTests
     /// <summary>The same, with this register, which the test marks parts down on.</summary>
     private static Task<InMemoryMcp> ServedAsync(
         IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
-        InMemoryMcp.StartAsync(new SensorTools(presence, thermal, register).ServerTools, [],
+        InMemoryMcp.StartAsync(new SensorTools(presence, thermal, register, CallsOver(register)).ServerTools, [],
             filters: Admitting.Under(AnyTicket));
+
+    /// <summary>The way to the sensors' drivers, marking a failed sensor down in this register.</summary>
+    private static PartCalls CallsOver(HealthRegister register) => new(register, NullLogger<PartCalls>.Instance);
 
     /// <summary>
     /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served

@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -155,9 +156,14 @@ public class CaptureFrameTests
 
         var first = LinkOf(await CaptureAsync(mcp.Client));
         var second = LinkOf(await CaptureAsync(mcp.Client));
+        var firstRead = BytesOf(await mcp.Client.ReadResourceAsync(first.Uri));
+        var secondRead = BytesOf(await mcp.Client.ReadResourceAsync(second.Uri));
 
-        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(first.Uri)), Is.EqualTo(camera.Picture(1)));
-        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(second.Uri)), Is.EqualTo(camera.Picture(2)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstRead, Is.EqualTo(camera.Picture(1)));
+            Assert.That(secondRead, Is.EqualTo(camera.Picture(2)));
+        });
     }
 
     /// <summary>
@@ -284,8 +290,11 @@ public class CaptureFrameTests
         camera.LetGo();
         var next = await PanAsync(mcp.Client, 20);
 
-        Assert.That(next.IsError, Is.Not.True);
-        Assert.That(camera.Degrees, Is.EqualTo(20));
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.IsError, Is.Not.True);
+            Assert.That(camera.Degrees, Is.EqualTo(20));
+        });
     }
 
     /// <summary>
@@ -297,7 +306,8 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states));
+        var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states),
+            LonePartCalls.Create());
         return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
     }
 

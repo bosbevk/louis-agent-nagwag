@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -328,7 +329,8 @@ public class CameraToolsTests
     /// The camera's tools for this camera, within the eye's range, keeping pictures in the test's store.
     /// </summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera) =>
-        new CameraTools(EyeRange, camera, _store, new FrameAddress("camera"), new CameraWork(_states)).ServerTools;
+        new CameraTools(EyeRange, camera, _store, new FrameAddress("camera"), new CameraWork(_states),
+            LonePartCalls.Create()).ServerTools;
 
     /// <summary>The camera's tools for this camera, each call let in under the camera's state now.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera) =>

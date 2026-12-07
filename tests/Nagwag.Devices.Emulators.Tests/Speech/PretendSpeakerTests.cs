@@ -42,6 +42,27 @@ public class PretendSpeakerTests
         Assert.That(speaker.Said, Is.Empty);
     }
 
+    /// <summary>
+    /// With the speaker failed, an utterance fails as a real driver's would, naming the speaker and why, and isn't
+    /// kept as said.
+    /// </summary>
+    [Test]
+    public void WithTheSpeakerFailed_AnUtteranceFailsNamingIt_AndIsNotKept()
+    {
+        var speaker = new PretendSpeaker();
+        speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot"));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => speaker.SpeakAsync("Hello.", 60,
+            CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.Speaker));
+            Assert.That(failure?.Reason, Is.EqualTo("amplifier too hot"));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
+
     /// <summary>A new speaker answers for itself, ok, and then the failure a test sets.</summary>
     [Test]
     public async Task TheSpeaker_AnswersOk_ThenTheFailureSet()

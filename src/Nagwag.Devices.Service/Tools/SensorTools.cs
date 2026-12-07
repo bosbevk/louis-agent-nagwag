@@ -24,19 +24,27 @@ public sealed class SensorTools
     /// <summary>The heat sensor's half, asked about on its own.</summary>
     private static readonly CapabilityRule HeatAlone = new([DevicePart.HeatSensor]);
 
+    /// <summary>The parts a presence reading asks.</summary>
+    private static readonly DevicePart[] PresenceParts = [DevicePart.Radar, DevicePart.HeatSensor];
+
+    /// <summary>The part a search for hotspots asks.</summary>
+    private static readonly DevicePart[] Thermal = [DevicePart.ThermalSensor];
+
     private readonly IPresenceSensor? _presence;
     private readonly IThermalSensor? _thermal;
     private readonly HealthRegister _register;
+    private readonly PartCalls _calls;
 
     /// <summary>
     /// The readings of whichever sensors this device has, each half of presence kept only while the register holds its
     /// sensor as ok.
     /// </summary>
-    public SensorTools(IPresenceSensor? presence, IThermalSensor? thermal, HealthRegister register)
+    public SensorTools(IPresenceSensor? presence, IThermalSensor? thermal, HealthRegister register, PartCalls calls)
     {
         _presence = presence;
         _thermal = thermal;
         _register = register;
+        _calls = calls;
 
         List<McpServerTool> served = [];
         if (presence is not null)
@@ -60,7 +68,7 @@ public sealed class SensorTools
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
         RequireAdmitted(call, DeviceTool.MotionGetPresence);
-        var reading = await _presence!.ReadAsync(cancellationToken);
+        var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, cancellationToken);
         return KeepingOnlyOkHalves(reading);
     }
 
@@ -87,7 +95,7 @@ public sealed class SensorTools
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
         RequireAdmitted(call, DeviceTool.ThermalGetHotspots);
-        var hotspots = await _thermal!.FindHotspotsAsync(cancellationToken);
+        var hotspots = await _calls.RunAsync(Thermal, _thermal!.FindHotspotsAsync, cancellationToken);
         return new ThermalReading(hotspots);
     }
 

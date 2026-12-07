@@ -43,6 +43,10 @@ public sealed class PretendThermalSensor : IThermalSensor
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<Hotspot>>(cancellationToken);
 
+        // A sensor a test failed finds nothing: the search fails as a real driver's does, naming the sensor.
+        if (_health.FaultOf(DevicePart.ThermalSensor) is { } fault)
+            return Task.FromException<IReadOnlyList<Hotspot>>(fault);
+
         lock (_gate)
             return Task.FromResult(_hotspots);
     }

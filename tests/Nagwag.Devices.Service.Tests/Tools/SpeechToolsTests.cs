@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -278,7 +279,8 @@ public class SpeechToolsTests
     private Task<InMemoryMcp> ServedAsync(ISpeaker speaker, Action<McpRequestFilters>? filters)
     {
         var turn = new SpeechTurn(Limits, _clock, _states);
-        return InMemoryMcp.StartAsync(new SpeechTools(speaker, Limits, turn, _clock).ServerTools, [], filters: filters);
+        return InMemoryMcp.StartAsync(
+            new SpeechTools(speaker, Limits, turn, _clock, LonePartCalls.Create()).ServerTools, [], filters: filters);
     }
 
     /// <summary>Asks for an utterance to be said; a call that never answers fails the test.</summary>

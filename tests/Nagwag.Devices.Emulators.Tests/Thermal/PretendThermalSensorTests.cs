@@ -53,6 +53,25 @@ public class PretendThermalSensorTests
             async () => await new PretendThermalSensor().FindHotspotsAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
 
+    /// <summary>
+    /// With the sensor not ok, a search fails as a real driver's would, naming the sensor and why, and finds nothing.
+    /// </summary>
+    [Test]
+    public void WithTheSensorFailed_ASearchFailsNamingIt()
+    {
+        var sensor = new PretendThermalSensor();
+        sensor.Sense([Person]);
+        sensor.Answer(new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, "half its grid reads zero"));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => sensor.FindHotspotsAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.ThermalSensor));
+            Assert.That(failure?.Reason, Is.EqualTo("half its grid reads zero"));
+        });
+    }
+
     /// <summary>A new sensor answers for itself, ok, and then the failure a test sets.</summary>
     [Test]
     public async Task TheSensor_AnswersOk_ThenTheFailureSet()

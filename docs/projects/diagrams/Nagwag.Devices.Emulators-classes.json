@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order.",
   "classes": {
     "types": [
       {
@@ -110,7 +110,8 @@
         "kind": "class",
         "members": [
           "+Answer(health), refused for a part not held",
-          "+CheckAsync(token), in the order given"
+          "+CheckAsync(token), in the order given",
+          "+FaultOf(part), the driver's fault for a part not ok"
         ]
       }
     ],

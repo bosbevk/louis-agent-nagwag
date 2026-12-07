@@ -228,6 +228,29 @@ public class PretendCameraTests
         Assert.That(camera.Degrees, Is.EqualTo(20));
     }
 
+    /// <summary>
+    /// With its module failed, a picture fails as a real driver's would, naming the module and why; a failed head
+    /// alone still takes one.
+    /// </summary>
+    [Test]
+    public async Task WithItsModuleFailed_ACaptureFailsNamingTheModule_AndAFailedHeadAloneDoesNot()
+    {
+        var blind = new PretendCamera();
+        blind.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no frame for two seconds"));
+        var stuck = new PretendCamera();
+        stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the motor stalled"));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => blind.CaptureAsync(CancellationToken.None));
+        var frame = await stuck.CaptureAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.CameraModule));
+            Assert.That(failure?.Reason, Is.EqualTo("no frame for two seconds"));
+            Assert.That(frame.Jpeg.IsEmpty, Is.False);
+        });
+    }
+
     /// <summary>A part the camera doesn't hold is refused, naming the health as what's wrong.</summary>
     [Test]
     public void APartItDoesntHold_IsRefused()

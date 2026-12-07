@@ -13,6 +13,8 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
@@ -53,7 +55,7 @@ internal sealed class CameraScenario : IAsyncDisposable
         Camera = camera;
 
         // The clock and the hold are given before the builder registers anything, so the clock is the device's.
-        _service = CompleteCamera.Create(camera, Presence, Flow, args)
+        _service = CompleteCamera.Create(camera, Presence, Thermal, Speaker, Flow, args)
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services =>
@@ -81,6 +83,12 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The pretend presence sensor, which the test makes sense someone.</summary>
     public PretendPresenceSensor Presence { get; } = new();
+
+    /// <summary>The pretend thermal sensor, which a test may fail.</summary>
+    public PretendThermalSensor Thermal { get; } = new();
+
+    /// <summary>The pretend speaker, which a test may fail.</summary>
+    public PretendSpeaker Speaker { get; } = new();
 
     /// <summary>The pretend event flow, which the test speaks through for the brain.</summary>
     public PretendEventFlow Flow { get; } = new();

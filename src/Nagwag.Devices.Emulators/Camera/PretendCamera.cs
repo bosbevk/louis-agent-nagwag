@@ -74,9 +74,8 @@ public sealed class PretendCamera : ICamera
             return Task.FromException(new ArgumentOutOfRangeException(nameof(degrees), degrees, null));
 
         // A head a test failed can't turn: the pan fails as a real driver's does, naming the head and why.
-        var head = _health.Of(DevicePart.HeadPosition);
-        if (head.Condition != PartCondition.Ok)
-            return Task.FromException(new PartFailedException(DevicePart.HeadPosition, head.Reason));
+        if (_health.FaultOf(DevicePart.HeadPosition) is { } headFault)
+            return Task.FromException(headFault);
 
         Degrees = degrees;
         return Task.CompletedTask;
@@ -86,6 +85,10 @@ public sealed class PretendCamera : ICamera
     public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // A module a test failed takes no picture: the capture fails as a real driver's does, naming the module.
+        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+            throw moduleFault;
 
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
         return new CameraFrame(jpeg, Clock.GetUtcNow());

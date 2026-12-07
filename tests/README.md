@@ -17,9 +17,10 @@ The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend devic
 through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
 the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still
-read. The pretend event flow hands the camera what a test sends, in its order. It
-also holds that every one of the camera's night pictures has its entry in
-`pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
+read. A part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head a pan,
+the camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands
+the camera what a test sends, in its order. It also holds that every one of the camera's night pictures has its entry
+in `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
 terms' link), and every entry its picture. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
@@ -95,17 +96,22 @@ for each of the thirteen parts, presence as the radar or the heat sensor, a prof
 what a camera with no speaker or nothing that senses presence is missing, in the refusal's words.
 `HealthRegisterTests` holds a register on the pretend camera, presence sensor and speaker and a frame store: it waits
 with each part as given, every driver ok makes the camera ready, a failed radar beside a working heat sensor leaves
-it ready, and both presence parts failed, a required part degraded or one marked down before any check lose it. A part
-nobody answers for is never marked down, and an answer for a part not given is left out. It holds the register's
-announcements too: a refresh that makes the camera ready says so once and answers the same revision, a required part
-marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost while the heat
-sensor holds, says nothing. Held work holds too: a new register holds none, held work is kept apart from the parts
-and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the register says
-presence is met while either sensor is ok, and unmet with both down, naming each with its own reason; a part
-degraded, not checked yet, not fitted or not monitored never meets a need. `PartCallsTests` holds that a
+it ready, and both presence parts failed, a required part degraded or one marked down before any check lose it. With
+every part given and ok, one part marked down loses the camera exactly when it is one of the four the camera
+requires. A part nobody answers for is never marked down, and an answer for a part not given is left out. It holds
+the register's announcements too: a refresh that makes the camera ready says so once and answers the same revision,
+a required part marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost
+while the heat sensor holds, says nothing. Held work holds too: a new register holds none, held work is kept apart
+from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the
+register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
+a part degraded, not checked yet, not fitted or not monitored never meets a need. `PartCallsTests` holds that a
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
-`RecordingLogger`.
+`RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
+`Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
+service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
+in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
+caller cancels marks nothing down.
 
 Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-four
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with

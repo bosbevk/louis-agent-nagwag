@@ -137,6 +137,24 @@ public class HealthRegisterTests
         Assert.That(register.Readiness, Is.EqualTo(Readiness.Lost));
     }
 
+    /// <summary>
+    /// With every part given and ok, one part marked down loses the camera exactly when it is one the camera can't
+    /// work without: its module, its frame store, its head's position or its speaker. Any other leaves it ready.
+    /// </summary>
+    [Test]
+    public async Task OnePartDown_LosesTheCamera_ExactlyWhenItIsRequired([Values] DevicePart part)
+    {
+        HashSet<DevicePart> everyPart = [.. CameraWithoutTheThermalSensor, DevicePart.ThermalSensor];
+        var register = new HealthRegister(DeviceProfile.Camera, everyPart,
+            [_camera, _frames, _presence, new PretendThermalSensor(), _speaker]);
+        await register.RefreshAsync(CancellationToken.None);
+
+        register.MarkDown(part, "failed in the test");
+
+        var expected = RequiredByTheCamera.Contains(part) ? Readiness.Lost : Readiness.Ready;
+        Assert.That(register.Readiness, Is.EqualTo(expected));
+    }
+
     /// <summary>A part not fitted, or with no driver, can't be marked down: nothing answers for it.</summary>
     [TestCase(DevicePart.ThermalSensor, PartCondition.NotFitted)]
     [TestCase(DevicePart.Microphones, PartCondition.NotMonitored)]
@@ -361,6 +379,10 @@ public class HealthRegisterTests
         DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
         DevicePart.HeatSensor, DevicePart.Speaker
     ];
+
+    /// <summary>The parts a camera can't work without, written out here rather than read from its profile.</summary>
+    private static readonly HashSet<DevicePart> RequiredByTheCamera =
+        [DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Speaker];
 
     private static string NotCheckedYet => MessageText.Template(HealthMessage.NotCheckedYet);
 

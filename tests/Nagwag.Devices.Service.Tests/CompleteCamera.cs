@@ -26,12 +26,14 @@ internal static class CompleteCamera
         Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
 
     /// <summary>
-    /// The same builder, with this presence sensor and event flow, which the test makes sense someone and speak for
-    /// the brain.
+    /// The same builder, with these pretend parts and event flow, which the test makes sense someone, fail, and speak
+    /// for the brain.
     /// </summary>
     public static DeviceServiceBuilder Create(
-        ICamera camera, PretendPresenceSensor presence, PretendEventFlow flow, params string[] args) =>
-        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, flow);
+        ICamera camera, PretendPresenceSensor presence, PretendThermalSensor thermal, PretendSpeaker speaker,
+        PretendEventFlow flow, params string[] args) =>
+        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
+            flow);
 
     /// <summary>
     /// The program's arguments with the test's area first, so an argument of the test's own that sets the area wins.
@@ -42,15 +44,17 @@ internal static class CompleteCamera
     /// Gives a builder this camera, a pretend presence sensor, thermal sensor and speaker, and a pretend event flow.
     /// </summary>
     public static DeviceServiceBuilder Give(DeviceServiceBuilder builder, ICamera camera) =>
-        Give(builder, camera, new PretendPresenceSensor(), new PretendEventFlow());
+        Give(builder, camera, new PretendPresenceSensor(), new PretendThermalSensor(), new PretendSpeaker(),
+            new PretendEventFlow());
 
-    /// <summary>The same parts, with this presence sensor and event flow.</summary>
+    /// <summary>The same parts, with these pretend parts and event flow.</summary>
     private static DeviceServiceBuilder Give(
-        DeviceServiceBuilder builder, ICamera camera, PretendPresenceSensor presence, PretendEventFlow flow) =>
+        DeviceServiceBuilder builder, ICamera camera, PretendPresenceSensor presence, PretendThermalSensor thermal,
+        PretendSpeaker speaker, PretendEventFlow flow) =>
         builder
             .WithCamera(camera)
             .WithPresenceSensor(presence)
-            .WithThermalSensor(new PretendThermalSensor())
-            .WithSpeaker(new PretendSpeaker())
+            .WithThermalSensor(thermal)
+            .WithSpeaker(speaker)
             .WithEventFlow(flow);
 }

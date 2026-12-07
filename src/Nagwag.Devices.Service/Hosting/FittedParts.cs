@@ -149,7 +149,8 @@ internal sealed class FittedParts
 
         // Each half of presence is answered as the register holds its sensor, so the tools are built once it exists.
         services.AddSingleton(provider =>
-            new SensorTools(_presence, _thermal, provider.GetRequiredService<HealthRegister>()));
+            new SensorTools(_presence, _thermal, provider.GetRequiredService<HealthRegister>(),
+                provider.GetRequiredService<PartCalls>()));
         services.AddOptions<McpServerOptions>()
             .Configure<SensorTools>((server, sensorTools) => AddTools(server, sensorTools.ServerTools));
     }
@@ -196,7 +197,8 @@ internal sealed class FittedParts
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
-        return new CameraTools(range, camera, store, address, work);
+        var calls = services.GetRequiredService<PartCalls>();
+        return new CameraTools(range, camera, store, address, work, calls);
     }
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>

@@ -6,9 +6,11 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
@@ -23,23 +25,32 @@ namespace Nagwag.Devices.Service.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public sealed class CameraTools
 {
+    /// <summary>The part a pan asks.</summary>
+    private static readonly DevicePart[] Head = [DevicePart.HeadPosition];
+
+    /// <summary>The part a picture asks.</summary>
+    private static readonly DevicePart[] Module = [DevicePart.CameraModule];
+
     private readonly PanLimits _limits;
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
     private readonly CameraWork _work;
+    private readonly PartCalls _calls;
 
     /// <summary>
-    /// The camera's tools, for a camera that turns within these limits, keeps its pictures here and does one job at a
-    /// time by the work it is given.
+    /// The camera's tools, for a camera that turns within these limits, keeps its pictures here, does one job at a
+    /// time by the work it is given, and is asked only through the calls that mark a failed part down.
     /// </summary>
-    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work)
+    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
+        PartCalls calls)
     {
         _limits = limits;
         _camera = camera;
         _store = store;
         _address = address;
         _work = work;
+        _calls = calls;
 
         // Turning changes the world outside the program and destroys nothing, and the same angle twice leaves the
         // camera where once did.
@@ -109,10 +120,11 @@ public sealed class CameraTools
             return Answer(notNow, isError: true);
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
-        // ends stops the motor; however the pan ends, the camera is freed for the next one.
+        // ends stops the motor, and a fault the head reports marks it down; however the pan ends, the camera is freed
+        // for the next one.
         try
         {
-            await _camera.PanToAsync(degrees, joined.Token);
+            await _calls.RunAsync(Head, token => _camera.PanToAsync(degrees, token), joined.Token);
         }
         finally
         {
@@ -143,13 +155,14 @@ public sealed class CameraTools
         if (!_work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
-        // The joined token goes on to the camera, and the angle is read while the camera is still held, so no pan can
-        // move it between the picture and the angle; however the picture ends, the camera is freed.
+        // The joined token goes on to the camera, a fault the module reports marks it down, and the angle is read while
+        // the camera is still held, so no pan can move it between the picture and the angle; however the picture
+        // ends, the camera is freed.
         CameraFrame frame;
         int degrees;
         try
         {
-            frame = await _camera.CaptureAsync(joined.Token);
+            frame = await _calls.RunAsync(Module, _camera.CaptureAsync, joined.Token);
             degrees = _camera.Degrees;
         }
         finally
