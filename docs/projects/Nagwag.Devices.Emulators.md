@@ -112,6 +112,10 @@ a part the pretend doesn't hold, such as the speaker's given to the camera, is r
 that names `health`, so a test can't fail a part that isn't there. A check whose caller has already given up answers
 nothing.
 
+A failure a test sets also changes what the camera does. With its head failed, the camera can't turn: a pan fails
+with a `PartFailedException` naming the head and the reason the test gave, the way a real driver's does, and the
+camera stays where it was. A failed camera module alone leaves the head turning.
+
 Each pretend part keeps its answers in a `PretendHealth` of its own, given the parts it holds in the order it answers
 them. It keeps them behind a plain lock, as the readings are kept. `Answer`, like `Sense`, belongs to the pretend
 classes, so the device service can't reach it.
@@ -133,7 +137,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`, and with its head failed a pan fails naming the head |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)` |
@@ -176,7 +180,9 @@ kept.
 
 For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
 failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
-refused naming `health`, and that a check already cancelled throws. `PretendPresenceSensorTests` holds that the radar
+refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan
+fails naming the head and the camera doesn't move, and that with only its module failed a pan still turns.
+`PretendPresenceSensorTests` holds that the radar
 and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the speaker's health is
 refused. It also holds that the radar reaches 5 metres, and that a reading past the reach is still read as it was
 set. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set.

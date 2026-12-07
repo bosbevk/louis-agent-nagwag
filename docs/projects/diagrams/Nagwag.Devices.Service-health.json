@@ -59,7 +59,8 @@
           "+Readiness",
           "+RefreshAsync(token): ReadinessReport",
           "+ReadinessChanged: raised outside its lock",
-          "+MarkDown(part, reason)"
+          "+MarkDown(part, reason)",
+          "+HeldWork, MarkWorkHeld, ClearHeldWork"
         ]
       },
       {

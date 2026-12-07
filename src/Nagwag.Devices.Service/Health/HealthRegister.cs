@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Messages.Health;
 
 namespace Nagwag.Devices.Service.Health;
@@ -16,6 +17,7 @@ public sealed class HealthRegister
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
     private readonly HashSet<DevicePart> _answered = [];
     private long _revision;
+    private HeldWorkReport? _heldWork;
 
     /// <summary>
     /// A register for this profile, the parts the device was given, and the drivers that answer for them.
@@ -35,6 +37,19 @@ public sealed class HealthRegister
         {
             lock (_gate)
                 return [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
+        }
+    }
+
+    /// <summary>
+    /// The camera's own work its controller has stopped trying, if any. It stands apart from the parts: a software
+    /// failure is no part's fault, so it never touches readiness.
+    /// </summary>
+    internal HeldWorkReport? HeldWork
+    {
+        get
+        {
+            lock (_gate)
+                return _heldWork;
         }
     }
 
@@ -74,6 +89,21 @@ public sealed class HealthRegister
     /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
     public void MarkDown(DevicePart part, string reason) =>
         Keep([new PartHealth(part, PartCondition.Unavailable, reason)]);
+
+    /// <summary>Keeps the work the controller stopped trying in this state, with a short word of why.</summary>
+    internal void MarkWorkHeld(OperatingState state, string error)
+    {
+        var held = new HeldWorkReport(state, error);
+        lock (_gate)
+            _heldWork = held;
+    }
+
+    /// <summary>Forgets the held work, once the camera's state has changed and its new work starts afresh.</summary>
+    internal void ClearHeldWork()
+    {
+        lock (_gate)
+            _heldWork = null;
+    }
 
     /// <summary>
     /// A part with no driver yet is not monitored, one given is unavailable until its driver answers, and any other
@@ -148,4 +178,9 @@ public sealed class HealthRegister
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
     public sealed record ReadinessReport(Readiness Readiness, long Revision);
+
+    /// <summary>
+    /// The camera's own work its controller stopped trying, in the state it was held in, and a short word of why.
+    /// </summary>
+    internal sealed record HeldWorkReport(OperatingState State, string Error);
 }

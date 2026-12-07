@@ -209,7 +209,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <rect class="mrq-rule" x="0" y="26" width="3024" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
       <path class="cls-line uses" d="M273 1581L345 1581" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1557 733L1697 733Q1721 733 1721 757L1721 815Q1721 839 1745 839L1793 839L2192 839L2213 839Q2234 839 2234 860L2234 1327Q2234 1351 2258 1351L2306 1351" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1557 733L1697 733Q1721 733 1721 757L1721 818.5Q1721 842.5 1745 842.5L1793 842.5L2192 842.5L2213 842.5Q2234 842.5 2234 863.5L2234 1327Q2234 1351 2258 1351L2306 1351" marker-end="url(#open)" />
       <path class="cls-line uses" d="M2192 1157L2204 1157Q2216 1157 2216 1169L2216 1309Q2216 1333 2240 1333L2306 1333" marker-end="url(#open)" />
       <path class="cls-line uses" d="M2192 1369L2306 1369" marker-end="url(#open)" />
       <path class="cls-line uses" d="M681 1581L693 1581Q705 1581 705 1593L705 1776Q705 1800 729 1800L777 1800L1015 1800L1075 1800Q1099 1800 1099 1824L1099 1990Q1099 2014 1123 2014L1207 2014" marker-end="url(#open)" />
@@ -293,8 +293,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word" x="1171" y="948" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip holds" x="1735.5" y="1148" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1757" y="1160" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1739" y="830" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1757" y="842" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="1739" y="833.5" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1757" y="845.5" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip holds" x="1735.5" y="88" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1757" y="100" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip creates" x="1728.5" y="503" width="57" height="18" rx="9" />
@@ -526,16 +526,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1845" y="517" text-anchor="start">record</text>
       <path class="cls-divide" d="M1807 537H2178" />
       <text class="cls-member" x="1807" y="555" text-anchor="start">Hotspots</text>
-      <rect class="cls-cover" x="1793" y="678" width="399" height="110" rx="14" />
-      <rect class="mrq-glass" x="1793" y="678" width="399" height="110" rx="14" />
-      <rect class="mrq-edge" x="1817" y="677.5" width="351" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1807" y="696" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1821" y="714.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1845" y="706" text-anchor="start">CameraOptions</text>
-      <text class="pic-note" x="1845" y="722" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1807 742H2178" />
-      <text class="cls-member" x="1807" y="760" text-anchor="start">MinDegrees = -35</text>
-      <text class="cls-member" x="1807" y="774" text-anchor="start">MaxDegrees = 35</text>
+      <rect class="cls-cover" x="1793" y="671" width="399" height="124" rx="14" />
+      <rect class="mrq-glass" x="1793" y="671" width="399" height="124" rx="14" />
+      <rect class="mrq-edge" x="1817" y="670.5" width="351" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1807" y="689" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1821" y="707.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1845" y="699" text-anchor="start">CameraOptions</text>
+      <text class="pic-note" x="1845" y="715" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1807 735H2178" />
+      <text class="cls-member" x="1807" y="753" text-anchor="start">MinDegrees = -35</text>
+      <text class="cls-member" x="1807" y="767" text-anchor="start">MaxDegrees = 35</text>
+      <text class="cls-member" x="1807" y="781" text-anchor="start">Range: PanLimits</text>
       <rect class="cls-cover" x="1793" y="890" width="399" height="110" rx="14" />
       <rect class="mrq-glass" x="1793" y="890" width="399" height="110" rx="14" />
       <rect class="mrq-edge" x="1817" y="889.5" width="351" height="1.6" rx="0" />
@@ -617,16 +618,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1807" y="3085" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutStraightAhead</text>
       <text class="cls-member" x="1807" y="3099" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
       <text class="cls-member" x="1807" y="3113" text-anchor="start">AreaMissing, AreaNotPlain</text>
-      <rect class="cls-cover" x="1793" y="3215" width="399" height="124" rx="14" />
-      <rect class="mrq-glass" x="1793" y="3215" width="399" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="1807" y="3233" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1821" y="3251.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1845" y="3243" text-anchor="start">CameraWork</text>
-      <text class="pic-note" x="1845" y="3259" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1807 3279H2178" />
-      <text class="cls-member" x="1807" y="3297" text-anchor="start">TryTake(job, out busy)</text>
-      <text class="cls-member" x="1807" y="3311" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
-      <text class="cls-member" x="1807" y="3325" text-anchor="start">Free()</text>
+      <rect class="cls-cover" x="1793" y="3208" width="399" height="138" rx="14" />
+      <rect class="mrq-glass" x="1793" y="3208" width="399" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="1807" y="3226" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1821" y="3244.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1845" y="3236" text-anchor="start">CameraWork</text>
+      <text class="pic-note" x="1845" y="3252" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1807 3272H2178" />
+      <text class="cls-member" x="1807" y="3290" text-anchor="start">TryTake(job, out busy)</text>
+      <text class="cls-member" x="1807" y="3304" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
+      <text class="cls-member" x="1807" y="3318" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
+      <text class="cls-member" x="1807" y="3332" text-anchor="start">Free()</text>
       <rect class="cls-cover" x="1793" y="3427" width="399" height="124" rx="14" />
       <rect class="mrq-glass" x="1793" y="3427" width="399" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1807" y="3445" width="28" height="28" rx="9" />

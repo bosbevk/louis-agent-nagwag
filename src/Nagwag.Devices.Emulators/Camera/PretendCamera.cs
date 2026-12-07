@@ -8,7 +8,7 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// <summary>
 /// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, refuses past it,
 /// and takes its pictures from a folder: the first by name, until a test shows another. Its camera module and head's
-/// position answer ok, until a test sets a failure.
+/// position answer ok, until a test sets a failure; with its head failed, it can't turn.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor and a
@@ -72,6 +72,11 @@ public sealed class PretendCamera : ICamera
         // Past its reach the camera refuses on its own, whatever was checked before it was asked.
         if (!Reach.Allows(degrees))
             return Task.FromException(new ArgumentOutOfRangeException(nameof(degrees), degrees, null));
+
+        // A head a test failed can't turn: the pan fails as a real driver's does, naming the head and why.
+        var head = _health.Of(DevicePart.HeadPosition);
+        if (head.Condition != PartCondition.Ok)
+            return Task.FromException(new PartFailedException(DevicePart.HeadPosition, head.Reason));
 
         Degrees = degrees;
         return Task.CompletedTask;

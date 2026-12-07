@@ -105,7 +105,8 @@
         "kind": "record",
         "members": [
           "+MinDegrees = -35",
-          "+MaxDegrees = 35"
+          "+MaxDegrees = 35",
+          "+Range: PanLimits"
         ]
       },
       {
@@ -230,6 +231,7 @@
         "members": [
           "+TryTake(job, out busy)",
           "+TryTake(job, ticket, token, out joined, out refusal)",
+          "+TakeWhenFreeAsync(job, ticket, token)",
           "+Free()"
         ]
       },

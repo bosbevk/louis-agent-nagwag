@@ -1,6 +1,5 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
-using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
@@ -28,7 +27,7 @@ public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<Ca
         }
 
         // 0 is the straight ahead the camera was calibrated to and returns to, so a range must keep it.
-        if (!new PanLimits(options.MinDegrees, options.MaxDegrees).Allows(0))
+        if (!options.Range.Allows(0))
         {
             var withoutZero = new CameraRangeWithoutStraightAheadHoles(options.MinDegrees, options.MaxDegrees);
             var refusal = MessageText.Format(SettingsMessage.CameraRangeWithoutStraightAhead, withoutZero);

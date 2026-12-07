@@ -8,14 +8,18 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Control;
 
@@ -44,27 +48,43 @@ internal sealed class ControllerRig : IAsyncDisposable
     private readonly FrameStore _frames;
     private readonly CameraController _controller;
 
-    /// <summary>The controller and everything it reads, not yet started.</summary>
+    /// <summary>The controller and everything it reads, on the pretend camera, not yet started.</summary>
     public ControllerRig()
+        : this(new PretendCamera())
     {
+    }
+
+    /// <summary>The controller and everything it reads, on this camera, not yet started.</summary>
+    public ControllerRig(ICamera camera)
+    {
+        Camera = camera;
         States = new CameraStates(Clock);
+        Work = new CameraWork(States);
         _frames = new FrameStore(FrameLimits.Default, Clock);
-        Register = new HealthRegister(DeviceProfile.Camera, Fitted, [Camera, _frames, Presence, new PretendSpeaker()]);
+        Register = new HealthRegister(DeviceProfile.Camera, Fitted, [camera, _frames, Presence, new PretendSpeaker()]);
         Ledger = new EventLedger(Area, new ClosedRequests(), NullLogger<EventLedger>.Instance);
 
+        // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
         var calls = new PartCalls(Register, NullLogger<PartCalls>.Instance);
+        var head = new HeadTurns(camera, Work, calls);
+        var sweep = new Sweep(head, Options.Create(new CameraOptions()), options, Clock);
+        var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
+
         var actions = new ControllerActions(Register, Queue, options, Clock);
         var sampler = new PresenceSampler(Presence, calls, States, Queue, options, Clock);
         _controller = new CameraController(
-            Signal, States, Ledger, Register, Queue, actions, sampler, Flow, Logger);
+            Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, Flow, Logger);
     }
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
 
-    /// <summary>The pretend camera.</summary>
-    public PretendCamera Camera { get; } = new();
+    /// <summary>The camera the controller turns.</summary>
+    public ICamera Camera { get; }
+
+    /// <summary>What the camera is busy with, which a caller's job and the controller's turns share.</summary>
+    public CameraWork Work { get; }
 
     /// <summary>The pretend radar and heat sensor, sensing nobody until a test says.</summary>
     public PretendPresenceSensor Presence { get; } = new();
@@ -89,6 +109,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the controller logged.</summary>
     public RecordingLogger<CameraController> Logger { get; } = new();
+
+    /// <summary>What the controller's ongoing work logged.</summary>
+    public RecordingLogger<OngoingWork> WorkLogger { get; } = new();
 
     /// <summary>The controller's own run, once it has started.</summary>
     public Task? Running => _controller.ExecuteTask;
@@ -133,6 +156,42 @@ internal sealed class ControllerRig : IAsyncDisposable
 
         return Clock.GetUtcNow() - from;
     }
+
+    /// <summary>
+    /// Lets time pass a sample period at a time until this holds, at most this long, and answers how much time
+    /// passed.
+    /// </summary>
+    public async Task<TimeSpan> PassTimeUntilAsync(Func<bool> holds, string what, TimeSpan most)
+    {
+        var from = Clock.GetUtcNow();
+        while (!holds())
+        {
+            if (Clock.GetUtcNow() - from > most)
+                Assert.Fail($"{what} never came in {most}.");
+            Clock.Advance(Tick);
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+
+        return Clock.GetUtcNow() - from;
+    }
+
+    /// <summary>Waits, in real time, until this holds, without moving the clock.</summary>
+    public static async Task UntilAsync(Func<bool> holds, string what)
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        while (!holds())
+        {
+            if (patience.IsCancellationRequested)
+                Assert.Fail($"{what} never came.");
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+    }
+
+    /// <summary>The radar sees someone this far away.</summary>
+    public static PresenceReading Radar(double metres) => new(new RadarReading(true, metres), new HeatReading(false));
+
+    /// <summary>Neither sensor senses anyone.</summary>
+    public static PresenceReading Nobody() => new(new RadarReading(false, 0), new HeatReading(false));
 
     /// <summary>Lets this much time pass, a sample period at a time.</summary>
     public async Task PassTimeAsync(TimeSpan time)

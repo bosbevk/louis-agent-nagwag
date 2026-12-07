@@ -194,6 +194,40 @@ public class PretendCameraTests
         Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), lost }));
     }
 
+    /// <summary>
+    /// With its head failed, a pan fails as a real driver's would, naming the head and why, and the camera stays
+    /// where it was; a failed camera module alone still turns.
+    /// </summary>
+    [Test]
+    public async Task WithItsHeadFailed_APanFailsNamingTheHead_AndTheCameraDoesNotMove()
+    {
+        var camera = new PretendCamera();
+        await camera.PanToAsync(10, CancellationToken.None);
+        var stuck = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the motor stalled");
+        camera.Answer(stuck);
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => camera.PanToAsync(20, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.HeadPosition));
+            Assert.That(failure?.Reason, Is.EqualTo("the motor stalled"));
+            Assert.That(camera.Degrees, Is.EqualTo(10));
+        });
+    }
+
+    /// <summary>A camera whose module alone has failed still turns: the pan needs only its head.</summary>
+    [Test]
+    public async Task WithOnlyItsModuleFailed_APanStillTurns()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no picture"));
+
+        await camera.PanToAsync(20, CancellationToken.None);
+
+        Assert.That(camera.Degrees, Is.EqualTo(20));
+    }
+
     /// <summary>A part the camera doesn't hold is refused, naming the health as what's wrong.</summary>
     [Test]
     public void APartItDoesntHold_IsRefused()

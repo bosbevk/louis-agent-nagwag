@@ -76,7 +76,12 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # for a camera given its event flow: once the signal opens,
                                # Boot's check, then one ControlQueue read one change at a
                                # time, fed by Control/Presence's sampler and edges, the
-                               # flow and the register, by its own ControllerOptions
+                               # flow and the register, by its own ControllerOptions;
+                               # each state's own work in Control/Work: OngoingWork, the
+                               # supervisor, rests a failed work by WorkRetries or holds
+                               # it on the register; Watching's Sweep and Recovery's
+                               # RecoveryReturn turn the head only through HeadTurns,
+                               # which waits for a caller's job in CameraWork
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -85,8 +90,8 @@ tests/                         # one test project per project in src/; today the
                                # device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
-                               # guards, hosting over MCP, health, state table, ledger
-                               # and controller
+                               # guards, hosting over MCP, health, state table, ledger,
+                               # controller and its own work
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

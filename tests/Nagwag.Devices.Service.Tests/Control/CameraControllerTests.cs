@@ -2,12 +2,12 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
+using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
 namespace Nagwag.Devices.Service.Tests.Control;
 
@@ -164,7 +164,7 @@ public class CameraControllerTests
 
         _rig.Register.MarkDown(DevicePart.CameraModule, "no frames from the sensor");
         await _rig.UntilAsync(Fault);
-        _rig.Flow.Send(new FlowInput.EventOutcome(visit, ControllerRig.Area, OutcomeKind.DangerConfirmed));
+        _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.DangerConfirmed));
         await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
         var heldInFault = _rig.States.Current;
         await _rig.Register.RefreshAsync(CancellationToken.None);
@@ -176,18 +176,11 @@ public class CameraControllerTests
     /// <summary>The flow brings this outcome for the event, and the camera reaches this state.</summary>
     private Task OutcomeUntilAsync(DeviceEventId visit, OutcomeKind kind, Contract.State.OperatingState state)
     {
-        _rig.Flow.Send(new FlowInput.EventOutcome(visit, ControllerRig.Area, kind));
+        _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, kind));
         return _rig.UntilAsync(state);
     }
 
     /// <summary>One part's condition as the register holds it now.</summary>
     private PartCondition ConditionOf(DevicePart part) =>
         _rig.Register.Parts.Single(health => health.Part == part).Condition;
-
-    /// <summary>The radar sees someone this far away.</summary>
-    private static PresenceReading Radar(double metres) =>
-        new(new RadarReading(true, metres), new HeatReading(false));
-
-    /// <summary>Neither sensor senses anyone.</summary>
-    private static PresenceReading Nobody() => new(new RadarReading(false, 0), new HeatReading(false));
 }

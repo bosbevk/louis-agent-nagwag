@@ -421,8 +421,14 @@ goes up, and `RefreshAsync` answers the readiness it found with the revision it 
 refreshed can tell the change its own refresh caused from a newer one. The camera's controller is that listener, and
 it only queues what it heard, as part 16 tells.
 
-No tool calls its driver through `PartCalls` yet; the controller's presence sampler is the first that does. Boot's
-check is the only refresh while the service runs.
+No tool calls its driver through `PartCalls` yet; the controller's presence sampler and its turns of the head, in
+part 17, do. Boot's check is the only refresh while the service runs.
+
+The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
+failed too often to try again. `HeldWork` is that report, a `HeldWorkReport` of the state the work belonged to and a
+short word of why. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it, under the register's own lock. Neither
+moves the readiness or its revision, and neither raises `ReadinessChanged`, so held work never takes the camera to
+Fault. Part 17 tells when it is kept and when it is forgotten.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -501,9 +507,10 @@ caught by a change of state stops where it reached, as a cancelled pan always do
 A ticket's lease may already be ended and let go by the time it is joined, and its token still reads as cancelled and
 still cancels what it is joined to, so work that starts that late stops as it starts.
 
-Nothing hands out tickets yet, so the camera's and the speaker's tools still take their turn the way they always
-have, with no ticket to check, under the same gate. The camera's tools are given the one `CameraWork` the builder
-makes, rather than each making their own, so one camera has one turn.
+No tool is handed a ticket yet, so the camera's and the speaker's tools still take their turn the way they always
+have, with no ticket to check, under the same gate. The controller's own turns of the head do carry one, as part 17
+tells. The camera's tools and the controller are given the one `CameraWork` the builder makes, rather than each
+making their own, so one camera has one turn.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -572,10 +579,11 @@ reader. The event flow's outcomes and controls are put on it as they come. So ar
 the register's changes of readiness, and what the controller's own work makes, such as Boot's answer. Nothing else
 changes the state. The controller takes each input to its end before it reads the next. It feeds the input to the
 table. An input with no row is logged, at information, as "has no row", and changes nothing. A row that keeps the
-state ends there. A real change is followed by the ledger, whose answers are fed first. Then the new state's entry
-runs, unless a follow-up already moved the camera on, so a state the camera only passed through never acts. That's
-the Event-Driven Consumer from Enterprise Integration Patterns, with a single reader, so two changes can never
-interleave.
+state goes to the state's own work, as part 17 tells, and ends there. A real change first forgets any held work and
+waits for the old state's work to end, since the change has already stopped it. Then the ledger follows, and its
+answers are fed first. Then the new state's entry runs, and after it the new state's work, unless a follow-up already
+moved the camera on, so a state the camera only passed through never acts. That's the Event-Driven Consumer from
+Enterprise Integration Patterns, with a single reader, so two changes can never interleave.
 
 An input the controller's own work made carries the `StateTicket` of the state that made it, and counts only in that
 state. When its generation isn't the camera's now, it is dropped before the table, logged at debug. That's a fencing
@@ -615,9 +623,58 @@ states for itself as `RadarReachMetres`, 5 metres for the pretend one. A reading
 only the setting is refused. Any number that breaks a rule stops the program, naming the setting and its value, and
 *Configuration* below says how to write each.
 
-If the sampler, the flow or the queue fails, the other two are stopped and the failure ends the controller.
+If the sampler, the flow or the queue fails, the other two are stopped and the failure ends the controller. When the
+service stops, the controller ends only once the state's work has.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 17. The controller's own work: the sweep, the return and their supervisor
+
+![The controller's own work: CameraController holds OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn and asks WorkRetries how long a failed work rests; both turn the head through HeadTurns, which takes the camera through CameraWork with the state's ticket and asks it through PartCalls; the controller keeps held work on the HealthRegister](diagrams/Nagwag.Devices.Service-work.svg)
+
+Two states keep working the head for as long as they last, and that work lives in `Control/Work/`. Once a state's
+entry has run, and the camera is still in that state, the controller hands the state and its ticket to
+`OngoingWork`, which runs the state's work. Watching sweeps, and Recovery holds its view and comes back. Every other
+state has no work, so in Detection, the holds, Alert and Fault the head stays where it reached.
+
+Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then turns `SweepStepDegrees`,
+5 degrees, across the camera's checked range from the `Camera` settings, -35 to 35 by default. At an end of the
+range the next step would go nowhere, so the sweep turns back. From straight ahead it goes to 5, 10 and on to 35,
+then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
+by default, then turns the head back to 0, the straight ahead it was calibrated to. Someone sensed in those three
+seconds brings Detection, and the head stays where it was.
+
+Every turn goes through `HeadTurns`, the controller's one way to move the head. It takes the camera through
+`CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
+driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
+16 tells. The camera is freed however the turn ended.
+
+A caller and the controller take the camera differently. A caller that finds it busy is refused at once and asks
+again, which is Balking. The controller's turn waits instead, through `TakeWhenFreeAsync`, which is Guarded
+Suspension. Under the gate of part 14 it checks that its ticket is still current, and takes a free camera. If a
+caller's job holds the camera, it finds the wait the next free will end, lets go of the gate and waits. Woken, it
+tries again from the start. A change of state or the service stopping ends the wait as cancelled, and the camera is
+then never taken. A short job can win the camera between a free and the controller's next try, so the controller
+isn't served first. While the controller's turn runs, a caller's pan is refused, hearing the camera is turning.
+
+The work runs on a token joined to its state's lease and to the service's stop. So a change of state stops a turn
+where it reached, and no new turn starts. The controller waits for that work to end before anything of the new state
+begins, so two states' work never overlap.
+
+When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
+means. It logs it as a warning, with the state and a short word of why: the kind of error and its message, at most
+200 characters, never the stack. Then it queues `WorkFailed`, stamped with its state's ticket, and the controller
+reads it like any other input its work made. A failure from a state already left is dropped. In the state now it
+keeps the state, by row 21, and `WorkRetries` says how long the work rests: 1, 2 and then 4 seconds after the first
+three failures. At the end of its rest the work queues `RetryWork`, row 22, and runs again from its start, the
+sweep's dwell included. A change of state during a rest cancels it. The fourth failure earns no rest. The controller
+holds the work: it keeps the state and the word of why on the register, as part 12 tells, and logs it as an error.
+The camera stays in its state, its readiness unmoved and no part marked down. The next real change of state forgets
+the held work before anything of the new state begins, and the new state's work starts with its failures forgotten.
+That's a supervisor, as Erlang's OTP has one: the work reports, and the controller, the one reader, decides.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) and
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ## Structure
 
@@ -629,9 +686,9 @@ This is the place to look things up.
 |---|---|
 | `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, and the part calls |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, and the part calls |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
+| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
 | `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
@@ -639,7 +696,12 @@ This is the place to look things up.
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
-| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table, the ledger's follow-ups first, then the new state's entry; an input its own work made counts only in the state that made it |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it |
+| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held, and `WaitUntilEndedAsync`; a failure with no part at fault is logged and queued as `WorkFailed` with its state's ticket |
+| `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
+| `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
+| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; Recovery waits its clear period and answers `ClearPeriodEnded` |
@@ -658,15 +720,15 @@ This is the place to look things up.
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
 | `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
-| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, and an input from a state already left, dropped |
-| `Messages/Control/Holes/` | `InputRefusedHoles` and `StaleInputDroppedHoles` |
+| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, and the state's work held |
+| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles` and `WorkHeldHoles` |
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a number not more than zero, the sample period not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, `Since`, when the state began, and its lease, a token cancelled when that state ends |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with its generation, lease and start as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
-| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; with a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
+| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; with a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
@@ -681,7 +743,7 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness |
 | `Health/Readiness.cs` | Whether the device is ready: waiting, ready or lost |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
@@ -749,8 +811,9 @@ is asked, as the pan's range and the speech limits are. A tool that only reads a
 with `UseStructuredContent` as the two readings are, never a bare list.
 
 A new thing that changes the camera's state is a new input on the controller's queue, never a call into
-`CameraStates`. Work the controller starts, such as a state's entry, stamps what it queues with the ticket of its
-state, so the input counts only there.
+`CameraStates`. Work the controller starts, such as a state's entry or its ongoing work, stamps what it queues with
+the ticket of its state, so the input counts only there. A new state's work is a class in `Control/Work/`, picked by
+`OngoingWork` for its state, that turns the head only through `HeadTurns`.
 
 ## Tests
 
@@ -759,7 +822,8 @@ state, so the input counts only there.
 its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't a whole
 number refused before the camera is asked, and a cancelled pan.
 `HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
-`HeldSpeaker` and `ReusingCamera`, sit apart from the tests in `Tools/Fakes/`. `CaptureFrameTests` calls the picture tool the
+`HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
+fault, sit apart from the tests in `Tools/Fakes/`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
@@ -789,7 +853,9 @@ turn with a token joined to the lease, a cancelled call cancelling that token, a
 with the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as
 speaking, and one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Tools/`, holds the camera's
 work the same way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan
-does, and frees the camera for the next job.
+does, and frees the camera for the next job. It holds the controller's take too: it waits while a caller's job holds
+the camera and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes
+or the service stops, and never misses a free that races it, over two hundred rounds.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
@@ -825,7 +891,8 @@ beside a working heat sensor leaving it ready, and both presence parts failed, a
 marked down before any check losing it. A part nobody answers for is never marked down, and an answer for a part not
 given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and answers the same
 revision, a required part marked down says lost with the next revision, and a refresh that changes nothing, or a
-radar lost while the heat sensor holds, says nothing. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
+radar lost while the heat sensor holds, says nothing. It holds held work: a new register holds none, held work is
+kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
 the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
 marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
@@ -867,7 +934,18 @@ the signal opens, that Boot's check then brings Watching, and that a controller 
 It holds a visit walking the states on their real inputs, nobody for the window before acceptance ending Detection,
 an input from a state already left dropped while one from the state now counts, an input with no row changing
 nothing and saying so, Boot's own announcement heard once, and a danger in Fault kept and bringing Alert once the
-parts are back. `CameraStartTests`, in `State/`, drives the camera as the builder puts it together, through
+parts are back. `ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or
+`FailingCamera`. The `Control/Work/` tests hold the controller's own work through it. `WorkRetriesTests` holds the
+rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that isn't a failure refused.
+`SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
+and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
+head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning
+while the controller turns, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
+the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
+`OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the work held on the register
+with its state and why, logged as an error, the state, readiness and parts unmoved; each failure logged as a warning;
+a change during a rest cancelling the retry; held work forgotten at the next change; and a turn that fails as its
+state ends dropped as stale, neither retried nor held. `CameraStartTests`, in `State/`, drives the camera as the builder puts it together, through
 `CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by
 `HeldStart`. It holds that nothing is checked while the address check is held, that Boot's check brings Watching once
 it passes, that nothing is checked or moved when it fails, and that the controller then ends cleanly.
@@ -887,8 +965,9 @@ checks no token and speaks no HTTPS, so it keeps to the loopback address and its
 memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
 how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
-with only its speaker, can't be built until its own profile is written. Nothing refreshes or reads the register while the service runs
-yet, so it stays as it started. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+with only its speaker, can't be built until its own profile is written. Only Boot's check refreshes the register while
+the service runs, and nothing reads its held work yet. Held work stays held until the state changes, and the
+controller's take isn't first in line, as part 17 tells. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
 two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

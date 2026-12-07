@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
-using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
@@ -10,6 +9,7 @@ using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
@@ -121,7 +121,8 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Runs the camera's states: the flow it reads, what it knows of its events, its one queue of inputs, the actions
-    /// each state takes, the presence it samples, and the controller that reads them all once the service has started.
+    /// each state takes, the work each state does with the head, the presence it samples, and the controller that
+    /// reads them all once the service has started.
     /// </summary>
     private static void AddController(IServiceCollection services, IEventFlow flow)
     {
@@ -130,6 +131,10 @@ internal sealed class FittedParts
         services.AddSingleton(CreateEventLedger);
         services.AddSingleton<ControlQueue>();
         services.AddSingleton<ControllerActions>();
+        services.AddSingleton<HeadTurns>();
+        services.AddSingleton<Sweep>();
+        services.AddSingleton<RecoveryReturn>();
+        services.AddSingleton<OngoingWork>();
         services.AddSingleton<PresenceSampler>();
         services.AddHostedService<CameraController>();
     }
@@ -183,8 +188,7 @@ internal sealed class FittedParts
     /// <summary>The camera's tools, within the range its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var options = services.GetRequiredService<IOptions<CameraOptions>>().Value;
-        var range = new PanLimits(options.MinDegrees, options.MaxDegrees);
+        var range = services.GetRequiredService<IOptions<CameraOptions>>().Value.Range;
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();

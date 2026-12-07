@@ -30,6 +30,13 @@ internal sealed class PretendHealth
         }
     }
 
+    /// <summary>The health one of its parts answers now.</summary>
+    public PartHealth Of(DevicePart part)
+    {
+        lock (_gate)
+            return _answers[part];
+    }
+
     /// <summary>The health of each of its parts, in the order it was given them.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckAsync(CancellationToken cancellationToken)
     {

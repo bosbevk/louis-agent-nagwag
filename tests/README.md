@@ -24,8 +24,8 @@ terms' link), and every entry its picture. Run them with
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
 and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
-network. Its `Tools/` tests share four test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`, `HeldSensor`,
-`HeldSpeaker` and `ReusingCamera`, each told below where a test uses it. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
+network. Its `Tools/` and `Control/Work/` tests share five test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`,
+`HeldSensor`, `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, each told below where a test uses it. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
 pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
@@ -45,7 +45,10 @@ Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its o
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
 state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while the camera
 turns is refused naming the turn; and fifty asking at once get one take. With `HeldCamera`, a turn under way whose
-state ends stops where it reached, and the camera is free for the next job once it is let go.
+state ends stops where it reached, and the camera is free for the next job once it is let go. The controller's take,
+`TakeWhenFreeAsync`, waits while a caller's job holds the camera and takes it once freed, takes a free camera at
+once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that races
+it, over two hundred rounds.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
 sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
@@ -86,7 +89,8 @@ it ready, and both presence parts failed, a required part degraded or one marked
 nobody answers for is never marked down, and an answer for a part not given is left out. It holds the register's
 announcements too: a refresh that makes the camera ready says so once and answers the same revision, a required part
 marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost while the heat
-sensor holds, says nothing. `PartCallsTests` holds that a
+sensor holds, says nothing. Held work holds too: a new register holds none, held work is kept apart from the parts
+and moves neither the readiness nor its revision, and cleared it is gone. `PartCallsTests` holds that a
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`.
@@ -116,6 +120,18 @@ together by hand over the pretend parts and flow, on a clock the test moves. It 
 start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
 inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
 and a danger in Fault kept until the parts are back.
+
+Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
+`HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
+fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
+back, two seconds between turns, someone sensed and a required part lost mid-turn each stopping the turn where it
+reached with none after, the pretend head failing marking the head down and bringing Fault with nothing held or
+logged, a caller's pan refused as turning while the controller turns, and the controller's next turn waiting for a
+caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, and staying put when someone
+is sensed first. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its state and
+why and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning; a change during
+a rest cancelling the retry; held work forgotten at the next change; and a turn that fails as its state ends dropped
+as stale, neither retried nor held.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the

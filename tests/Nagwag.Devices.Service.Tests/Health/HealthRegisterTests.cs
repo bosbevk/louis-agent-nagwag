@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -223,6 +224,53 @@ public class HealthRegisterTests
         register.MarkDown(DevicePart.Radar, "no answer on its serial line");
 
         Assert.That(heard, Is.Empty);
+    }
+
+    /// <summary>A new register holds no work, since the controller's work has never failed.</summary>
+    [Test]
+    public void ANewRegister_HoldsNoWork() => Assert.That(RegisterWithoutTheThermalSensor().HeldWork, Is.Null);
+
+    /// <summary>
+    /// Held work is kept with its state and its error, apart from the parts: readiness and its revision stay as they
+    /// were, nothing is announced, and no part is marked down.
+    /// </summary>
+    [Test]
+    public async Task HeldWork_IsKeptApartFromTheParts_AndMovesNeitherReadinessNorItsRevision()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+        var partsBefore = register.Parts;
+        var heard = Listen(register);
+
+        register.MarkWorkHeld(OperatingState.Watching, "InvalidOperationException: the sweep lost its place");
+        var answered = await register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(register.HeldWork, Is.EqualTo(new HealthRegister.HeldWorkReport(
+                OperatingState.Watching, "InvalidOperationException: the sweep lost its place")));
+            Assert.That(answered, Is.EqualTo(new HealthRegister.ReadinessReport(Readiness.Ready, 1)));
+            Assert.That(heard, Is.Empty);
+            Assert.That(register.Parts, Is.EqualTo(partsBefore));
+        });
+    }
+
+    /// <summary>Cleared, the register holds no work again, and still announces nothing.</summary>
+    [Test]
+    public async Task HeldWorkCleared_IsGone()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+        register.MarkWorkHeld(OperatingState.Recovery, "TimeoutException: the return took too long");
+        var heard = Listen(register);
+
+        register.ClearHeldWork();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(register.HeldWork, Is.Null);
+            Assert.That(heard, Is.Empty);
+        });
     }
 
     /// <summary>The parts a camera with no thermal sensor is given.</summary>

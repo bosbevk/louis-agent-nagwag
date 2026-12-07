@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period, and PresenceEdges turns the readings into the changes the table hears. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period, and PresenceEdges turns the readings into the changes the table hears. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -12,7 +12,8 @@
           "ExecuteAsync: the signal, Boot, then",
           "  the sampler, the flow and the queue",
           "  side by side until the service stops",
-          "  an old state's own input dropped"
+          "  an old state's own input dropped",
+          "  a change: old work ended, then entry, work"
         ]
       },
       {
@@ -116,7 +117,8 @@
         "name": "ControllerMessage",
         "kind": "enum",
         "members": [
-          "InputRefused, StaleInputDropped"
+          "InputRefused, StaleInputDropped",
+          "WorkFailed, WorkHeld"
         ]
       }
     ],

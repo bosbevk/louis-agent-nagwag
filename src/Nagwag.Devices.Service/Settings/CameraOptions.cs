@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Aim;
+
 namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
@@ -16,4 +18,7 @@ public sealed record CameraOptions
 
     /// <summary>The furthest right the camera may be turned, in degrees.</summary>
     public int MaxDegrees { get; init; } = 35;
+
+    /// <summary>The range these settings allow, from the furthest left to the furthest right.</summary>
+    public PanLimits Range => new(MinDegrees, MaxDegrees);
 }

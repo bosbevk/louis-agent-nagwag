@@ -152,4 +152,110 @@ public class CameraWorkTests
         nextJoined?.Dispose();
         Assert.That(next, Is.True);
     }
+
+    /// <summary>
+    /// While a caller holds the camera, the controller's take waits; once the caller frees it, the controller takes
+    /// it, and a caller who then asks hears the camera is turning.
+    /// </summary>
+    [Test]
+    public async Task TheControllersTake_WaitsForACallersJob_ThenTakesTheCamera()
+    {
+        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+
+        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+        await Task.Delay(TimeSpan.FromMilliseconds(50), CancellationToken.None);
+        Assert.That(taking.IsCompleted, Is.False);
+
+        _work.Free();
+        using var joined = await taking.WaitAsync(Patience);
+
+        var asked = _work.TryTake(CameraJob.Capture, out var busy);
+        Assert.Multiple(() =>
+        {
+            Assert.That(joined.IsCancellationRequested, Is.False);
+            Assert.That(asked, Is.False);
+            Assert.That(busy?.Refusal(), Is.EqualTo(TurningRefusal(10)));
+        });
+    }
+
+    /// <summary>With the camera free, the controller's take goes ahead at once.</summary>
+    [Test]
+    public async Task TheControllersTake_OfAFreeCamera_GoesAheadAtOnce()
+    {
+        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+
+        Assert.That(taking.IsCompletedSuccessfully, Is.True);
+        (await taking).Dispose();
+    }
+
+    /// <summary>
+    /// A state that changes while the controller waits ends its wait as cancelled, and the camera, once freed, is
+    /// never taken by it.
+    /// </summary>
+    [Test]
+    public void AStateThatChangesWhileTheControllerWaits_EndsTheWait_AndTakesNothing()
+    {
+        _work.TryTake(CameraJob.Capture, out _);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+
+        Assert.That(async () => await taking.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
+        _work.Free();
+        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+    }
+
+    /// <summary>
+    /// A service that stops while the controller waits ends the wait, even with the state's lease never cancelled,
+    /// and the camera, once freed, is never taken by it.
+    /// </summary>
+    [Test]
+    public async Task AServiceThatStopsWhileTheControllerWaits_EndsTheWait_AndTakesNothing()
+    {
+        using var stopping = new CancellationTokenSource();
+        _work.TryTake(CameraJob.Capture, out _);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, stopping.Token);
+
+        await stopping.CancelAsync();
+
+        Assert.That(async () => await taking.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
+        _work.Free();
+        Assert.That(_work.TryTake(CameraJob.Capture, out _), Is.True);
+    }
+
+    /// <summary>
+    /// A caller freeing the camera just as the controller starts to wait never leaves the controller waiting for a
+    /// free that already came, tried many times over.
+    /// </summary>
+    [Test]
+    public async Task AFreeThatRacesTheControllersWait_IsNeverLost()
+    {
+        for (var round = 0; round < 200; round++)
+        {
+            _work.TryTake(CameraJob.Capture, out _);
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var freeing = Task.Run(async () =>
+            {
+                await start.Task;
+                _work.Free();
+            });
+            var taking = Task.Run(async () =>
+            {
+                await start.Task;
+                return await _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+            });
+
+            start.SetResult();
+            await freeing;
+            (await taking.WaitAsync(Patience)).Dispose();
+            _work.Free();
+        }
+    }
+
+    /// <summary>The refusal a caller hears while the camera turns to this angle.</summary>
+    private static string TurningRefusal(int degrees)
+    {
+        var turning = new CameraTurningHoles(degrees);
+        return MessageText.Format(CameraToolMessage.CameraTurning, turning);
+    }
 }

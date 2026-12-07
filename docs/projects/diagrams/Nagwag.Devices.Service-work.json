@@ -1,0 +1,115 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the controller's own work",
+  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is queued as WorkFailed with the state's ticket; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down.",
+  "classes": {
+    "types": [
+      {
+        "id": "controller",
+        "name": "CameraController",
+        "kind": "class",
+        "members": [
+          "a change: held work cleared, old work",
+          "  ended, then entry, then Start",
+          "WorkFailed: TryRetry, or MarkWorkHeld",
+          "RetryWork: RunAgain"
+        ]
+      },
+      {
+        "id": "ongoing",
+        "name": "OngoingWork",
+        "kind": "class",
+        "members": [
+          "+Start(state, ticket, token)",
+          "+RunAgain(state, ticket, token)",
+          "+TryRetry(ticket, token, out error)",
+          "+WaitUntilEndedAsync()"
+        ]
+      },
+      {
+        "id": "retries",
+        "name": "WorkRetries",
+        "kind": "static",
+        "members": [
+          "+TryFindPause(failures, out pause)",
+          "  1, 2, 4 seconds, then held"
+        ]
+      },
+      {
+        "id": "sweep",
+        "name": "Sweep",
+        "kind": "class",
+        "members": [
+          "+RunAsync(ticket, token)",
+          "  a dwell, a step, back at each end"
+        ]
+      },
+      {
+        "id": "return",
+        "name": "RecoveryReturn",
+        "kind": "class",
+        "members": [
+          "+RunAsync(ticket, token)",
+          "  the observe time, then back to 0"
+        ]
+      },
+      {
+        "id": "head",
+        "name": "HeadTurns",
+        "kind": "class",
+        "members": [
+          "+Degrees",
+          "+TurnToAsync(degrees, ticket, token)"
+        ]
+      },
+      {
+        "id": "work",
+        "name": "CameraWork",
+        "kind": "class",
+        "members": [
+          "+TryTake(job, out busy): a caller",
+          "+TakeWhenFreeAsync(job, ticket, token)",
+          "+Free(): wakes a waiting take"
+        ]
+      },
+      {
+        "id": "calls",
+        "name": "PartCalls",
+        "kind": "class",
+        "members": [
+          "+RunAsync(parts, call, token)"
+        ]
+      },
+      {
+        "id": "register",
+        "name": "HealthRegister",
+        "kind": "class",
+        "members": [
+          "+HeldWork: HeldWorkReport?",
+          "+MarkWorkHeld(state, error)",
+          "+ClearHeldWork()"
+        ]
+      },
+      {
+        "id": "held",
+        "name": "HeldWorkReport",
+        "kind": "record",
+        "members": [
+          "+State, Error"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "controller", "to": "ongoing", "kind": "holds" },
+      { "from": "controller", "to": "register", "kind": "uses" },
+      { "from": "ongoing", "to": "sweep", "kind": "holds" },
+      { "from": "ongoing", "to": "return", "kind": "holds" },
+      { "from": "ongoing", "to": "retries", "kind": "uses" },
+      { "from": "sweep", "to": "head", "kind": "uses" },
+      { "from": "return", "to": "head", "kind": "uses" },
+      { "from": "head", "to": "work", "kind": "uses" },
+      { "from": "head", "to": "calls", "kind": "uses" },
+      { "from": "register", "to": "held", "kind": "holds" }
+    ]
+  }
+}

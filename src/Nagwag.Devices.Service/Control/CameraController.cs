@@ -1,7 +1,9 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Control;
@@ -29,6 +31,7 @@ internal sealed class CameraController(
     HealthRegister register,
     ControlQueue queue,
     ControllerActions actions,
+    OngoingWork ongoing,
     PresenceSampler sampler,
     IEventFlow flow,
     ILogger<CameraController> logger)
@@ -55,7 +58,9 @@ internal sealed class CameraController(
         }
         finally
         {
+            // The service's stop has stopped the work too, and the controller ends only once it has.
             register.ReadinessChanged -= OnReadinessChanged;
+            await ongoing.WaitUntilEndedAsync();
         }
     }
 
@@ -159,14 +164,46 @@ internal sealed class CameraController(
         }
 
         if (transition.From == transition.To)
+        {
+            KeepWorking(input, transition.To, cancellationToken);
             return;
+        }
 
+        // The old state's work was stopped by the change, and ends before anything of the new state begins.
         var ticket = states.Ticket;
+        register.ClearHeldWork();
+        await ongoing.WaitUntilEndedAsync();
         await ChangeAllAsync(ledger.Follow(input, transition), cancellationToken);
 
-        // A state a follow-up already left never runs its entry, so it never acts for a moment it wasn't in.
+        // A state a follow-up already left never runs its entry or its work, so it never acts for a moment it wasn't
+        // in.
+        if (states.Ticket.Generation != ticket.Generation)
+            return;
+
+        await actions.EnterAsync(transition.To, ticket, cancellationToken);
         if (states.Ticket.Generation == ticket.Generation)
-            await actions.EnterAsync(transition.To, ticket, cancellationToken);
+            ongoing.Start(transition.To, ticket, cancellationToken);
+    }
+
+    /// <summary>
+    /// An input that keeps the state answers its work: a failure rests it, or past its last retry holds it, and the
+    /// end of a rest runs it again.
+    /// </summary>
+    private void KeepWorking(StateInput input, OperatingState state, CancellationToken cancellationToken)
+    {
+        var ticket = states.Ticket;
+        if (input.Kind == InputKind.RetryWork)
+        {
+            ongoing.RunAgain(state, ticket, cancellationToken);
+            return;
+        }
+
+        if (input.Kind != InputKind.WorkFailed || ongoing.TryRetry(ticket, cancellationToken, out var error))
+            return;
+
+        register.MarkWorkHeld(state, error);
+        var held = new WorkHeldHoles(state, error);
+        logger.LogError("{Held}", MessageText.Format(ControllerMessage.WorkHeld, held));
     }
 
     /// <summary>What the table hears of a change the sensors' readings made.</summary>

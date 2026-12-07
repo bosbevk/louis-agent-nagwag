@@ -4,7 +4,7 @@ using Nagwag.Devices.Service.Messages.Control.Holes;
 
 namespace Nagwag.Devices.Service.Messages.Control;
 
-/// <summary>What the camera's controller logs about an input that changed nothing.</summary>
+/// <summary>What the camera's controller logs about an input that changed nothing, and its own work failing.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ControllerMessage
 {
@@ -19,5 +19,17 @@ public enum ControllerMessage
         dropped.
         """)]
     [Holes(typeof(StaleInputDroppedHoles))]
-    StaleInputDropped
+    StaleInputDropped,
+
+    [Description("""
+        The camera's own work in {State} failed with no part at fault ({Error}), so it rests and is tried again.
+        """)]
+    [Holes(typeof(WorkFailedHoles))]
+    WorkFailed,
+
+    [Description("""
+        The camera's own work in {State} failed four times ({Error}), so it is held until the camera's state changes.
+        """)]
+    [Holes(typeof(WorkHeldHoles))]
+    WorkHeld
 }
