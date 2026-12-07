@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
@@ -206,11 +207,11 @@ internal sealed class CameraController(
             return;
         }
 
-        if (input.Kind != InputKind.WorkFailed || ongoing.TryRetry(ticket, cancellationToken, out var error))
+        if (input.Kind != InputKind.WorkFailed || ongoing.TryRetry(ticket, cancellationToken, out var failure))
             return;
 
-        register.MarkWorkHeld(state, error);
-        var held = new WorkHeldHoles(state, error);
+        register.MarkWorkHeld(state, failure);
+        var held = new WorkHeldHoles(state, failure.Wire());
         logger.LogError("{Held}", MessageText.Format(ControllerMessage.WorkHeld, held));
     }
 

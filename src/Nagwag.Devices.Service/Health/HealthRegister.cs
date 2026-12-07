@@ -127,10 +127,10 @@ public sealed class HealthRegister
     public void MarkDown(DevicePart part, string reason) =>
         Keep([new PartHealth(part, PartCondition.Unavailable, reason)], NextVersion());
 
-    /// <summary>Keeps the work the controller stopped trying in this state, with a short word of why.</summary>
-    internal void MarkWorkHeld(OperatingState state, string error)
+    /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
+    internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
     {
-        var held = new HeldWork(state, error);
+        var held = new HeldWork(state, failure);
         lock (_gate)
             _heldWork = held;
     }

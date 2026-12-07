@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Messages.Control;
@@ -28,7 +30,7 @@ public sealed class OngoingWork(
 {
     private Task _running = Task.CompletedTask;
     private int _failures;
-    private string _lastError = "";
+    private int _lastFailure;
 
     /// <summary>Starts the work of a state just entered, its earlier failures forgotten.</summary>
     public void Start(OperatingState state, StateTicket ticket, CancellationToken stoppingToken)
@@ -50,12 +52,12 @@ public sealed class OngoingWork(
 
     /// <summary>
     /// Counts a failure of the state's work and rests it before it runs again; past the last retry it isn't, and the
-    /// failure's word of why is handed back.
+    /// code of where it failed is handed back.
     /// </summary>
-    public bool TryRetry(StateTicket ticket, CancellationToken stoppingToken, out string error)
+    public bool TryRetry(StateTicket ticket, CancellationToken stoppingToken, out WorkFailure failure)
     {
         _failures++;
-        error = Volatile.Read(ref _lastError);
+        failure = (WorkFailure)Volatile.Read(ref _lastFailure);
         if (!WorkRetries.TryFindPause(_failures, out var pause))
             return false;
 
@@ -89,14 +91,15 @@ public sealed class OngoingWork(
     }
 
     /// <summary>
-    /// Keeps the failure's word of why, logs it, and hands the controller a failure stamped with its state's ticket.
+    /// Keeps the code of where the work failed, logs it with a clean word of why, and hands the controller a failure
+    /// stamped with its state's ticket.
     /// </summary>
     private void Report(OperatingState state, StateTicket ticket, Exception failure)
     {
-        var error = DiagnosticText.From(failure);
-        Volatile.Write(ref _lastError, error);
+        var code = WorkFailures.Of(failure);
+        Volatile.Write(ref _lastFailure, (int)code);
 
-        var failed = new WorkFailedHoles(state, error);
+        var failed = new WorkFailedHoles(state, code.Wire(), DiagnosticText.From(failure));
         logger.LogWarning("{Failed}", MessageText.Format(ControllerMessage.WorkFailed, failed));
         queue.Write(new ControlInput.Made(StateInput.WorkFailed(isCurrentGeneration: true), ticket));
     }

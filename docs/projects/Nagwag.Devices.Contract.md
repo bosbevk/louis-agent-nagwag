@@ -139,7 +139,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart; HealthReply holds the device's Readiness, every PartHealth and any HeldWork](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart; HealthReply holds the device's Readiness, every PartHealth and any HeldWork, which holds a WorkFailure code](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -162,9 +162,14 @@ How the whole device is doing travels as one record, `HealthReply`, in `Health/R
 operating state, its readiness, every part's `PartHealth` and the work its controller stopped trying, if any. The
 readiness is a `Readiness`: waiting, while something needed hasn't answered yet; ready, once every needed part has
 answered ok; or lost, once a needed part has answered that it isn't. Each travels by its own name, `waiting`, `ready`
-or `lost`. The held work is a `HeldWork`, the state the work belonged to and a short word of why; it is software, no
-part's fault, so it never moves the readiness. The device service answers this record when its health is read, and
-the same shape is the one a device's health takes wherever it goes.
+or `lost`. The held work is a `HeldWork`, the state the work belonged to and a `WorkFailure`, the code of where it
+failed; it is software, no part's fault, so it never moves the readiness. There are two codes, one for each place the
+work can fail. `camera_operation_failed` means the head's driver failed a turn without naming a part, and
+`controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
+was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
+path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
+stays in the device's own log. The device service answers this record when its health is read, and the same shape is
+the one a device's health takes wherever it goes.
 
 ### 9. The camera's nine states
 
@@ -237,7 +242,8 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts` and its `HeldWork`, if any |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
-| `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, a short word of why |
+| `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
+| `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
@@ -281,7 +287,9 @@ thirteen. It holds that a degraded, unavailable, not fitted or not monitored par
 each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
 wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
 and the speaker, and refuses an empty or blank reason. `ReadinessTests`, in `Health/Reporting/`, holds that a
-readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `OperatingStateTests`, in
+readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
+it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
+two are all there are. `OperatingStateTests`, in
 `State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
 
 `EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default

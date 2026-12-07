@@ -5,7 +5,8 @@ One test project for each project in `src/`, named for it with `.Tests` at the e
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
 name that keeps the same rule, a camera's picture as `camera_frame` and its health as `health`. A device's
-readiness travels as `waiting`, `ready` or `lost`, and those three are all there are. It also holds the contract's
+readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
+`camera_operation_failed` or `controller_work_failed`, the only two. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
@@ -114,8 +115,10 @@ argument marks nothing, and that a fault named for another part marks nothing an
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
-among them. Held work is read with its state and why, a read over a driver that never answers asks it nothing, and
-the whole service answers its health in Fault, naming the part that took it there and why.
+among them. Held work is read with its state and its code, a read over a driver that never answers asks it nothing,
+and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
+fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
+none of that text anywhere in the health.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
@@ -181,11 +184,15 @@ back, two seconds between turns, someone sensed and a required part lost mid-tur
 reached with none after, the pretend head failing marking the head down and bringing Fault with nothing held or
 logged, a caller's pan refused as turning while the controller turns, and the controller's next turn waiting for a
 caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, and staying put when someone
-is sensed first. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its state and
-why and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning; a change during
-a rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as
-stale, neither retried nor held; and a failure whose message breaks lines logged as one clean line each time.
-Its `Control/Work/Failures/` tests hold what a failure says. `DiagnosticTextTests` holds that word of why: controls,
+is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
+as the head's turn failing with the driver's inside, while a part's fault and a turn the stop or the state's end cuts
+off come out as they are. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its
+state and its code and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning
+with its code and why; a change during a rest cancelling the retry; held work forgotten at the next change; a turn
+that fails as its state ends dropped as stale, neither retried nor held; and a failure whose message breaks lines
+logged as one clean line each time. Its `Control/Work/Failures/` tests hold what a failure is and says.
+`WorkFailuresTests` holds the head's turn as the one camera operation, and every other failure as the controller's
+own work. `DiagnosticTextTests` holds the word of why: the head's turn told by the driver's own failure, controls,
 line breaks, separators and direction controls made spaces, white space collapsed and trimmed, a joined emoji kept
 whole, and the text cut to 200 at a whole character.
 

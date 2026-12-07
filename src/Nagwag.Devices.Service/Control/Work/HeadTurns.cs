@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
@@ -21,7 +22,7 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls)
 
     /// <summary>
     /// Turns the head to this angle for the state the ticket names. The state ending, or the service stopping, stops
-    /// the turn where it reached.
+    /// the turn where it reached; a driver that fails without naming a part fails it as the head's turn.
     /// </summary>
     public async Task TurnToAsync(int degrees, StateTicket ticket, CancellationToken stoppingToken)
     {
@@ -30,9 +31,25 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls)
         {
             await calls.RunAsync(Head, token => camera.PanToAsync(degrees, token), joined.Token);
         }
+        // Only the driver's call is wrapped, so its failure is known as the head's wherever it is read.
+        catch (Exception failure) when (IsTheDriversOwn(failure, joined.Token))
+        {
+            throw new HeadTurnFailedException(failure);
+        }
         finally
         {
             work.Free();
         }
     }
+
+    /// <summary>
+    /// Whether the driver failed of its own accord: not a part's fault, which its call has already marked down, and
+    /// not a cancellation the state's end or the service's stop asked for.
+    /// </summary>
+    private static bool IsTheDriversOwn(Exception failure, CancellationToken token) => failure switch
+    {
+        PartFailedException => false,
+        OperationCanceledException when token.IsCancellationRequested => false,
+        _ => true
+    };
 }

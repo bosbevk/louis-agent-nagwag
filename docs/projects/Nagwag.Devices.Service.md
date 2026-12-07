@@ -464,7 +464,8 @@ while the service runs.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
 failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
-belonged to and a short word of why, at most 200 letters. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it,
+belonged to and the `WorkFailure` code of where it failed, never an exception's text, which stays in the device's own
+log. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it,
 under the register's own lock. Neither moves the readiness or its revision, and neither raises `ReadinessChanged`, so
 held work never takes the camera to Fault. Part 17 tells when it is kept and when it is forgotten.
 
@@ -472,8 +473,9 @@ Anyone outside reads all of this at one address, `nagwag://health`, through MCP'
 serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it. A read asks the
 register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order and
 the held work, if any, all taken in one go under the register's lock. That's the contract's `HealthReply`, and the
-resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state, part
-and condition is written by its wire name, such as `camera_module` and `not_fitted`. A read only reports what the
+resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state, part,
+condition and failure code is written by its wire name, such as `camera_module`, `not_fitted` and
+`camera_operation_failed`. A read only reports what the
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
 
@@ -696,7 +698,7 @@ service stops, the controller ends only once the state's work has.
 
 ### 17. The controller's own work: the sweep, the return and their supervisor
 
-![The controller's own work: CameraController holds OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn and asks WorkRetries how long a failed work rests; both turn the head through HeadTurns, which takes the camera through CameraWork with the state's ticket and asks it through PartCalls; the controller keeps held work on the HealthRegister](diagrams/Nagwag.Devices.Service-work.svg)
+![The controller's own work: CameraController holds OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn and asks WorkRetries how long a failed work rests; both turn the head through HeadTurns, which takes the camera through CameraWork with the state's ticket and asks it through PartCalls, creating HeadTurnFailedException when the driver fails; OngoingWork codes a failure through WorkFailures and words it for the log through DiagnosticText; the controller keeps held work, its state and code, on the HealthRegister](diagrams/Nagwag.Devices.Service-work.svg)
 
 Two states keep working the head for as long as they last, and that work lives in `Control/Work/`. Once a state's
 entry has run, and the camera is still in that state, the controller hands the state and its ticket to
@@ -713,7 +715,11 @@ seconds brings Detection, and the head stays where it was.
 Every turn goes through `HeadTurns`, the controller's one way to move the head. It takes the camera through
 `CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
-16 tells. The camera is freed however the turn ended.
+16 tells. A driver that fails in any other way fails the turn as the head's own, `HeadTurnFailedException`, with the
+driver's failure inside it, so wherever the failure is read it is known to have come from the head. Only a
+cancellation that the state's end or the service's stop asked for passes as it is. A cancellation the driver makes of
+its own, such as its own deadline passing, is the head failing, since nothing asked it to stop. Only the driver's
+call is wrapped, never the wait for the camera. The camera is freed however the turn ended.
 
 A caller and the controller take the camera differently. A caller that finds it busy is refused at once and asks
 again, which is Balking. The controller's turn waits instead, through `TakeWhenFreeAsync`, which is Guarded
@@ -728,22 +734,33 @@ where it reached, and no new turn starts. The controller waits for that work to 
 begins, so two states' work never overlap.
 
 When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
-means. It logs it as a warning, with the state and a short word of why: the kind of error and its message, never
-the stack. `DiagnosticText` makes that word, and it is made to be safe in a log. It lives in `Control/Work/Failures/`,
-the folder for what a failure is and says, apart from the work itself. Every control character, line break, line or
-paragraph separator and direction control in the message becomes a space, white space collapses to one space and is
-trimmed, and the whole is cut to 200 letters on the edge of a whole character, so an emoji is kept whole or left out
-whole. So a message can't write a line of its own into the log, or turn the rest of a line around. A zero-width
-joiner stays, since it holds an emoji's parts together. Both log lines, the failure's and the held work's, carry that
-same word, and there is no other path for the raw text to reach the log. Then it queues `WorkFailed`, stamped with
-its state's ticket, and the controller reads it like any other input its work made. A failure from a state already
+means. It gives the failure two names, one for the world and one for the device's own log, and both come from
+`Control/Work/Failures/`, the folder for what a failure is and says, apart from the work itself.
+
+The first is a code, a `WorkFailure` from the contract, which `WorkFailures.Of` picks by where the failure came from.
+The head's turn failing is `camera_operation_failed`, and everything else is `controller_work_failed`. It is never
+picked by the exception's type, since the same type can come from the driver or from the controller's own code: a
+refusal past the camera's reach and a delay too long to wait are both an out-of-range argument. The code is what
+leaves the device, as part 12 tells.
+
+The second is a short word of why for the log: the kind of error and its message, never the stack. `DiagnosticText`
+makes it, and the head's turn failing is told by the driver's own failure inside it, never by the wrapper, which says
+nothing of its own. The word is made to be safe in a log. Every control character, line break, line or paragraph
+separator and direction control in the message becomes a space. White space collapses to one space and is trimmed,
+and the whole is cut to 200 letters on the edge of a whole character, so an emoji is kept whole or left out whole. So
+a message can't write a line of its own into the log, or turn the rest of a line around. A zero-width joiner stays,
+since it holds an emoji's parts together.
+
+`OngoingWork` logs the failure as a warning, with the state, the code and the clean word, and there is no other path
+for the raw text to reach the log. It keeps the code for the controller. Then it queues `WorkFailed`, stamped with its
+state's ticket, and the controller reads it like any other input its work made. A failure from a state already
 left is dropped. In the state now it keeps the state, by row 21, and `WorkRetries` says how long the work rests: 1, 2
 and then 4 seconds after the first three failures. At the end of its rest the work queues `RetryWork`, row 22, and
 runs again from its start, the sweep's dwell included. A change of state during a rest cancels it. The fourth failure
-earns no rest. The controller holds the work: it keeps the state and the word of why on the register, as part 12
-tells, and logs it as an error. The camera stays in its state, its readiness unmoved and no part marked down. The next
-real change of state forgets the held work before anything of the new state begins, and the new state's work starts
-with its failures forgotten.
+earns no rest. The controller holds the work: it keeps the state and the code on the register, as part 12 tells,
+and logs it as an error with the code alone; the four warnings before it carry the word of why. The camera stays in
+its state, its readiness unmoved and no part marked down. The next real change of state forgets the held work before
+anything of the new state begins, and the new state's work starts with its failures forgotten.
 That's a supervisor, as Erlang's OTP has one: the work reports, and the controller, the one reader, decides.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) and
@@ -837,12 +854,14 @@ This is the place to look things up.
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
-| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held, and `WaitUntilEndedAsync`; a failure with no part at fault is logged and queued as `WorkFailed` with its state's ticket |
-| `Control/Work/Failures/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
+| `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else |
+| `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
+| `Control/Work/Failures/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`, the head's turn told by the driver's failure inside it: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
-| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, and the camera freed after |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; Recovery waits its clear period and answers `ClearPeriodEnded` |
@@ -891,7 +910,7 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part and the held work, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part and the held work, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
@@ -1086,9 +1105,12 @@ for another part marks nothing and is logged, through `RecordingLogger`.
 The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
 readiness, and every part in the inventory's order by its wire name, an ok camera module, a thermal sensor not fitted
 and microphones not monitored with their reason among them, and no held work. Held work is read with its state and its
-word of why. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not
-checked yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the
-camera module unavailable with the reason it was marked down with.
+code, `controller_work_failed`. A read over a driver whose check never answers asks it nothing, and reads waiting, the
+module not checked yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost,
+and the camera module unavailable with the reason it was marked down with. Through `CameraScenario` too, a head whose
+driver fails with a message holding a file's path, a host's name, line breaks and a forged log line is held, and read
+as `watching` and `camera_operation_failed` alone: neither the path, the host, the forged line nor either exception's
+name is anywhere in the text.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
@@ -1146,20 +1168,26 @@ and a required part lost mid-turn each stopping the turn where it reached with n
 head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning
 while the controller turns, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
 the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
+`HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
+makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
+itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.
 `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the work held on the register
-with its state and why, logged as an error, the state, readiness and parts unmoved; each failure logged as a warning;
-a change during a rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state
-ends dropped as stale, neither retried nor held; and a failure whose message carries a line break, an escape and a
-bell logged as one clean line, the same, each time it fails and once it is held. `DiagnosticTextTests`, in
-`Control/Work/Failures/` with the class it tests, holds the word itself: a plain message kept behind its type; a
-line break, an escape and a bell made one space; each of the fifteen separators and direction controls made a space;
-white space collapsed and trimmed; a blank message leaving the type alone; an emoji joined by a zero-width joiner
-kept whole; a long message cut to 200; an emoji across the bound left out whole, even where its first two code
-points would fit; and no message, however long, leaving a control or more than 200 letters. `CameraStartTests`, in
-`State/`, drives the camera as the builder puts it together, through `CameraScenario`, served in memory with the
-pretend flow on a clock the test moves and its start held by `HeldStart`. It holds that nothing is checked while the
-address check is held, that Boot's check brings Watching once it passes, that nothing is checked or moved when it
-fails, and that the controller then ends cleanly.
+with its state and `CameraOperationFailed`, logged as an error, the state, readiness and parts unmoved; each failure
+logged as a warning with its code and the driver's own word of why; a change during a rest cancelling the retry; held
+work forgotten at the next change; a turn that fails as its state ends dropped as stale, neither retried nor held;
+and a failure whose message carries a line break, an escape and a bell logged as one clean line each time it fails,
+and the held line with its code alone. The `Control/Work/Failures/` tests sit with the classes they test.
+`WorkFailuresTests` holds the head's turn failing as a camera operation, and any other failure as the controller's own
+work, even one of the type a driver throws with a driver's message, an out-of-range argument, a timeout or a
+cancellation. `DiagnosticTextTests` holds the word itself: the head's turn told by the driver's own failure inside
+it; a plain message kept behind its type; a line break, an escape and a bell made one space; each of the fifteen
+separators and direction controls made a space; white space collapsed and trimmed; a blank message leaving the type
+alone; an emoji joined by a zero-width joiner kept whole; a long message cut to 200; an emoji across the bound left
+out whole, even where its first two code points would fit; and no message, however long, leaving a control or more
+than 200 letters. `CameraStartTests`, in `State/`, drives the camera as the builder puts it together, through
+`CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by `HeldStart`.
+It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it passes,
+that nothing is checked or moved when it fails, and that the controller then ends cleanly.
 `CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test reaches with no
 event of its own, and connects a client, for the tests whose call the gate must let in.
 The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five

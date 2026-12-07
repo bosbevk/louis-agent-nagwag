@@ -351,13 +351,13 @@ public class HealthRegisterTests
         var partsBefore = register.Parts;
         var heard = Listen(register);
 
-        register.MarkWorkHeld(OperatingState.Watching, "InvalidOperationException: the sweep lost its place");
+        register.MarkWorkHeld(OperatingState.Watching, WorkFailure.CameraOperationFailed);
         var answered = await register.RefreshAsync(CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(register.HeldWork, Is.EqualTo(new HeldWork(
-                OperatingState.Watching, "InvalidOperationException: the sweep lost its place")));
+            Assert.That(register.HeldWork,
+                Is.EqualTo(new HeldWork(OperatingState.Watching, WorkFailure.CameraOperationFailed)));
             Assert.That(answered, Is.EqualTo(new HealthRegister.ReadinessReport(Readiness.Ready, 1)));
             Assert.That(heard, Is.Empty);
             Assert.That(register.Parts, Is.EqualTo(partsBefore));
@@ -370,7 +370,7 @@ public class HealthRegisterTests
     {
         var register = RegisterWithoutTheThermalSensor();
         await register.RefreshAsync(CancellationToken.None);
-        register.MarkWorkHeld(OperatingState.Recovery, "TimeoutException: the return took too long");
+        register.MarkWorkHeld(OperatingState.Recovery, WorkFailure.ControllerWorkFailed);
         var heard = Listen(register);
 
         register.ClearHeldWork();

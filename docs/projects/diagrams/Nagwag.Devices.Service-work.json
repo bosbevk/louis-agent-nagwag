@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the controller's own work",
-  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is queued as WorkFailed with the state's ticket; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down.",
+  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is logged with DiagnosticText's clean word of why and queued as WorkFailed with the state's ticket, and WorkFailures picks its code by where it came from; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work, the state and the code, on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down, and any other failure of the driver's is thrown as HeadTurnFailedException.",
   "classes": {
     "types": [
       {
@@ -22,7 +22,7 @@
         "members": [
           "+Start(state, ticket, token)",
           "+RunAgain(state, ticket, token)",
-          "+TryRetry(ticket, token, out error)",
+          "+TryRetry(ticket, token, out failure)",
           "+WaitUntilEndedAsync()"
         ]
       },
@@ -86,7 +86,7 @@
         "kind": "class",
         "members": [
           "+HeldWork: HeldWork?",
-          "+MarkWorkHeld(state, error)",
+          "+MarkWorkHeld(state, failure)",
           "+ClearHeldWork()"
         ]
       },
@@ -95,8 +95,34 @@
         "name": "HeldWork",
         "kind": "record",
         "members": [
-          "+State, Error",
-          "  the contract's, at most 200 letters"
+          "+State, Error: WorkFailure",
+          "  the contract's, a code, never text"
+        ]
+      },
+      {
+        "id": "failures",
+        "name": "WorkFailures",
+        "kind": "static",
+        "members": [
+          "+Of(failure): WorkFailure",
+          "  the head's turn, or the controller's"
+        ]
+      },
+      {
+        "id": "diagnostic",
+        "name": "DiagnosticText",
+        "kind": "static",
+        "members": [
+          "+From(failure): one clean line",
+          "  at most 200 letters, for the log"
+        ]
+      },
+      {
+        "id": "headfailed",
+        "name": "HeadTurnFailedException",
+        "kind": "class",
+        "members": [
+          "+InnerException: the driver's own"
         ]
       }
     ],
@@ -110,7 +136,10 @@
       { "from": "return", "to": "head", "kind": "uses" },
       { "from": "head", "to": "work", "kind": "uses" },
       { "from": "head", "to": "calls", "kind": "uses" },
-      { "from": "register", "to": "held", "kind": "holds" }
+      { "from": "register", "to": "held", "kind": "holds" },
+      { "from": "ongoing", "to": "failures", "kind": "uses" },
+      { "from": "ongoing", "to": "diagnostic", "kind": "uses" },
+      { "from": "head", "to": "headfailed", "kind": "creates" }
     ]
   }
 }

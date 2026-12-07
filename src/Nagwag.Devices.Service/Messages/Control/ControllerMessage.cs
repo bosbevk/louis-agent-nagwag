@@ -22,13 +22,13 @@ public enum ControllerMessage
     StaleInputDropped,
 
     [Description("""
-        The camera's own work in {State} failed with no part at fault ({Error}), so it rests and is tried again.
+        The camera's own work in {State} failed with no part at fault ({Failure}: {Error}), so it rests and runs again.
         """)]
     [Holes(typeof(WorkFailedHoles))]
     WorkFailed,
 
     [Description("""
-        The camera's own work in {State} failed four times ({Error}), so it is held until the camera's state changes.
+        The camera's own work in {State} failed four times ({Failure}), so it is held until the camera's state changes.
         """)]
     [Holes(typeof(WorkHeldHoles))]
     WorkHeld

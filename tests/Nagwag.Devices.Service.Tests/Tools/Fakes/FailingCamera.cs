@@ -6,10 +6,10 @@ namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A camera whose every turn fails with a software error, never a part's fault, while its parts answer ok, saying its
-/// own error unless a test gives another. Made to fail as it is stopped, a turn instead runs until it is cancelled,
-/// and fails then.
+/// own error unless a test makes the failure another way. Made to fail as it is stopped, a turn instead runs until it
+/// is cancelled, and fails then.
 /// </summary>
-internal sealed class FailingCamera(bool failsAsStopped = false, string error = FailingCamera.Error) : ICamera
+internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>? failure = null) : ICamera
 {
     /// <summary>What each failed turn says.</summary>
     public const string Error = "the motor driver lost its place";
@@ -45,7 +45,7 @@ internal sealed class FailingCamera(bool failsAsStopped = false, string error = 
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken)
                 .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
-        throw new InvalidOperationException(error);
+        throw failure?.Invoke() ?? new InvalidOperationException(Error);
     }
 
     /// <summary>It takes no pictures: only its turns are under test.</summary>

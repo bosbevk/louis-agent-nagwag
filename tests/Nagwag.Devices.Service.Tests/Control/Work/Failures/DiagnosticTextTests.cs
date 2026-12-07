@@ -22,6 +22,16 @@ public class DiagnosticTextTests
             Is.EqualTo("InvalidOperationException: the sweep lost its place"));
 
     /// <summary>
+    /// The head's turn failing is told by the driver's own failure inside it, never by the wrapper, which says
+    /// nothing of its own.
+    /// </summary>
+    [Test]
+    public void TheHeadsTurnFailing_IsToldByTheDriversOwnFailure() =>
+        Assert.That(
+            DiagnosticText.From(new HeadTurnFailedException(new InvalidOperationException("the motor lost its place"))),
+            Is.EqualTo("InvalidOperationException: the motor lost its place"));
+
+    /// <summary>
     /// A carriage return, a line feed, an escape and a bell can't start a line of their own: each becomes a space, and
     /// the spaces collapse into one.
     /// </summary>

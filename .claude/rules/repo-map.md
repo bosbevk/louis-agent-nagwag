@@ -25,7 +25,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # for the two sensors, its readings, which refuse a number
                                # that isn't finite; Health/, each part's health, and in
                                # Health/Reporting/ the device's whole HealthReply, with its
-                               # Readiness and its HeldWork;
+                               # Readiness and its HeldWork, whose WorkFailure is a code;
                                # State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix
@@ -88,11 +88,13 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # flow and the register, by its own ControllerOptions;
                                # each state's own work in Control/Work: OngoingWork, the
                                # supervisor, rests a failed work by WorkRetries or holds
-                               # it on the register, and logs why as
-                               # Failures/DiagnosticText makes it (Failures/ holds what a
-                               # failure is and says); Watching's Sweep and Recovery's
-                               # RecoveryReturn turn the head only through HeadTurns,
-                               # which waits for a caller's job in CameraWork; and
+                               # it on the register with Failures/WorkFailures' code, and
+                               # logs why as Failures/DiagnosticText makes it (Failures/
+                               # holds what a failure is and says); Watching's Sweep and
+                               # Recovery's RecoveryReturn turn the head only through
+                               # HeadTurns, which waits for a caller's job in CameraWork
+                               # and throws Failures/HeadTurnFailedException for a
+                               # driver's own failure; and
                                # Gate/ToolGate, MCP's filter on every tool call, which
                                # lets a call in only when Gate/CallPermissions says the
                                # camera's state allows it and the register says each

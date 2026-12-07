@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth and any HeldWork.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth and any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text.",
   "classes": {
     "types": [
       {
@@ -113,8 +113,17 @@
         "kind": "record",
         "members": [
           "+State: OperatingState",
-          "+Error",
+          "+Error: WorkFailure",
           "  software, no part's fault"
+        ]
+      },
+      {
+        "id": "failure",
+        "name": "WorkFailure",
+        "kind": "enum",
+        "members": [
+          "CameraOperationFailed = camera_operation_failed",
+          "ControllerWorkFailed = controller_work_failed"
         ]
       }
     ],
@@ -129,7 +138,8 @@
       { "from": "failed", "to": "part", "kind": "holds" },
       { "from": "reply", "to": "readiness", "kind": "holds" },
       { "from": "reply", "to": "health", "kind": "holds" },
-      { "from": "reply", "to": "held", "kind": "holds" }
+      { "from": "reply", "to": "held", "kind": "holds" },
+      { "from": "held", "to": "failure", "kind": "holds" }
     ]
   }
 }

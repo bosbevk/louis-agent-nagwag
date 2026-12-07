@@ -3,15 +3,18 @@ using LouisAgent.Choices;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.State;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Health.Reporting;
 
@@ -22,7 +25,9 @@ namespace Nagwag.Devices.Service.Tests.Health.Reporting;
 /// </summary>
 public class HealthResourceTests
 {
-    private const string Why = "InvalidOperationException: the sweep lost its place";
+    /// <summary>A driver's message that would leak a file's path and the device's name, and forge a log line.</summary>
+    private const string Leaky =
+        "lost /var/lib/nagwag/head.cal on camera-07.farm.local\r\nfail: forged line\u001b[2J";
 
     /// <summary>How long a test waits for the server to answer.</summary>
     private static readonly TimeSpan Patience = CameraScenario.Patience;
@@ -106,12 +111,12 @@ public class HealthResourceTests
         });
     }
 
-    /// <summary>Work the controller holds is read with the state it was held in and its word of why.</summary>
+    /// <summary>Work the controller holds is read with the state it was held in and its failure's code.</summary>
     [Test]
-    public async Task HeldWork_IsReadWithItsStateAndWhy()
+    public async Task HeldWork_IsReadWithItsStateAndItsCode()
     {
         var register = Register();
-        register.MarkWorkHeld(OperatingState.Watching, Why);
+        register.MarkWorkHeld(OperatingState.Watching, WorkFailure.ControllerWorkFailed);
         await using var mcp = await ServedAsync(register);
 
         var json = await ReadJsonAsync(mcp.Client);
@@ -120,7 +125,36 @@ public class HealthResourceTests
         Assert.Multiple(() =>
         {
             Assert.That(held.GetProperty("state").GetString(), Is.EqualTo("watching"));
-            Assert.That(held.GetProperty("error").GetString(), Is.EqualTo(Why));
+            Assert.That(held.GetProperty("error").GetString(), Is.EqualTo("controller_work_failed"));
+        });
+    }
+
+    /// <summary>
+    /// A head whose driver fails with a message holding a path, a host's name, line breaks and a forged log line is
+    /// held, by the whole service, as the camera operation's code alone: none of the message reaches the health the
+    /// board reads.
+    /// </summary>
+    [Test]
+    public async Task AFailingHead_IsReadAsItsCodeAlone_WithNoneOfItsMessage()
+    {
+        var camera = new FailingCamera(failure: () => new InvalidOperationException(Leaky));
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartWatchingAsync();
+        for (var second = 0; second < 30 && scenario.Register.HeldWork is null; second++)
+            await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
+
+        var text = (await ReadTextAsync(scenario.Client)).Text;
+
+        var held = JsonElement.Parse(text).GetProperty("heldWork");
+        Assert.Multiple(() =>
+        {
+            Assert.That(held.GetProperty("state").GetString(), Is.EqualTo("watching"));
+            Assert.That(held.GetProperty("error").GetString(), Is.EqualTo(WorkFailure.CameraOperationFailed.Wire()));
+            Assert.That(text, Does.Not.Contain("/var/lib/nagwag"));
+            Assert.That(text, Does.Not.Contain("camera-07.farm.local"));
+            Assert.That(text, Does.Not.Contain("forged"));
+            Assert.That(text, Does.Not.Contain(nameof(InvalidOperationException)));
+            Assert.That(text, Does.Not.Contain(nameof(HeadTurnFailedException)));
         });
     }
 

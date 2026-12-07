@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
@@ -21,8 +22,11 @@ public class OngoingWorkTests
     /// <summary>The longest a test lets pass while it waits for the next try.</summary>
     private static readonly TimeSpan ATry = TimeSpan.FromSeconds(10);
 
-    /// <summary>The bounded word the held work keeps of why.</summary>
+    /// <summary>The clean word of why each failure's line logs: the driver's own failure, not the wrapper.</summary>
     private const string Why = $"InvalidOperationException: {FailingCamera.Error}";
+
+    /// <summary>The code a failed turn of the head is held with, and logged by.</summary>
+    private static readonly string HeadFailed = WorkFailure.CameraOperationFailed.Wire();
 
     /// <summary>
     /// The sweep's first turn fails, and it is tried again three times, each after its pause and the sweep's own
@@ -51,7 +55,7 @@ public class OngoingWorkTests
             Assert.That(third, Is.InRange(TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(4.5)));
             Assert.That(fourth, Is.InRange(TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6.5)));
             Assert.That(camera.Asked, Is.EqualTo(4));
-            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, Why)));
+            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, WorkFailure.CameraOperationFailed)));
             Assert.That(rig.States.Current, Is.EqualTo(Watching));
             Assert.That(after, Is.EqualTo(before));
             Assert.That(rig.Register.Parts.Select(health => health.Condition),
@@ -71,7 +75,7 @@ public class OngoingWorkTests
         await rig.PassTimeUntilAsync(() => camera.Asked == 1, "The first try", ATry);
         await UntilAsync(() => rig.WorkLogger.Lines.Count == 1, "The failure's line");
 
-        var failed = new WorkFailedHoles(Watching, Why);
+        var failed = new WorkFailedHoles(Watching, HeadFailed, Why);
         Assert.That(rig.WorkLogger.Lines,
             Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed)) }));
     }
@@ -137,12 +141,14 @@ public class OngoingWorkTests
 
     /// <summary>
     /// A failure whose message breaks lines and carries terminal controls is logged as one clean line each time it
-    /// fails and once it is held, so it can never write a line of its own into the log.
+    /// fails, with its code, and the held work's line carries the code alone, so it can never write a line of its own
+    /// into the log.
     /// </summary>
     [Test]
     public async Task AFailureThatBreaksLines_IsLoggedAsOneCleanLine_WhenItFailsAndWhenItIsHeld()
     {
-        var camera = new FailingCamera(error: "lost\r\nfail: forged\u001b[2J\u0007");
+        var camera =
+            new FailingCamera(failure: () => new InvalidOperationException("lost\r\nfail: forged\u001b[2J\u0007"));
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
         const string clean = "InvalidOperationException: lost fail: forged [2J";
@@ -150,21 +156,21 @@ public class OngoingWorkTests
         await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
         await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
 
-        var failed = new WorkFailedHoles(Watching, clean);
+        var failed = new WorkFailedHoles(Watching, HeadFailed, clean);
         var failedLine = (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed));
         Assert.Multiple(() =>
         {
             Assert.That(rig.WorkLogger.Lines, Is.EqualTo(Enumerable.Repeat(failedLine, 4).ToArray()));
-            Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching, clean))));
-            Assert.That(rig.Logger.Lines.Concat(rig.WorkLogger.Lines).SelectMany(line => line.Item2),
+            Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching))));
+            Assert.That(rig.Logger.Lines.Concat(rig.WorkLogger.Lines).SelectMany(line => line.Text),
                 Has.None.Matches<char>(char.IsControl));
         });
     }
 
-    /// <summary>The line the controller logs as it holds a state's work, by the word of why it was held with.</summary>
-    private static string HeldLine(Contract.State.OperatingState state, string why = Why)
+    /// <summary>The line the controller logs as it holds a state's work, with the head's code.</summary>
+    private static string HeldLine(Contract.State.OperatingState state)
     {
-        var held = new WorkHeldHoles(state, why);
+        var held = new WorkHeldHoles(state, HeadFailed);
         return MessageText.Format(ControllerMessage.WorkHeld, held);
     }
 
