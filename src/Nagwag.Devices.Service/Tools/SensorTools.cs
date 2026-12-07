@@ -19,7 +19,6 @@ namespace Nagwag.Devices.Service.Tools;
 /// </summary>
 public sealed class SensorTools
 {
-
     /// <summary>The part a search for hotspots asks.</summary>
     private static readonly DevicePart[] Thermal = [DevicePart.ThermalSensor];
 

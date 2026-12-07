@@ -177,7 +177,9 @@ public class ReadGateTests
         return InMemoryMcp.StartAsync([], [resource], filters: filters => filters.ReadResourceFilters.Add(gate.Guard));
     }
 
-    /// <summary>A resource served under this name, a name no rule names unless a test says so, which notes a read.</summary>
+    /// <summary>
+    /// A resource served under this name, a name no rule names unless a test says so, which notes a read.
+    /// </summary>
     private McpServerResource UnruledResource(string name = "probe_resource")
     {
         var options = new McpServerResourceCreateOptions

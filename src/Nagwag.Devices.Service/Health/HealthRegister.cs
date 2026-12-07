@@ -167,9 +167,8 @@ public sealed class HealthRegister
     /// <summary>
     /// Asks the driver at this place how its parts are doing, and settles what it answers. A fault it reports for one
     /// of its parts marks that part down, and is its answer for that part alone; an answer not exactly for its own
-    /// parts, one that says a part isn't fitted or isn't monitored, or anything else it throws, leaves its parts as
-    /// they were, unseen. Each is logged once, as it changes
-    /// what is seen.
+    /// parts, one that says what only the device's setup says, or anything else it throws, leaves its parts as they
+    /// were, unseen. Each is logged once, as it changes what is seen.
     /// </summary>
     private async Task CheckAsync(int driver, CancellationToken cancellationToken)
     {

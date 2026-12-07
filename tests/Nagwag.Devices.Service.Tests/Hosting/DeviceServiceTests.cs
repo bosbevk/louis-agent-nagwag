@@ -12,10 +12,10 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Tests.Control;
-using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Tests.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 

@@ -16,9 +16,9 @@ namespace Nagwag.Devices.Service.Tests.Health;
 
 /// <summary>
 /// A refresh asks each driver on its own: one whose check throws, answers for anything but exactly its own parts, or
-/// says one isn't fitted or isn't monitored, leaves its own parts as they last stood, shown as unseen by the health
-/// check, and every other driver is still asked. Its failure is logged once as it starts and once as it ends, only a driver's newest check counts, and the
-/// drivers the register is given must each answer for parts of their own.
+/// says what only the device's setup says, leaves its own parts as they last stood, shown as unseen by the health
+/// check, and every other driver is still asked. Its failure is logged once as it starts and once as it ends, only a
+/// driver's newest check counts, and the drivers the register is given must each answer for parts of their own.
 /// </summary>
 public class HealthRefreshTests
 {

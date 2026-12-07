@@ -348,7 +348,9 @@ public class HealthRegisterTests
         register.ReadinessChanged += _ => readWhileTold = Task.Run(() => register.Parts).Wait(Patience);
 
         var refresh = register.RefreshAsync(CancellationToken.None);
-        var readWhileAsked = Task.Run(() => register.Readiness).Wait(Patience);
+        // A read that the register held up would still be waiting when the patience runs out.
+        var askedRead = Task.Run(() => register.Readiness);
+        var readWhileAsked = await Task.WhenAny(askedRead, Task.Delay(Patience)) == askedRead;
         held.Answer(0, CameraOk);
         await refresh;
 
