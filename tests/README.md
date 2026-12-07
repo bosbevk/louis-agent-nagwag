@@ -118,9 +118,12 @@ register says presence is met while either sensor is ok, and unmet with both dow
 a part degraded, not checked yet, not fitted or not monitored never meets a need. A mark-down answers whether it
 changed the part. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
-cancellation or a refused argument marks nothing, and that a fault named for another part marks nothing and is
-logged as a warning, through `RecordingLogger` as the register's own log, since the register logs what it marks
-down. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
+cancellation or a refused argument marks nothing, through `RecordingLogger` as the register's own log, since the
+register logs what it marks down, and that a fault named for another part marks and logs nothing and reaches the
+caller as a `MisnamedPartFaultException` holding it. The register answers a call's fault as the call's even with its
+part already down, and another part's as not, changing nothing. `OngoingWorkTests` holds that a head's fault for
+another part fails the sweep until it is held, and `SamplingFailureTests` that a presence driver's is a failed sample,
+never an absence. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
 `HealthRefreshTests` holds that each driver is asked on its own, over `FailingHealthDriver`, a driver whose check the
 test makes throw: one that throws keeps its parts as they stood and shows them unseen by the health check while the
 others are still asked, two failing stand apart, and one failing its very first check still names its parts. A

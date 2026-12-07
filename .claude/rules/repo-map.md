@@ -72,7 +72,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # nagwag://health through Health/Reporting/HealthResource,
                                # refreshed each Health:RefreshPeriod by HealthRefresher and
                                # read by .NET's health checks as RegisterHealthCheck, and a
-                               # driver's fault marked down by Health/PartCalls; on the loopback
+                               # driver's fault marked down by Health/PartCalls, one for a
+                               # part not in the call thrown as
+                               # Health/Failures/MisnamedPartFaultException; on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by

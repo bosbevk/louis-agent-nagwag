@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -14,8 +15,9 @@ namespace Nagwag.Devices.Service.Tests.Health;
 
 /// <summary>
 /// A driver's call through PartCalls: a hardware fault for a part of the call marks it down at once with the fault's
-/// code, logs it once with the driver's words cleaned, and still reaches the caller; a cancellation, a refused
-/// argument, or a fault named for another part marks nothing down.
+/// code, logs it once with the driver's words cleaned, and still reaches the caller; a cancellation or a refused
+/// argument marks nothing down, and a fault named for another part marks nothing down and reaches the caller as a
+/// misnamed fault.
 /// </summary>
 public class PartCallsTests
 {
@@ -148,24 +150,60 @@ public class PartCallsTests
     }
 
     /// <summary>
-    /// A fault named for a part the call doesn't hold marks nothing down, and is logged as a driver's error.
+    /// A fault named for a part the call doesn't hold marks nothing down and logs nothing in the register: it reaches
+    /// the caller as the driver's broken word, carrying the fault inside it, and saying in its own words what it named.
     /// </summary>
     [Test]
-    public void AFaultForAnotherPart_MarksNothingDown_AndIsLogged()
+    public void AFaultForAnotherPart_MarksNothingDown_AndReachesTheCallerAsAMisnamedFault()
     {
-        var fault = new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost);
+        var fault = new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost, Leaky);
         var mismatch = new FailedPartNotInCallHoles("head_position", "camera_module");
 
-        Assert.ThrowsAsync<PartFailedException>(() =>
+        var thrown = Assert.ThrowsAsync<MisnamedPartFaultException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
 
         Assert.Multiple(() =>
         {
-            Assert.That(ConditionOf(DevicePart.HeadPosition), Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(thrown?.InnerException, Is.SameAs(fault));
+            Assert.That(thrown?.Message, Is.EqualTo(MessageText.Format(HealthMessage.FailedPartNotInCall, mismatch)));
             Assert.That(ReasonOf(DevicePart.HeadPosition), Is.EqualTo(PartReason.NotCheckedYet));
-            Assert.That(_log.Lines,
-                Is.EqualTo(
-                    new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.FailedPartNotInCall, mismatch)) }));
+            Assert.That(_log.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A fault for a part the call holds is the call's own, even when the part is already down for the same reason
+    /// and nothing changes.
+    /// </summary>
+    [Test]
+    public void AFaultForAPartAlreadyDown_IsStillTheCallsOwn()
+    {
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse);
+
+        var first = _register.MarkDown(Capture, fault);
+        var again = _register.MarkDown(Capture, fault);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(FaultOwnership.OwnedByCall));
+            Assert.That(again, Is.EqualTo(FaultOwnership.OwnedByCall));
+        });
+    }
+
+    /// <summary>A fault for a part the call doesn't hold is not the call's, and changes no part's health.</summary>
+    [Test]
+    public void AFaultForAPartNotInTheCall_IsNotTheCalls_AndChangesNothing()
+    {
+        var before = _register.Parts;
+
+        var ownership = _register.MarkDown(Capture,
+            new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ownership, Is.EqualTo(FaultOwnership.NotInCall));
+            Assert.That(_register.Parts, Is.EqualTo(before));
+            Assert.That(_log.Lines, Is.Empty);
         });
     }
 

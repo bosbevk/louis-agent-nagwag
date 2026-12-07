@@ -485,8 +485,16 @@ register logs the mark-down, and only when it changed the part, once, as a warni
 the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by `DiagnosticText`. So a
 mark-down reads the same in the log whether a call or a health check found it. So a radar that fails at every
 sample is logged once, not twice a second. A cancellation, an argument the driver refused, or any other error marks
-nothing down, since none of them says the hardware failed. A fault named for a part the call doesn't concern is the
-driver's own mistake: it marks nothing down, and is logged as a warning naming both the part and the call's parts.
+nothing down, since none of them says the hardware failed.
+
+A fault named for a part the call doesn't concern is the driver's own mistake, not a part's. The register decides
+which it is: asked to mark a call's fault down, it answers `OwnedByCall` when the part is one of the call's, even if
+the part was already down for that reason, and `NotInCall` when it isn't, changing no health and logging nothing. A
+fault the call owns reaches the caller as the same exception. One it doesn't is thrown instead as a
+`MisnamedPartFaultException`, whose message names the part and the call's parts, with the driver's fault inside it
+for the device's log alone. So no caller can mistake it for a part already marked down, and each tells it as a
+failure of its own: the head's turn fails as the head's, the presence sampler counts a failed sample, and a tool's
+call is logged, cleaned, and answered with the one fixed failure.
 
 A driver answers in its own time, and the register holds no lock while it waits, so news can arrive late. A check
 that began before a part was marked down could answer ok after it, and that old ok mustn't bring the part back. So
@@ -757,8 +765,9 @@ starts the window again and a stretch of failed samples can never add up to a vi
 and the failure is logged once, as a warning, when a streak of them starts, the error cleaned by `DiagnosticText`,
 and once, as information, when a reading comes back. Three failed samples in a row are more than a stumble, so the
 sampler then marks presence sampling failing on the register for the radar and the heat sensor, and the next reading
-clears it. A part's own fault is the part's to tell: it marks that part down, and is no failure of sampling. Only the
-service's own stop ends the sampler.
+clears it. A part's own fault is the part's to tell: it marks that part down, and is no failure of sampling. A fault
+the driver names for a part it wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like
+any other, and no absence either. Only the service's own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
@@ -824,7 +833,8 @@ seconds brings Detection, and the head stays where it was.
 Every turn goes through `HeadTurns`, the controller's one way to move the head. It takes the camera through
 `CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
-16 tells. A driver that fails in any other way fails the turn as the head's own, `HeadTurnFailedException`, with the
+16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
+head's own, `HeadTurnFailedException`, with the
 driver's failure inside it, so wherever the failure is read it is known to have come from the head. Only a
 cancellation that the state's end or the service's stop asked for passes as it is. A cancellation the driver makes of
 its own, such as its own deadline passing, is the head failing, since nothing asked it to stop. Only the driver's
@@ -1059,14 +1069,15 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
-| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws, which marks its part down and logs it |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException` |
+| `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`, and `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
@@ -1278,9 +1289,15 @@ fitted or not monitored is never changed. `PartCallsTests` holds that a call tha
 answered and logs nothing, that a fault for the call's part marks it down with its code and reaches the caller as the
 same exception, and that the mark-down is logged once, the same fault again logging nothing, with the driver's words,
 a path, a line break and a forged line among them, on one line `DiagnosticText` cleaned. A fault with no words is
-logged with its code alone. A cancellation or a refused argument marks nothing and logs nothing, and a fault for
-another part marks nothing and is logged, through `RecordingLogger` as the register's own log, since the register logs
-what it marks down.
+logged with its code alone. A cancellation or a refused argument marks nothing and logs nothing, through
+`RecordingLogger` as the register's own log, since the register logs what it marks down. A fault for another part
+marks nothing, logs nothing, and reaches the caller as a `MisnamedPartFaultException` holding the same fault, its
+message the line that names both. Asked straight, the register answers `OwnedByCall` for the call's part twice over,
+the second time with the part already down, and `NotInCall` for another part, its parts as they were. In
+`OngoingWorkTests`, a head whose turns throw a fault for the radar fails the sweep four times and has it held, as the
+head's turn failing, with no part marked down. In `SamplingFailureTests`, a presence driver's fault for the speaker
+is a failed sample: no part goes down, three in a row report sampling failing for the radar and the heat sensor with
+one warning, and fifteen seconds of them never end a visit.
 `HealthRefreshTests` holds a refresh over `FailingHealthDriver`, a driver that answers its parts ok until the test
 makes its check throw. A camera whose check throws, its words holding a path and a forged line, keeps both its parts
 ok, shows them unseen by `HealthCheck`, and the speaker is still asked, so the camera stays ready. Two drivers that

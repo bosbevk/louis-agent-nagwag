@@ -1,10 +1,12 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Health.Failures;
 
 namespace Nagwag.Devices.Service.Health;
 
 /// <summary>
 /// The one way to a driver: whoever calls, a hardware fault the driver reports for a part of the call marks that part
-/// down in the register at once, with the fault's code. Anything else that goes wrong marks nothing down.
+/// down in the register at once, with the fault's code, and reaches the caller as it is. A fault for a part the call
+/// wasn't for reaches it as a misnamed fault instead, and anything else that goes wrong marks nothing down.
 /// </summary>
 public sealed class PartCalls(HealthRegister register)
 {
@@ -19,9 +21,13 @@ public sealed class PartCalls(HealthRegister register)
         }
         catch (PartFailedException failed)
         {
-            // The register takes the mark-down, and logs it once, as it changes the part.
-            register.MarkDown(parts, failed);
-            throw;
+            // The register says whether the fault is the call's, and marks it down if it is; one that isn't is the
+            // driver's broken word, not a part's fault, so no caller mistakes it for a part marked down.
+            if (register.MarkDown(parts, failed) == FaultOwnership.OwnedByCall)
+                throw;
+
+            var misnamed = HealthLines.NotInCall(parts, failed);
+            throw new MisnamedPartFaultException(misnamed, failed);
         }
     }
 

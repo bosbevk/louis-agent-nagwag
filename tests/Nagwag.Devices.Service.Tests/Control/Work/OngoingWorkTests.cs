@@ -140,6 +140,30 @@ public class OngoingWorkTests
     }
 
     /// <summary>
+    /// A head whose turns fail with a fault named for another part, the radar, has broken its word, so the sweep
+    /// fails as the head's turn: it is tried four times and then held, and no part is marked down.
+    /// </summary>
+    [Test]
+    public async Task AFaultForAnotherPart_FailsTheSweep_UntilItIsHeld()
+    {
+        var camera = new FailingCamera(failure: () => new PartFailedException(DevicePart.Radar, PartReason.NoResponse));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, WorkFailure.CameraOperationFailed)));
+            Assert.That(rig.Register.Parts.Select(health => health.Condition),
+                Has.None.EqualTo(PartCondition.Unavailable));
+            Assert.That(rig.WorkLogger.Lines.Select(line => line.Level),
+                Is.EqualTo(Enumerable.Repeat(LogLevel.Warning, 4)));
+        });
+    }
+
+    /// <summary>
     /// A failure whose message breaks lines and carries terminal controls is logged as one clean line each time it
     /// fails, with its code, and the held work's line carries the code alone, so it can never write a line of its own
     /// into the log.

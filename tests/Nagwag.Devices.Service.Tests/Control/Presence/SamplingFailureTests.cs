@@ -160,6 +160,47 @@ public class SamplingFailureTests
         });
     }
 
+    /// <summary>
+    /// A fault the presence driver names for a part it wasn't asked about, the speaker, is a failed sample: it marks no
+    /// part down, three in a row report sampling failing for the radar and the heat sensor, and the streak is logged
+    /// once.
+    /// </summary>
+    [Test]
+    public async Task AFaultForAPartNotSampled_IsAFailedSample()
+    {
+        await _rig.StartWatchingAsync();
+
+        _rig.Presence.FailWith(new PartFailedException(DevicePart.Speaker, PartReason.NoResponse, Leaky));
+        await _rig.PassTimeUntilAsync(() => Monitoring().Count > 0, "Sampling failing", Patience);
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Monitoring().Single().Parts,
+                Is.EqualTo((DevicePart[])[DevicePart.Radar, DevicePart.HeatSensor]));
+            Assert.That(_rig.Register.Parts.Select(health => health.Condition),
+                Has.None.EqualTo(PartCondition.Unavailable));
+            Assert.That(_rig.SamplerLogger.Lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
+        });
+    }
+
+    /// <summary>
+    /// A stretch of faults for a part not sampled is no absence: someone sensed stays sensed through fifteen seconds
+    /// of them.
+    /// </summary>
+    [Test]
+    public async Task AStretchOfFaultsForAPartNotSampled_IsNoAbsence()
+    {
+        await _rig.StartWatchingAsync();
+        await _rig.SenseUntilAsync(Radar(4), Detection);
+
+        _rig.Presence.FailWith(new PartFailedException(DevicePart.Speaker, PartReason.NoResponse));
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(15));
+
+        Assert.That(_rig.States.Current, Is.EqualTo(Detection));
+    }
+
     /// <summary>Each way of watching that fails now, as the register reports it.</summary>
     private IReadOnlyList<MonitoringFault> Monitoring() => _rig.Register.Report(_rig.States.Current).Monitoring;
 }

@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
 using Nagwag.Devices.Service.Messages.Start;
 
@@ -54,37 +55,16 @@ public sealed class HealthRegister
     }
 
     /// <summary>Every part of the hardware as it stands now, in the inventory's order.</summary>
-    public IReadOnlyList<PartHealth> Parts
-    {
-        get
-        {
-            lock (_gate)
-                return PartsNow();
-        }
-    }
+    public IReadOnlyList<PartHealth> Parts => Locked(PartsNow);
 
     /// <summary>
     /// The camera's own work its controller has stopped trying, if any. It stands apart from the parts: a software
     /// failure is no part's fault, so it never touches readiness.
     /// </summary>
-    internal HeldWork? HeldWork
-    {
-        get
-        {
-            lock (_gate)
-                return _heldWork;
-        }
-    }
+    internal HeldWork? HeldWork => Locked(() => _heldWork);
 
     /// <summary>Whether everything the profile needs is working, by what has answered so far.</summary>
-    public Readiness Readiness
-    {
-        get
-        {
-            lock (_gate)
-                return ReadinessNow();
-        }
-    }
+    public Readiness Readiness => Locked(ReadinessNow);
 
     /// <summary>
     /// Announces the device's readiness each time it changes, with a revision that tells a later change from an
@@ -114,23 +94,17 @@ public sealed class HealthRegister
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
     /// of watching that fails, as they stand together. Nothing is asked of a driver.
     /// </summary>
-    public HealthReply Report(OperatingState state)
-    {
-        lock (_gate)
-            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, _monitoring.Faults());
-    }
+    public HealthReply Report(OperatingState state) =>
+        Locked(() => new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, _monitoring.Faults()));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
     /// with why.
     /// </summary>
-    public CapabilityCheck Check(CapabilityRule rule)
-    {
-        lock (_gate)
-            return rule.AnyOf.Any(IsOk)
-                ? new CapabilityCheck(true, [])
-                : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _parts[part])]);
-    }
+    public CapabilityCheck Check(CapabilityRule rule) =>
+        Locked(() => rule.AnyOf.Any(IsOk)
+            ? new CapabilityCheck(true, [])
+            : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _parts[part])]));
 
     /// <summary>
     /// Marks a part given to the device unavailable at once, with why, as a driver's fault says, and answers whether
@@ -140,31 +114,33 @@ public sealed class HealthRegister
         Settle(null, NextVersion(), [new PartHealth(part, PartCondition.Unavailable, reason)], seen: []).PartsChanged;
 
     /// <summary>
-    /// Marks the part a driver's fault names down, when the call was for it, and logs it once, as the register takes
-    /// the change. A fault named for another part is the driver's own mistake, so it is logged and marks nothing down.
+    /// Marks the part a driver's fault names down when the call was for it, logged once as it changes the part, and
+    /// answers that the fault was the call's, even when the part was already down. A fault for another part changes
+    /// nothing here, and is answered as not the call's, for the caller to tell as a failure of its own.
     /// </summary>
-    public void MarkDown(IReadOnlyCollection<DevicePart> parts, PartFailedException failed) =>
-        SettleFault(null, NextVersion(), parts, failed);
+    public FaultOwnership MarkDown(IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
+    {
+        if (!parts.Contains(failed.Part))
+            return FaultOwnership.NotInCall;
+
+        if (MarkDown(failed.Part, failed.Reason))
+            _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
+        return FaultOwnership.OwnedByCall;
+    }
 
     /// <summary>
     /// Keeps that this way of watching can't see these parts now, and answers whether one was seen until now. Their
     /// last health stays as it was, beside it, and so does the readiness.
     /// </summary>
-    public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
-    {
-        lock (_gate)
-            return _monitoring.Mark(kind, parts, seen: false);
-    }
+    public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
+        Locked(() => _monitoring.Mark(kind, parts, seen: false));
 
     /// <summary>
     /// Forgets that this way of watching can't see these parts, once it sees them again, and answers whether one was
     /// unseen until now.
     /// </summary>
-    public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
-    {
-        lock (_gate)
-            return _monitoring.Mark(kind, parts, seen: true);
-    }
+    public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
+        Locked(() => _monitoring.Mark(kind, parts, seen: true));
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
@@ -224,19 +200,17 @@ public sealed class HealthRegister
     }
 
     /// <summary>
-    /// Settles a driver's fault, from a call for these parts or from a check: a part of the call's is marked down, and
-    /// logged once, as it changes; another is the driver's mistake, logged, and marks nothing down. A check that
-    /// reports its own part's fault answered for that part alone, so its other parts are unseen; one that names
-    /// another's leaves them all unseen.
+    /// Settles a fault the driver's check reported for one of these, its parts: that part is marked down, logged once
+    /// as it changes, and seen alone, so the driver's other parts are unseen. A fault for another's part is the
+    /// driver's mistake: it marks nothing down, leaves all its parts unseen, and is logged as they become so.
     /// </summary>
-    private void SettleFault(
-        int? checking, long asked, IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
+    private void SettleFault(int checking, long asked, IReadOnlyCollection<DevicePart> parts,
+        PartFailedException failed)
     {
         var own = parts.Contains(failed.Part);
         PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
         var settled = Settle(checking, asked, down, seen: own ? [failed.Part] : []);
-        // A call's mistake is logged each time; a check's once, as its parts become unseen.
-        if (!own && (checking is null ? settled.IsNewest : settled.SightChanged))
+        if (!own && settled.SightChanged)
             _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
         if (settled.PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
@@ -275,7 +249,7 @@ public sealed class HealthRegister
         lock (_gate)
         {
             if (driver is { } checking && !_monitoring.IsNewestCheck(checking, asked))
-                return new Settled(false, false, false);
+                return new Settled(false, false);
 
             var before = ReadinessNow();
             var partsChanged = false;
@@ -289,7 +263,7 @@ public sealed class HealthRegister
 
             var sightChanged = driver is { } answered &&
                                _monitoring.MarkSeenOnly(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
-            settled = new Settled(true, partsChanged, sightChanged);
+            settled = new Settled(partsChanged, sightChanged);
             changed = ReadinessNow() == before ? null : new ReadinessReport(ReadinessNow(), ++_revision);
         }
 
@@ -297,6 +271,21 @@ public sealed class HealthRegister
         if (changed is not null)
             ReadinessChanged?.Invoke(changed);
         return settled;
+    }
+
+    /// <summary>
+    /// Runs a small read or mark of the register's own memory under its lock, and nothing else: never a driver, never
+    /// a wait.
+    /// </summary>
+    /// <remarks>
+    /// Execute Around: the register's quick reads and marks all take the lock the same way, so it is taken in one
+    /// place. Settle keeps its own lock, since it must raise ReadinessChanged only after letting go.
+    /// </remarks>
+    /// <seealso href="https://java-design-patterns.com/patterns/execute-around/">Execute Around</seealso>
+    private T Locked<T>(Func<T> read)
+    {
+        lock (_gate)
+            return read();
     }
 
     /// <summary>Every part as it stands, in the inventory's order.</summary>
@@ -333,8 +322,6 @@ public sealed class HealthRegister
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
     public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
 
-    /// <summary>
-    /// What a check's result did: whether it still counted, changed a part, and changed what is seen.
-    /// </summary>
-    private sealed record Settled(bool IsNewest, bool PartsChanged, bool SightChanged);
+    /// <summary>What a result did: whether it changed a part, and whether it changed what is seen.</summary>
+    private sealed record Settled(bool PartsChanged, bool SightChanged);
 }
