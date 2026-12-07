@@ -1,8 +1,8 @@
 # 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
 
-**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.")
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, on the review of PR #33
 
-![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, tool) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, and the siren's board keeps the armed state, the events, the verdict's check and the house siren](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
+![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, tool) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see is no evidence either way](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
 
 ## Context
 
@@ -23,6 +23,7 @@ And the camera's own alarm must hold when the board or the agent fails, which is
 - **Both of 0009's paths use that stamp.** A "written down" that never comes, after the camera has sent the event again with the same id, and a final word that never comes, after it has asked the board by the event's id, each sound the alarm if the stamp says armed or assumed armed.
 - **The alarm keeps a list of the causes that need it**, one per event and the agent's request in Alert. One event's final state releases only its own cause, and the output sounds while any cause is left. The hard limit runs from its first start and is never extended.
 - **Fault is a state the camera reports, never a switch that turns it off.** In Fault the camera keeps sensing with every healthy part, keeps making and stamping events, keeps its retries and asks, and keeps each event's fail-safe, while it holds the head still and refuses the tools whose parts have failed.
+- **A presence reading is evidence only while its sensor is currently healthy and its health check can still see it.** When health-check monitoring for that sensor fails, its reading is unknown, not evidence of presence or absence, until health monitoring recovers. This holds for the health check's monitoring (`MonitoringKind.HealthCheck`) alone. Louis, 7 December 2026, on the review of PR #33: "a last-known healthy reading is not necessarily current evidence. A security camera must not interpret a sensor it can no longer verify as proof that nobody is there."
 
 ## What it costs
 

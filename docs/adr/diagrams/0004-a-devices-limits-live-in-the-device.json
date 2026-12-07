@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0004 at a glance",
-  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason.",
+  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. Every call to a device's driver is bounded.",
   "cards": {
     "rows": [
       {
@@ -34,6 +34,12 @@
             "icon": "settings",
             "title": "Safe when alone",
             "text": "Dark when the link drops, cut off when too hot."
+          },
+          {
+            "id": "c3",
+            "icon": "clock",
+            "title": "Every driver call bounded",
+            "text": "A deadline, its cancellation honoured, its part's state told."
           }
         ]
       }
@@ -50,6 +56,10 @@
       {
         "from": "top",
         "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
       }
     ]
   }
