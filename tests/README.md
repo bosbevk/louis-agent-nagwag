@@ -5,8 +5,9 @@ One test project for each project in `src/`, named for it with `.Tests` at the e
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named. It also holds the contract's records to
 their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
-grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. Its
-tests run offline, on NUnit, with
+grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. And it
+holds that the camera's states are Rev L's nine, in its order, each with its own wire name. Its tests run offline, on
+NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
@@ -72,6 +73,11 @@ nobody answers for is never marked down, and an answer for a part not given is l
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`.
+
+Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-two
+rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
+its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs no row
+takes from their state, such as presence in Boot or in Fault, or a fault cleared in Watching.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,

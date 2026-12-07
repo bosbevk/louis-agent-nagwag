@@ -74,6 +74,12 @@
             "icon": "file",
             "title": "Its settings",
             "text": "The log levels, a camera range that may only narrow, and the device's id."
+          },
+          {
+            "id": "states",
+            "icon": "branch",
+            "title": "Its states",
+            "text": "Nine, changed only by the twenty-two rows of one table, which nothing feeds yet."
           }
         ]
       }

@@ -1,0 +1,65 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the table that changes the camera's state",
+  "caption": "TransitionTable holds twenty-two rows, each the states it leaves, one InputKind, a guard on the input and the state it enters. TryFind reads a StateInput, which carries its kind and the one fact its guard reads, made by one method per kind, and answers the row it takes as a Transition between two of the contract's OperatingStates, or nothing. Nothing reads the table yet.",
+  "classes": {
+    "types": [
+      {
+        "id": "table",
+        "name": "TransitionTable",
+        "kind": "static",
+        "members": [
+          "-Rows: twenty-two, with Rev L's words",
+          "+TryFind(state, input, out transition)",
+          "  nothing when no row's guard is met"
+        ]
+      },
+      {
+        "id": "input",
+        "name": "StateInput",
+        "kind": "record",
+        "members": [
+          "+Kind",
+          "+the facts a guard reads, such as ForDrivingEvent",
+          "+one method per kind, such as Accepted(forDrivingEvent)"
+        ]
+      },
+      {
+        "id": "kind",
+        "name": "InputKind",
+        "kind": "enum",
+        "members": [
+          "PartsReady, RequiredLost, FaultCleared",
+          "PresenceSensed, PresenceGone, TargetInZone, TargetLeft",
+          "ClearPeriodEnded, PendingWaiting, RetryWork, WorkFailed",
+          "Accepted, Confirmed, NotConfirmed",
+          "DangerConfirmed, AlertRequested, AlertCleared"
+        ]
+      },
+      {
+        "id": "transition",
+        "name": "Transition",
+        "kind": "record",
+        "members": [
+          "+Row",
+          "+From",
+          "+To: the same state for a row that keeps it"
+        ]
+      },
+      {
+        "id": "state",
+        "name": "OperatingState",
+        "kind": "enum",
+        "members": [
+          "the contract's nine, Boot to Fault"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "table", "to": "input", "kind": "uses" },
+      { "from": "table", "to": "transition", "kind": "creates" },
+      { "from": "input", "to": "kind", "kind": "holds" },
+      { "from": "transition", "to": "state", "kind": "holds" }
+    ]
+  }
+}

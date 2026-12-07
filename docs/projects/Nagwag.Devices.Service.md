@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, and serves the pretend parts it is given](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, and holds the one table that changes the camera's nine states](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -37,8 +37,9 @@ answers only a request addressed to this machine, from no web page but its own.
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
-Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last comes the
-record the service keeps of each part's health. The types and the settings come after it, to look things up.
+Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last come the
+record the service keeps of each part's health, and the table of what changes the camera's state. The types and the
+settings come after it, to look things up.
 
 ## How it works
 
@@ -392,6 +393,37 @@ runs.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
+### 13. What makes the camera change state: one table
+
+![The camera's nine states and the transitions between them, each arrow named with its input: Boot to Watching or Fault, Watching to Detection, Detection to Verification or Recovery, Verification to Tracking or Recovery, Tracking to Interaction or Recovery, Alert from every state but Boot and Fault on danger or an alert request, Alert to Recovery, Recovery to Watching or Detection, every state but Boot and Fault to Fault, and Fault to Boot; the rows that keep the state are named in its caption](diagrams/Nagwag.Devices.Service-states.svg)
+
+The camera is always in one of the contract's nine states, and one table says what moves it from one to another,
+`TransitionTable`. It has twenty-two rows. Each names the states it leaves, one kind of input, a guard on that input,
+and the state it enters, with Rev L's words beside it in the code. So "a candidate confirmed in Verification" is row
+7: `Confirmed`, for the event that drives the camera, enters Tracking.
+
+An input is a `StateInput`: what happened, one of seventeen kinds of `InputKind`, and the one fact its row's guard
+reads. Each kind is made by its own method, so an input can't be sent without its fact: `Accepted` says whether it's
+for the driving event, `AlertCleared` whether it clears the last cause, `WorkFailed` whether the work belongs to the
+state the camera is in now. Whoever sends the input knows the fact; the table only reads it. A promoted event's
+recorded outcome is sent again as the same kind it was, so it takes the same row.
+
+`TryFind` looks up the row an input takes from a state, and answers it as a `Transition`: the row's number, the
+state left and the state entered. Four rows keep the state on purpose. In Alert, a new danger or request joins the
+others, and a cleared cause that leaves another keeps the alert. In Watching and Recovery, a failure or a retry of the
+state's own work leaves the state as it is. An input with no row for the state, or one whose guard isn't met, finds
+nothing, and the state stays where it is: the table never picks a destination of its own.
+
+Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
+hasn't answered yet during Boot is never read as a failure. Every other state but Fault goes to Fault the moment a
+required part is lost, and Fault goes back to Boot only once every required part is ok again.
+
+![The table that changes the camera's state: TransitionTable reads a StateInput, which holds its InputKind, and answers a Transition, which holds the OperatingState it leaves and the one it enters](diagrams/Nagwag.Devices.Service-transitions.svg)
+
+Nothing reads the table yet: the controller that will feed it its inputs and act on its answers comes later.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
@@ -411,6 +443,10 @@ This is the place to look things up.
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from a call filter to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none. No filter or tool uses it yet |
+| `State/TransitionTable.cs` | The twenty-two rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
+| `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
+| `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
+| `State/InputKind.cs` | The seventeen kinds of input, from the health register, the sensors, the clock, the events and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, and its lease, a token cancelled when that state ends |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
@@ -535,6 +571,10 @@ marked down before any check losing it. A part nobody answers for is never marke
 given is left out. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
 the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
 marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
+`TransitionTableTests`, in `State/`, holds each of the twenty-two rows with its guard met, entering the state the
+row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
+unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs that have no row
+in their state, such as presence in Boot or in Fault.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and

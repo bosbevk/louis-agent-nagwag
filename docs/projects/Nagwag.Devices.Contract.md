@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker and each part's health, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health and the camera's nine states, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -142,11 +142,27 @@ as "no frame for two seconds". The reason becomes the part's health, so a blank 
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
 
+### 9. The camera's nine states
+
+The camera keeps its own operating state, and the contract names the nine it can be in, `OperatingState`, in Rev L's
+order. In Boot it checks its parts and moves nothing until they answer. In Watching it waits, and sweeps its view when
+it pans. A sensor waking it takes it to Detection, where it pauses on the event, then Verification to check the event
+is real, Tracking to follow a confirmed target, and Interaction once the target is close enough to speak to. Alert
+holds while a danger or an authorised request stands, until it is cleared. Recovery holds the view for a while after
+an event, then returns to straight ahead. Fault is where it goes when a part it needs fails: it holds the head still
+and keeps sensing with what still works.
+
+Each state travels by a name written on it, such as `watching` and `fault`, as the parts and their conditions do. The
+state lives in the contract because it travels: the device service changes it, and whoever reads the camera's health
+reads it too. The farm's armed state is another thing altogether, kept by the siren's board, and none of these.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, and ISpeaker](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -169,6 +185,7 @@ This is the place to look things up.
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
+| `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 
 ## Configuration
 
@@ -202,7 +219,8 @@ are refused, naming `Metres`.
 thirteen. It holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, and that
 each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
 wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
-and the speaker, and refuses an empty or blank reason.
+and the speaker, and refuses an empty or blank reason. `OperatingStateTests`, in `State/`, holds that the states are
+Rev L's nine, in its order, each with the name written on it.
 
 ## Limits and plans
 
@@ -210,8 +228,8 @@ It holds five tools' names and four kinds of part: a camera, a presence sensor, 
 emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
 all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
 sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
-answers for itself inside the device service, and the device service's register holds the rest as not monitored. The other
-tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
+answers for itself inside the device service, and the device service's register holds the rest as not monitored.
+The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
 next is in [the work log](../work-log.md).

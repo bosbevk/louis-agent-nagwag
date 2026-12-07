@@ -1,0 +1,132 @@
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.State;
+using static Nagwag.Devices.Contract.State.OperatingState;
+
+namespace Nagwag.Devices.Service.Tests.State;
+
+/// <summary>
+/// The camera's twenty-two rows, each with its guard: an input its row allows enters the state the row names, and the
+/// same input with its guard unmet, or an input with no row for the state, finds nothing.
+/// </summary>
+public class TransitionTableTests
+{
+    /// <summary>The states a danger or an alert request takes to Alert: every one but Boot, Alert and Fault.</summary>
+    private static readonly OperatingState[] Alertable =
+        [Watching, Detection, Verification, Tracking, Interaction, Recovery];
+
+    /// <summary>The states a lost required part takes to Fault: every one but Boot and Fault.</summary>
+    private static readonly OperatingState[] Faultable =
+        [Watching, Detection, Verification, Tracking, Interaction, Alert, Recovery];
+
+    /// <summary>Each row with its guard met: where it starts, what happens, and where it goes.</summary>
+    private static IEnumerable<TestCaseData> Rows()
+    {
+        yield return Row(1, Boot, StateInput.PartsReady(afterFirstCheck: true), Watching);
+        yield return Row(2, Boot, StateInput.RequiredLost(afterFirstCheck: true), Fault);
+        yield return Row(3, Watching, StateInput.PresenceSensed(), Detection);
+        yield return Row(4, Watching, StateInput.PendingWaiting(isEligible: true), Detection);
+        yield return Row(5, Detection, StateInput.Accepted(forDrivingEvent: true), Verification);
+        yield return Row(6, Detection, StateInput.PresenceGone(drivingEventAccepted: false), Recovery);
+        yield return Row(7, Verification, StateInput.Confirmed(forDrivingEvent: true), Tracking);
+        yield return Row(8, Verification, StateInput.NotConfirmed(forDrivingEvent: true), Recovery);
+        yield return Row(9, Tracking, StateInput.TargetInZone(), Interaction);
+        yield return Row(10, Tracking, StateInput.PresenceGone(drivingEventAccepted: true), Recovery);
+        yield return Row(11, Interaction, StateInput.TargetLeft(), Recovery);
+        foreach (var state in Alertable)
+            yield return Row(12, state, StateInput.DangerConfirmed(forOpenEvent: true), Alert);
+        foreach (var state in Alertable)
+            yield return Row(13, state, StateInput.AlertRequested(isNewRequest: true), Alert);
+        yield return Row(14, Alert, StateInput.DangerConfirmed(forOpenEvent: true), Alert);
+        yield return Row(14, Alert, StateInput.AlertRequested(isNewRequest: true), Alert);
+        yield return Row(15, Alert, StateInput.AlertCleared(clearsLastCause: true), Recovery);
+        yield return Row(16, Recovery, StateInput.ClearPeriodEnded(), Watching);
+        yield return Row(17, Recovery, StateInput.PresenceSensed(), Detection);
+        foreach (var state in Faultable)
+            yield return Row(18, state, StateInput.RequiredLost(afterFirstCheck: true), Fault);
+        yield return Row(19, Fault, StateInput.FaultCleared(), Boot);
+        yield return Row(20, Alert, StateInput.AlertCleared(clearsLastCause: false), Alert);
+        yield return Row(21, Watching, StateInput.WorkFailed(isCurrentGeneration: true), Watching);
+        yield return Row(21, Recovery, StateInput.WorkFailed(isCurrentGeneration: true), Recovery);
+        yield return Row(22, Watching, StateInput.RetryWork(isCurrentGeneration: true), Watching);
+        yield return Row(22, Recovery, StateInput.RetryWork(isCurrentGeneration: true), Recovery);
+    }
+
+    /// <summary>A row's own input with its guard unmet: the row is not taken, and no other is.</summary>
+    private static IEnumerable<TestCaseData> GuardsUnmet()
+    {
+        yield return Refused("1, before Boot's first check", Boot, StateInput.PartsReady(afterFirstCheck: false));
+        yield return Refused(
+            "2, a required part not yet answered in Boot", Boot, StateInput.RequiredLost(afterFirstCheck: false));
+        yield return Refused("4, no pending event eligible", Watching, StateInput.PendingWaiting(isEligible: false));
+        yield return Refused(
+            "5, accepted for another event", Detection, StateInput.Accepted(forDrivingEvent: false));
+        yield return Refused(
+            "6, presence gone once accepted", Detection, StateInput.PresenceGone(drivingEventAccepted: true));
+        yield return Refused(
+            "7, confirmed for another event", Verification, StateInput.Confirmed(forDrivingEvent: false));
+        yield return Refused(
+            "8, not confirmed for another event", Verification, StateInput.NotConfirmed(forDrivingEvent: false));
+        yield return Refused(
+            "12, danger for no open event", Watching, StateInput.DangerConfirmed(forOpenEvent: false));
+        yield return Refused(
+            "13, a request seen before", Watching, StateInput.AlertRequested(isNewRequest: false));
+        yield return Refused(
+            "14, danger in Alert for no open event", Alert, StateInput.DangerConfirmed(forOpenEvent: false));
+        yield return Refused(
+            "14, a request in Alert seen before", Alert, StateInput.AlertRequested(isNewRequest: false));
+        yield return Refused(
+            "21, failed work of an older generation", Watching, StateInput.WorkFailed(isCurrentGeneration: false));
+        yield return Refused(
+            "22, a retry of an older generation", Recovery, StateInput.RetryWork(isCurrentGeneration: false));
+    }
+
+    /// <summary>An input no row takes from the state, its guard's fact met where it has one.</summary>
+    private static IEnumerable<TestCaseData> NoRow()
+    {
+        yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed());
+        yield return Refused("a danger in Boot", Boot, StateInput.DangerConfirmed(forOpenEvent: true));
+        yield return Refused("presence in Fault", Fault, StateInput.PresenceSensed());
+        yield return Refused("a danger in Fault", Fault, StateInput.DangerConfirmed(forOpenEvent: true));
+        yield return Refused("an alert request in Fault", Fault, StateInput.AlertRequested(isNewRequest: true));
+        yield return Refused("a part lost in Fault", Fault, StateInput.RequiredLost(afterFirstCheck: true));
+        yield return Refused("parts ready in Watching", Watching, StateInput.PartsReady(afterFirstCheck: true));
+        yield return Refused("accepted in Watching", Watching, StateInput.Accepted(forDrivingEvent: true));
+        yield return Refused("a fault cleared in Watching", Watching, StateInput.FaultCleared());
+        yield return Refused("the target in reach in Detection", Detection, StateInput.TargetInZone());
+        yield return Refused("presence in Alert", Alert, StateInput.PresenceSensed());
+        yield return Refused("the clear period in Alert", Alert, StateInput.ClearPeriodEnded());
+        yield return Refused(
+            "failed work in Interaction", Interaction, StateInput.WorkFailed(isCurrentGeneration: true));
+        yield return Refused("a retry in Tracking", Tracking, StateInput.RetryWork(isCurrentGeneration: true));
+    }
+
+    /// <summary>An input its row allows takes that row, into the state it names.</summary>
+    [TestCaseSource(nameof(Rows))]
+    public void AnInputItsRowAllows_EntersTheRowsState(
+        OperatingState from, StateInput input, int row, OperatingState to)
+    {
+        var found = TransitionTable.TryFind(from, input, out var transition);
+
+        Assert.That(found, Is.True);
+        Assert.That(transition, Is.EqualTo(new Transition(row, from, to)));
+    }
+
+    /// <summary>An input whose guard isn't met, or that has no row, finds nothing, so the state stays.</summary>
+    [TestCaseSource(nameof(GuardsUnmet))]
+    [TestCaseSource(nameof(NoRow))]
+    public void AnInputNoRowAllows_FindsNothing(OperatingState from, StateInput input)
+    {
+        var found = TransitionTable.TryFind(from, input, out var transition);
+
+        Assert.That(found, Is.False);
+        Assert.That(transition, Is.Null);
+    }
+
+    /// <summary>A row's case, named for the row and the states.</summary>
+    private static TestCaseData Row(int row, OperatingState from, StateInput input, OperatingState to) =>
+        new TestCaseData(from, input, row, to).SetName($"Row {row}: {from}, {input.Kind}, enters {to}");
+
+    /// <summary>A refused case, named for why.</summary>
+    private static TestCaseData Refused(string why, OperatingState from, StateInput input) =>
+        new TestCaseData(from, input).SetName($"Refused: {why}");
+}

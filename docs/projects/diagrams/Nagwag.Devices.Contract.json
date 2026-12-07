@@ -58,6 +58,12 @@
       {
         "cards": [
           {
+            "id": "state",
+            "icon": "branch",
+            "title": "OperatingState",
+            "text": "The camera's nine states, Boot to Fault, as they travel."
+          },
+          {
             "id": "choices",
             "icon": "stack",
             "title": "LouisAgent.Choices 0.2.0",
