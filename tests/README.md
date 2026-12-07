@@ -343,12 +343,22 @@ even when another part that pans, standing in for a spotlight, is registered aft
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
 over HTTP stops the camera where it got to, that a server with no address to tell is stopped, and that a controller
-that fails, on a board's flow whose read throws, stops the whole service.
+that fails, on a board's flow whose read throws, stops the whole service, its run then failing with that same
+failure rather than ending as if all went well.
 With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
 loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
 the same machine makes those two fail, and `ReloadTests` too. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
+
+The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
+`Integration` category and the check on GitHub leaves it out. `ProcessExitTests` starts a real program and reads how
+it ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which ships nowhere: it puts the device
+service together line for line as the service's real program does, on the pretend devices, but gives it
+`FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its
+own with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another
+start's refusal, such as a port already taken. It binds port 5100 on loopback like the service, so a running copy of
+the service makes it fail. Run it with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 The other projects get theirs as their parts fill them.

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The device service's tests that leave their own process: each starts a program and reads how it ends. They
+       carry the Integration category, so the check on GitHub leaves them out, and they run offline. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Service.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+  </ItemGroup>
+
+  <!-- The program the tests start, built beside them, so its path is known from the type it holds. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Service.FailingHost\Nagwag.Devices.Service.FailingHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>
