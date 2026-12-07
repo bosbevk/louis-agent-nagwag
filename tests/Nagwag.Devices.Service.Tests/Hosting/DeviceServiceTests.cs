@@ -8,7 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.State;
@@ -56,6 +61,27 @@ public class DeviceServiceTests
         Assert.That(link.Uri, Does.StartWith("nagwag://camera/gate-camera/frames/"));
         Assert.That(((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray(),
             Is.EqualTo(camera.Picture(1)));
+    }
+
+    /// <summary>
+    /// A controller that fails, here on a board's flow whose read throws what isn't a loss, stops the whole service,
+    /// so it never serves tools under a state that no longer moves.
+    /// </summary>
+    [Test]
+    public async Task AControllerThatFails_StopsTheService()
+    {
+        var flow = new FlowReaderTests.ScriptedFlow(onRead: new InvalidOperationException("the board's own bug"));
+        await using var device = await InMemoryDeviceService.StartAsync(parts => parts
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithThermalSensor(new PretendThermalSensor())
+            .WithSpeaker(new PretendSpeaker())
+            .WithEventFlow(flow));
+
+        await ControllerRig.UntilAsync(() => device.Lifetime.ApplicationStopping.IsCancellationRequested,
+            "The service's stop after its controller failed");
+
+        Assert.That(device.Lifetime.ApplicationStopping.IsCancellationRequested, Is.True);
     }
 
     /// <summary>A server that tells no address proves nothing, so the service stops rather than run unseen.</summary>

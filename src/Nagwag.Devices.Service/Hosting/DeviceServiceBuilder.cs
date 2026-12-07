@@ -155,6 +155,12 @@ public sealed class DeviceServiceBuilder
         // own first, and the camera's and the speaker's turns are taken under its gate. Each part given adds its own
         // tools, the camera its pictures' resource, and every device its health's.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
+
+        // A hosted part that fails, such as the camera's controller, stops the whole service, so it never serves
+        // tools under a state that no longer moves. It is written here, after every change a test or a setting made.
+        _web.Services.Configure<HostOptions>(host =>
+            host.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost);
+
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
         _parts.Register(_web.Services, _profile);

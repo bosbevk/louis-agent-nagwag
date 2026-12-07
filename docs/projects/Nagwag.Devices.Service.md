@@ -853,9 +853,12 @@ one. A reading further off is still kept as data; only the setting is refused. A
 the program, naming the setting and its value, and *Configuration* below says how to write each.
 
 If the sampler fails in the controller's own code, or the flow, the queue or a state's timer fails, the others are
-stopped and the failure ends the controller. When the service stops, the controller ends only once the state's work
-and its timers have. The queue has no bound and is never closed, so a write into it is never refused, before the
-controller reads it, while it does and after it stops, and no input is lost on the way in.
+stopped and the failure ends the controller. A controller that ends this way stops the whole service, so it never
+serves tools under a state that no longer moves: the builder sets the host's `BackgroundServiceExceptionBehavior` to
+`StopHost` itself, after every change a test or a setting made, rather than lean on .NET's default. When the service
+stops, the controller ends only once the state's work and its timers have. The queue has no bound and is never
+closed, so a write into it is never refused, before the controller reads it, while it does and after it stops, and
+no input is lost on the way in.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -1584,7 +1587,9 @@ and in the whole service through `CameraScenario`. A resource is known only by i
 `Health` or `CameraFrame` is refused, and one served as `health` is read. And a picture taken in Recovery is read
 there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
-address with the device's id from its settings, then on Kestrel's real loopback sockets at port
+address with the device's id from its settings, and a controller that fails stops the whole service, its
+`StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Then it runs on Kestrel's real
+loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
 `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub
 runs them with every other unit test.

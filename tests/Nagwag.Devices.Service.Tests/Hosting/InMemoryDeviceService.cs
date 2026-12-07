@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Health;
@@ -33,6 +34,9 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
 
     /// <summary>The client, connected to the service's /mcp.</summary>
     public McpClient Client { get; }
+
+    /// <summary>The service's own start and stop, as the host tells them.</summary>
+    public IHostApplicationLifetime Lifetime => _service.Services.GetRequiredService<IHostApplicationLifetime>();
 
     /// <summary>
     /// Builds a complete camera around this one, with these arguments, serves it in memory, and connects.

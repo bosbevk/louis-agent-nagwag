@@ -337,7 +337,8 @@ even when another part that pans, standing in for a spotlight, is registered aft
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
-over HTTP stops the camera where it got to, and that a server with no address to tell is stopped.
+over HTTP stops the camera where it got to, that a server with no address to tell is stopped, and that a controller
+that fails, on a board's flow whose read throws, stops the whole service.
 With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
 service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
 it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
