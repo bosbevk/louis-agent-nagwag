@@ -5,22 +5,37 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Messages;
+using Nagwag.Devices.Service.Messages.HealthSettings;
+using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.Settings;
+using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The builder serves the tools of the parts it is given and refuses one given none, and before anything is built a
-/// setting that would give the service an address. The camera's range is an option, refused when it runs backwards
-/// or is wider than the camera turns; a narrower one is the one the tool keeps.
+/// The builder serves the tools of the parts it is given, refuses a camera missing a part its profile needs, hands the
+/// register what it was given, and before anything is built refuses a setting that would give the service an address.
+/// The camera's range is an option, refused when it runs backwards, leaves out straight ahead or is wider than the
+/// camera turns; a narrower one is the one the tool keeps.
 /// </summary>
 public class DeviceServiceBuilderTests
 {
@@ -32,7 +47,7 @@ public class DeviceServiceBuilderTests
     [TestCase("--urls=http://0.0.0.0:5100", "urls")]
     public void AnAddressInTheSettings_IsRefused_NamingTheKey(string argument, string key)
     {
-        var builder = DeviceServiceBuilder.Create([argument]).WithCamera(new PretendCamera());
+        var builder = CompleteCamera.Create(new PretendCamera(), argument);
         var opening = new OpeningSettingHoles(key);
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
@@ -40,54 +55,121 @@ public class DeviceServiceBuilderTests
         Assert.That(refused.Message, Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening)));
     }
 
-    /// <summary>A builder given no part at all is refused: the service would have nothing to serve.</summary>
+    /// <summary>A builder given nothing is refused for the first part a camera needs, its camera module.</summary>
     [Test]
-    public void ABuilderWithNoParts_IsRefused_SayingItHasNoPartToServe()
+    public void ABuilderGivenNothing_IsRefused_NamingTheCameraModule()
     {
-        var builder = DeviceServiceBuilder.Create([]);
+        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, []);
+        var module = new RequiredPartMissingHoles("camera_module");
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoParts)));
-        Assert.That(refused.Message, Does.StartWith("The device service was built with no part to serve."));
+        Assert.That(refused.Message,
+            Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.RequiredPartMissing, module)));
     }
 
-    /// <summary>A service given only a presence sensor serves only its tool, and declares no resources.</summary>
+    /// <summary>A camera given every part but its speaker is refused, naming the speaker.</summary>
     [Test]
-    public async Task AServiceWithOnlyAPresenceSensor_ListsOnlyItsTool_AndNoResources()
+    public void ACameraWithNoSpeaker_IsRefused_NamingIt()
     {
-        await using var device =
-            await InMemoryDeviceService.StartAsync(parts => parts.WithPresenceSensor(new PretendPresenceSensor()));
+        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithThermalSensor(new PretendThermalSensor());
+        var speaker = new RequiredPartMissingHoles("speaker");
 
-        var tools = await device.Client.ListToolsAsync();
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-        Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(new[] { "motion_get_presence" }));
-        Assert.That(device.Client.ServerCapabilities.Resources, Is.Null);
+        Assert.That(refused.Message,
+            Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.RequiredPartMissing, speaker)));
     }
 
-    /// <summary>A service given only a speaker, as the wall disc will be, serves only its one tool.</summary>
+    /// <summary>A camera given every part but no event flow is refused, saying the flow is missing.</summary>
     [Test]
-    public async Task AServiceWithOnlyASpeaker_ListsOnlyAudioSpeak()
+    public void ACameraWithNoEventFlow_IsRefused()
     {
-        await using var device =
-            await InMemoryDeviceService.StartAsync(parts => parts.WithSpeaker(new PretendSpeaker()));
+        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithSpeaker(new PretendSpeaker());
 
-        var tools = await device.Client.ListToolsAsync();
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-        Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(new[] { "audio_speak" }));
-        Assert.That(device.Client.ServerCapabilities.Resources, Is.Null);
+        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.EventFlowMissing)));
     }
 
-    /// <summary>A service given only a camera serves the camera's two tools, as before.</summary>
+    /// <summary>A camera given nothing that senses presence is refused, naming the radar or the heat sensor.</summary>
     [Test]
-    public async Task AServiceWithOnlyACamera_ListsTheCamerasTwoTools()
+    public void ACameraWithNoPresenceSensor_IsRefused_NamingTheRadarOrTheHeatSensor()
+    {
+        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+            .WithCamera(new PretendCamera())
+            .WithSpeaker(new PretendSpeaker());
+        var presence = new RequiredCapabilityMissingHoles("radar or heat_sensor");
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.That(refused.Message,
+            Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.RequiredCapabilityMissing, presence)));
+    }
+
+    /// <summary>A camera with no thermal sensor starts, since the profile takes it as optional.</summary>
+    [Test]
+    public void ACameraWithNoThermalSensor_IsBuilt() =>
+        Assert.DoesNotThrowAsync(async () =>
+        {
+            await using var service = CameraWithoutTheThermalSensor().Build();
+        });
+
+    /// <summary>
+    /// The service's register starts with each part as the builder was given it: the camera's parts not checked
+    /// yet, the thermal sensor left out not fitted, and a part with no driver not monitored.
+    /// </summary>
+    [Test]
+    public async Task TheRegister_StartsWithEachPartAsTheBuilderWasGivenIt()
+    {
+        await using var service = CameraWithoutTheThermalSensor().Build();
+        var register = service.Services.GetRequiredService<HealthRegister>();
+        var conditions = register.Parts.ToDictionary(health => health.Part, health => health.Condition);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(conditions[DevicePart.CameraModule], Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(conditions[DevicePart.FrameStore], Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(conditions[DevicePart.Radar], Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(conditions[DevicePart.Speaker], Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(conditions[DevicePart.ThermalSensor], Is.EqualTo(PartCondition.NotFitted));
+            Assert.That(conditions[DevicePart.Microphones], Is.EqualTo(PartCondition.NotMonitored));
+            Assert.That(service.Services.GetService<PartCalls>(), Is.Not.Null);
+        });
+    }
+
+    /// <summary>
+    /// A complete camera serves the five tools of its parts, its pictures' address as a template, and its health as
+    /// the one resource listed.
+    /// </summary>
+    [Test]
+    public async Task ACompleteCamera_ListsItsFiveTools_ItsPictures_AndItsHealth()
     {
         await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
 
         var tools = await device.Client.ListToolsAsync();
+        var templates = await device.Client.ListResourceTemplatesAsync();
+        var resources = await device.Client.ListResourcesAsync();
 
-        Assert.That(tools.Select(tool => tool.Name),
-            Is.EquivalentTo(new[] { "camera_set_pan", "camera_capture_frame" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(tools.Select(tool => tool.Name),
+                Is.EquivalentTo(new[]
+                {
+                    "camera_set_pan", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
+                    "audio_speak"
+                }));
+            Assert.That(device.Client.ServerCapabilities.Resources, Is.Not.Null);
+            Assert.That(templates.Select(template => template.Name).ToList(), Is.EqualTo(new[] { "camera_frame" }));
+            Assert.That(resources.Select(resource => (resource.Name, resource.Uri)).ToList(),
+                Is.EqualTo(new[] { ("health", "nagwag://health") }));
+        });
     }
 
     /// <summary>
@@ -107,8 +189,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public void AWebHostChangeThatGivesAnAddress_IsRefused()
     {
-        var builder = DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        var builder = CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web.UseTestServer().UseSetting("urls", "http://0.0.0.0:5100"));
         var opening = new OpeningSettingHoles("urls");
 
@@ -140,12 +221,34 @@ public class DeviceServiceBuilderTests
     public async Task ACameraRangeTheWrongWayRound_IsRefused(int min, int max)
     {
         var backwards = new CameraRangeBackwardsHoles(min, max);
-        var refusal = MessageText.Format(DeviceServiceStartMessage.CameraRangeBackwards, backwards);
+        var refusal = MessageText.Format(SettingsMessage.CameraRangeBackwards, backwards);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), new PretendCamera());
 
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }
+
+    /// <summary>
+    /// A range that leaves out 0, the calibrated straight ahead the camera returns to, is refused, however near it
+    /// ends.
+    /// </summary>
+    [TestCase(5, 30)]
+    [TestCase(-30, -1)]
+    public async Task ACameraRangeWithoutStraightAhead_IsRefused(int min, int max)
+    {
+        var withoutZero = new CameraRangeWithoutStraightAheadHoles(min, max);
+        var refusal = MessageText.Format(SettingsMessage.CameraRangeWithoutStraightAhead, withoutZero);
+
+        var failures = await RefusalsAsync(RangeArguments(min, max), new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>Beside the refusal: a range that ends at 0, on either side, starts the service.</summary>
+    [TestCase(0, 10)]
+    [TestCase(-10, 0)]
+    public async Task ACameraRangeEndingAtStraightAhead_Starts(int min, int max) =>
+        Assert.That(await RefusalsAsync(RangeArguments(min, max), new PretendCamera()), Is.Null);
 
     /// <summary>A range wider than the camera turns is refused: settings may narrow its reach, not widen it.</summary>
     [TestCase(-35, 40)]
@@ -154,23 +257,27 @@ public class DeviceServiceBuilderTests
     {
         var camera = new PretendCamera();
         var beyond = new CameraRangeBeyondReachHoles(min, max, camera.Reach.MinDegrees, camera.Reach.MaxDegrees);
-        var refusal = MessageText.Format(DeviceServiceStartMessage.CameraRangeBeyondReach, beyond);
+        var refusal = MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), camera);
 
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }
 
-    /// <summary>A narrower range from the settings is the one the tool keeps; past it the camera stays put.</summary>
+    /// <summary>
+    /// A narrower range from the settings is the one the tool keeps; past it the camera stays put. The camera is in
+    /// Detection, where a caller may pan.
+    /// </summary>
     [Test]
     public async Task ANarrowerRange_IsTheOneTheToolKeeps()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera, RangeArguments(-10, 10));
+        await using var scenario = new CameraScenario(camera, RangeArguments(-10, 10));
+        await scenario.StartInDetectionAsync();
         var pastLimit = new PanPastLimitHoles(20, -10, 10);
         var arguments = new Dictionary<string, object?> { ["degrees"] = 20 };
 
-        var result = await device.Client.CallToolAsync("camera_set_pan", arguments);
+        var result = await scenario.Client.CallToolAsync("camera_set_pan", arguments);
 
         Assert.Multiple(() =>
         {
@@ -215,7 +322,7 @@ public class DeviceServiceBuilderTests
     public async Task ADeviceIdThatIsNotAPlainName_IsRefused(string id)
     {
         var notPlain = new DeviceIdNotPlainHoles(id);
-        var refusal = MessageText.Format(DeviceServiceStartMessage.DeviceIdNotPlain, notPlain);
+        var refusal = MessageText.Format(SettingsMessage.DeviceIdNotPlain, notPlain);
 
         var failures = await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera());
 
@@ -230,9 +337,107 @@ public class DeviceServiceBuilderTests
     public async Task ADeviceIdThatIsAPlainName_Starts(string id) =>
         Assert.That(await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera()), Is.Null);
 
+    /// <summary>The area the camera watches is read as an option from the settings.</summary>
+    [Test]
+    public async Task TheArea_IsAnOptionFromTheSettings()
+    {
+        await using var service = ServedInMemory(["--Device:Area=back-yard"], new PretendCamera());
+
+        var options = service.Services.GetRequiredService<IOptions<DeviceOptions>>().Value;
+
+        Assert.That(options.Area, Is.EqualTo("back-yard"));
+    }
+
+    /// <summary>A camera whose settings name no area doesn't start, and the refusal names the setting.</summary>
+    [Test]
+    public async Task NoArea_IsRefused()
+    {
+        var refusal = MessageText.Template(SettingsMessage.AreaMissing);
+
+        var failures = await RefusalsAsync(["--Device:Area="], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>An area that isn't a plain name stops the start, and the refusal names the area.</summary>
+    [TestCase("Front-Yard")]
+    [TestCase("front yard")]
+    [TestCase("front_yard")]
+    [TestCase("-yard")]
+    [TestCase("yard-")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task AnAreaThatIsNotAPlainName_IsRefused(string area)
+    {
+        var notPlain = new AreaNotPlainHoles(area);
+        var refusal = MessageText.Format(SettingsMessage.AreaNotPlain, notPlain);
+
+        var failures = await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>Beside the refusals: plain names, one letter long to 63, start the service.</summary>
+    [TestCase("a")]
+    [TestCase("front-yard")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task AnAreaThatIsAPlainName_Starts(string area) =>
+        Assert.That(await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera()), Is.Null);
+
+    /// <summary>
+    /// A controller setting past the radar's reach stops the start, and the refusal names the distance and the reach.
+    /// </summary>
+    [Test]
+    public async Task AnInteractionDistancePastTheRadar_IsRefused()
+    {
+        var past = new InteractionPastRadarReachHoles("6", "5");
+        var refusal = MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
+
+        var failures = await RefusalsAsync(["--Controller:InteractionDistanceMetres=6"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>
+    /// The service refreshes its register on a timer of its own, and offers the register as its health check.
+    /// </summary>
+    [Test]
+    public async Task TheService_RefreshesItsRegister_AndOffersItAsItsHealthCheck()
+    {
+        await using var service = CameraWithoutTheThermalSensor().Build();
+        var checks = service.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(service.Services.GetServices<IHostedService>().OfType<HealthRefresher>().Count(),
+                Is.EqualTo(1));
+            Assert.That(checks.Select(check => check.Name), Is.EqualTo(new[] { RegisterHealthCheck.Name }));
+        });
+    }
+
+    /// <summary>A refresh period the device's clock can't make stops the start, and the refusal names it.</summary>
+    [Test]
+    public async Task ARefreshPeriodTheClockCantMake_IsRefused()
+    {
+        var outside = new RefreshPeriodOutsideLimitsHoles(TimeSpan.Zero, WaitLimits.Shortest, WaitLimits.Longest);
+        var refusal = MessageText.Format(HealthSettingsMessage.RefreshPeriodOutsideLimits, outside);
+
+        var failures = await RefusalsAsync(["--Health:RefreshPeriod=00:00:00"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>A camera given every part but the thermal sensor, served in memory.</summary>
+    private static DeviceServiceBuilder CameraWithoutTheThermalSensor() =>
+        DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments([]))
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithSpeaker(new PretendSpeaker())
+            .WithEventFlow(new PretendEventFlow())
+            .WithWebHost(web => web.UseTestServer());
+
     /// <summary>The service on this camera with these arguments, built to serve in memory but not started.</summary>
     private static DeviceService ServedInMemory(string[] args, ICamera camera) =>
-        DeviceServiceBuilder.Create(args).WithCamera(camera).WithWebHost(web => web.UseTestServer()).Build();
+        CompleteCamera.Create(camera, args).WithWebHost(web => web.UseTestServer()).Build();
 
     /// <summary>Why the options refused the service as it was built or started, or nothing when it started.</summary>
     private static async Task<IEnumerable<string>?> RefusalsAsync(string[] args, ICamera camera)

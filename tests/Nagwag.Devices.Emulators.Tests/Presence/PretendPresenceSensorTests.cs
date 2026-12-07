@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Presence;
 
@@ -30,9 +31,61 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(someone));
     }
 
+    /// <summary>Its radar reaches 5 metres, the LD2410C manual's maximum.</summary>
+    [Test]
+    public void ItsRadar_ReachesFiveMetres() =>
+        Assert.That(new PretendPresenceSensor().RadarReachMetres, Is.EqualTo(5.0));
+
+    /// <summary>A reading further than the radar's reach is still kept as data, never refused.</summary>
+    [Test]
+    public async Task AReadingPastTheReach_IsStillRead()
+    {
+        var sensor = new PretendPresenceSensor();
+        var far = new PresenceReading(new RadarReading(true, 6.25), new HeatReading(false));
+
+        sensor.Sense(far);
+        var reading = await sensor.ReadAsync(CancellationToken.None);
+
+        Assert.That(reading, Is.EqualTo(far));
+    }
+
     /// <summary>A read whose caller has already given up answers nothing.</summary>
     [Test]
     public void AReadAlreadyCancelled_Throws() =>
         Assert.That(async () => await new PretendPresenceSensor().ReadAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
+
+    /// <summary>A new sensor answers for the radar and the heat sensor apart, both ok.</summary>
+    [Test]
+    public async Task ANewSensor_AnswersTheRadarAndTheHeatSensorApart()
+    {
+        var health = await new PretendPresenceSensor().CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health,
+            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.Radar), PartHealth.Ok(DevicePart.HeatSensor) }));
+    }
+
+    /// <summary>The radar can fail while the heat sensor holds, each answered as it is.</summary>
+    [Test]
+    public async Task TheRadarFailed_LeavesTheHeatSensorOk()
+    {
+        var sensor = new PretendPresenceSensor();
+        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+
+        sensor.Answer(silent);
+        var health = await sensor.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { silent, PartHealth.Ok(DevicePart.HeatSensor) }));
+    }
+
+    /// <summary>A part the sensor doesn't hold is refused, naming the health as what's wrong.</summary>
+    [Test]
+    public void APartItDoesntHold_IsRefused()
+    {
+        var speaker = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.HardwareFault);
+
+        var refusal = Assert.Throws<ArgumentException>(() => new PretendPresenceSensor().Answer(speaker));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("health"));
+    }
 }

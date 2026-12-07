@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Frames;
 
@@ -12,7 +13,7 @@ namespace Nagwag.Devices.Service.Frames;
 /// refuses the new entry, and it compacts the least recently used first, where here the newest is always kept and
 /// the oldest goes. Dropping a picture lets the garbage collector free its bytes later; they are not wiped.
 /// </remarks>
-public sealed class FrameStore : IDisposable
+public sealed class FrameStore : IReportsHealth, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly FrameLimits _limits;
@@ -58,7 +59,7 @@ public sealed class FrameStore : IDisposable
     /// Keeps a picture under a new id, pushing out the oldest until it fits. A picture larger than all the room there
     /// is, on its own, is refused, and nothing held is pushed out for it.
     /// </summary>
-    public bool TryKeep(CameraFrame frame, out FrameId id)
+    public bool TryKeep(CameraFrame frame, FrameStamp stamp, out FrameId id)
     {
         id = default;
         long size = frame.Jpeg.Length;
@@ -74,7 +75,7 @@ public sealed class FrameStore : IDisposable
             while (_oldestFirst.Count >= _limits.MaxFrames || _totalBytes + size > _limits.MaxBytes)
                 DropTheOldest();
 
-            var held = new Held(newId, frame, now + _limits.MaxAge);
+            var held = new Held(newId, frame, stamp, now + _limits.MaxAge);
             _oldestFirst.Enqueue(held);
             _byId.Add(newId, held);
             _totalBytes += size;
@@ -90,21 +91,38 @@ public sealed class FrameStore : IDisposable
     /// </summary>
     public bool TryFind(FrameId id, [MaybeNullWhen(false)] out CameraFrame frame)
     {
-        frame = null;
-        lock (_gate)
-        {
-            // Too old is gone, even in the instant before the timer comes to drop it.
-            var now = _clock.GetUtcNow();
-            if (!_byId.TryGetValue(id, out var held) || held.IsExpiredAt(now))
-                return false;
+        frame = TryFindHeld(id, out var held) ? held.Frame : null;
+        return frame is not null;
+    }
 
-            frame = held.Frame;
-            return true;
-        }
+    /// <summary>The stamp a picture was kept with, while it is held and younger than its age limit.</summary>
+    public bool TryFindStamp(FrameId id, [MaybeNullWhen(false)] out FrameStamp stamp)
+    {
+        stamp = TryFindHeld(id, out var held) ? held.Stamp : null;
+        return stamp is not null;
     }
 
     /// <summary>Stops the timer; the pictures go with the store.</summary>
     public void Dispose() => _timer.Dispose();
+
+    /// <summary>The store is in the service's own memory, so it works for as long as the service runs.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.FrameStore)]);
+
+    /// <summary>The picture held under this id with its stamp, while it is younger than its age limit.</summary>
+    private bool TryFindHeld(FrameId id, [MaybeNullWhen(false)] out Held held)
+    {
+        lock (_gate)
+        {
+            // Too old is gone, even in the instant before the timer comes to drop it.
+            var now = _clock.GetUtcNow();
+            if (_byId.TryGetValue(id, out held) && !held.IsExpiredAt(now))
+                return true;
+
+            held = null;
+            return false;
+        }
+    }
 
     /// <summary>The timer's work: drops every picture that has turned too old, and waits for the next.</summary>
     private void LetGoOfTheOld()
@@ -143,8 +161,8 @@ public sealed class FrameStore : IDisposable
         _timer.Change(dueIn, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>A picture held, with its id and the moment it turns too old to keep.</summary>
-    private sealed record Held(FrameId Id, CameraFrame Frame, DateTimeOffset ExpiresAtUtc)
+    /// <summary>A picture held, with its id, its stamp and the moment it turns too old to keep.</summary>
+    private sealed record Held(FrameId Id, CameraFrame Frame, FrameStamp Stamp, DateTimeOffset ExpiresAtUtc)
     {
         /// <summary>The picture's bytes, counted against the store's total.</summary>
         public long Size => Frame.Jpeg.Length;

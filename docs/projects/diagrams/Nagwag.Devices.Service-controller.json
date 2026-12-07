@@ -1,0 +1,190 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the camera's controller",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. FlowReader opens the event flow and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails with no part at fault is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "classes": {
+    "types": [
+      {
+        "id": "controller",
+        "name": "CameraController",
+        "kind": "class",
+        "members": [
+          "ExecuteAsync: the signal, Boot, then",
+          "  the sampler, the flow and the queue",
+          "  side by side until the service stops",
+          "  and every timer a state starts",
+          "  one that fails ends the controller",
+          "  an old state's own input dropped",
+          "  a readiness older than one read dropped",
+          "  a change: old work ended, then entry, work"
+        ]
+      },
+      {
+        "id": "signal",
+        "name": "StartupSignal",
+        "kind": "class",
+        "members": [
+          "+IsOpen",
+          "Open(), internal, by DeviceService",
+          "+WaitUntilOpenAsync(token)"
+        ]
+      },
+      {
+        "id": "queue",
+        "name": "ControlQueue",
+        "kind": "class",
+        "members": [
+          "+Write(input)",
+          "+ReadAllAsync(token): one reader"
+        ]
+      },
+      {
+        "id": "input",
+        "name": "ControlInput",
+        "kind": "abstract",
+        "members": [
+          "Made(input, ticket)",
+          "Sensed(change, ticket)",
+          "FromFlow(input)",
+          "HealthChanged(report)"
+        ]
+      },
+      {
+        "id": "actions",
+        "name": "ControllerActions",
+        "kind": "class",
+        "members": [
+          "+CheckedRevision",
+          "+EnterAsync(state, ticket, token)",
+          "  Boot checks every part",
+          "+StartTimer(state, ticket, token)",
+          "  Recovery's clear period, for the",
+          "  controller to watch"
+        ]
+      },
+      {
+        "id": "reader",
+        "name": "FlowReader",
+        "kind": "class",
+        "members": [
+          "+RunAsync(token): open, then read",
+          "  a FlowLostException: 1, 2, then 4 s,",
+          "  from 1 s again once it opens",
+          "  anything else, or an end: a fault"
+        ]
+      },
+      {
+        "id": "sampler",
+        "name": "PresenceSampler",
+        "kind": "class",
+        "members": [
+          "+RunAsync(token): every sample period",
+          "  a failed reading is nothing read,",
+          "  three in a row marked on the register"
+        ]
+      },
+      {
+        "id": "edges",
+        "name": "PresenceEdges",
+        "kind": "class",
+        "members": [
+          "+Observe(ticket, now, reading)",
+          "  each change once in a state",
+          "  no half that counts: nothing said"
+        ]
+      },
+      {
+        "id": "evidence",
+        "name": "PresenceEvidence",
+        "kind": "class",
+        "members": [
+          "+KeepTrustedHalves(before, reading)",
+          "  a half not trusted through the read",
+          "  is no evidence"
+        ]
+      },
+      {
+        "id": "change",
+        "name": "PresenceChange",
+        "kind": "enum",
+        "members": [
+          "Sensed, Gone, InZone, Left"
+        ]
+      },
+      {
+        "id": "ticket",
+        "name": "StateTicket",
+        "kind": "record",
+        "members": [
+          "+Generation, Lease, Since"
+        ]
+      },
+      {
+        "id": "options",
+        "name": "ControllerOptions",
+        "kind": "record",
+        "members": [
+          "+CorroborationWindow, ClearPeriod",
+          "+InteractionDistanceMetres",
+          "+PresenceSamplePeriod",
+          "+SweepStepDegrees, SweepDwell",
+          "+RecoveryObserveTime"
+        ]
+      },
+      {
+        "id": "validator",
+        "name": "ControllerOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)",
+          "  each wait within WaitLimits,",
+          "  each other number more than zero,",
+          "  and their relations"
+        ]
+      },
+      {
+        "id": "waits",
+        "name": "WaitLimits",
+        "kind": "static",
+        "members": [
+          "+Shortest: 1 ms",
+          "+Longest: 4294967294 ms",
+          "+Allows(duration)"
+        ]
+      },
+      {
+        "id": "said",
+        "name": "ControllerMessage",
+        "kind": "enum",
+        "members": [
+          "InputRefused, StaleInputDropped",
+          "WorkFailed, WorkHeld",
+          "PresenceSamplingFailed, ...Recovered",
+          "EventFlowLost, ...Recovered, ...Ended"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "controller", "to": "signal", "kind": "uses" },
+      { "from": "controller", "to": "queue", "kind": "holds" },
+      { "from": "controller", "to": "actions", "kind": "holds" },
+      { "from": "controller", "to": "sampler", "kind": "holds" },
+      { "from": "controller", "to": "reader", "kind": "holds" },
+      { "from": "reader", "to": "queue", "kind": "uses" },
+      { "from": "reader", "to": "said", "kind": "uses" },
+      { "from": "controller", "to": "said", "kind": "uses" },
+      { "from": "queue", "to": "input", "kind": "holds" },
+      { "from": "input", "to": "ticket", "kind": "holds" },
+      { "from": "input", "to": "change", "kind": "holds" },
+      { "from": "actions", "to": "queue", "kind": "uses" },
+      { "from": "actions", "to": "options", "kind": "uses" },
+      { "from": "sampler", "to": "queue", "kind": "uses" },
+      { "from": "sampler", "to": "evidence", "kind": "uses" },
+      { "from": "sampler", "to": "edges", "kind": "creates" },
+      { "from": "sampler", "to": "options", "kind": "uses" },
+      { "from": "edges", "to": "change", "kind": "creates" },
+      { "from": "validator", "to": "options", "kind": "uses" },
+      { "from": "validator", "to": "waits", "kind": "uses" }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.Settings.Holes;
+
+namespace Nagwag.Devices.Service.Messages.Settings;
+
+/// <summary>Why a setting the device service checks as it starts was refused, read by whoever runs it.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum SettingsMessage
+{
+    [Description("""
+        The camera's range in the settings, Camera:MinDegrees {MinDegrees} to Camera:MaxDegrees {MaxDegrees}, must
+        run from a lower angle to a higher one, so the device service did not start.
+        """)]
+    [Holes(typeof(CameraRangeBackwardsHoles))]
+    CameraRangeBackwards,
+
+    [Description("""
+        The camera's range in the settings, {MinDegrees} to {MaxDegrees} degrees, leaves out 0, the straight ahead the
+        camera was calibrated to and returns to. So the device service did not start.
+        """)]
+    [Holes(typeof(CameraRangeWithoutStraightAheadHoles))]
+    CameraRangeWithoutStraightAhead,
+
+    [Description("""
+        The camera's range in the settings, {MinDegrees} to {MaxDegrees} degrees, reaches past what the camera can
+        turn, {ReachMinDegrees} to {ReachMaxDegrees}. The settings may only narrow it, so the device service did not
+        start.
+        """)]
+    [Holes(typeof(CameraRangeBeyondReachHoles))]
+    CameraRangeBeyondReach,
+
+    [Description("""
+        The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and
+        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        """)]
+    [Holes(typeof(DeviceIdNotPlainHoles))]
+    DeviceIdNotPlain,
+
+    [Description("""
+        The settings name no area for the camera, Device:Area. It is the siren's board's own id for the area the
+        camera watches, and it has no default, so the device service did not start.
+        """)]
+    AreaMissing,
+
+    [Description("""
+        The camera's area in the settings, Device:Area "{Area}", must be a plain name: lowercase letters, digits and
+        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        """)]
+    [Holes(typeof(AreaNotPlainHoles))]
+    AreaNotPlain
+}

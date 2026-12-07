@@ -1,0 +1,49 @@
+namespace Nagwag.Devices.Service.Control;
+
+/// <summary>
+/// The numbers the camera's controller runs by, from its settings. They are reasoned first numbers, not measured
+/// ones: the bench measures them against real people at a gate.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
+public sealed record ControllerOptions
+{
+    /// <summary>Where the settings sit in the program's configuration.</summary>
+    public const string Section = "Controller";
+
+    // How many sample periods may pass between two readings, one missed sample allowed, before the time between them
+    // counts as unknown.
+    private const int SamplesAGapMaySpan = 2;
+
+    /// <summary>
+    /// How long nobody may be sensed before presence counts as gone, and nobody within the interaction distance before
+    /// a visitor counts as left.
+    /// </summary>
+    public TimeSpan CorroborationWindow { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long Recovery waits, by time alone, before the camera goes back to Watching. Someone sensed ends Recovery
+    /// first, but a stretch when presence can't be read counts toward it like any other.
+    /// </summary>
+    public TimeSpan ClearPeriod { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How near the radar must see someone, in metres, for them to be a visitor the camera talks to.</summary>
+    public double InteractionDistanceMetres { get; init; } = 3.0;
+
+    /// <summary>How often the radar and the heat sensor are read.</summary>
+    public TimeSpan PresenceSamplePeriod { get; init; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// The longest a reading of nobody may come after the one before and still count toward someone being gone: two
+    /// sample periods. A longer gap is a stretch nobody looked, so it starts the corroboration window again.
+    /// </summary>
+    public TimeSpan LongestReadingGap => PresenceSamplePeriod * SamplesAGapMaySpan;
+
+    /// <summary>How far Watching's sweep turns the camera at each step, in degrees.</summary>
+    public int SweepStepDegrees { get; init; } = 5;
+
+    /// <summary>How long Watching's sweep rests at each step.</summary>
+    public TimeSpan SweepDwell { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long Recovery holds its view before it turns the camera back to straight ahead.</summary>
+    public TimeSpan RecoveryObserveTime { get; init; } = TimeSpan.FromSeconds(3);
+}

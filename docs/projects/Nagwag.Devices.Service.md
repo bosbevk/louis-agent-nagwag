@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, and serves the pretend parts it is given](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows that tool, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -19,10 +19,12 @@ the tools its device offers, and when one is called it does the job or says why 
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud. Each part behind them is a pretend one. A device is given only the parts
-it has, and serves only their tools.
+it has, and serves only their tools, but it won't start without a part its kind of device needs. Once it runs, it
+keeps a record of how each of its parts is doing.
 
-What matters most is what the service refuses. It turns down an angle past the camera's range, and any job, a pan or
-a picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
+What matters most is what the service refuses. It turns down any tool the camera's state doesn't allow, such as a
+pan while the camera sweeps its room. It turns down an angle past the camera's range, and any job, a pan or a
+picture, while the camera is busy with another. It turns down an utterance too long, not plain, or asked while the
 speaker speaks or rests, and cuts off one that runs past its deadline. Each is refused in its own code, before the
 part is asked. So whatever a model asks, and whatever its prompt says, the device can't be told to do what it
 mustn't. That's
@@ -36,8 +38,11 @@ answers only a request addressed to this machine, from no web page but its own.
 The story below follows one run. The service starts, a request is checked for where it came from, a client lists its
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
-Last, the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. The types and the
-settings come after it, to look things up.
+Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last come the
+record the service keeps of each part's health, the table of what changes the camera's state, the generation and
+lease that keep work inside its state, the ledger of what the camera knows of its events, and the controller that
+puts them all to work. The gate comes last, which lets a caller's tool in only in a state that allows it. The types
+and the settings come after it, to look things up.
 
 ## How it works
 
@@ -46,17 +51,37 @@ settings come after it, to look things up.
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The program makes the pretend camera, presence sensor, thermal sensor and speaker, and hands them to
-`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the program's arguments, a `With`
-for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one object that both
-turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together,
-`WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`. Each part is optional, so a device is given
-only what it has: one that only senses gets no camera, and the wall disc only its speaker. A builder given no part at
-all refuses to build, saying it has no part to serve and naming the four it could be given.
+`DeviceServiceBuilder`. You put the service together in three moves: `Create` with the device's profile and the
+program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the
+contract, one object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar
+and the heat sensor together, `WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
+
+The builder keeps the order the service is put together in, and hands each part to `FittedParts`, which holds the
+parts fitted to this device and knows what each one brings: its tools, its settings, its store and its health. So
+`Build` refuses what is missing, writes the addresses and the guards, and asks `FittedParts` once to register the
+parts, and a new part changes `FittedParts` without touching the order.
+
+The profile, `DeviceProfile`, says what a kind of device is made of. It gives each of the hardware's thirteen parts a
+policy: required, optional, or not monitored. Not monitored means the device has the part, but no driver answers for
+it yet. The camera's profile requires its camera module, its frame store, its head's position and its speaker. It
+needs presence from the radar or the heat sensor, either will do, and takes the thermal sensor as optional. Its two
+power supplies, its sonar, its infrared lights, its microphones and its link to the siren's board are not monitored.
+A part's policy is written in the profile, never worked out from whether a driver exists. So a driver that comes later
+doesn't make its part required just by arriving; its policy changes in the profile, on purpose.
+
+Each `With` tells the builder which parts it brings. The camera brings its module, its head's position and the frame
+store the service keeps its pictures in. The presence sensor brings the radar and the heat sensor, and the thermal
+sensor and the speaker bring themselves. `Build` checks them against the profile first, before anything else is built
+and before any listener opens. A required part that wasn't given stops it, naming the part by the name it travels
+by: "The device service was built without its speaker, which the device needs, so it did not start." The first one
+missing, in the inventory's order, is the one named. A capability with none of its parts given stops it too, naming
+them as `radar or heat_sensor`. The check is of what was given, never of whether it works: only a part's driver can
+say that, once the service runs, as part 12 tells.
 
 What a part brings is registered only when it is given. The camera brings its range, its pictures' store, their
 address and the resource that reads them, and its two tools. The sensors bring their readings' tools, one for each
-sensor given. The speaker brings its limits, its turn and its tool. A device with no camera lists no camera tool and
-declares no resources at all.
+sensor given. The speaker brings its limits, its turn and its tool. So a camera without its thermal sensor starts,
+but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
 `internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
@@ -95,12 +120,17 @@ name it doesn't know, such as `*` or `+`, as every address.
 That check runs after the server has opened its sockets, so for a moment the server already takes requests. The
 startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
 else, and it starts closed: while closed, it answers every request 503 with no body, `/mcp` and any other path alike.
-`DeviceService` opens it only when the check finds the two loopback addresses and nothing else. A service the check
-refuses never opens it, so it serves nothing before it stops. Nothing else can open it: the gate is internal to the
-service's project, and so is the service's container, so a program using the service can reach neither. The gate
-can only be opened, never closed again, and it
-doesn't stop the server opening its sockets: it stops a request getting past. That's a fail-safe default: shut
-unless the check says otherwise.
+The gate reads one signal, `StartupSignal`, and `DeviceService` opens that signal only when the check finds the two
+loopback addresses and nothing else. A service the check refuses never opens it, so it serves nothing before it
+stops. Nothing else can open it: the gate, the signal and the service's container are all internal to the service's
+project, so a program using the service can reach none of them. The signal can only be opened, never closed again,
+and the gate doesn't stop the server opening its sockets: it stops a request getting past. That's a fail-safe
+default: shut unless the check says otherwise.
+
+The camera's controller waits on the same signal, and only it waits: the gate just asks whether it is open and
+answers 503 at once when it isn't. So the camera checks no part, reads no sensor and moves nothing before the
+service knows where it listens, and a service stopped before then ends the controller's wait cleanly. Part 16 tells
+what the controller does once the signal opens.
 
 Once refused, the service stops whatever its caller does. The stop doesn't take the caller's cancellation token, so a
 caller who gives up can't cut the stop short or swap the refusal for a cancellation. The host's own shutdown timeout
@@ -110,10 +140,11 @@ exception.
 The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
 service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
-then, and the tools need the range. The range must run from a lower angle to a higher one. It must also sit inside
-the camera's own reach, which the camera states in code. So the settings can narrow how far the camera turns, never
-widen it. A range that breaks either rule stops the program with an `OptionsValidationException`, naming the
-numbers.
+then, and the tools need the range. The range must run from a lower angle to a higher one. It must keep 0, the
+straight ahead the camera was calibrated to and returns to, so 5 to 30 is refused while 0 to 10 starts. And it must
+sit inside the camera's own reach, which the camera states in code. So the settings can narrow how far the camera
+turns, never widen it. A range that breaks any of these rules stops the program with an
+`OptionsValidationException`, naming the numbers.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
 `camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
@@ -121,13 +152,28 @@ it as the service starts. It must be a plain name: one to 63 lowercase letters, 
 nor ending with a hyphen, as a host name's label is in RFC 1123. Such a name sits in an address or a log line as it
 is, with nothing to escape. Any other stops the program, naming the id it was given.
 
-The builder also makes the one store the pictures are kept in, `FrameStore`, on the system's clock. It registers
-that clock only when none is registered yet, so a test can give the service a clock of its own first. Beside the
-store it makes `FrameAddress` from the checked id, and the resource that reads pictures back, `FrameResource`, which
-joins the MCP server's resources as the tools join its tools.
+The same section names the area the camera watches, `Device:Area`. It is the siren's board's own id for that area,
+never a display name, since one camera watches one area and the board keeps the armed state area by area. It has no
+default: `appsettings.json` writes it empty, and a camera whose settings leave it empty doesn't start, with a refusal
+that names the setting. An area must be a plain name too, by the same rule as the id, and any other stops the program,
+naming the area. When both the id and the area are wrong, the refusal names both.
 
-Every stop here throws, with its words from `DeviceServiceStartMessage`. Nothing is logged as a warning and carried
-past.
+The numbers the camera's controller runs by come the same way, as `ControllerOptions` from the `Controller` section,
+checked by `ControllerOptionsValidator` as the service starts. Part 16 says what each is for and what the check
+refuses.
+
+The device runs on one clock, the system's. The builder registers it only when none is registered yet, so a test can
+give the whole service a clock of its own first, and the camera's state, its pictures, its speaker and its
+controller all read the same one. On it the builder makes the one store the pictures are kept in, `FrameStore`.
+Beside the store it makes `FrameAddress` from the checked id, and the resource that reads pictures back,
+`FrameResource`, which joins the MCP server's resources as the tools join its tools.
+
+A camera runs its states on its events' outcomes too, which the siren's board sends on its event flow, an
+`IEventFlow` from the contract. So a camera is given its flow with `WithEventFlow`, the pretend one today, and a
+builder given a camera and no flow is refused before anything is built, saying the flow is missing.
+
+Every stop here throws, with its words from `DeviceServiceStartMessage`, or from `SettingsMessage` when a setting the
+options check is refused. Nothing is logged as a warning and carried past.
 
 *Decided in:* [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md),
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md), [the framework's ADR 0024](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md)
@@ -184,15 +230,17 @@ takes no input.
 
 The server also says it serves resources. Asked with `resources/templates/list`, it lists one template, the pictures'
 address with the capture's id left open, `nagwag://camera/{deviceId}/frames/{captureId}` with the device's id written
-in, of type `image/jpeg`. Asked with `resources/list`, it lists nothing, since no picture is there until one is taken.
+in, of type `image/jpeg`. Asked with `resources/list`, it lists one resource, the device's health at
+`nagwag://health`, as part 12 tells. No picture is listed, since none is there until one is taken.
 
 The service serves MCP stateless, so each request stands alone.
 
 ### 4. A pan inside the range
 
-The client calls `camera_set_pan` with `degrees` set to 30. `CameraTools` asks the range first, `PanLimits`, which
+The client calls `camera_set_pan` with `degrees` set to 30. The camera is in Detection, a state that allows a pan, so
+the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the range first, `PanLimits`, which
 answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take the camera for
-this job, a `CameraJob` turning to 30. The camera is free, so the pan goes ahead.
+this job, a `CameraJob` turning to 30, under the call's ticket. The camera is free, so the pan goes ahead.
 
 The tool asks the camera to turn, passing on the call's cancellation token. Once the turn is done, however it ended,
 the camera is freed for the next pan. The answer is the angle the camera now faces, `30`, as plain text.
@@ -207,9 +255,12 @@ caller the camera didn't move. A plain answer that only reads like an error woul
 The range is always asked first, so a pan past it is refused for the range even while the camera is busy.
 
 An angle that isn't a whole number never reaches the range at all. The tool takes `degrees` as a whole number, and
-the MCP SDK can't read 1.5, a number too big for one such as 1e400, or a word such as `"NaN"` as one. So the SDK
-answers the call itself, marked `isError`, with "An error occurred invoking 'camera_set_pan'.", and the camera is
-never asked.
+the MCP SDK can't read 1.5, a number too big for one such as 1e400, a word such as `"NaN"`, or `null` as one, so
+it throws before the tool begins, and the camera is never asked. A call missing its angle goes the same way. The
+gate of part 18 stands around that reading, and it knows the tool never began, so the failure is the caller's. The
+caller reads, marked `isError`: "The arguments for camera_set_pan couldn't be read against its input schema; check
+each one and call again." The device logs it once at Information, with the SDK's exception cleaned. With no gate in
+front of it, the SDK answers such a call itself with "An error occurred invoking 'camera_set_pan'."
 
 ### 6. One job at a time: a pan or a picture while the camera is busy, refused
 
@@ -231,7 +282,10 @@ A caller can give up on a pan halfway. Over stateless HTTP, the client's cancell
 request's end cancels the token the tool passed to the camera. The camera stops where it got to and faces that
 angle. The tool frees it, and the next pan goes ahead as usual. The caller has stopped waiting, so it reads no answer:
 its call ends cancelled. A cancelled picture goes the same way: the token reaches the camera, no picture is kept,
-and the camera is freed for the next job.
+and the camera is freed for the next job. A camera that ignores its token and hands back a picture anyway, after the
+call or the state it was let in under ended, has its picture dropped too: the tool checks the call's token, joined to
+the state's lease, as soon as the camera answers and while the camera is still held, so the picture is never kept,
+linked or shown. Over a changed state the gate answers "ask again", as part 18 tells.
 
 This is the camera's job, through the contract: the service passes the token on, and a camera honours it. The
 pretend camera turns at once, so it only honours a token already cancelled before it turns. The tests prove a
@@ -252,6 +306,11 @@ as 22 URL-safe characters. A picture keeps its own copy of its bytes, so a camer
 same buffer can't change one already kept. A picture larger than the store's 16 MiB is refused, marked `isError`,
 naming its size and the cap, and nothing is kept.
 
+Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
+gate let the capture in under, never read again from the camera afterwards. So a picture taken in Recovery is
+stamped Recovery, even when the camera has moved on by the time the picture is stored. The stamp stays with the
+picture until the store lets it go.
+
 A capture, a read and the store's timer can all come at once, since MCP serves requests side by side. So every look
 at the store and every change to it, the limits checked, the oldest pushed out, the new picture put in and the total
 kept, runs inside one short lock. The id's random bits are drawn before the lock, and no picture's bytes are copied
@@ -271,8 +330,10 @@ nothing: the token check that comes in N2.4 guards `resources/read` as it guards
 
 ### 9. Reading a picture back, or not found
 
-The client reads the link with `resources/read`. The MCP SDK asks each resource whether the address is its own, and
-`FrameResource` answers by reading it with `FrameAddress` alone, never asking the store. An address is the device's
+The client reads the link with `resources/read`. `FrameResource` is listed under `camera_frame`, the name the
+contract gives a camera's picture in `DeviceResource`, so it can't be spelled differently anywhere. The MCP SDK asks
+each resource whether the address is its own, and `FrameResource` answers by reading it with `FrameAddress` alone,
+never asking the store. An address is the device's
 own only when it reads back to itself exactly: the prefix with this device's id, then a capture id that writes back
 the same 22 characters. So a query, a trailing slash, capitals, another device's id or an escaped character is never
 its own. The read then reads the address again and asks the store. A picture still held is answered as one blob of
@@ -283,16 +344,52 @@ serves: the words "Unknown resource URI: '…'" with the address as sent, and no
 protocol version the client and the server agreed. From `2026-07-28`, the version the SDK agrees by default, it is
 -32602, invalid parameters; before it, as with a client that asks for `2025-11-25`, it is -32002, resource not found.
 So a caller can't tell a guessed id from a picture pushed out or past its ten minutes, nor from an address that was
-never the device's.
+never the device's. That answer is built in one place, `ResourceNotFound`, which the read gate of part 18 answers
+with too.
 
 ### 10. Who is there, and where it's warm: two readings as records
 
 The client calls `motion_get_presence`, which takes no input. `SensorTools` asks the presence sensor for a reading
-with the call's token, and answers it as it came. The answer is the contract's `PresenceReading`, a typed record, sent
-as MCP's structured content: a JSON object with two parts, `radar` and `heat`. The radar says whether it saw
-something move and how far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never
-folded into one verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts
-saying no, and never an error.
+with the call's token joined to the lease of the state the call was let in under, which part 14 tells. A reading takes
+no turn, but it still stops when the camera leaves that state, as a pan or an utterance does, and a sensor that
+answers anyway, after the state or the call ended, is never answered: its reading belongs to a state the camera has
+left, so the call ends cancelled instead. The answer is the
+contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with five parts,
+`radar`, `heat`, `leftOut`, `unseen` and `changedDuringRead`. The radar says whether it saw something move and how
+far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded into one
+verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying no,
+and never an error.
+
+A sensor that isn't working gives no reading at all, even when its driver still answers one. The tool reads through
+`PresenceEvidence`, the one filter the controller's sampler reads presence through too, in part 16. It asks the
+health register of part 12 how far each sensor can be trusted twice, once just before the read and once just after,
+and keeps a half only when its sensor was trusted both times. A half it doesn't keep is empty. When its sensor is
+down after the read, `leftOut` names it as the register holds it: the part, its condition and the code of why, by
+their wire names, such as `radar`, `unavailable` and `no_response`. So a radar marked down that still reads "someone
+at 2 metres" is left out, and the heat sensor's half comes back on its own. This matters because a failed sensor's
+"nobody there" looks just like a working one's. With both sensors down, the gate of part 18 refuses the call before
+it gets here.
+
+A sensor can also be ok by its last health and still not be trusted, when its health check can't see it now, as part
+12 tells. Its last ok is old news, and a sensor nobody can check might say "nobody there" for any reason. So a sensor
+counts as trusted only while it is ok and its health check can see it. `leftOut` doesn't name an unseen sensor,
+since its health isn't down. `unseen` names it instead, as the health reply's own `MonitoringFault`:
+`health_check_failed` and the parts, such as `radar`. Only the health check's sight counts here, and only for the
+radar and the heat sensor, so presence sampling failing, or the thermal sensor unseen, changes nothing in the reply.
+Health and sight are kept apart, so a sensor that is down and unseen is named in both. Both lists say how each sensor
+stands after the read.
+
+Two snapshots alone could miss a change in between: a radar could go unseen during the read and be seen again before
+the second look, and both looks would say trusted. So the register keeps a trust version for each part, which rises
+each time the part's trust changes, whether its health or its health check's sight moved it, and both sensors' trust
+is read together, under the register's lock, with their versions. A half counts only when its sensor was trusted
+before and after, with the same version. A sensor whose version moved gives no reading this time, even when it is ok
+and seen again by the end, and `changedDuringRead` names it, beside whatever `leftOut` and `unseen` say of it now.
+That says the version changed between the two looks, not when the sensor took its sample. A change that leaves a
+part's trust as it was, such as a down sensor's reason changing, moves no version. Once the sensor stays trusted
+through a read, its half counts again. The tool's description tells the model the same: an empty half is never
+evidence that nobody is there, nor that someone is; `leftOut`, `unseen` and `changedDuringRead` say why it is empty;
+and a change during the read is no hardware failure, so asking again gives a fresh reading.
 
 `thermal_get_hotspots` works the same way on the thermal sensor. Its answer is the contract's `ThermalReading`, which
 holds the warm regions in the order the sensor found them. Each has its first column and row on the 32 by 24 grid,
@@ -307,7 +404,9 @@ say each is read-only, destroys nothing, is idempotent (reading twice changes no
 world outside the program).
 
 A call cancelled by its caller passes its cancellation on to the sensor. Each tool is served only when its sensor was
-given, so a device with only a presence sensor lists `motion_get_presence` alone.
+given, so a device with only a presence sensor lists `motion_get_presence` alone. Like every tool, a reading is asked
+only once the gate of part 18 has let its call in. A call that reaches either tool with no ticket is answered as an
+error that says so, and the sensor is never asked.
 
 ### 11. One plain utterance at a time: the speaker
 
@@ -344,43 +443,731 @@ is the watcher's identity's to hold, in part 3.
 
 *Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 12. How each part is doing: the health register
+
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; the trust versions the register holds, and each part's trust it answers at one moment; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
+
+The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
+holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
+A part that was given starts unavailable, with the reason `not_checked_yet`, since nothing has asked its driver. A
+part that wasn't given is not fitted, with the reason `not_fitted`. A part the profile doesn't monitor is not
+monitored, with the reason `no_driver`, given or not, so it is never shown as healthy when no driver has said so.
+How a part starts is the profile's to say, so the register asks `DeviceProfile.StartingHealth` for each. Every
+reason is one of the contract's `PartReason` codes, so no driver's own words are ever kept in the register.
+
+Only a part's driver can say the part is ok. The register is given each driver paired with the parts it answers
+for, as a `HealthRegister.Source`: the camera with its module and its head's position, the frame store with itself,
+the presence sensor with the radar and the heat sensor, and the thermal sensor and the speaker each with its own.
+`FittedParts` says each driver's parts once, in one list, and both the parts fitted and these sources are read from
+it, so the two can't drift apart. The register refuses sources that don't fit, with the words of
+`SourcesDontMatch`: a source with no driver, a part with two drivers, a driver with no part, or a part the profile
+doesn't watch. The parts the sources name are the parts fitted.
+
+`RefreshAsync` asks each driver in turn, and the frame store answers its own part ok for as long as the service runs.
+A driver's answer counts only when it holds exactly one health for each of the driver's own parts. The source itself
+judges that, by `Source.AnswersWhole`, since it is the source that knows which parts are its driver's. An answer
+that names a part of another driver's, names one of its own twice, or leaves one out is set aside whole, its own
+parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
+half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored`, or gives one of the
+register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored` or `no_driver`, under any condition, is set
+aside whole the same way. A driver says how its parts work, ok, degraded or unavailable, and why only by one of its
+five reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
+watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
+turn a fitted part into one the register no longer asks about, nor show a reason only the register gives, and the
+driver's next answer that holds is taken as usual, with no restart. A warning names the driver's parts, the part,
+the condition and the reason it gave. A fault a driver throws holds to the same owners: the contract refuses one
+with a register's reason, or a part that isn't one, before it is ever thrown. Each driver is asked on its
+own. One whose check throws, or answers wrong, leaves its parts as they last stood, since an error that names no
+part says nothing of the hardware. Its parts are shown as unseen, in the reply's
+`Monitoring` list as `health_check_failed`, and the next driver is still asked. Because the register knows each
+driver's parts, even a driver that fails its very first check, before it ever answered, still names them. When it
+answers again, only its own parts are seen again, so another driver still failing stays shown. A
+`PartFailedException` from a check is the driver's answer for that part alone: the part is marked down with its code,
+as a call's fault is, and is seen, while the driver's other parts keep their last health and are shown unseen, since
+the check said nothing of them, until a whole answer sees them again. A one-part driver's fault is a whole answer, so
+it leaves nothing unseen. A fault the check names for a part that isn't the driver's own is a
+wrong answer: it marks no part down, its parts stay or become unseen, and a warning says which part it named, once,
+as they become unseen. A driver's own cancellation, such as its timeout, is a failure like any other. Only the
+caller's own cancellation goes back to the caller, and leaves nothing unseen.
+
+Two refreshes can be under way at once, so one driver can have two checks out. When a check starts, the register
+takes a new version for it under its lock, and that check becomes its driver's newest. Its result counts only while
+it still is: an older check that ends after a newer one began changes nothing, whether it answered, answered wrong or
+failed. So an old answer can't clear a newer failure, and an old failure can't hide a newer answer. A result that
+counts changes the parts and what is seen in one step, under the same lock, so the health reply always reads them as
+they stand together. What each way of watching can't see, and each driver's newest check, are kept by
+`MonitoringState`, which has no lock of its own: only the register calls it, and only while it holds its lock.
+
+The register logs these changes itself, and only once each, after it has let go of its lock. A driver's check that
+starts to fail is logged as a warning naming its parts, with what it threw cleaned onto one line by `DiagnosticText`,
+never the exception itself. A check that starts to answer wrong is a warning too, naming the driver's parts and the
+parts it answered for, and so is one that answers with its own part's fault, naming the part and the others it left
+unseen. A check that reports another driver's part failed is a warning of its own, saying the part isn't one of
+its parts, that no part was marked down, and that the driver's parts remain unseen; a tool call's fault for a part
+outside the call keeps the call's own line. Checks that go on failing log nothing more, and the first that answers
+again is logged once, as information. So a camera whose check fails every 30 seconds for an hour and then answers
+leaves two lines, not 121. The lines come from `HealthLines`, the one place the health log's words are put together.
+
+From those answers the profile works out whether the device is ready, its readiness, one of the contract's
+`Readiness` values: waiting, ready or lost. The register holds the parts and which of them have answered, and asks
+`DeviceProfile.ReadinessOf`, since what the device needs is the profile's to know. The device is lost once a
+required part has answered anything but ok, a degraded one too, or once every part of a capability has failed or
+wasn't given. It's ready once every required part and at least one part of each capability have answered ok. Until
+then it waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
+
+The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
+the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
+unavailable at once, with the reason code the exception carries, and the caller still gets the same exception. The
+register logs the mark-down, and only when it changed the part, once, as a warning naming the part and the code, with
+the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by `DiagnosticText`. So a
+mark-down reads the same in the log whether a call or a health check found it. So a radar that fails at every
+sample is logged once, not twice a second. A cancellation, an argument the driver refused, or any other error marks
+nothing down, since none of them says the hardware failed.
+
+A fault named for a part the call doesn't concern is the driver's own mistake, not a part's. The register decides
+which it is: asked to mark a call's fault down, it answers `OwnedByCall` when the part is one of the call's, even if
+the part was already down for that reason, and `NotInCall` when it isn't, changing no health and logging nothing. A
+fault the call owns reaches the caller as the same exception. One it doesn't is thrown instead as a
+`MisnamedPartFaultException`, whose message names the part and the call's parts, with the driver's fault inside it
+for the device's log alone. So no caller can mistake it for a part already marked down, and each tells it as a
+failure of its own: the head's turn fails as the head's, the presence sampler counts a failed sample, and a tool's
+call is logged, cleaned, and answered with the one fixed failure.
+
+A driver answers in its own time, and the register holds no lock while it waits, so news can arrive late. A check
+that began before a part was marked down could answer ok after it, and that old ok mustn't bring the part back. So
+every write to a part carries a version, a number taken under the register's lock when the news was asked for. A
+check takes its version just before its driver is asked, and a mark-down takes one as it comes. A part keeps a write
+only when its version is newer than the part's last one, and drops the rest. So a check begun before a fault can't
+undo it, while a check begun after it can bring the part back. Of two checks under way at once, the later one's
+answer stands, even when the earlier one answers last.
+
+The register also says when the device's readiness changes, through its `ReadinessChanged` event. An answer that
+leaves the readiness as it was says nothing. And the register speaks only once it has let go of its lock, so a
+listener can never hold it up. Each change carries a revision, a number that only goes up, and `RefreshAsync`
+answers the readiness it found with the revision it reached. Two changes made on two threads can be heard in either
+order, since each is said after the lock is let go, but the revision still tells the newer one. So a listener that
+just refreshed can tell the change its own refresh caused from a newer one. The camera's controller is that listener,
+and it only queues what it heard, as part 16 tells.
+
+Every call to a driver goes through `PartCalls`: the tools' pans, pictures, readings and utterances, and the
+controller's presence sampler and its turns of the head, in part 17. Each call names the parts it asks, the head for
+a pan, the camera module for a picture, the radar and the heat sensor for presence, and the thermal sensor and the
+speaker for their own. So a picture whose module fails marks the module down at once, and the call after it is
+refused at the gate, as part 18 tells; a caller's cancellation marks nothing down.
+
+Boot's check is the first refresh, and `HealthRefresher` keeps the register fresh after it. It's a background service
+of every device that waits for the start signal, so no driver is asked before the service has checked where it
+listens. Then it makes a `PeriodicTimer` on the device's clock and calls `RefreshAsync` once each
+`Health:RefreshPeriod`, 30 seconds by default, never at once, so its first refresh comes one period after the signal
+opens. The loop awaits each refresh before it waits for the next tick, so two refreshes never overlap, and the timer
+keeps at most one tick waiting, so a slow refresh is never followed by a burst of them. A stop ends the wait and the
+timer with no failure.
+`HealthOptionsValidator` checks the period as the service starts, before the signal opens: it must be a wait the
+device's clock can make, by `WaitLimits`, or the service doesn't start, and the refusal names the setting, its value
+and the range.
+
+The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
+failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
+belonged to and the `WorkFailure` code of where it failed, never an exception's text, which stays in the device's own
+log. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it,
+under the register's own lock. Neither moves the readiness or its revision, and neither raises `ReadinessChanged`, so
+held work never takes the camera to Fault. Part 17 tells when it is kept and when it is forgotten.
+
+It also keeps what it can't see right now. A part's last health can be old news when the way the device watches it
+keeps failing, so `MarkMonitoringFailed` keeps, for one `MonitoringKind`, the parts that way can't see, and
+`ClearMonitoringFailed` forgets them once it sees them again. Each part is kept on its own within its kind, so one
+driver's checks coming back leaves another's still unseen, and no single flag stands for a whole kind. The parts' last
+health stays exactly as it was, and so do the readiness and its revision. The presence sampler is the one that marks
+it today, as part 16 tells.
+
+Anyone outside reads all of this at one address, `nagwag://health`, through MCP's `resources/read`. `HealthResource`
+serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it. A read asks the
+register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order,
+the held work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with
+its parts in the inventory's, all taken in one go under the register's lock. That's the contract's `HealthReply`, and
+the resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state,
+part, condition and code is written by its wire name, such as `camera_module`, `not_fitted`,
+`camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
+register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
+every state, Fault above all, as part 18 tells.
+
+.NET's own health checks read the register too, through `RegisterHealthCheck`, added with `AddHealthChecks` under
+the name `register`. It reads the readiness as it stands: ready is healthy, waiting degraded and lost unhealthy, as
+is any readiness it doesn't know. Like the resource, it asks no driver and changes nothing. The service adds no
+health endpoint and no publisher, and .NET runs a check only when one of those asks, so nothing runs it yet.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 13. What makes the camera change state: one table
+
+![The camera's nine states and the transitions between them, each arrow named with its input: Boot to Watching or Fault, Watching to Detection, Detection to Verification or Recovery, Verification to Tracking or Recovery, Tracking to Interaction or Recovery, Alert from every state but Boot and Fault on danger or an alert request, Alert to Recovery, Recovery to Watching or Detection, every state but Boot and Fault to Fault, and Fault to Boot; the rows that keep the state are named in its caption](diagrams/Nagwag.Devices.Service-states.svg)
+
+The camera is always in one of the contract's nine states, and one table says what moves it from one to another,
+`TransitionTable`. It has twenty-four rows. Each names the states it leaves, one kind of input, a guard on that input,
+and the state it enters, with Rev L's words beside it in the code. So "a candidate confirmed in Verification" is row
+7: `Confirmed`, for the event that drives the camera, enters Tracking.
+
+An input is a `StateInput`: what happened, one of eighteen kinds of `InputKind`, and the one fact its row's guard
+reads. Each kind is made by its own method, so an input can't be sent without its fact: `Accepted` says whether it's
+for the driving event, `AlertCleared` whether it clears the last cause, `WorkFailed` whether the work belongs to the
+state the camera is in now. Whoever sends the input knows the fact; the table only reads it. A promoted event's
+recorded outcome is sent again as the same kind it was, so it takes the same row.
+
+`TryFind` looks up the row an input takes from a state, and answers it as a `Transition`: the row's number, the
+state left and the state entered. Five rows keep the state on purpose. In Alert, a new danger or request joins the
+others, and a cleared cause that leaves another keeps the alert. In Watching and Recovery, a failure or a retry of the
+state's own work leaves the state as it is. In Boot and Fault, a danger, a request or a clear changes the alert's
+causes and never the state. An input with no row for the state, or one whose guard isn't met, finds nothing, and the
+state stays where it is: the table never picks a destination of its own.
+
+Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
+hasn't answered yet during Boot is never read as a failure. Every other state but Fault goes to Fault the moment a
+required part is lost, and Fault goes back to Boot only once every required part is ok again.
+
+A fault overrides the state while the hardware is unhealthy, but never the alert's causes. They outlive Fault and
+Boot, and a danger or a request that comes then is kept. So when the camera is back in Watching with a cause still
+open, `AlertStanding` takes it straight back to Alert, by row 23, before a pending event can take it to Detection.
+
+![The table that changes the camera's state: TransitionTable reads a StateInput, which holds its InputKind, and answers a Transition, which holds the OperatingState it leaves and the one it enters](diagrams/Nagwag.Devices.Service-transitions.svg)
+
+`CameraStates` changes the state by the table, the event ledger answers with the inputs to feed it next, and the
+camera's controller, in part 16, is what feeds it.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 14. A generation and a lease: work that can't outlive its state
+
+![A generation and a lease: CameraStates uses the TransitionTable, makes the StateTicket of the state now and the Held guard, which alone asks whether a ticket is current; CameraWork and SpeechTurn hold CameraStates and take their turn under its gate](diagrams/Nagwag.Devices.Service-lease.svg)
+
+The table says where the camera goes; `CameraStates` is where it is. It holds the state now, starting in Boot, with
+two things beside it. The generation is a number that goes up by one at every change, starting at 1. The lease is a
+cancellation token that lives exactly as long as the state does. Together they make a `StateTicket`, which anything
+that starts work in a state can carry.
+
+`TryChange` reads an input through the table, under one lock, the gate. When the row moves the state, the state, the
+next generation and a new lease are swapped in together, so nothing can ever see a new state with an old generation.
+Then, once the gate is let go, the old lease is cancelled and let go, because cancelling runs whatever was registered
+on it and that must never happen under the lock. A row that keeps the state, such as a second cause joining an alert,
+keeps its generation and its lease, so the work running in it carries on. An input with no row changes nothing.
+Fifty asking for the same change at once make exactly one.
+
+That's the lease pattern from Fowler's patterns of distributed systems. Work started under a state holds a token
+that dies with the state, so it can't outlive it. The generation adds what a token alone can't: it tells a call from
+an earlier state apart from one of this state, even when both still hold a ticket.
+
+The camera's and the speaker's turns take their turn under that same gate, so checking a ticket and taking the turn
+happen as one step, with no change of state between them. They reach the gate only through `Hold()`, which enters it
+and hands back a guard, `CameraStates.Held`. Only the guard can ask whether a ticket is still current, so no turn can
+ask without the gate held. The guard is a ref struct, so the compiler refuses to keep it across an `await`: no turn
+can hold the gate while it waits. That's the Scoped Locking idiom, the gate held for exactly the guard's scope, and
+the gate itself never leaves `CameraStates`.
+
+So each turn has a second way in, with a ticket. `CameraWork` takes the camera for a job under the ticket it was let
+in with, and `SpeechTurn` the speaker. A ticket from an earlier state is refused first, before busy or resting is
+even looked at, and it marks nothing: "The camera's state changed after this call was let in, so the camera wasn't
+asked. Ask again." The speaker's refusal says the same of the speaker. A current ticket then meets the turn's own
+rules as before, so a busy camera still says what it's busy with. Once taken, the turn hands back the call's own
+token joined to the ticket's lease. Work that runs on it stops when the caller cancels or when its state ends: a turn
+caught by a change of state stops where it reached, as a cancelled pan always does.
+
+A ticket's lease may already be ended and let go by the time it is joined, and its token still reads as cancelled and
+still cancels what it is joined to, so work that starts that late stops as it starts.
+
+Every turn is taken with a ticket now. A caller's tool brings the one its call was let in with, as part 18 tells, and
+the controller's own turns of the head bring their state's, as part 17 tells. The camera's tools and the controller
+are given the one `CameraWork` the builder makes, rather than each making their own, so one camera has one turn.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 15. What the camera knows of its events: the ledger
+
+![The event ledger: EventLedger holds an EventRecord for each event it opened, the AlertCauses with their focus, and is handed the ClosedRequests store; it reads a FlowInput and follows a Transition, and answers the StateInputs the table is fed next](diagrams/Nagwag.Devices.Service-ledger.svg)
+
+The siren's board answers about the events the camera makes, and can ask for Alert and clear it, all on one flow.
+`EventLedger` is where the camera keeps what it knows of all that. It never changes the state itself. It reads each
+input the flow brings with the state the camera is in, and follows each change the table makes, and every time it
+answers with the inputs to feed the table next. So the table stays the only thing that moves the camera.
+
+An event is opened before anything can refer to it. When someone is sensed and the camera wakes into Detection, the
+ledger opens an `EventRecord` with a new id and the camera's area, and that event drives the camera. Every outcome the
+board sends later finds its record, and each is written there in the order it came. An outcome for an event the camera
+never made, or one naming another area than its event's, is logged as a correlation problem and changes nothing. A
+duplicate is ignored, an outcome late for a finished event changes nothing, and a `Confirmed` with no `Accepted`
+before it is an invalid sequence, logged and never written.
+
+One event drives at a time, and only while the camera is in Detection, Verification, Tracking or Interaction. The
+moment it leaves them, Recovery and Alert included, nothing drives, and a wake there opens a new event. The others wait
+as pending events. One earns a turn when an `Accepted` is written for it, or a `Confirmed` after one, while it isn't
+driving; a `NotConfirmed` alone never does, and `Finished` takes any turn away. On every entry into Watching the oldest
+event that earned a turn, by the order its record was opened, is offered, and at once if one earns it while the camera
+waits there. Taking the turn uses it up. Then the ledger feeds the event's written outcomes through the table again,
+in their order, each as the kind it was. That's the idea of Event Sourcing: an event accepted and confirmed while
+another drove goes on to Tracking, instead of waiting in Detection for outcomes that already came.
+
+The alert's causes are in `AlertCauses`: one for each event whose danger was confirmed, and one for each authorised
+request. A danger goes straight to Alert from any state that can, and adds its cause beside any other, never replacing
+one. The first danger is the alert's focus, and when its cause ends the oldest danger left takes it; a request is a
+cause but never the focus, since it names no event to look at. Only an event's own `Finished` ends its danger, and
+only a clear naming a request ends that request. The last cause ended takes the camera through Recovery, and one
+ended while another is left keeps it in Alert. Being a cause, being the focus and being the driving event are three
+roles, kept apart: an event can be the focus without ever having driven, and a finished event that still drives keeps
+driving until the camera's own states let it go.
+
+A clear closes its request for good, in `ClosedRequests`, a store of its own the ledger is handed, before the
+request's cause is removed. So a request that arrives after its own clear is ignored, a repeated clear changes
+nothing, and a clear of a request the camera never heard of is logged and still closes it. The store lives in memory
+today: a ledger made again over the same store keeps its markers, but a restart of the process doesn't.
+
+A fault overrides the state, never the causes. In Fault and Boot a danger or a request still adds its cause, and a
+`Finished` or a clear still ends its own, while the state stays. Back in Watching, a cause still open goes first:
+the ledger answers `AlertStanding`, which takes the camera back to Alert, and only with none open is a pending event
+offered.
+
+*Decided in:* [decision record 0009](../adr/0009-an-event-is-written-down-before-it-is-answered.md) and
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 16. The camera's controller: one queue, one change at a time
+
+![The camera's controller: CameraController waits for StartupSignal, holds the ControlQueue, ControllerActions, the FlowReader, which opens the event flow again after each loss, and the PresenceSampler; the queue holds ControlInputs, a made or sensed one carrying its StateTicket; the sampler makes PresenceEdges, which make the PresenceChanges; the actions and the sampler write into the queue and read ControllerOptions, which ControllerOptionsValidator checks, each wait against WaitLimits](diagrams/Nagwag.Devices.Service-controller.svg)
+
+The table says where the camera may go, and the ledger what its events say. `CameraController` is what puts them to
+work. It's a background service the builder adds for a camera, so it starts with the service, and the first thing it
+does is wait for the start signal from part 1. Until the addresses are checked, it checks nothing, reads nothing and
+moves nothing.
+
+Once the signal opens, the controller begins listening to the health register, then runs what Boot does on entry:
+it asks every part how it is, through `RefreshAsync`. A device that comes back ready gives `PartsReady`, which takes
+the camera to Watching. Anything else, lost or still waiting on a part, gives `RequiredLost`, which takes it to Fault.
+
+From then on everything the camera hears goes through one queue, `ControlQueue`, and the controller is its only
+reader. The event flow's outcomes and controls are put on it as they come. So are the presence sampler's changes,
+the register's changes of readiness, and what the controller's own work makes, such as Boot's answer. Nothing else
+changes the state. The controller takes each input to its end before it reads the next. It feeds the input to the
+table. An input with no row is logged, at information, as "has no row", and changes nothing. A row that keeps the
+state goes to the state's own work, as part 17 tells, and ends there. A real change first forgets any held work and
+waits for the old state's work to end, since the change has already stopped it. Then the ledger follows, and its
+answers are fed first. Then the new state's entry runs, and after it the new state's work, unless a follow-up already
+moved the camera on, so a state the camera only passed through never acts. That's the Event-Driven Consumer from
+Enterprise Integration Patterns, with a single reader, so two changes can never interleave.
+
+The board's outcomes and controls reach the queue through `FlowReader`, which opens the flow before it reads it. The
+contract's `OpenAsync` ends only once the flow is connected and its subscription accepted, and a read before that is
+refused. When the connection is lost, or can't be made, the flow throws the contract's `FlowLostException`, and that's
+the one failure the reader tries again. It waits one second, then two, then four, and every four seconds after that
+until the flow opens; once it opens, the next loss starts again from one second. The outage is logged once, as a
+warning with why, cleaned by `DiagnosticText`, and its end once, at information. So a board away for an hour leaves
+two lines, not nine hundred. Any other failure, such as an open the board refuses or an input that can't be read,
+isn't tried again: it stops the reader, and the controller with it, since trying a fault in the code again would only
+loop. A flow that ends while the camera still reads it does the same, and so does a read cancelled by anything but the
+service's own stop, because either would leave the camera deaf to the board. The service's stop ends the reader at
+once, with no further try. That's Microsoft's Retry pattern, with a capped exponential backoff, kept to the transient
+fault alone.
+
+What the board sends while the flow is down isn't lost: the flow keeps it, and the reader puts it on the queue, in its
+order, once the flow opens. The flow doesn't promise to hand an input on exactly once, though, so an input can come
+again after a new connection. The ledger already holds for that, as part 15 tells: a duplicate outcome is ignored, and
+a request already open or already cleared is no new cause.
+
+An input the controller's own work made carries the `StateTicket` of the state that made it, and counts only in that
+state. When its generation isn't the camera's now, it is dropped before the table, logged at debug. That's a fencing
+token: the lease of part 14 stops old work, and the generation stops what that work already queued. The board's
+outcomes and controls carry no ticket, nor does a change of readiness, so a danger confirmed while the camera is in
+Fault is still kept, as part 15 tells.
+
+A change of readiness only ever arrives as a queued input; the register never changes the state itself. Lost gives
+`RequiredLost`, which takes the camera to Fault from any state but Fault itself, and ready again gives
+`FaultCleared`, which takes Fault back to Boot to check again. Boot's own check raises a change too, and the controller
+already read it in the check's answer, so a change whose revision Boot's last check already reached is skipped. The
+controller also keeps the newest revision it has read, and since the register's changes can be heard out of order, a
+change no newer than that one is skipped too. So a lost heard after a newer ready can't take the camera to Fault.
+Only a change newer than both counts.
+
+Two states act on entry today, both in `ControllerActions`. Boot checks every part, as above. Recovery starts its
+clear period, a timer `StartTimer` hands back to the controller: it waits `ClearPeriod`, 30 seconds by default, on
+the device's clock, then queues `ClearPeriodEnded`, stamped with Recovery's ticket, which takes the camera back to
+Watching. It counts time alone, not time with nobody there: someone sensed ends Recovery first, but while presence
+can't be read, with the radar out or unseen, the wait goes on all the same, so someone standing still then doesn't
+hold the camera in Recovery. Whether it should is the policy for presence the radar can't settle, decided with
+N2.2.1.7. A Recovery that ends sooner, or the controller's stop, cancels the wait, so its end is never said, and that
+is no failure. The controller watches the timer as one of its own tasks, beside the sampler, the flow and the queue,
+without waiting for it, so it reads its next input at once. Any other failure of the timer, such as a clock that
+can't make it, fails the controller, and it is seen at once, even while the controller waits for its next input.
+
+Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
+radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
+asked again at the next sample. It reads the camera's ticket before the sensors, so what a reading says is stamped
+with the state it was taken in.
+
+A reading can also fail with an error that names no part: a driver's lost link, its own bug, or a cancellation of its
+own while the service runs on. That sample is thrown away. It says nobody is there no more than it says someone is:
+the sampler hands the edges a reading where nothing counts, the same as a reading with both sensors down, so the gap
+starts the window again and a stretch of failed samples can never add up to a visitor gone. The controller runs on,
+and the failure is logged once, as a warning, when a streak of them starts, the error cleaned by `DiagnosticText`,
+and once, as information, when a reading comes back. Three failed samples in a row are more than a stumble, so the
+sampler then marks presence sampling failing on the register for the radar and the heat sensor, and the next reading
+clears it. A part's own fault is the part's to tell: it marks that part down, and is no failure of sampling. A fault
+the driver names for a part it wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like
+any other, and no absence either. Only the service's own stop ends the sampler.
+
+A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
+camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
+same filter the presence tool answers by in part 10, taking the sensors' trust just before each read and keeping only
+the halves whose sensor was ok and seen by its health check both before and after, with no change of trust between.
+A half left out is no evidence either way: it can't say someone is there, and it can't say nobody is. So sensors
+whose check has stopped answering, or whose trust changes during each read, never end a visit by reading "nobody
+there". When its sensor answers ok again, its check sees it, and it stays trusted through a read, its readings count
+again.
+
+`PresenceEdges` then turns what is left into the four changes the table hears. Someone is sensed when a half that
+counts detects them. Nobody is there only when the radar counts and says so, with the heat sensor agreeing whenever
+it counts too. The heat sensor is a PIR, which feels a change as warmth moves across it, so someone standing still
+feels like nobody: on its own, its movement still says someone is there, but its quiet is unknown. Someone is in the
+zone when the radar sees them within `InteractionDistanceMetres`, 3 metres by default, since the radar alone knows
+how far someone is, and with the radar left out nothing is said of the zone at all. With no half that counts, or
+only the heat sensor feeling nobody, nothing is said, neither someone nor nobody: unknown is not absence.
+
+So with the radar out, a visit the camera is in can't end by presence. Detection still moves on through the board's
+outcomes, but Tracking and Interaction stay until the radar counts again, the board's outcome arrives or another row
+applies. That is accepted, as decision record 0017 says, over ending a security visit because someone stood still;
+how such a visit is shown and bounded in operation is not decided yet.
+
+Sensed and in the zone are said at the first reading that shows them. Gone and left are said once
+`CorroborationWindow`, 10 seconds by default, has passed with nobody there. The window counts from the latest of the
+last sighting, the moment the state began, the last reading where nothing counted, and the last reading that came
+more than two sample periods after the one before it. So one reading out of range never ends a visit, a slow first
+sample never cuts a state's window short, and a stretch with no evidence never counts as time nobody was there. That
+last holds for a read that hangs too: if one read takes fifteen seconds and then says nobody, those fifteen seconds
+read nothing, so the window starts again at that reading, and gone and left need a whole window of readings on time
+after it. A sighting counts at once, however late its reading came. Each change is said at most once in a state,
+and a new state hears it all again, since it may have missed what was said before it began. That's edge detection
+with a debounce. Gone tells the table whether the driving event was accepted, which the ledger knows, so Detection
+with nobody left goes to Recovery, by row 6, only while the board hasn't accepted its event.
+
+What presence says only moves the camera's own states. It never finishes an event or ends the alert: an event is
+finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So
+a visitor the radar sees leave ends Interaction in Recovery, while their event stays open until the board says.
+
+The numbers they run by are `ControllerOptions`, from the `Controller` settings, and `ControllerOptionsValidator`
+checks them as the service starts. Each of the five waits must be one the device's clock can make, from 1 millisecond
+to 4,294,967,294 milliseconds, about 49.7 days, the range .NET's delay and timer take, which `Settings/WaitLimits`
+holds once for every setting that is a wait. A wait outside it would pass the start and then fail when its timer is
+made, so it is refused here instead. The interaction distance and the sweep step must each be more than zero. A
+bare `"30"` still reads as thirty days, which is within the clock's range, so only how the setting is written guards
+against it. Two sample periods must be shorter than the corroboration window, since a reading more than two periods
+after the last starts the window again, and a longer gap would let one late reading of nobody end a visit; the
+options say it once, as `LongestReadingGap`, which the edges ask too. Recovery's observe time must be shorter than its
+clear period, and the sweep step no wider than the camera's checked range. The interaction distance must be within
+what the radar can sense, which the presence sensor states for itself as `RadarReachMetres`, 5 metres for the pretend
+one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
+the program, naming the setting and its value, and *Configuration* below says how to write each.
+
+If the sampler fails in the controller's own code, or the flow, the queue or a state's timer fails, the others are
+stopped and the failure ends the controller. A controller that ends this way stops the whole service, so it never
+serves tools under a state that no longer moves: the builder sets the host's `BackgroundServiceExceptionBehavior` to
+`StopHost` itself, after every change a test or a setting made, rather than lean on .NET's default. When the service
+stops, the controller ends only once the state's work and its timers have. The queue has no bound and is never
+closed, so a write into it is never refused, before the controller reads it, while it does and after it stops, and
+no input is lost on the way in.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 17. The controller's own work: the sweep, the return and their supervisor
+
+![The controller's own work: CameraController holds OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn and asks WorkRetries how long a failed work rests; both turn the head through HeadTurns, which takes the camera through CameraWork with the state's ticket and asks it through PartCalls, creating HeadTurnFailedException when the driver fails; OngoingWork codes a failure through WorkFailures and words it for the log through DiagnosticText; the controller keeps held work, its state and code, on the HealthRegister](diagrams/Nagwag.Devices.Service-work.svg)
+
+Two states keep working the head for as long as they last, and that work lives in `Control/Work/`. Once a state's
+entry has run, and the camera is still in that state, the controller hands the state and its ticket to
+`OngoingWork`, which runs the state's work. Watching sweeps, and Recovery holds its view and comes back. Every other
+state has no work, so in Detection, the holds, Alert and Fault the head stays where it reached.
+
+Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then turns `SweepStepDegrees`,
+5 degrees, across the camera's checked range from the `Camera` settings, -35 to 35 by default. At an end of the
+range the next step would go nowhere, so the sweep turns back. From straight ahead it goes to 5, 10 and on to 35,
+then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
+by default, then turns the head back to 0, the straight ahead it was calibrated to. Someone sensed in those three
+seconds brings Detection, and the head stays where it was.
+
+Every turn goes through `HeadTurns`, the controller's one way to move the head. It holds the camera's checked range
+itself, as the pan tool does, since the device keeps its limits whoever asks: an angle past it throws
+`ArgumentOutOfRangeException` before the camera is taken or asked, and the supervisor holds it as the controller's
+own work failing, never the head's. Inside the range, it takes the camera through
+`CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
+driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
+16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
+head's own, `HeadTurnFailedException`, with the
+driver's failure inside it, so wherever the failure is read it is known to have come from the head. Only a
+cancellation that the state's end or the service's stop asked for passes as it is. A cancellation the driver makes of
+its own, such as its own deadline passing, is the head failing, since nothing asked it to stop. Only the driver's
+call is wrapped, never the wait for the camera. The camera is freed however the turn ended.
+
+A caller and the controller take the camera differently. A caller that finds it busy is refused at once and asks
+again, which is Balking. The controller's turn waits instead, through `TakeWhenFreeAsync`, which is Guarded
+Suspension. Under the gate of part 14 it checks that its ticket is still current, and takes a free camera. If a
+caller's job holds the camera, it finds the wait the next free will end, lets go of the gate and waits. Woken, it
+tries again from the start. A change of state or the service stopping ends the wait as cancelled, and the camera is
+then never taken. A short job can win the camera between a free and the controller's next try, so the controller
+isn't served first. While the controller's turn runs, a caller's pan is refused, hearing the camera is turning.
+
+The work runs on a token joined to its state's lease and to the service's stop. So a change of state stops a turn
+where it reached, and no new turn starts. The controller waits for that work to end before anything of the new state
+begins, so two states' work never overlap.
+
+When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
+means. It gives the failure two names, one for the world and one for the device's own log. What the failure is comes
+from `Control/Work/Failures/`, apart from the work itself, and how a word of why is made safe for the log comes from
+`Diagnostics/`, which the whole service shares and which depends on nothing in it.
+
+The first is a code, a `WorkFailure` from the contract, which `WorkFailures.Of` picks by where the failure came from.
+The head's turn failing is `camera_operation_failed`, and everything else is `controller_work_failed`. It is never
+picked by the exception's type, since the same type can come from the driver or from the controller's own code: a
+refusal past the camera's reach and a delay too long to wait are both an out-of-range argument. The code is what
+leaves the device, as part 12 tells.
+
+The second is a short word of why for the log: the kind of error and its message, never the stack.
+`WorkFailures.Cause` says which failure is told: the head's turn failing is told by the driver's own failure inside
+it, never by the wrapper, which says nothing of its own. `DiagnosticText` then makes the word, made to be safe in a
+log. Every control character, line break, line or paragraph separator and direction control in the message becomes a
+space. White space collapses to one space and is trimmed, and the whole is cut to 200 letters on the edge of a whole
+character, so an emoji is kept whole or left out whole. So a message can't write a line of its own into the log, or
+turn the rest of a line around. A zero-width joiner stays, since it holds an emoji's parts together.
+
+`OngoingWork` logs the failure as a warning, with the state, the code and the clean word, and there is no other path
+for the raw text to reach the log. It keeps the code for the controller. Then it queues `WorkFailed`, stamped with its
+state's ticket, and the controller reads it like any other input its work made. A failure from a state already
+left is dropped. In the state now it keeps the state, by row 21, and `WorkRetries` says how long the work rests: 1, 2
+and then 4 seconds after the first three failures. At the end of its rest the work queues `RetryWork`, row 22, and
+runs again from its start, the sweep's dwell included. A change of state during a rest cancels it. The fourth failure
+earns no rest. The controller holds the work: it keeps the state and the code on the register, as part 12 tells,
+and logs it as an error with the code alone; the four warnings before it carry the word of why. The camera stays in
+its state, its readiness unmoved and no part marked down. The next real change of state forgets the held work before
+anything of the new state begins, and the new state's work starts with its failures forgotten.
+That's a supervisor, as Erlang's OTP has one: the work reports, and the controller, the one reader, decides.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) and
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+
+### 18. The gate: a tool only in a state that allows it
+
+A camera that's sweeping its room shouldn't be turned away by a caller, and one that has only just started shouldn't
+take pictures for anyone. So every tool call meets the gate before it reaches its tool. The gate, `ToolGate`, is the
+call filter the builder hands the service's MCP server, so it runs in front of every tool there is, and a tool added
+later can't skip it.
+
+The gate first reads the call's name as one of the device's tools, the contract's `DeviceTool`, by the exact name the
+tool is served under, letter for letter. A name that isn't one is refused there and then: "camera_fly isn't a tool of
+this device, so nothing was asked." So is a name only like a tool's, such as `CameraSetPan`, `CAMERA_SET_PAN` or the
+name with spaces around it, so no other spelling can get a tool's permission. Then it reads the camera's
+ticket, once. Part 14 tells how a ticket is made: it holds the state's generation, its lease and, since the gate needs
+it, the state itself, all copied together under `CameraStates`' lock. So the state the gate checks and the ticket the
+tool carries can't come from two different moments.
+
+The gate asks `CallPermissions` whether that state allows that tool. Its answers are the table of
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each tool. A pan is allowed
+in Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching. A presence reading is
+allowed in every state but Boot and Tracking. The thermal reading is allowed in Watching, Verification, Tracking,
+Interaction, Alert and Fault, and the speaker only in Interaction and Alert. A cell the table leaves empty is refused,
+so in Boot nothing is let in at all. `CallPermissions` also keeps a list of tools let in whatever the state and
+whatever their parts, for a tool such as a stop. The camera's list is empty today.
+
+A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
+the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
+carries on where it was.
+
+A call the state allows then meets its parts. `ToolNeeds` says what each tool needs: a picture needs the camera
+module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading
+the thermal sensor, and the speaker the speaker. Each need is a `CapabilityRule`, met by any one of its parts, so
+presence is one rule with two parts and a picture is two rules of one part each. For each need, the gate asks the
+health register of part 12 whether it's met, and the register alone decides. A need is met only by a part the
+register holds as ok, in every state. Degraded, unavailable, not checked yet, not fitted and not monitored all fail
+it. When a need isn't met, the register hands back each of its parts as it holds them, and the gate refuses the call
+in those words: "thermal_get_hotspots needs a part that isn't ok, so nothing was asked: thermal_sensor is
+unavailable, the grid went dark." So with the radar down and the heat sensor fine, presence still runs. With both
+down it's refused, naming each sensor with its own reason.
+
+Deciding is the gate's own work, so a failure while it reads the state or asks the register leaves as its own one
+fixed failure, the same one a tool's failure leaves as below, and never as the SDK's words or the failure's. The gate
+logs it at Warning, cleaned: "Deciding whether thermal_get_hotspots may run failed, so the call was answered as
+failed", then the cleaned error. No tool is reached.
+
+A call its state and its parts allow is let in: the gate puts the ticket in the call's own request context, through
+`AdmittedCall`, and hands the call on.
+
+Every tool then looks for that ticket before anything else. The camera's tools and the speaker's take their turn
+under it, as part 14 tells, so a call let in just before the state changed is refused as stale at its take, and the
+camera isn't asked. A call that reaches a tool with no ticket, which only happens when no gate stood in front of it,
+is refused too: "camera_set_pan wasn't let in by the camera's gate, so nothing was asked." That's the Gatekeeper
+pattern, one place deciding what may pass, with every tool failing closed behind it.
+
+The gate also stands behind every call it let in, because the MCP SDK would log whatever a tool threw at Error, the
+exception whole, with its message, its inner exceptions and its stack. A driver's words can hold a path, a key's name
+or anything else. So when a tool throws, the gate catches it and decides what leaves, in a fixed order.
+
+First, the caller's own token. A caller who gave up gets a cancellation of the gate's own, on that caller's token,
+and nothing of the tool's. That fresh cancellation is the one the SDK knows as the caller's, and it holds no inner
+exception and no driver's words. This comes first, so when the caller gave up and the state changed too, the caller's
+cancellation wins.
+
+Next, whether the tool began. Every tool takes its ticket first, through `AdmittedCall.TryFindTicket`, and that
+marks the call as begun before it looks for the ticket, so a tool that found none still began. The SDK reads a
+call's arguments inside the gate's filter, before the tool's own code runs. So a failure before the mark is the
+call's, whatever the exception's type: a caller's angle of 1.5 and a broken reading inside a tool can both throw
+an argument exception, and only when it was thrown can tell them apart. An `McpProtocolException` the SDK threw
+before the tool began, such as "Unknown tool", is thrown on as it was, so the SDK answers it as a protocol error.
+Any other failure before it gets the gate's own answer, marked `isError`, by the tool's registered name: "The
+arguments for camera_set_pan couldn't be read against its input schema; check each one and call again." The gate
+logs one line at Information, the SDK's exception cleaned by `DiagnosticText` and never handed over whole:
+"camera_set_pan's arguments couldn't be read, and its caller was told to check them", then the cleaned error. No
+lease reaches a call before its tool began, so a change of state can't be why it failed, and the lease isn't read.
+
+Next, the lease of the ticket the call was let in under. When the camera left that state while the caller still
+waits, the work was cut off on purpose, as part 14 tells. That's no failure of the device, so the gate answers the
+call itself, marked `isError`: "The camera's state changed while this call ran; ask again." It logs one line at
+Information, naming the tool and the state it was let in under, read from that ticket, never the state now:
+"camera_set_pan was cut off as the camera left Detection, and its caller was told to ask again." No exception is
+handed to the log or to the SDK.
+
+Anything else, once the tool began, is a failure, a driver's own cancellation with neither token cancelled too. The
+gate logs it at Warning in the device's own words. A part's failure is logged by its code alone: "thermal_get_hotspots failed with its
+part's fault, no_response." Any other is logged cleaned by `DiagnosticText`, its type and message on one line of at
+most 200 characters, and never as an exception object. Then the gate throws `ToolFailedException`, an `McpException`
+with one fixed message and no inner exception. The SDK shows an `McpException`'s message to the caller, so the caller
+reads "An error occurred invoking 'camera_set_pan': The device failed this call. Diagnostic details are recorded in
+the device log." The SDK's own Error line then holds only that wrapper, never the driver's exception.
+
+A read of a resource never passes the call filter, so a second gate stands in front of every `resources/read`. The
+read gate, `ReadGate`, is the read filter the builder hands the same server. By the time it runs, the SDK has
+already matched the address to the resource that serves it. When nothing serves the address, the gate lets the read
+go on, and the SDK answers it exactly as it would with no gate there, and nothing is logged.
+
+Otherwise the gate finds the matched resource by its exact contract name, one of `DeviceResource`'s, and asks that
+resource's rule, by the camera's state now. It matches the name as the tool gate matches a tool's: the same case,
+with no alias, so a resource served as `Health` or `CameraFrame` has no rule and is refused. A picture,
+`camera_frame`, is read in every state, Boot and Fault too: its capture was let in, and the state since doesn't
+take its link back. So a picture taken in Recovery is read there, read the same once the camera is back in
+Watching, and its stamp still says Recovery. The device's health, `health`, is read in every state too: Fault is
+where it matters most, since it says which part took the camera there and why.
+
+A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
+not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
+warning naming the address: "nagwag://probe/secret is served, but the read gate has no rule for it, so it was
+answered as not found." So an unknown resource is refused by default, and a new one is read only once it has its
+own rule. The gate knows a resource only by its name, never by its type, so it needs nothing from the folders of
+the resources it guards.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder and the service it builds, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor and speaker, builds the service with `DeviceServiceBuilder`, and runs it |
-| `Hosting/DeviceServiceBuilder.cs` | `Create`, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: no part refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, then for a camera its range as a checked option, the frame store on the system's clock unless one is given, the address, the frame resource and the camera's tools, for the sensors their readings' tools, and for a speaker its limits, its turn on the system's clock unless one is given, and its tool; then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
+| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
-| `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, within the camera's own reach |
-| `Hosting/DeviceOptions.cs` | The device's id from the `Device` settings, an option, `camera` by default |
-| `Hosting/DeviceOptionsValidator.cs` | Checks the id as an option: a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end |
+| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
+| `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
+| `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
+| `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
+| `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
-| `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
-| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
-| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise |
+| `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
+| `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
+| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
+| `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
+| `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
+| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
+| `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
+| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
+| `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
+| `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
+| `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
+| `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
+| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
+| `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
+| `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
+| `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
+| `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
+| `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, marks the call as begun before it looks, then answers the ticket or the refusal that names the tool; `HasBegun` tells the gate whether the tool began |
+| `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
+| `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
+| `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
+| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event on a wake, reads each outcome and control the flow brings, follows each change of state, and answers the inputs the table is fed next; `Driving`, `DrivingAccepted`, `Causes` and `Find(id)` |
+| `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
+| `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
+| `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
+| `Control/Events/FlowReader.cs` | Opens the event flow, then puts each input on the queue; a `FlowLostException` is tried again after one, two, then every four seconds, from one again once it opens, its outage logged once and its end once; any other failure, a flow that ends or a read cancelled by no stop of the service's stops it |
+| `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
+| `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
+| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with |
+| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles` |
+| `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
+| `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
+| `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
+| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
+| `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
+| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, each answering its record as structured content with its schema |
-| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: the limits first, then the turn, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
+| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
-| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent |
+| `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
-| `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id |
+| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
+| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
-| `Frames/FrameResource.cs` | The pictures through `resources/read`: an address of its own read from the store, anything else not found as the SDK answers it |
-| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: seven texts |
-| `Messages/Start/Holes/` | One record for each start text's holes, such as `OpeningSettingHoles` and `AddressNotLoopbackHoles` |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, a picture too large, when and where one was taken, and not found |
+| `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
+| `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
+| `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
+| `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
+| `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
+| `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
+| `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
+| `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
+| `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
+| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException` |
+| `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`, and `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone |
+| `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
+| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
+| `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
+| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
+| `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
-| `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, resting, cut off, and said in full |
+| `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
+| `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
+| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
+| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, one that reports a fault for a part not its own, and one that says a part isn't fitted or isn't monitored |
+| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles`, `HealthCheckNamedAnotherPartHoles` and `HealthCheckAnsweredSetupHoles`, the six lines' holes |
+| `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
+| `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
+| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
+| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
+| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; and of a call it failed to decide on, cleaned |
+| `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles` and `AdmissionFailedHoles` |
+| `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
+| `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -388,11 +1175,39 @@ contract with it.
 
 ## Configuration
 
-`appsettings.json` holds three things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore`
-to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
-`IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards or reaches
-past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that
-isn't a plain name stops the program. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+`appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
+`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's
+range, -35 and 35, read as `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that
+runs backwards, leaves out 0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read
+as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
+watches, written empty because it has no default, so a camera started with no area stops at once.
+`appsettings.Development.json` holds only the
+area a run from Rider uses, `front-yard`. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+
+The `Controller` section holds the seven numbers the camera's controller runs by, read as
+`IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
+measures against real people. `CorroborationWindow` is 10 seconds, `ClearPeriod` 30, `PresenceSamplePeriod` half a
+second, `InteractionDistanceMetres` 3.0, `SweepStepDegrees` 5, `SweepDwell` 2 seconds and `RecoveryObserveTime` 3
+seconds. A duration is written as hours, minutes and seconds, such as `"00:00:10"` for ten seconds or
+`"00:00:00.500"` for half a second, and must be from 1 millisecond to about 49.7 days, the waits the device's clock
+can make. A bare number is read as days, so `"30"` is thirty days, not thirty seconds, and that is within the range.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Controller:CorroborationWindow` | `00:00:10` | How long nobody may be sensed before presence is gone, and nobody near before a visitor has left |
+| `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
+| `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
+| `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read; two of them shorter than the window |
+| `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
+| `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
+| `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
+
+The `Health` section holds one number, `RefreshPeriod`, how long the device waits between one check of every part
+and the next, 30 seconds, read as `IOptions<HealthOptions>`. It is written and checked like the controller's waits.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Health:RefreshPeriod` | `00:00:30` | How often every part is checked again once the service has started, from 1 millisecond to about 49.7 days |
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -409,61 +1224,389 @@ is a new member of the contract's `DeviceTool`. Its words to the caller go in `C
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
 Then the pretend device and the real one refuse alike.
 
-A new part is a new `With` method on the builder, taking the part's interface from the contract, and its tools are
-registered in `Build` only when it's given, as the camera's, the sensors' and the speaker's are. A limit on what a
-part does lives in the service's code, checked before the part is asked, as the pan's range and the speech limits
-are. A tool that only reads answers a record of the contract, made with `UseStructuredContent` as the two readings
-are, never a bare list.
+A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
+resource takes its name from there. It also needs its own rule in `ReadGate.Allows`, saying in which states it may
+be read. Until it has one, the read gate answers every read of it as not found and logs why. `FittedParts` puts it in
+the server's list through `AddResource`, as it does the pictures and the health.
+
+A new part is a new `With` method on the builder, taking the part's interface from the contract and handing it to a
+new `Fit` on `FittedParts`. Its tools are registered in `FittedParts.Register` only when it's given, as the camera's,
+the sensors' and the speaker's are. A limit on what a part does lives in the service's code, checked before the part
+is asked, as the pan's range and the speech limits are. A tool that only reads answers a record of the contract, made
+with `UseStructuredContent` as the two readings are, never a bare list.
+
+A new thing that changes the camera's state is a new input on the controller's queue, never a call into
+`CameraStates`. Work the controller starts, such as a state's entry or its ongoing work, stamps what it queues with
+the ticket of its state, so the input counts only there. A new state's work is a class in `Control/Work/`, picked by
+`OngoingWork` for its state, that turns the head only through `HeadTurns`.
 
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
-`CameraToolsTests` calls the tool through a real MCP client and server, joined in memory. It holds the listing with
-its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't a whole
-number refused before the camera is asked, and a cancelled pan.
-`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. `CaptureFrameTests` calls the picture tool the
+`CameraToolsTests` calls the tool through a real MCP client and server, joined in memory, with each call let in
+under the camera's state now by `Admitting`, a filter that stands in for the gate. It holds the
+listing with its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't
+a whole number refused before the camera is asked, and a cancelled pan. It holds too that a pan with no ticket is
+refused with the camera unmoved, and that one let in under a state the camera has since left is refused as stale.
+`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
+`HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
+fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
-and a cancelled picture that frees the camera. `FrameStoreTests` holds the store's limits on a clock the test
-moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
-fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
-nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. `FrameIdTests` holds
-that ids differ, are 22 URL-safe characters and read back only from that one text, and `FrameAddressTests` that an
-address reads back only when it rebuilds to itself, with sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the
-SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
-the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
-as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
+and a cancelled picture that frees the camera. It holds a picture with no ticket refused with the camera never asked,
+and one let in under a state since left refused with none taken. With a deaf `HeldCamera`, which answers only once
+the test lets it go, behind the real gate, it holds a picture answered after the camera left the state its call was
+let in under answered "ask again", with no link and nothing kept. It holds a picture stamped with the state and the
+generation of the ticket it was let in under, the stamp staying when the camera moves on afterwards.
+`FrameStoreTests` holds the store's limits on a
+clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the
+oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten,
+the store holds nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It
+holds too that a picture keeps its own stamp until it goes, and that the store answers its own part ok.
+`FrameIdTests` holds that ids differ, are 22 URL-safe characters and read back only from that one text, and
+`FrameAddressTests` that an address reads back only when it rebuilds to itself, with sixteen refusals.
+`FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under the name
+`camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock the
+test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly as
+the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
-and object schemas, a presence reading answered as its record with the radar and the heat apart and the same JSON as
-text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
-cancelled call that reaches the sensor's token. `HeldSensor` is a sensor those tests keep mid-reading.
+and object schemas, the presence tool's schema naming its five parts and its description saying what `leftOut`,
+`unseen` and `changedDuringRead` mean and that asking again gives a fresh reading, a presence reading answered as its
+record with the radar and the heat apart, nothing left out, unseen or changed, and the same JSON as text, nothing
+sensed answered as nothing detected, two hotspots answered in order and none as an empty list, a cancelled call that
+reaches the sensor's token, a reading caught by a change of state stopped at the sensor and answered as an error, a
+reading a deaf sensor answers only after the state ended answered, behind the real gate, "ask again" with no
+reading in it, and each reading with no ticket refused with the sensor never asked. On pretend sensors that both
+read someone at 2 metres, it holds the radar marked down left out and named by its wire names, the heat sensor's
+half kept; the heat sensor marked down left out the same way, the radar's kept; and with both marked down, no
+reading at all and both named in order. With the health check unable to see the radar while its health is ok, it
+holds the radar's half empty,
+nothing left out, and the radar named in `unseen` as `health_check_failed`, the heat sensor's half kept; a sensor
+down and unseen at once named in both; both halves counting again once the check sees them again; and presence
+sampling failing, or the thermal sensor unseen, leaving both halves and nothing unseen. Over `FailingPresence`, a
+radar that goes unseen and is seen again while it is read gives no reading, is named in `changedDuringRead` by its
+wire name, and in neither `leftOut` nor `unseen`.
+`PresenceEvidenceTests`, in `Presence/`, holds the filter on its own, over a register the pretend sensors answered:
+both halves kept when trusted through the read; the radar unseen before and seen again after, unseen and seen again
+during the read, and marked down and ok again by its next check during the read, each giving no reading and named
+changed; the radar unseen during the read leaving the heat sensor's half; a sensor marked down during the read named
+both down and changed; a snapshot given heat sensor first still losing the radar's half alone, each half held to its
+own sensor by name; and a down sensor whose reason changes, or presence sampling failing, changing no trust.
+`HeldSensor` is a sensor those tests keep mid-reading, or, made deaf, one that ignores its token and answers only
+when the test releases it.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
 its one input, an utterance that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the
 speaker never asked. With `HeldSpeaker`, a speaker that plays on until the test lets it stop, cancelled or not, it
 holds a second utterance refused while the first plays, an utterance cut off at 15 seconds and refused again until the
 speaker is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only
-once it stops, and an utterance in the rest refused. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
+once it stops, and an utterance in the rest refused. An utterance with no ticket, and one let in under a state since
+left, is refused with nothing said. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold
 the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
-counted from silence, and one turn given when many ask at once.
+counted from silence, and one turn given when many ask at once. With a ticket, they hold a current one taking the
+turn with a token joined to the lease, a cancelled call cancelling that token, a ticket from an earlier state refused
+with the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as
+speaking, and one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Tools/`, holds the camera's
+work the same way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan
+does, and frees the camera for the next job. It holds the controller's take too: it waits while a caller's job holds
+the camera and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes
+or the service stops, and never misses a free that races it, over two hundred rounds.
+`DriverFaultTests`, in `Tools/`, fails a part the register holds ok while its tool's call is under way, through the
+whole service that `CameraScenario` builds. The gate lets the call in, the pretend part throws its fault, and the
+call fails. It holds that the camera module failing during a picture is marked down with its reason, the camera goes
+to Fault and the next picture is refused naming the module. A thermal sensor failing during a search is marked down
+the same way, the camera keeps watching, and the next search is refused naming the sensor. A speaker failing in
+Alert says nothing and is marked down, and the next utterance is refused in Fault. A picture the caller cancels while
+`HeldCamera` takes it leaves the module ok and the camera in Detection. The tools' own tests build their tools over
+`LonePartCalls`, in the tests' `Health/Fakes/`, a way to the drivers over a register nothing else reads, and
+`SensorToolsTests` over its own register.
 `LoopbackGuardTests` checks addresses and settings offline.
 `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it
 is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
-`PanRequest`, with the `Host` and `Origin` each names. They hold that this machine's names and the service's own
+`PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a
+pan is allowed. They hold that this machine's names and the service's own
 origins are served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved.
+The start's two tests sit together in the tests' `Guards/Startup/`, while their classes stay in `Guards/`.
 `StartupGateTests` hold the service's start with `HeldStart` after the server serves and before the address check.
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
-passes, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
-gate nor the service's container is part of the public API.
-`DeviceServiceBuilderTests` holds the builder's refusals, a builder with no part among them, and that a service given
-only a presence sensor lists only its tool and declares no resources, while one given only a camera lists the
-camera's two, and one given only a speaker, as the wall disc will be, lists only `audio_speak`. It holds that the
-range is read as an option, and that a narrower range is the one the tool keeps. It holds that the device's id is
-read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
-name, beside four plain ones that start. `CameraOptionsValidatorTests` holds that the range is checked against the
-camera's own reach, even beside another part that pans further, registered after the camera.
+passes and the camera has reached Detection, and that a service the check refuses still answers 503 after its
+refusal. They also hold that neither the gate, its start signal nor the service's container is part of the public
+API. `StartupSignalTests` holds the signal on its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at
+once and a second open is harmless, and a waiter that gives up stops waiting.
+Every hosting and guard test builds a complete camera through `CompleteCamera`, and only the tests of a missing part
+leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder given nothing, refused for its
+camera module, a camera with no speaker, refused naming it, and one with nothing that senses presence, refused
+naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It holds that the
+register starts with each part as the builder was given it, and that a complete camera lists its five tools, its
+pictures' address as its one template and its health as its one resource. It holds that the range is read as an
+option, that one leaving out 0 is refused beside two ending at 0 that start, and that a narrower range is the one the
+tool keeps. It holds that the device's id is read as an option, that the default starts the service, and that seven
+ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
+as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
+refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,
+and that an interaction distance past the radar's reach stops the start, naming both. It holds that the service
+refreshes its register through one `HealthRefresher` and offers the register as its one health check, named
+`register`, and that a refresh period of nothing stops the start, naming it and the range. Every test's camera watches
+`front-yard`, which `CompleteCamera` puts first among the arguments, so a test that sets an area of its own wins, and
+`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that the range is checked
+against the camera's own reach, even beside another part that pans further, registered after the camera.
+The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
+each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
+with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
+was given, every part in order, every driver ok making the camera ready and claiming nothing else, a failed radar
+beside a working heat sensor leaving it ready, and both presence parts failed, a required part degraded or a part
+marked down before any check losing it. With every part of the camera given and ok, one part marked down loses it
+exactly when it is one of the four the camera requires, the camera module, the frame store, the head's position and
+the speaker, and leaves it ready for any other part. A part nobody answers for is never marked down, and an answer
+for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and
+answers the same revision, a required part marked down says lost with the next revision, and a refresh that changes
+nothing, or a radar lost while the heat sensor holds, says nothing. Its versions hold, over `HeldHealthDriver`, a
+driver whose every check waits until the test answers it: an ok that arrives after a mark-down can't undo it and says
+nothing more, a check begun after a mark-down brings the part back, and of two checks under way at once the later
+one's answer stands even when the earlier one answers last. While a check waits on its driver, or a listener is told
+of a change, another thread still reads the register at once. It holds held work: a new register holds none,
+held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. A
+way of watching that fails is reported beside the parts' last health, which stays ok, as does the readiness, until
+it sees them again; each part it can't see stands on its own, so one driver seen again leaves another unseen, and
+each kind is reported in its own order with its parts in the inventory's.
+Asked about one need, it holds presence met while either sensor is ok and unmet with both down, naming each with its
+own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. A mark-down
+answers whether it changed the part: the first does, the same again doesn't, another reason does, and a part not
+fitted or not monitored is never changed. `PartCallsTests` holds that a call that works answers what the driver
+answered and logs nothing, that a fault for the call's part marks it down with its code and reaches the caller as the
+same exception, and that the mark-down is logged once, the same fault again logging nothing, with the driver's words,
+a path, a line break and a forged line among them, on one line `DiagnosticText` cleaned. A fault with no words is
+logged with its code alone. A cancellation or a refused argument marks nothing and logs nothing, through
+`RecordingLogger` as the register's own log, since the register logs what it marks down. A fault for another part
+marks nothing, logs nothing, and reaches the caller as a `MisnamedPartFaultException` holding the same fault, its
+message the line that names both. Asked straight, the register answers `OwnedByCall` for the call's part twice over,
+the second time with the part already down, and `NotInCall` for another part, its parts as they were. In
+`OngoingWorkTests`, a head whose turns throw a fault for the radar fails the sweep four times and has it held, as the
+head's turn failing, with no part marked down. In `SamplingFailureTests`, a presence driver's fault for the speaker
+is a failed sample: no part goes down, three in a row report sampling failing for the radar and the heat sensor with
+one warning, and fifteen seconds of them never end a visit.
+`HealthRefreshTests` holds a refresh over `FailingHealthDriver`, a driver that answers its parts ok until the test
+makes its check throw. A camera whose check throws, its words holding a path and a forged line, keeps both its parts
+ok, shows them unseen by `HealthCheck`, and the speaker is still asked, so the camera stays ready. Two drivers that
+fail are both unseen, and once the camera answers again only the speaker is. A camera that fails its very first check
+still names both its parts, which wait not checked yet, so the camera waits too. A failure logs one
+warning, its words on one clean line, however many checks it lasts, and its end one line of information, while
+checks that answer as before log nothing. The caller's own cancellation goes back to it and leaves nothing unseen or
+logged, while a driver's own cancellation is its failure. And sources with a part twice, a driver with no part, a
+part the profile doesn't watch or no driver at all are refused with the words of `SourcesDontMatch`, beside the
+camera's own, which are taken. Over `HeldHealthDriver`, whose checks end when the test answers or fails them, an
+answer with another driver's part, a part twice beside or in place of the other, one part alone, or nothing at all is
+set aside whole: every fitted part stays ok, the camera's two show unseen, and one warning says what it answered for.
+An answer that says the head is `not_fitted`, or `not_monitored`, or is unavailable or degraded for one of the
+register's own four reasons, beside the camera module down, is set aside whole too, with one warning naming the part,
+its condition and its reason; the next answer that holds is taken, the module down and the
+head ok, and both are seen again. Of two checks under way at once, an older answer after a newer failure changes
+nothing, the parts still not checked yet and unseen, and an older failure after a newer answer changes nothing
+either, the parts ok, seen and nothing logged. `MonitoringStateTests`, in `Health/Monitoring/`, holds that a
+driver's check is its newest until that driver is asked again, whatever another driver's checks do, and that a mark
+answers whether it changed anything, while the faults it hands out are a copy, in kind order with their parts in the
+inventory's.
+
+`HealthCheckFaultTests` holds a check that throws a part's fault. Of a camera seen ok, the head's fault marks the
+head down and seen while the module keeps its ok, unseen, and the log reads the mark-down and the module left unseen.
+A module a failed check left unseen stays unseen through the head's fault, and a whole answer after it sees both. The
+speaker's fault, its driver's only part, leaves nothing unseen and logs only the mark-down. An older check's head
+fault after a newer answer changes nothing. And a fault for the speaker from the camera's check changes no part:
+after a failed check the camera's parts stay unseen, after an answer they become unseen, and over three checks one
+warning names the speaker.
+`HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in memory.
+The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
+readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
+sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work
+is read with its state and its code, `controller_work_failed`. Each of a driver's five reasons is read as its own
+code. No way of watching fails until one does, and then it is read as `presence_sampling_failed` with its parts,
+`radar` and `heat_sensor`. A read over a driver whose check never answers asks it nothing, and reads waiting, the
+module not checked yet.
+And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the camera module
+unavailable with the code it was marked down with, `no_response`. Through `CameraScenario` too, a head whose driver
+throws `PartFailedException` with words holding a path, a host's name and a forged log line is read as
+`position_lost` alone, with none of the words in the text. And a head whose
+driver fails with a message holding a file's path, a host's name, line breaks and a forged log line is held, and read
+as `watching` and `camera_operation_failed` alone: neither the path, the host, the forged line nor either exception's
+name is anywhere in the text. A camera whose health check throws once it watches, `UncheckableCamera`, the pretend
+camera with a `FailingHealthDriver` for its health, is read a refresh period later still `watching`, its module `ok`,
+and `health_check_failed` with only `camera_module` and `head_position`. `HealthRefresherTests`, beside it, holds
+the refresher over a counting driver, `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a
+timer is made on it. Before the signal opens, no timer is made and no driver asked, however far the clock moves; once
+it opens, nothing is asked at once or a tick before the period ends, exactly one refresh comes when it does, and each
+further period brings one more. A stop before the signal ends the wait, and a stop while the timer runs ends it, both
+with no failure, and nothing is asked after. `RegisterHealthCheckTests` holds waiting read as degraded, ready as
+healthy and lost as unhealthy, and that reading the check again and again asks no driver and leaves every part as it
+was. `HealthOptionsValidatorTests` holds the default and both ends of the clock passing, and a period of nothing,
+below nothing, half a millisecond or a millisecond past the longest refused, naming `Health:RefreshPeriod` and the
+range.
+`TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
+row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
+unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
+in their state, such as presence in Boot or in Fault, or `AlertStanding` anywhere but Watching.
+`CameraStatesTests`, beside it, holds `CameraStates`. A new one is in Boot at generation 1 with a live lease, and a
+change moves the state, counts the next generation and ends the old lease. An input with no row changes nothing, and
+a row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
+cancels what it is joined to. A ticket is current until the state changes, and fifty asking to leave Boot at once
+make one change. A ticket says its state, and when that state began, on the clock `CameraStates` is given.
+The `Control/Events/` tests drive `CameraStates` and the ledger together, through `LedgerDrive`, as the controller
+will: an input that moves the state is followed by the ledger, and whatever it answers is fed next, in order.
+`EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives, the driving event's
+outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event and another
+area change nothing, the last two logged. It holds the causes: a danger goes to Alert from Watching too, a second
+adds its cause beside the first, `Finished` releases only its own, and the last cause ended leaves through Recovery.
+It holds the clears: one ends only its request, one before its request keeps the late request out, repeats change
+nothing, no clear ends a danger, and a ledger made again over the same closed-request store still ignores the late
+request, which proves the ledger keeps no marker of its own, not that one survives a restart. It holds too that the
+ledger says whether the driving event was accepted. `EventPromotionTests`
+holds the turns: a wake in Recovery opens a new event, an `Accepted` earns a turn in Recovery or at once in Watching,
+an event accepted and confirmed while another drove reaches Tracking, a `NotConfirmed` is fed again in order, the
+oldest goes first, a turn is taken once, and a `NotConfirmed` alone, an invalid `Confirmed` or `Finished` earn none.
+`AlertCausesTests` holds the focus and the three roles apart, and `AlertThroughFaultTests` the causes across Fault: a
+danger in Fault and a request in Boot are kept and restore Alert, a closed request stays out, one of two causes ended
+leaves the other to restore Alert, the only cause ended leaves Watching, and an open cause beats an eligible event.
+`FlowReaderTests`, beside them, holds the reader over the pretend flow on `WatchedClock`, which says each time a timer
+is made, so a test moves the clock only once the reader waits. A flow held down is tried again exactly one, two, then
+four seconds after each failure, and four after that, not a moment before. A dropped connection is opened again a
+second later and the reading goes on, an open flow starts the waits again from one second, and what was sent while it
+was down reaches the queue once it opens, in its order. An outage is logged once, as a warning naming the loss, and
+its end once, at information. A flow that ends, or whose read is cancelled by no stop of ours, stops the reader with
+`EventFlowEnded`'s words. An open the flow refuses, an input it can't read and a fault in its code each stop the
+reader as they are, after one open and with no wait, through `ScriptedFlow`, a flow the test scripts to fail or end.
+The service's stop, while the reader waits or while it reads, ends it with no further try.
+The `Control/` tests hold the controller. `ControllerOptionsValidatorTests` holds that the defaults pass; that each
+of the five waits at nothing, at half a millisecond and a millisecond past the longest is refused naming it and the
+range; that a negative wait is refused as it was written, and every wait at the clock's either end passes; that each
+of the two plain numbers at zero is refused naming it; a sample period of half the window, more than half, or the
+whole window refused beside one just under half that passes, an observe time as long as the clear period refused,
+a sweep step wider than the range refused beside one as wide that passes, and an
+interaction distance past the radar's reach refused beside one at it that passes; and that a duration written as a
+bare number, `"30"`, is read as thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and every wait
+outside refused, and the ends held to the platform: .NET's delay takes the longest wait on the device's clock and
+refuses a millisecond more, and its timer takes both ends and refuses a tick shorter or a millisecond longer.
+`PresenceEdgesTests`, in `Control/Presence/`, holds the edges on their own: someone sensed said once in a state and
+again in a new one, the radar within three metres in the zone and at 3.5 not, warmth alone sensed but never in the
+zone, gone said once a window after the last sighting, a window counted
+from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who steps back
+left only after the window. With no half that counts, nothing is said however long it lasts, and such a stretch
+starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the
+zone, and feeling nobody for a minute says nobody gone or left; once the radar counts again and sees nobody, gone
+and left come a whole window later. Its readings come every half second, the sampler's pace, since a reading of
+nobody after a longer gap is no evidence: after a stall it says nothing, and gone and left come a whole window of
+readings later, while a sighting after a stall still counts at once. `PresenceSamplerTests`, beside them, drives
+the whole controller through
+`ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
+nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps
+Detection and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and
+Interaction. Once the radar answers ok again, its word counts. One read that hangs fifteen seconds and then says
+nobody leaves the camera in Detection, and the visit ends only a whole window of readings later. In Alert, presence
+finishes no event and releases no cause. `SamplingFailureTests`, beside it, makes the readings fail through
+`FailingPresence`, the pretend sensors whose reading a test can make throw. Failed samples wake nothing while the
+controller runs on, and fifteen seconds of them in Detection, then nobody, end the visit only a whole window after
+the readings came back. A streak is
+logged once as it starts, its words a path, a line break and a forged line cleaned onto one line, and once as it
+ends. A driver's own cancellation is a failed sample too. Three failures in a row report presence sampling failing
+for the radar and the heat sensor, which stay ok, and the next reading clears it. A part's own fault marks that part
+down and logs and reports nothing of sampling.
+`UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
+Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty seconds on, though the
+sensors' last health is ok; sensors whose check fails and answers again during each read, reading nobody, keep it
+too; and once the check answers again, the visit ends a whole window later.
+`CameraControllerTests` drives the controller through `ControllerRig`, which puts it
+together by hand over the pretend parts and flow, on a clock the test moves. It holds that nothing is checked before
+the signal opens, that Boot's check then brings Watching, and that a controller stopped while it waits ends cleanly.
+It holds a visit walking the states on their real inputs, nobody for the window before acceptance ending Detection,
+an input from a state already left dropped while one from the state now counts, an input with no row changing
+nothing and saying so, Boot's own announcement heard once, and a danger in Fault kept and bringing Alert once the
+parts are back. A readiness heard after a newer one is dropped, so a lost behind a newer ready leaves the camera
+watching, and so is a lost older than Boot's check, still waiting in the queue. An alert request the board sends
+while the flow's connection is lost brings Alert once the flow opens again, a second or so later, on its second open.
+`ClearPeriodTests`, beside it, holds Recovery's clear period: its end bringing Watching thirty seconds on, someone
+sensed again ending it with the state and the camera staying in Detection past its end with the controller still
+running, and the service's stop in Recovery ending it with no failure. Over `BrokenClock`, a test clock that throws
+its own failure for a timer of one length, a clock that can't make the clear period fails the controller with that
+failure, and the failure is seen while the controller waits for its next input, with the clock standing still.
+`ControlQueueTests` holds that a write is never refused: one before any reader and one after a reader stopped both
+reach the next reader, in order.
+`ControllerRig` can be given another camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or
+another clock, such as `BrokenClock`. The `Control/Work/` tests hold the controller's own work through it.
+`WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that
+isn't a failure refused.
+`SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
+and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
+head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning
+while the controller turns, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
+the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
+`HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
+makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
+itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.
+A turn one degree past the range is refused, naming the angle, with the head never asked, while one to the range's
+edge goes through. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
+work held on the register with its state and `CameraOperationFailed`, logged as an error, the state, readiness and
+parts unmoved; each failure logged as a warning with its code and the driver's own word of why; a change during a
+rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as
+stale, neither retried nor held; and a failure whose message carries a line break, an escape and a bell logged as
+one clean line each time it fails, and the held line with its code alone. The `Control/Work/Failures/` tests sit
+with the classes they test.
+`WorkFailuresTests` holds the head's turn failing as a camera operation, and any other failure as the controller's own
+work, even one of the type a driver throws with a driver's message, an out-of-range argument, a timeout or a
+cancellation; and the head's turn told by the driver's own failure inside it, any other failure as it is.
+`DiagnosticTextTests`, in `Diagnostics/`, holds the word itself: a plain message kept behind its type; a line break,
+an escape and a bell made one space; each of the fifteen separators and direction controls made a space; white space
+collapsed and trimmed; a blank message leaving the type alone; an emoji joined by a zero-width joiner kept whole; a
+long message cut to 200; an emoji across the bound left out whole, even where its first two code points would fit;
+and no message, however long, leaving a control or more than 200 letters. A driver's own words come out exactly as the
+same words in a failure's message do, none or only white space leave nothing, and long words are cut at 200 with an
+emoji across the bound left out whole. `CameraStartTests`, in `State/`, drives the camera as the builder puts it
+together, through
+`CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by `HeldStart`.
+It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it passes,
+that nothing is checked or moved when it fails, and that the controller then ends cleanly.
+`CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test reaches with no
+event of its own, and connects a client, for the tests whose call the gate must let in.
+The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five
+tools, allowed exactly when record 0017's table says so, the camera's always-allowed list empty, and a tool put on
+that list let in in every state. `ToolNeedsTests` holds that every tool has its needs, that each tool needs exactly
+its own parts, written out in the test, and that no need names a part the camera's profile doesn't monitor.
+`AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and
+holds that the tool on the always-allowed list is let in all the same, and refused off it. A name only like the
+probe's, in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it,
+though the probe is always allowed. Over this in-memory transport no `Mcp-Name` header stands in front, so the gate
+is the first to read the name; over HTTP the SDK refuses a name with spaces around it before the gate, since the
+header it mirrors the name into can't keep them. Over a `BrokenToolList`, an always-allowed list that fails whenever
+it is asked, the gate's deciding fails, and the call is answered with the gate's one fixed failure, logged cleaned
+once, with nothing reached. `ToolGateTests` drives
+the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
+words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
+refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
+tool refused, `CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the
+thermal reading refused with its sensor marked down, naming the part, how it is and why,
+presence still answered with either sensor down, and refused in Fault with both down, naming each with its reason.
+`Gate/Failures/` holds what leaves when a call let in throws, with every log line kept by `RecordingLogs`, the MCP
+SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held until the test lets it go, with a filter
+outside the gate that sees what the gate gives back. It holds a caller's cancellation ending in a fresh cancellation
+on the caller's own token, with no inner exception; a change of state answered "ask again" with one Information line
+naming the tool and Boot; the caller winning when both cancel; and a stray cancellation, a part's failure and any
+other failure each leaving as the fixed message, logged by code or cleaned. Before the probe began, a failure asks
+its caller to check its arguments, with one Information line and no exception, even when the state changed, while the
+caller's cancellation still wins and the SDK's own protocol error is thrown on as it was. A tool the SDK doesn't
+know stays its protocol error, and a probe that began and found no ticket is the device's failure. In each, no line
+the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
+and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the thermal sensor's part
+and the speaker in turn, holding the same for all five tools. An angle of 1.5, 1e400, `"NaN"`, `null`, a word
+holding a secret, or none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no
+error and nothing it held.
+`ReadGateTests` holds the read gate. A picture and the health are each readable in all nine states. An address
+nothing serves
+gets exactly the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read:
+its reader hears the SDK's not-found and the service logs one warning naming its address, both behind the gate alone
+and in the whole service through `CameraScenario`. A resource is known only by its exact name: one served as
+`Health` or `CameraFrame` is refused, and one served as `health` is read. And a picture taken in Recovery is read
+there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
-address with the device's id from its settings, then on Kestrel's real loopback sockets at port
+address with the device's id from its settings, and a controller that fails stops the whole service, its
+`StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Then it runs on Kestrel's real
+loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
 `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub
 runs them with every other unit test.
@@ -477,8 +1620,18 @@ for twenty pictures isn't measured on a real camera's pictures either: part 7 me
 checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in
 memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
 how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
-client, part 1, isn't built. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
-two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
+client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
+with only its speaker, can't be built until its own profile is written. Nothing outside runs the health check yet,
+since the service has no health endpoint, and nothing reads its held work yet. Held work stays held until the state
+changes, and the controller's take isn't first in line, as part 17 tells. A picture's stamp keeps the state and the
+generation it was taken under, but not yet which event it belongs to: N2.5 reads that from the generation. The tests
+hold a second camera job while one is held mid-turn or mid-picture, but not two that arrive at almost the same
+instant. Only the pretend flow stands behind the event flow, so its connection, its subscription and what it keeps
+while it is down are the pretend one's: the board's own flow comes with part 4, and the pretend flow's tests are
+written against the contract alone, for that flow to pass too.
+The closed-request store lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied
+to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
+What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
@@ -486,8 +1639,9 @@ two that arrive at almost the same instant. What comes next is in [the work log]
 readings; [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), the pretend parts; [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 a device's limits; [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md), a picture
 returned by reference; [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the token every
-call will carry; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's
-projects.
+call will carry; [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), the camera's own
+states and what each lets a caller do; [the building block view](../architecture/05-building-block-view.md), where
+it sits among Nagwag's projects.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)

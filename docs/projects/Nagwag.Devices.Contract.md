@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor and a speaker, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -15,9 +15,11 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what five tools need. The story below starts with the tools' names, then the range a pan mount keeps
-and the mount itself, then the camera, which sits on one and takes pictures, then the radar and heat sensor, the
-thermal sensor and the speaker. The table after it is the place to look things up.
+Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
+with the tools' names, then the range a pan mount keeps and the mount itself, then the camera, which sits on one and
+takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
+nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
+look things up.
 
 ## How it works
 
@@ -35,6 +37,11 @@ used more than once is an enum is [the framework's ADR 0043](https://github.com/
 A tool's name must also suit every place it travels. MCP and each model provider set their own rules for a name. The
 tests hold every member of `DeviceTool` to the strictest of them, the framework's rule: 1 to 64 letters, digits,
 underscores or hyphens. So a tool added later is checked the moment it's named.
+
+A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
+`DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`, and a device's
+health, `Health`, as `health`. The device registers the resource under that name, and its read gate knows the
+resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
 ### 2. A range of angles that answers for itself
 
@@ -55,8 +62,9 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 apart from the camera, because turning left and right is a physical capability, not a camera's identity. A camera
 has a pan mount, and so may another device, without pretending to be a camera. It covers the horizontal pan only.
 
-It tells you `Degrees`, the angle it faces, where 0 is straight ahead and negative is left. It tells you `Reach`, how
-far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
+It tells you `Degrees`, the angle it faces. 0 is the straight ahead the mount was calibrated to, the same on every
+mount, so an angle means the same direction whichever mount answers it, and negative is left. It tells you `Reach`,
+how far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
 
 `PanToAsync` takes a cancellation token, and you await it. A real mount takes time to turn, so the caller waits.
 However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
@@ -80,13 +88,34 @@ can't be made: the constructor refuses it, naming `Jpeg`.
 
 ### 5. Two readings that say whether someone is there
 
-`IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. It answers a `PresenceReading` that
+`IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. Which two parts those are is said once,
+on the interface itself: `IPresenceSensor.Parts` is the radar and the heat sensor, in that order, as a list no
+reader can change, and the service, the pretend sensor and a real driver all ask it rather than writing the pair
+out. It answers a `PresenceReading` that
 holds the two side by side: a `RadarReading`, whether the radar saw something and how far away it is in metres, and
 a `HeatReading`, whether the heat sensor felt a body's warmth. They stay two readings, never one verdict, so a later
 check can see which of them agreed. A radar's distance is a finite number and never negative: the constructor
 refuses one that isn't a number or is endless, then a negative one, naming `Metres` each time, and 0 means right at
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
+
+A caller over MCP gets a `PresenceReply` instead. It holds the same two readings, but each is empty when its sensor
+isn't working, and `LeftOut` holds each sensor left out as a `PartHealth`: which part, how it is and why. A failed
+sensor's "nobody there" looks just like a working one's, so the reply never carries it. A sensor whose health check
+can't see it now gives no reading either, even with its last health ok, and `Unseen` names it, as the same
+`MonitoringFault` a health reply carries: the way of watching that failed, here the health check, and the parts it
+can't see. Both lists say how each sensor stands once the reading is done. A sensor's trust can also change while it
+is read, and then its half is empty this time even if it is ok and seen again by the end: `ChangedDuringRead` names
+it, a list of the radar or the heat sensor whose trust version moved between the device's check just before the
+read and its check just after. It says the version changed between those two checks, not when the sensor took its
+sample, and it is no hardware failure: asking again gives a fresh reading. Health, sight and a change during the read
+are different things, so one sensor can be in more than one list. Which sensors are working, which their check can
+see and whose trust changed is the device service's to say, from its health register.
+
+The sensor also says how far its radar can sense at all, `RadarReachMetres`, as its maker declares it, the way a pan
+mount states its own `Reach`. It's a maximum, never a promise that everyone that far off is seen. So no setting may
+ask the radar to judge further than that, and the device service refuses an interaction distance past it. A reading
+further off than the reach is still a reading: the contract keeps it as data and refuses nothing.
 
 ### 6. Warm places on a grid
 
@@ -112,28 +141,162 @@ one cut off: a driver that went quiet and then returned normally would make a cu
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+### 8. Every part says how it is doing
+
+Only a part's own driver can tell whether the part works. So every part's interface, `IPanMount` and with it
+`ICamera`, `IPresenceSensor`, `IThermalSensor` and `ISpeaker`, takes on `IReportsHealth`, and its
+`CheckHealthAsync` answers one `PartHealth` for each part the driver holds. A camera answers for its camera module and
+its head's position, and the presence sensor for its radar and its heat sensor apart, so one of them can fail while
+the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
+once it knows where its calibrated 0 is.
+
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+
+A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
+whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
+the head's servo supply, the core supply of the board, the camera module and the controller, the radar, the heat
+sensor, the thermal sensor, the sonar, the 940 nm lights, the microphones with their mute, the speaker with its
+amplifier, and the link to the siren's board. So the device's health always describes the whole camera.
+
+The condition is a `PartCondition`: ok, degraded, unavailable, not fitted, or not monitored. Not monitored is a part
+the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok.
+
+A part that isn't ok always says why, as a `PartReason`, a code the device owns, never a driver's own words. There
+are nine, and each has one owner, written out reason by reason in `PartReasonOwnership`, in `Health/Reasons/`. The
+register's own are not checked yet, not fitted, not monitored and no driver, which the device's setup and its own
+checks say; a driver's are no response, bad readings, position lost, overheated, and hardware fault for any other
+fault the hardware reports. A reason added to the nine has no owner until it is written in there. A
+health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
+number that isn't one of the nine: the constructor refuses each, naming `reason`. It refuses a part or a condition
+that is a number that isn't one of them as well, naming `part` or `condition`, so a health never holds what has no
+name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
+`[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
+
+When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
+`PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
+the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's five is
+refused, one of the register's four as much as a number that is no reason, naming `reason`. The part is named in
+the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can still hold any
+of the nine, since the register gives its own four. The detail goes only to the device's
+own log: it never enters the exception's message, the part's health or anything the device sends. It
+throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
+refused argument for a fault.
+
+How the whole device is doing travels as one record, `HealthReply`, in `Health/Reporting/`. It holds the camera's
+operating state, its readiness, every part's `PartHealth` and the work its controller stopped trying, if any. The
+readiness is a `Readiness`: waiting, while something needed hasn't answered yet; ready, once every needed part has
+answered ok; or lost, once a needed part has answered that it isn't. Each travels by its own name, `waiting`, `ready`
+or `lost`. The held work is a `HeldWork`, the state the work belonged to and a `WorkFailure`, the code of where it
+failed; it is software, no part's fault, so it never moves the readiness. There are two codes, one for each place the
+work can fail. `camera_operation_failed` means the head's driver failed a turn without naming a part, and
+`controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
+was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
+path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
+stays in the device's own log. The device service answers this record when its health is read, and the same shape is
+the one a device's health takes wherever it goes.
+
+A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
+a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
+parts it can't see. There are two kinds. `presence_sampling_failed` means reading the radar and the heat sensor keeps
+failing, and `health_check_failed` means asking a driver how its parts are doing keeps failing. A fault sits beside
+the parts' health and never changes it, so a reader sees both the last answer and that it can't be refreshed. The
+list is empty while every way of watching works. A fault takes only the contract's own codes: a kind or a part that
+isn't one is refused, naming `monitor` or `parts`.
+
+### 9. The camera's nine states
+
+The camera keeps its own operating state, and the contract names the nine it can be in, `OperatingState`, in Rev L's
+order. In Boot it checks its parts and moves nothing until they answer. In Watching it waits, and sweeps its view when
+it pans. A sensor waking it takes it to Detection, where it pauses on the event, then Verification to check the event
+is real, Tracking to follow a confirmed target, and Interaction once the target is close enough to speak to. Alert
+holds while a danger or an authorised request stands, until it is cleared. Recovery holds the view for a while after
+an event, then returns to straight ahead. Fault is where it goes when a part it needs fails: it holds the head still
+and keeps sensing with what still works.
+
+Each state travels by a name written on it, such as `watching` and `fault`, as the parts and their conditions do. The
+state lives in the contract because it travels: the device service changes it, and whoever reads the camera's health
+reads it too. The farm's armed state is another thing altogether, kept by the siren's board, and none of these.
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
+### 10. What the siren's board tells the camera: one flow, two ids
+
+The camera makes an event when it wakes, and the siren's board answers about it later: accepted for a closer look,
+confirmed real, not confirmed, a danger confirmed, or finished, its final word. Beside those, the board can send an
+authorised request for Alert, and later clear it. The contract carries both on one stream, `IEventFlow`, which the
+camera only reads, in the order the inputs came. Each input is a `FlowInput`, and there are exactly two kinds. An
+`EventOutcome` names the event, the area it was made in and its `OutcomeKind`. An `AlertControl` names its request
+and its `AlertControlKind`, a request or a clear. `FlowInput` is a closed set: an abstract record no one outside can
+extend, with its two cases sealed inside it, so whoever reads the stream handles exactly these two.
+
+An event's id and a request's id are both a random Guid inside, but they are two types, `DeviceEventId` and
+`AlertRequestId`. Neither converts to the other or to a Guid, so the compiler refuses a request's id where an event's
+is wanted. C# can always make a default one of a value type, so each id answers `IsValid`, and a default id is never
+valid. Both inputs refuse a default id, naming `EventId` or `RequestId`, and an outcome refuses a blank area, naming
+`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. Turning an id or an input
+into the bytes of a message comes with the board's side, so nothing here reads one from text yet.
+
+A flow has a connection to the board, and the contract says how its reader learns of it. The reader calls
+`OpenAsync` first, which ends only once the flow is connected and its subscription accepted, and only then reads.
+When the connection is lost, or can't be made, the flow throws `FlowLostException`, from `Events/Failures/`, whether
+on the open or in the middle of a read. It's the one failure that says the trouble is the transport's and passes, so
+a reader opens the flow again after it, and after nothing else. It can carry the transport's own failure inside it.
+The flow never promises to hand an input on exactly once: one can come again after a new connection, so a reader
+keeps each by its id.
+
+![The event flow: IEventFlow hands out FlowInput, a closed set of two sealed cases, an EventOutcome holding a DeviceEventId and an OutcomeKind, and an AlertControl holding an AlertRequestId and an AlertControlKind; neither id converts to the other or to a Guid](diagrams/Nagwag.Devices.Contract-events.svg)
+
+*Decided in:* [decision record 0002](../adr/0002-tools-over-mcp-events-over-mqtt.md),
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md),
+[the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
+and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, and ISpeaker](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
+| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
 | `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
-| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, `Reach` and `PanToAsync(degrees, cancellationToken)` |
+| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
-| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)` |
+| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
+| `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
 | `Presence/HeatReading.cs` | `Detected` |
-| `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)` |
+| `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)`, and its health through `IReportsHealth` |
 | `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius`, finite |
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
-| `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped |
+| `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
+| `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
+| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
+| `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
+| `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
+| `Health/PartReason.cs` | Why a part isn't ok, nine codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated` and `HardwareFault`, each with the name it travels by |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
+| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the nine reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
+| `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, and each way of watching that fails, in `Monitoring` |
+| `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
+| `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
+| `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
+| `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
+| `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
+| `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
+| `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
+| `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
+| `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
+| `Events/OutcomeKind.cs` | `Accepted`, `Confirmed`, `NotConfirmed`, `DangerConfirmed` and `Finished`, each with the name it travels by |
+| `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
+| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
 
 ## Configuration
 
@@ -143,7 +306,8 @@ framework's GitHub Packages feed. The framework comes only as released packages,
 
 ## Extending it
 
-A new tool is a new member of `DeviceTool`, marked with its `[WireName]`, and the name test checks it at once. A
+A new tool is a new member of `DeviceTool`, marked with its `[WireName]`, and the name test checks it at once; a new
+resource is a new member of `DeviceResource`, checked the same way. A
 new kind of device part gets its interface here, in a folder of its own beside `Camera/`, so its pretend twin and its
 real driver keep the same one. Nothing here may reference another project of Nagwag's.
 
@@ -151,9 +315,10 @@ real driver keep the same one. Nothing here may reference another project of Nag
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
-its own name, turning the camera as `camera_set_pan` among them. `PanLimitsTests`, in `Aim/`, works on the camera
-eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, and that one degree past either end
-is refused. And it holds that a backwards range can't be made.
+its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
+resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
+`PanLimitsTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and straight ahead
+are allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
@@ -161,13 +326,42 @@ holds that a hotspot on the grid is kept, the whole grid and each far corner inc
 a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
 holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
-are refused, naming `Metres`.
+are refused, naming `Metres`. `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the
+heat sensor, in that order, and that no reader can change them.
+
+`PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
+exactly the camera's thirteen, and that the reasons are exactly the nine codes, each by its wire name, in order. It
+holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
+with no reason, and that a number that isn't a code is refused, each naming `reason`, while a part or a condition
+that isn't one is refused naming `part` or `condition`. It holds that every part and
+every condition has a wire name of its own, and that `PartFailedException` names the part, the reason and the
+driver's words it was given, the camera module and the speaker, and keeps those words out of its message. It holds
+that the fault refuses a number that isn't a code and each of the register's four reasons, naming `reason`, keeps
+each of a driver's five, and refuses a part that isn't one, naming `part`. `PartReasonOwnershipTests`, in
+`Health/Reasons/`, holds the owner of each of the nine, that every reason there is has one, and that a number that
+is no reason has none and is no driver's. `ReadinessTests`, in `Health/Reporting/`, holds that a
+readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
+it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
+two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
+`presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
+that a kind or a part that isn't a code is refused. `OperatingStateTests`, in
+`State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
+
+`EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
+one isn't valid, that an id equals its copy and finds its entry as a dictionary's key, and that its text is a Guid's.
+It holds, for each kind, that there is no conversion and no public constructor from a Guid, and that neither kind can
+stand in for the other. `FlowInputTests` holds that an outcome and a control keep what they were given, that a default
+id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
+It holds that the outcomes are five and the controls two, each with the name written on it.
 
 ## Limits and plans
 
 It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves all five tools on them. The other
-tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
+emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
+all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
+sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
+answers for itself inside the device service, and the device service's register holds the rest as not monitored.
+The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
 still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
 next is in [the work log](../work-log.md).

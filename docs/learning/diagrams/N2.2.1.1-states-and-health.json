@@ -1,0 +1,70 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.1 at a glance",
+  "caption": "The camera runs its own nine states from one table, one change at a time; a call is let in only in a state that allows it, and only while that state lasts; each part reports its health, and the camera reads on through failing sensors, checks and a lost flow.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N2.2.1.1, the camera's states and health",
+            "look": "highlight",
+            "text": "Ten steps, the last in seventeen. Skills 4, 9, 11, 14, 15, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "table",
+            "icon": "branch",
+            "title": "Nine states from one table",
+            "text": "Rev L's 24 rows as data; an input with no row changes nothing."
+          },
+          {
+            "id": "reader",
+            "icon": "stack",
+            "title": "One reader, one change",
+            "text": "Every input on one queue; a generation and a lease end stale work."
+          },
+          {
+            "id": "gate",
+            "icon": "shield",
+            "title": "The gate",
+            "text": "Allows(state, tool) on every call and read, before any tool runs."
+          },
+          {
+            "id": "health",
+            "icon": "checks",
+            "title": "Each part's health",
+            "text": "A register Boot waits on and Fault comes from; Monitoring for what can't be seen."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "ledger",
+            "icon": "file",
+            "title": "The event ledger",
+            "text": "One driving event, pending turns, alert causes, closed requests."
+          },
+          {
+            "id": "feeders",
+            "icon": "clock",
+            "title": "Feeders that fail and come back",
+            "text": "Retries of the camera's own work, sampling, checks, the flow opened again."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "table" },
+      { "from": "top", "to": "reader" },
+      { "from": "top", "to": "gate" },
+      { "from": "top", "to": "health" }
+    ]
+  }
+}

@@ -15,19 +15,32 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool; in Aim/, a mount
+                               # today five tools' names in DeviceTool, and the resources'
+                               # names, a camera's picture and a device's health, in
+                               # DeviceResource; in Aim/, a mount
                                # that turns, IPanMount, with its own Reach as PanLimits;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
-                               # that isn't finite
+                               # that isn't finite; Health/, each part's health, and in
+                               # Health/Reporting/ the device's whole HealthReply, with its
+                               # Readiness, its HeldWork, whose WorkFailure is a code,
+                               # and its Monitoring, each a MonitoringFault of a
+                               # MonitoringKind and the parts it can't see;
+                               # State/, the camera's nine OperatingStates; and Events/,
+                               # the board's event flow, IEventFlow, opened before it is
+                               # read, of FlowInput, on two ids, DeviceEventId and
+                               # AlertRequestId, that never mix, and in Events/Failures/
+                               # FlowLostException, the one loss a reader tries again
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which turns at once,
                                # refuses past its reach of -35 to 35, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest; and the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders
+                               # their manifest; the pretend presence sensor, thermal
+                               # sensor and speaker, in their own folders; and
+                               # Events/PretendEventFlow, the board's word as a test sends it,
+                               # with a connection a test can drop or hold down
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -38,31 +51,94 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (parts 2, 7, 8 and 13); today a web program serving the
                                # camera's pan and picture tools, CameraTools, over MCP at
                                # /mcp, with a refusal past the limit and one job at a time
-                               # (CameraWork), and its pictures kept in Frames/FrameStore
-                               # and read back through Frames/FrameResource; the two
-                               # sensors' readings, SensorTools, each a typed record;
+                               # (CameraWork), and its pictures kept in Frames/FrameStore,
+                               # each with its Frames/FrameStamp, and read back through
+                               # Frames/FrameResource; the two
+                               # sensors' readings, SensorTools, each a typed record,
+                               # presence leaving out a half the register holds not ok,
+                               # or its health check can't see, or whose trust changed
+                               # while it was read (Health/Trust/),
+                               # by Presence/PresenceEvidence, which the controller's
+                               # sampler reads presence through too;
                                # the speaker's audio_speak, SpeechTools, within
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
-                               # device has, refusing one with none, on the loopback
+                               # device has, each registered by Hosting/FittedParts,
+                               # which pairs each driver with its parts, once,
+                               # refusing one its Health/DeviceProfile needs,
+                               # each part's health kept in Health/HealthRegister, each
+                               # driver asked on its own, its answer taken whole or not at
+                               # all, only its newest check counting by
+                               # Health/Monitoring/MonitoringState, and logged by Health/HealthLines, read at
+                               # nagwag://health through Health/Reporting/HealthResource,
+                               # refreshed each Health:RefreshPeriod by HealthRefresher and
+                               # read by .NET's health checks as RegisterHealthCheck, and a
+                               # driver's fault marked down by Health/PartCalls, one for a
+                               # part not in the call thrown as
+                               # Health/Failures/MisnamedPartFaultException; on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,
                                # answering only this machine's names and, by
                                # Guards/OriginGuard, no page's Origin but its own,
                                # started by DeviceService, which opens
-                               # Guards/StartupGate once its addresses are checked,
+                               # Guards/StartupSignal once its addresses are checked,
+                               # the signal Guards/StartupGate reads (Guards/ holds the
+                               # service's fail-closed startup and request guards),
                                # with the camera's range an option from its settings
-                               # (CameraOptions, checked by CameraOptionsValidator) and the
-                               # device's id another (DeviceOptions, DeviceOptionsValidator)
+                               # (Settings/CameraOptions, checked by CameraOptionsValidator)
+                               # and the device's id and its area another
+                               # (Settings/DeviceOptions, DeviceOptionsValidator), every
+                               # wait a setting names within Settings/WaitLimits;
+                               # and State/TransitionTable, the rows that change the
+                               # camera's state, each read from a StateInput, and
+                               # State/CameraStates, the state now with its generation
+                               # and lease, under whose gate CameraWork and SpeechTurn
+                               # take their turn; and Control/Events/EventLedger, what the
+                               # camera knows of its events and the alert's causes, with
+                               # its records, AlertCauses and the ClosedRequests store,
+                               # and Control/Events/FlowReader, which opens the flow again
+                               # after each loss, one, two, then every four seconds;
+                               # and Control/CameraController, which FittedParts registers
+                               # for a camera given its event flow: once the signal opens,
+                               # Boot's check, then one ControlQueue read one change at a
+                               # time, fed by Control/Presence's sampler and edges, the
+                               # flow and the register, by its own ControllerOptions;
+                               # each state's own work in Control/Work: OngoingWork, the
+                               # supervisor, rests a failed work by WorkRetries or holds
+                               # it on the register with Failures/WorkFailures' code, and
+                               # logs why as Diagnostics/DiagnosticText, the service's one
+                               # log cleaner, makes it (Failures/ holds what a failure
+                               # is); Watching's Sweep and
+                               # Recovery's RecoveryReturn turn the head only through
+                               # HeadTurns, which waits for a caller's job in CameraWork
+                               # and throws Failures/HeadTurnFailedException for a
+                               # driver's own failure; and
+                               # Gate/ToolGate, MCP's filter on every tool call, which
+                               # lets a call in only when Gate/CallPermissions says the
+                               # camera's state allows it and the register says each
+                               # need Gate/ToolNeeds names is met by a part that is ok,
+                               # its StateTicket carried to the tool by Gate/AdmittedCall,
+                               # and which settles a call that throws: the caller's
+                               # cancellation as its own, before its tool began (which
+                               # AdmittedCall marks first) the SDK's protocol error
+                               # thrown on and any other "check its arguments", then a
+                               # cut-off lease "ask again", and
+                               # anything else logged and left as one fixed
+                               # Gate/Failures/ToolFailedException;
+                               # and Gate/ReadGate, the filter on every resource read,
+                               # which reads a resource only by a rule for its contract
+                               # name and answers the rest by Gate/ResourceNotFound
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names, range and
-                               # readings, the pretend devices and the pictures' manifest, and
-                               # the service's tools, guards and hosting over MCP
+                               # device projects' .Tests: the contract's names, range,
+                               # readings and event ids, the pretend devices, their event
+                               # flow and the pictures' manifest, and the service's tools,
+                               # guards, hosting over MCP, health, state table, ledger,
+                               # controller and its own work, and the gate
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in
@@ -70,7 +146,8 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
 hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
                                # first housing's files and the old Python, kept only as a record
 film/                          # the product film's script, its pages and the scripts that record and cut it
-.claude/                       # rules/ (this map), skills/, hooks/ and settings.json, README.md
+.claude/                       # rules/ (this map), skills/, agents/ (the code and boundary reviewers),
+                               # hooks/ and settings.json, README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
 .github/workflows/ci.yml       # the check on GitHub: restore, build and the unit tests, on each pull request
                                # and on main

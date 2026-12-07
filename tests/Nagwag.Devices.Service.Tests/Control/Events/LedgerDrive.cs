@@ -1,0 +1,82 @@
+using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
+
+namespace Nagwag.Devices.Service.Tests.Control.Events;
+
+/// <summary>
+/// The camera's state and its ledger, driven as the controller will drive them: an input that moves the state is
+/// followed by the ledger, and whatever the ledger answers is fed in its turn, one at a time, in order.
+/// </summary>
+internal sealed class LedgerDrive : IDisposable
+{
+    /// <summary>The area every event of this camera is made in.</summary>
+    public const string Area = "front-yard";
+
+    private readonly CameraStates _states = new(TimeProvider.System);
+
+    /// <summary>A camera in Boot with an empty ledger, over this store of closed requests or a new one.</summary>
+    public LedgerDrive(ClosedRequests? closed = null) =>
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), Logger);
+
+    /// <summary>The ledger under test.</summary>
+    public EventLedger Ledger { get; }
+
+    /// <summary>What the ledger logged.</summary>
+    public RecordingLogger<EventLedger> Logger { get; } = new();
+
+    /// <summary>The state the camera is in now.</summary>
+    public OperatingState State => _states.Current;
+
+    /// <summary>
+    /// A camera that has passed Boot and waits in Watching, over this store of closed requests or a new one.
+    /// </summary>
+    public static LedgerDrive Watching(ClosedRequests? closed = null)
+    {
+        var drive = new LedgerDrive(closed);
+        drive.Feed(StateInput.PartsReady(afterFirstCheck: true));
+        return drive;
+    }
+
+    /// <summary>Someone is sensed, and the new event that wakes the camera is its id.</summary>
+    public DeviceEventId Wake()
+    {
+        Feed(StateInput.PresenceSensed());
+
+        Assert.That(Ledger.Driving, Is.Not.Null, "The wake opened no driving event.");
+        return Ledger.Driving!.Value;
+    }
+
+    /// <summary>The flow brings an outcome for this event, in the camera's area.</summary>
+    public void Outcome(DeviceEventId id, OutcomeKind kind) =>
+        Read(new FlowInput.EventOutcome(id, Area, kind));
+
+    /// <summary>The flow brings an alert control.</summary>
+    public void Control(AlertRequestId id, AlertControlKind kind) => Read(new FlowInput.AlertControl(id, kind));
+
+    /// <summary>The flow brings this input, and every input the ledger answers with is fed.</summary>
+    public void Read(FlowInput input)
+    {
+        foreach (var answer in Ledger.Read(input, _states.Current))
+            Feed(answer);
+    }
+
+    /// <summary>
+    /// Feeds an input to the table. When it changes the state, the ledger follows the change, and whatever it answers
+    /// is fed next, before anything else.
+    /// </summary>
+    public void Feed(StateInput input)
+    {
+        if (!_states.TryChange(input, out var transition))
+            return;
+
+        foreach (var next in Ledger.Follow(input, transition))
+            Feed(next);
+    }
+
+    /// <summary>The state's lease goes with the drive.</summary>
+    public void Dispose() => _states.Dispose();
+}

@@ -1,0 +1,207 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Microsoft.Extensions.Logging;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
+using static Nagwag.Devices.Contract.State.OperatingState;
+using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
+
+namespace Nagwag.Devices.Service.Tests.Control.Work;
+
+/// <summary>
+/// A state's work that fails with a software error is tried again after 1, 2 and 4 seconds, and after the fourth
+/// failure it is held and reported apart from the parts, never as a part's fault, until the state changes. A failure
+/// from a state already left counts for nothing.
+/// </summary>
+public class OngoingWorkTests
+{
+    /// <summary>The longest a test lets pass while it waits for the next try.</summary>
+    private static readonly TimeSpan ATry = TimeSpan.FromSeconds(10);
+
+    /// <summary>The clean word of why each failure's line logs: the driver's own failure, not the wrapper.</summary>
+    private const string Why = $"InvalidOperationException: {FailingCamera.Error}";
+
+    /// <summary>The code a failed turn of the head is held with, and logged by.</summary>
+    private static readonly string HeadFailed = WorkFailure.CameraOperationFailed.Wire();
+
+    /// <summary>
+    /// The sweep's first turn fails, and it is tried again three times, each after its pause and the sweep's own
+    /// dwell: 3, 4 and 6 seconds apart. After the fourth failure the work is held, kept in the register with its
+    /// state and why, and the camera stays in Watching with no part marked down and readiness as it was.
+    /// </summary>
+    [Test]
+    public async Task AFailingSweep_IsTriedFourTimes_ThenHeldAndReported()
+    {
+        var camera = new FailingCamera();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        var before = await rig.Register.RefreshAsync(CancellationToken.None);
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 1, "The first try", ATry);
+        var second = await rig.PassTimeUntilAsync(() => camera.Asked == 2, "The second try", ATry);
+        var third = await rig.PassTimeUntilAsync(() => camera.Asked == 3, "The third try", ATry);
+        var fourth = await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", ATry);
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+        await rig.PassTimeAsync(TimeSpan.FromSeconds(30));
+        var after = await rig.Register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second, Is.InRange(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3.5)));
+            Assert.That(third, Is.InRange(TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(4.5)));
+            Assert.That(fourth, Is.InRange(TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6.5)));
+            Assert.That(camera.Asked, Is.EqualTo(4));
+            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, WorkFailure.CameraOperationFailed)));
+            Assert.That(rig.States.Current, Is.EqualTo(Watching));
+            Assert.That(after, Is.EqualTo(before));
+            Assert.That(rig.Register.Parts.Select(health => health.Condition),
+                Has.None.EqualTo(PartCondition.Unavailable));
+            Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching))));
+        });
+    }
+
+    /// <summary>Each failure is logged as a warning, with the state and why.</summary>
+    [Test]
+    public async Task EachFailure_IsLoggedAsAWarning()
+    {
+        var camera = new FailingCamera();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 1, "The first try", ATry);
+        await UntilAsync(() => rig.WorkLogger.Lines.Count == 1, "The failure's line");
+
+        var failed = new WorkFailedHoles(Watching, HeadFailed, Why);
+        Assert.That(rig.WorkLogger.Lines,
+            Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed)) }));
+    }
+
+    /// <summary>A change during a retry's pause cancels the retry: the work is never tried again, nor held.</summary>
+    [Test]
+    public async Task AChangeDuringARetrysPause_CancelsTheRetry_AndHoldsNothing()
+    {
+        var camera = new FailingCamera();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Asked == 1, "The first try", ATry);
+
+        await rig.SenseUntilAsync(Radar(4), Detection);
+        await rig.PassTimeAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Asked, Is.EqualTo(1));
+            Assert.That(rig.Register.HeldWork, Is.Null);
+        });
+    }
+
+    /// <summary>The next change of state forgets the held work, since the new state's work starts afresh.</summary>
+    [Test]
+    public async Task HeldWork_IsForgotten_AtTheNextChangeOfState()
+    {
+        var camera = new FailingCamera();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => rig.Register.HeldWork is not null, "The held work",
+            TimeSpan.FromSeconds(60));
+
+        await rig.SenseUntilAsync(Radar(4), Detection);
+
+        Assert.That(rig.Register.HeldWork, Is.Null);
+    }
+
+    /// <summary>
+    /// A turn that fails as the change to Detection stops it reports a failure from a state already left: it is
+    /// dropped, never retried and never held.
+    /// </summary>
+    [Test]
+    public async Task AFailureAsItsStateEnds_IsDropped_AndNeitherRetriedNorHeld()
+    {
+        var camera = new FailingCamera(failsAsStopped: true);
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Asked == 1, "The first try", ATry);
+        var inWatching = rig.States.Ticket.Generation;
+
+        await rig.SenseUntilAsync(Radar(4), Detection);
+        await UntilAsync(() => rig.Logger.Lines.Contains((LogLevel.Debug, DroppedLine(inWatching))), "The drop");
+        await rig.PassTimeAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Asked, Is.EqualTo(1));
+            Assert.That(rig.Register.HeldWork, Is.Null);
+            Assert.That(rig.States.Current, Is.EqualTo(Detection));
+        });
+    }
+
+    /// <summary>
+    /// A head whose turns fail with a fault named for another part, the radar, has broken its word, so the sweep
+    /// fails as the head's turn: it is tried four times and then held, and no part is marked down.
+    /// </summary>
+    [Test]
+    public async Task AFaultForAnotherPart_FailsTheSweep_UntilItIsHeld()
+    {
+        var camera = new FailingCamera(failure: () => new PartFailedException(DevicePart.Radar, PartReason.NoResponse));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, WorkFailure.CameraOperationFailed)));
+            Assert.That(rig.Register.Parts.Select(health => health.Condition),
+                Has.None.EqualTo(PartCondition.Unavailable));
+            Assert.That(rig.WorkLogger.Lines.Select(line => line.Level),
+                Is.EqualTo(Enumerable.Repeat(LogLevel.Warning, 4)));
+        });
+    }
+
+    /// <summary>
+    /// A failure whose message breaks lines and carries terminal controls is logged as one clean line each time it
+    /// fails, with its code, and the held work's line carries the code alone, so it can never write a line of its own
+    /// into the log.
+    /// </summary>
+    [Test]
+    public async Task AFailureThatBreaksLines_IsLoggedAsOneCleanLine_WhenItFailsAndWhenItIsHeld()
+    {
+        var camera =
+            new FailingCamera(failure: () => new InvalidOperationException("lost\r\nfail: forged\u001b[2J\u0007"));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        const string clean = "InvalidOperationException: lost fail: forged [2J";
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+
+        var failed = new WorkFailedHoles(Watching, HeadFailed, clean);
+        var failedLine = (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed));
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.WorkLogger.Lines, Is.EqualTo(Enumerable.Repeat(failedLine, 4).ToArray()));
+            Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching))));
+            Assert.That(rig.Logger.Lines.Concat(rig.WorkLogger.Lines).SelectMany(line => line.Text),
+                Has.None.Matches<char>(char.IsControl));
+        });
+    }
+
+    /// <summary>The line the controller logs as it holds a state's work, with the head's code.</summary>
+    private static string HeldLine(Contract.State.OperatingState state)
+    {
+        var held = new WorkHeldHoles(state, HeadFailed);
+        return MessageText.Format(ControllerMessage.WorkHeld, held);
+    }
+
+    /// <summary>The line the controller logs as it drops a failure from a state already left.</summary>
+    private static string DroppedLine(long generation)
+    {
+        var dropped = new StaleInputDroppedHoles(InputKind.WorkFailed, generation, generation + 1);
+        return MessageText.Format(ControllerMessage.StaleInputDropped, dropped);
+    }
+}

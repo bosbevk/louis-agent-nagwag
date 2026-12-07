@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera;
@@ -169,4 +170,101 @@ public class PretendCameraTests
             Assert.That(frame.Jpeg.Span[..2].ToArray(), Is.EqualTo(new byte[] { 0xFF, 0xD8 }));
         });
     }
+
+    /// <summary>A new camera answers for its two parts, the camera module and the head's position, both ok.</summary>
+    [Test]
+    public async Task ANewCamera_AnswersItsTwoPartsOk()
+    {
+        var health = await new PretendCamera().CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health,
+            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition) }));
+    }
+
+    /// <summary>A failure a test sets is answered for that part, and the other part stays ok.</summary>
+    [Test]
+    public async Task AFailureSet_IsAnsweredForThatPartAlone()
+    {
+        var camera = new PretendCamera();
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
+
+        camera.Answer(lost);
+        var health = await camera.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), lost }));
+    }
+
+    /// <summary>
+    /// With its head failed, a pan fails as a real driver's would, naming the head and why, and the camera stays
+    /// where it was; a failed camera module alone still turns.
+    /// </summary>
+    [Test]
+    public async Task WithItsHeadFailed_APanFailsNamingTheHead_AndTheCameraDoesNotMove()
+    {
+        var camera = new PretendCamera();
+        await camera.PanToAsync(10, CancellationToken.None);
+        var stuck = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
+        camera.Answer(stuck);
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => camera.PanToAsync(20, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.HeadPosition));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(camera.Degrees, Is.EqualTo(10));
+        });
+    }
+
+    /// <summary>A camera whose module alone has failed still turns: the pan needs only its head.</summary>
+    [Test]
+    public async Task WithOnlyItsModuleFailed_APanStillTurns()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
+
+        await camera.PanToAsync(20, CancellationToken.None);
+
+        Assert.That(camera.Degrees, Is.EqualTo(20));
+    }
+
+    /// <summary>
+    /// With its module failed, a picture fails as a real driver's would, naming the module and why; a failed head
+    /// alone still takes one.
+    /// </summary>
+    [Test]
+    public async Task WithItsModuleFailed_ACaptureFailsNamingTheModule_AndAFailedHeadAloneDoesNot()
+    {
+        var blind = new PretendCamera();
+        blind.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
+        var stuck = new PretendCamera();
+        stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => blind.CaptureAsync(CancellationToken.None));
+        var frame = await stuck.CaptureAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.CameraModule));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(frame.Jpeg.IsEmpty, Is.False);
+        });
+    }
+
+    /// <summary>A part the camera doesn't hold is refused, naming the health as what's wrong.</summary>
+    [Test]
+    public void APartItDoesntHold_IsRefused()
+    {
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+
+        var refusal = Assert.Throws<ArgumentException>(() => new PretendCamera().Answer(radar));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("health"));
+    }
+
+    /// <summary>A check whose caller has already given up answers nothing.</summary>
+    [Test]
+    public void ACheckAlreadyCancelled_Throws() =>
+        Assert.That(async () => await new PretendCamera().CheckHealthAsync(new CancellationToken(canceled: true)),
+            Throws.InstanceOf<OperationCanceledException>());
 }

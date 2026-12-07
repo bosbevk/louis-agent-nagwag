@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Thermal;
 
@@ -51,4 +52,38 @@ public class PretendThermalSensorTests
         Assert.That(
             async () => await new PretendThermalSensor().FindHotspotsAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
+
+    /// <summary>
+    /// With the sensor not ok, a search fails as a real driver's would, naming the sensor and why, and finds nothing.
+    /// </summary>
+    [Test]
+    public void WithTheSensorFailed_ASearchFailsNamingIt()
+    {
+        var sensor = new PretendThermalSensor();
+        sensor.Sense([Person]);
+        sensor.Answer(new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, PartReason.BadReadings));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => sensor.FindHotspotsAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.ThermalSensor));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.BadReadings));
+        });
+    }
+
+    /// <summary>A new sensor answers for itself, ok, and then the failure a test sets.</summary>
+    [Test]
+    public async Task TheSensor_AnswersOk_ThenTheFailureSet()
+    {
+        var sensor = new PretendThermalSensor();
+        var dim = new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, PartReason.BadReadings);
+
+        var before = await sensor.CheckHealthAsync(CancellationToken.None);
+        sensor.Answer(dim);
+        var after = await sensor.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(before, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.ThermalSensor) }));
+        Assert.That(after, Is.EqualTo(new[] { dim }));
+    }
 }

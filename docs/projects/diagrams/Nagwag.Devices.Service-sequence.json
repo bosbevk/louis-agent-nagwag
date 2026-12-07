@@ -1,10 +1,11 @@
 {
   "kind": "sequence",
   "title": "Nagwag.Devices.Service: a pan, a picture, and their refusals",
-  "caption": "The range is asked first and the camera's work second, and only a job both allow reaches the camera. A picture is kept in the store and answered as a link, which resources/read serves back while the store holds it.",
+  "caption": "Every call passes the gate first, which reads the camera's ticket once and lets in only a tool its state allows, here Detection. Then the range is asked and the camera's work, under that ticket, and only a job all three allow reaches the camera. A picture is kept in the store and answered as a link, which resources/read serves back while the store holds it.",
   "sequence": {
     "participants": [
       { "id": "C", "icon": "user", "tone": "blue", "label": "An MCP client" },
+      { "id": "G", "icon": "shield", "tone": "green", "label": "ToolGate" },
       { "id": "T", "icon": "settings", "tone": "green", "label": "CameraTools" },
       { "id": "M", "icon": "clock", "tone": "green", "label": "CameraWork" },
       { "id": "P", "icon": "box", "tone": "green", "label": "The camera" },
@@ -14,17 +15,21 @@
     "steps": [
       { "step": "message", "from": "C", "to": "T", "text": "tools/list" },
       { "step": "reply", "from": "T", "to": "C", "text": "the tools of the parts it has, the camera's two among them, each with its title and hints" },
-      { "step": "message", "from": "C", "to": "T", "text": "camera_set_pan, degrees 30" },
+      { "step": "message", "from": "C", "to": "G", "text": "camera_set_pan, degrees 30" },
+      { "step": "note", "over": ["G"], "text": "the ticket's state, Detection, allows a pan" },
+      { "step": "message", "from": "G", "to": "T", "text": "the call, admitted with its ticket" },
       { "step": "note", "over": ["T"], "text": "the range allows 30" },
-      { "step": "message", "from": "T", "to": "M", "text": "TryTake(turn to 30)" },
+      { "step": "message", "from": "T", "to": "M", "text": "TryTake(turn to 30, ticket)" },
       { "step": "reply", "from": "M", "to": "T", "text": "taken" },
       { "step": "message", "from": "T", "to": "P", "text": "PanToAsync(30, token)" },
       { "step": "message", "from": "T", "to": "M", "text": "Free()" },
       { "step": "reply", "from": "T", "to": "C", "text": "30" },
-      { "step": "message", "from": "C", "to": "T", "text": "camera_set_pan, degrees 400" },
+      { "step": "message", "from": "C", "to": "G", "text": "camera_set_pan, degrees 400" },
+      { "step": "message", "from": "G", "to": "T", "text": "the call, admitted with its ticket" },
       { "step": "reply", "from": "T", "to": "C", "text": "isError: only -35 to 35, it did not move" },
-      { "step": "message", "from": "C", "to": "T", "text": "camera_capture_frame" },
-      { "step": "message", "from": "T", "to": "M", "text": "TryTake(capture)" },
+      { "step": "message", "from": "C", "to": "G", "text": "camera_capture_frame" },
+      { "step": "message", "from": "G", "to": "T", "text": "the call, admitted with its ticket" },
+      { "step": "message", "from": "T", "to": "M", "text": "TryTake(capture, ticket)" },
       { "step": "reply", "from": "M", "to": "T", "text": "taken" },
       { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(token), then Degrees" },
       { "step": "message", "from": "T", "to": "M", "text": "Free()" },
@@ -34,7 +39,7 @@
       { "step": "message", "from": "C", "to": "R", "text": "resources/read, the link's address" },
       { "step": "message", "from": "R", "to": "S", "text": "TryFind(captureId)" },
       { "step": "reply", "from": "R", "to": "C", "text": "one image/jpeg blob, or not found as the SDK answers it" },
-      { "step": "note", "over": ["C", "P"], "text": "a job asked for while another is under way is refused at once, isError, naming the turn or the picture; a cancelled call stops the camera, and Free() still runs" }
+      { "step": "note", "over": ["C", "P"], "text": "a tool the state doesn't allow is refused by the gate, isError, naming the tool and the state, and no tool is asked; a job asked for while another is under way is refused at once, naming the turn or the picture; a cancelled call stops the camera, and Free() still runs" }
     ]
   }
 }

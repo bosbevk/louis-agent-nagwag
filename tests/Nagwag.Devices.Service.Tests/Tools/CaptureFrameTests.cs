@@ -1,13 +1,26 @@
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Tools;
@@ -29,18 +42,26 @@ public class CaptureFrameTests
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
+    private CameraStates _states = null!;
 
-    /// <summary>A store with the real limits, on a clock that moves only when a test moves it.</summary>
+    /// <summary>
+    /// A store with the real limits, on a clock that moves only when a test moves it, and the camera's state.
+    /// </summary>
     [SetUp]
     public void SetUp()
     {
         _clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 21, 30, 5, TimeSpan.Zero));
         _store = new FrameStore(FrameLimits.Default, _clock);
+        _states = new CameraStates(_clock);
     }
 
-    /// <summary>The store's timer goes with it.</summary>
+    /// <summary>The store's timer and the state's lease go with them.</summary>
     [TearDown]
-    public void TearDown() => _store.Dispose();
+    public void TearDown()
+    {
+        _store.Dispose();
+        _states.Dispose();
+    }
 
     /// <summary>
     /// The tool is listed under its wire name and title: it only looks, destroys nothing, keeps a new picture each
@@ -92,6 +113,31 @@ public class CaptureFrameTests
         });
     }
 
+    /// <summary>
+    /// The picture is kept with the state and the generation of the ticket its call was let in under, and the stamp
+    /// stays when the camera moves on.
+    /// </summary>
+    [Test]
+    public async Task APicture_IsStamped_WithTheTicketItWasLetInUnder()
+    {
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        _states.TryChange(StateInput.PresenceSensed(), out _);
+        var inDetection = _states.Ticket;
+        await using var mcp = await ServedAsync(new PretendCamera());
+
+        var link = LinkOf(await CaptureAsync(mcp.Client));
+        _states.TryChange(StateInput.PresenceGone(drivingEventAccepted: false), out _);
+
+        Assert.That(GateCamera.TryRead(link.Uri, out var id), Is.True);
+        Assert.That(_store.TryFindStamp(id, out var stamp), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(inDetection.State, Is.EqualTo(OperatingState.Detection));
+            Assert.That(_states.Current, Is.Not.EqualTo(OperatingState.Detection));
+            Assert.That(stamp, Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation)));
+        });
+    }
+
     /// <summary>Reading the link answers the very picture the pretend camera showed.</summary>
     [Test]
     public async Task ReadingTheLink_AnswersThePictureTheCameraShowed()
@@ -116,9 +162,14 @@ public class CaptureFrameTests
 
         var first = LinkOf(await CaptureAsync(mcp.Client));
         var second = LinkOf(await CaptureAsync(mcp.Client));
+        var firstRead = BytesOf(await mcp.Client.ReadResourceAsync(first.Uri));
+        var secondRead = BytesOf(await mcp.Client.ReadResourceAsync(second.Uri));
 
-        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(first.Uri)), Is.EqualTo(camera.Picture(1)));
-        Assert.That(BytesOf(await mcp.Client.ReadResourceAsync(second.Uri)), Is.EqualTo(camera.Picture(2)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstRead, Is.EqualTo(camera.Picture(1)));
+            Assert.That(secondRead, Is.EqualTo(camera.Picture(2)));
+        });
     }
 
     /// <summary>
@@ -138,6 +189,45 @@ public class CaptureFrameTests
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTooLarge, refusal)));
             Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>A picture no gate let in is refused, saying so, and the camera is never asked.</summary>
+    [Test]
+    public async Task APictureWithNoTicket_IsRefused_AndTheCameraIsNotAsked()
+    {
+        var camera = new HeldCamera(stopsAt: 0);
+        await using var mcp = await ServedAsync(camera, filters: null);
+        var notAdmitted = new NotAdmittedHoles(CaptureFrame);
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(camera.CapturesAsked, Is.Zero);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>A picture let in under a state the camera has since left is refused as stale; none is taken.</summary>
+    [Test]
+    public async Task APictureFromAStateLeft_IsRefused_AndNoneIsTaken()
+    {
+        var camera = new HeldCamera(stopsAt: 0);
+        var inBoot = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await using var mcp = await ServedAsync(camera, Admitting.Under(inBoot));
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(camera.CapturesAsked, Is.Zero);
             Assert.That(_store.Count, Is.Zero);
         });
     }
@@ -190,6 +280,32 @@ public class CaptureFrameTests
         Assert.That((await capture).IsError, Is.Not.True);
     }
 
+    /// <summary>
+    /// A picture a deaf camera answers only after the camera left the state the call was let in under is never kept
+    /// or answered: behind the real gate, the caller is asked again, and the store holds nothing.
+    /// </summary>
+    [Test]
+    public async Task APictureAnsweredAfterItsStateEnded_IsAskedAgain_AndNothingIsKept()
+    {
+        var camera = new HeldCamera(stopsAt: 0, deaf: true);
+        var gate = await GateOverAsync(camera);
+        await using var mcp = await ServedAsync(camera, filters => filters.CallToolFilters.Add(gate.Guard));
+        var capture = CaptureAsync(mcp.Client);
+        await camera.Capturing.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        camera.LetGo();
+        var result = await capture;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
     /// <summary>A picture whose call is cancelled frees the camera, which takes the next job.</summary>
     [Test]
     public async Task ACancelledPicture_FreesTheCamera_ForTheNextJob()
@@ -206,15 +322,25 @@ public class CaptureFrameTests
         camera.LetGo();
         var next = await PanAsync(mcp.Client, 20);
 
-        Assert.That(next.IsError, Is.Not.True);
-        Assert.That(camera.Degrees, Is.EqualTo(20));
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.IsError, Is.Not.True);
+            Assert.That(camera.Degrees, Is.EqualTo(20));
+        });
     }
 
-    /// <summary>A server with the camera's tools and the frame resource on this test's store, and a client.</summary>
-    private Task<InMemoryMcp> ServedAsync(ICamera camera)
+    /// <summary>
+    /// A server with the camera's tools and the frame resource on this test's store, every call let in under the
+    /// camera's state now, and a client.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera) => ServedAsync(camera, Admitting.Now(_states));
+
+    /// <summary>The same server, its calls let in, or not, by these filters.</summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var tools = new CameraTools(EyeRange, camera, _store, GateCamera);
-        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)]);
+        var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states),
+            LonePartCalls.Create());
+        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
     }
 
     /// <summary>Asks for a picture, as the brain will; a call that never answers fails the test.</summary>
@@ -232,6 +358,23 @@ public class CaptureFrameTests
     /// <summary>The one link a picture answers.</summary>
     private static ResourceLinkBlock LinkOf(CallToolResult result) =>
         result.Content.OfType<ResourceLinkBlock>().Single();
+
+    /// <summary>
+    /// The real gate in front of the picture tool, which it lets in in every state, over a register this camera and
+    /// the test's store have answered.
+    /// </summary>
+    private async Task<ToolGate> GateOverAsync(ICamera camera)
+    {
+        HealthRegister.Source[] parts =
+        [
+            new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_store, [DevicePart.FrameStore])
+        ];
+        var register = new HealthRegister(DeviceProfile.Camera, parts, NullLogger<HealthRegister>.Instance);
+        await register.RefreshAsync(CancellationToken.None);
+        var permissions = new CallPermissions(new HashSet<DeviceTool> { DeviceTool.CameraCaptureFrame });
+        return new ToolGate(_states, permissions, register, NullLogger<ToolGate>.Instance);
+    }
 
     /// <summary>The bytes of the one blob a read answers.</summary>
     private static byte[] BytesOf(ReadResourceResult read) =>

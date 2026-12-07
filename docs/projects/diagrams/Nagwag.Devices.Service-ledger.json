@@ -1,0 +1,84 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the event ledger",
+  "caption": "EventLedger reads what the event flow brings, in the state the camera is in, and follows each change the table makes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives in memory.",
+  "classes": {
+    "types": [
+      {
+        "id": "ledger",
+        "name": "EventLedger",
+        "kind": "class",
+        "members": [
+          "+Driving: the event that drives, or none",
+          "+Causes",
+          "+Find(id)",
+          "+Read(input, state): StateInput list",
+          "+Follow(input, transition): StateInput list"
+        ]
+      },
+      {
+        "id": "record",
+        "name": "EventRecord",
+        "kind": "class",
+        "members": [
+          "+Id, Area, Order",
+          "+Outcomes, in the order they came",
+          "+IsFinished, IsEligible",
+          "+TakeTurn(): its outcomes fed again"
+        ]
+      },
+      {
+        "id": "causes",
+        "name": "AlertCauses",
+        "kind": "class",
+        "members": [
+          "+Focus: the oldest danger left",
+          "+Count, Holds(danger), Holds(request)",
+          "+AddDanger, Open, Release"
+        ]
+      },
+      {
+        "id": "closed",
+        "name": "ClosedRequests",
+        "kind": "class",
+        "members": [
+          "+IsClosed(request), Close(request)",
+          "  handed to the ledger; in memory today"
+        ]
+      },
+      {
+        "id": "input",
+        "name": "FlowInput",
+        "kind": "abstract",
+        "members": [
+          "  an EventOutcome or an AlertControl"
+        ]
+      },
+      {
+        "id": "transition",
+        "name": "Transition",
+        "kind": "record",
+        "members": [
+          "+Row, From, To"
+        ]
+      },
+      {
+        "id": "state",
+        "name": "StateInput",
+        "kind": "record",
+        "members": [
+          "  the inputs the ledger answers, such as",
+          "  PendingWaiting and AlertStanding"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "ledger", "to": "record", "kind": "creates" },
+      { "from": "ledger", "to": "causes", "kind": "holds" },
+      { "from": "ledger", "to": "closed", "kind": "uses" },
+      { "from": "ledger", "to": "input", "kind": "uses" },
+      { "from": "ledger", "to": "transition", "kind": "uses" },
+      { "from": "ledger", "to": "state", "kind": "creates" }
+    ]
+  }
+}

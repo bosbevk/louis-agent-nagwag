@@ -2,7 +2,6 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Nagwag.Devices.Service.Guards;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -40,8 +39,8 @@ public sealed class DeviceService : IAsyncDisposable
         var refusal = RefusalOf(addresses);
         if (refusal is null)
         {
-            // Only now, with the addresses checked, may a request get past the gate.
-            _app.Services.GetRequiredService<StartupGate>().Open();
+            // Only now, with the addresses checked, may a request get past the gate, and the camera start its work.
+            _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
         }
 

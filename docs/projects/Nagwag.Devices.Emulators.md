@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor and a pretend speaker, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker and a pretend event flow, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references only the contract, and the device service references it.
 
@@ -15,9 +15,10 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test. The table
-after it is the place to look things up.
+Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, and a
+pretend event flow for the siren's board's word. The story below follows one pan of the camera, then a picture it
+takes, then the three others, each set by a test, the health each one answers, and last the flow. The table after it
+is the place to look things up.
 
 ## How it works
 
@@ -70,8 +71,8 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 The camera's own folder holds ten real photographs taken at night, one for each of ten scenes: an empty garden, one
 person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
 difficult scene. They're openly licensed, each used unchanged apart from its size, and only under a licence Nagwag
-may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes. `pictures.json` beside them holds
-each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
+may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes.
+`pictures.json` beside them holds each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
 unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
 credits each one. They're fixtures for the pretend camera, not a benchmark that proves anything can see people or
 animals.
@@ -83,7 +84,8 @@ device service included, so a camera given no folder finds its own wherever it r
 
 `PretendPresenceSensor` keeps the contract's `IPresenceSensor`. At first it senses nothing: the radar sees nothing, at
 0 metres, and nothing is warm. A test calls `Sense` with a `PresenceReading`, and from then on `ReadAsync` answers
-just that reading.
+just that reading. Its radar reaches 5 metres, the most the LD2410C's manual declares for the real one, and a reading
+a test sets further off is still answered as it was set.
 
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
@@ -98,20 +100,64 @@ isn't kept.
 the contract's interfaces, can't reach them. Each pretend part a test can set while a tool reads it keeps its state
 behind a plain lock, so a reading is never half old and half new.
 
+### 7. Each part answers its health, ok until a test says otherwise
+
+Every pretend part answers `CheckHealthAsync` for the parts its real twin holds. The camera answers for its camera
+module and its head's position, the presence sensor for its radar and its heat sensor apart, the thermal sensor for
+itself and the speaker for itself. At first each part answers ok.
+
+A test calls `Answer` with a `PartHealth`, and from then on that part answers it, while the others stay as they were.
+So a test can fail the radar and keep the heat sensor ok, the way one of two real sensors can fail alone. A health for
+a part the pretend doesn't hold, such as the speaker's given to the camera, is refused with an `ArgumentException`
+that names `health`, so a test can't fail a part that isn't there. A check whose caller has already given up answers
+nothing.
+
+A failure a test sets also changes what the part does, the way a real driver's fault does. Anything but ok counts, a
+degraded part too. With its head failed, the camera can't turn: a pan fails with a `PartFailedException` naming the
+head and the reason the test gave, and the camera stays where it was. With its camera module failed, a picture fails
+the same way, naming the module, while the head still turns; and a failed head alone still takes a picture. A failed
+thermal sensor fails a search for hotspots, and a failed speaker fails an utterance and keeps nothing as said, each
+naming itself.
+
+The presence sensor is the one that never fails a reading. A failed radar or heat sensor still reads, and the device
+service learns of it from the part's health, never from a fault the reading reports.
+
+Each pretend part keeps its answers in a `PretendHealth` of its own, given the parts it holds in the order it answers
+them. It keeps them behind a plain lock, as the readings are kept. `Answer`, like `Sense`, belongs to the pretend
+classes, so the device service can't reach it.
+
+### 8. The siren's board's word, sent by a test
+
+The camera hears what the siren's board decided about its events, and its alert requests and clears, on one flow.
+Until the board's side is built, `PretendEventFlow` stands in for it. A test calls `Send` with an outcome or a
+control, and whoever reads the flow gets each one in the order it was sent, none dropped. A reader opens the flow
+first, as the contract asks, and a read before any open, or after the connection was dropped and before the next
+open, is refused. A reader with nothing to read waits for the next input, and stops waiting when it cancels.
+
+A test can play a board that goes away, too. `Drop` cuts the connection a reader holds, so its read ends with the
+contract's `FlowLostException`. `HoldDown` makes every open from then on lost the same way, and `Restore` lets the
+next one connect. What a test sends meanwhile isn't lost: it waits, in its order, for the reader that opens the flow
+again. `Attempts` counts every open a reader tried, lost or not. Inside, it's a .NET channel with no limit and one
+reader, the camera's, and a connection is a cancellation source that `Drop` cancels. `Send`, `Drop`, `HoldDown` and
+`Restore`, like `Sense`, belong to the pretend class, so the device service, which holds only the contract's
+`IEventFlow`, can't reach them.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
-| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it |
-| `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them |
-| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order |
+| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
+| `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
+| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
+| `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
+| `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
 
 ## Configuration
 
@@ -144,6 +190,24 @@ and a count inside its range, that the empty garden expects nothing, and that ev
 nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
+
+For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
+failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
+refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan
+fails naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its
+module failed a picture fails naming the module and the reason, while a camera with only its head failed still takes
+one. `PretendPresenceSensorTests` holds that the radar and the heat sensor answer apart, that the radar failed leaves
+the heat sensor ok, and that the speaker's health is refused. It also holds that the radar reaches 5 metres, and that
+a reading past the reach is still read as it was set. The thermal sensor's and the speaker's tests hold that each
+answers ok, then the failure a test set, and that once failed each fails its call naming itself and the reason: the
+thermal sensor though a test had it sense someone and set it only degraded, and the speaker keeping nothing as said.
+
+`PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
+order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
+that cancels stops waiting as its own cancellation, never as a loss. A read before the flow is open is refused. An
+open while the flow is held down is lost, and the first after it is restored opens it, two attempts in all. A drop
+ends the read under way as lost, a read after it is refused until the flow is opened again, and the two inputs sent
+meanwhile are read after that, in their order.
 
 ## Limits and plans
 

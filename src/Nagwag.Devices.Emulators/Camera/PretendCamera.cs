@@ -1,11 +1,14 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Emulators.Health;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, refuses past it,
-/// and takes its pictures from a folder: the first by name, until a test shows another.
+/// and takes its pictures from a folder: the first by name, until a test shows another. Its camera module and head's
+/// position answer ok, until a test sets a failure; with its head failed, it can't turn.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor and a
@@ -20,6 +23,7 @@ public sealed class PretendCamera : ICamera
     private const string JpegExtension = ".jpg";
 
     private readonly Lock _gate = new();
+    private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
     private readonly Lazy<IReadOnlyList<string>> _pictures;
     private string? _shown;
 
@@ -51,6 +55,13 @@ public sealed class PretendCamera : ICamera
             _shown = fileName;
     }
 
+    /// <summary>Makes the camera module or the head's position answer this health from now on.</summary>
+    public void Answer(PartHealth health) => _health.Answer(health);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        _health.CheckAsync(cancellationToken);
+
     /// <inheritdoc />
     public Task PanToAsync(int degrees, CancellationToken cancellationToken)
     {
@@ -62,6 +73,10 @@ public sealed class PretendCamera : ICamera
         if (!Reach.Allows(degrees))
             return Task.FromException(new ArgumentOutOfRangeException(nameof(degrees), degrees, null));
 
+        // A head a test failed can't turn: the pan fails as a real driver's does, naming the head and why.
+        if (_health.FaultOf(DevicePart.HeadPosition) is { } headFault)
+            return Task.FromException(headFault);
+
         Degrees = degrees;
         return Task.CompletedTask;
     }
@@ -70,6 +85,10 @@ public sealed class PretendCamera : ICamera
     public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // A module a test failed takes no picture: the capture fails as a real driver's does, naming the module.
+        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+            throw moduleFault;
 
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
         return new CameraFrame(jpeg, Clock.GetUtcNow());

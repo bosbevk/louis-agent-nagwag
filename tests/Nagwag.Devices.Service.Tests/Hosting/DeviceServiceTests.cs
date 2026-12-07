@@ -6,14 +6,18 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Messages;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
-using Nagwag.Devices.Service.Tests.Tools;
+using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Events;
+using Nagwag.Devices.Service.Tests.State;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
@@ -47,23 +51,44 @@ public class DeviceServiceTests
     public async Task TheService_ServesAPicture_AtAnAddressWithItsDeviceId()
     {
         var camera = new ReusingCamera(32);
-        await using var device = await InMemoryDeviceService.StartAsync(camera, "--Device:Id=gate-camera");
+        await using var scenario = new CameraScenario(camera, "--Device:Id=gate-camera");
+        await scenario.StartInDetectionAsync();
 
-        var taken = await device.Client.CallToolAsync("camera_capture_frame").AsTask().WaitAsync(Patience);
+        var taken = await scenario.Client.CallToolAsync("camera_capture_frame").AsTask().WaitAsync(Patience);
         var link = taken.Content.OfType<ResourceLinkBlock>().Single();
-        var read = await device.Client.ReadResourceAsync(link.Uri);
+        var read = await scenario.Client.ReadResourceAsync(link.Uri);
 
         Assert.That(link.Uri, Does.StartWith("nagwag://camera/gate-camera/frames/"));
         Assert.That(((BlobResourceContents)read.Contents.Single()).DecodedData.ToArray(),
             Is.EqualTo(camera.Picture(1)));
     }
 
+    /// <summary>
+    /// A controller that fails, here on a board's flow whose read throws what isn't a loss, stops the whole service,
+    /// so it never serves tools under a state that no longer moves.
+    /// </summary>
+    [Test]
+    public async Task AControllerThatFails_StopsTheService()
+    {
+        var flow = new FlowReaderTests.ScriptedFlow(onRead: new InvalidOperationException("the board's own bug"));
+        await using var device = await InMemoryDeviceService.StartAsync(parts => parts
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithThermalSensor(new PretendThermalSensor())
+            .WithSpeaker(new PretendSpeaker())
+            .WithEventFlow(flow));
+
+        await ControllerRig.UntilAsync(() => device.Lifetime.ApplicationStopping.IsCancellationRequested,
+            "The service's stop after its controller failed");
+
+        Assert.That(device.Lifetime.ApplicationStopping.IsCancellationRequested, Is.True);
+    }
+
     /// <summary>A server that tells no address proves nothing, so the service stops rather than run unseen.</summary>
     [Test]
     public async Task AServerWithNoAddressToCheck_IsStopped()
     {
-        await using var service = DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        await using var service = CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web.UseTestServer())
             .Build();
 
@@ -117,15 +142,19 @@ public class DeviceServiceTests
         });
     }
 
-    /// <summary>A pan cancelled on the client over HTTP reaches the camera, which stops where it got to.</summary>
+    /// <summary>
+    /// A pan cancelled on the client over HTTP reaches the camera, which stops where it got to. The camera is in
+    /// Detection, where a caller may pan.
+    /// </summary>
     [Test]
     public async Task APanCancelledOverHttp_StopsTheCamera_WhereItReached()
     {
         var camera = new HeldCamera(stopsAt: 12);
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartInDetectionAsync();
         using var cancel = new CancellationTokenSource();
         var arguments = new Dictionary<string, object?> { ["degrees"] = 30 };
-        var pan = device.Client.CallToolAsync("camera_set_pan", arguments, cancellationToken: cancel.Token).AsTask();
+        var pan = scenario.Client.CallToolAsync("camera_set_pan", arguments, cancellationToken: cancel.Token).AsTask();
         await camera.Turning.WaitAsync(Patience);
 
         await cancel.CancelAsync();
@@ -143,7 +172,7 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_TheServiceListensOnLoopbackOnly()
     {
-        await using var service = DeviceServiceBuilder.Create([]).WithCamera(new PretendCamera()).Build();
+        await using var service = CompleteCamera.Create(new PretendCamera()).Build();
 
         await service.StartAsync();
 
@@ -158,8 +187,7 @@ public class DeviceServiceTests
     [Test]
     public async Task OnKestrel_AnAddressBeyondTheTwo_StopsTheService_NamingIt()
     {
-        await using var service = DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        await using var service = CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Parse("127.0.0.2"), 5101)))
             .Build();
         var notLoopback = new AddressNotLoopbackHoles("http://127.0.0.2:5101");
@@ -174,8 +202,7 @@ public class DeviceServiceTests
     /// The service in memory with this work running inside it, and no address told, so it is refused as it starts.
     /// </summary>
     private static DeviceService ServiceWith(StoppingWork work) =>
-        DeviceServiceBuilder.Create([])
-            .WithCamera(new PretendCamera())
+        CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services => services.AddSingleton<IHostedService>(work)))

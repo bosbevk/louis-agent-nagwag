@@ -5,6 +5,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Frames;
 
 namespace Nagwag.Devices.Service.Tests.Frames;
@@ -17,6 +18,9 @@ namespace Nagwag.Devices.Service.Tests.Frames;
 public class FrameResourceTests
 {
     private const string AgreedBefore2026 = "2025-11-25";
+
+    /// <summary>The stamp every picture here is kept with; reading one back doesn't look at it.</summary>
+    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1);
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
@@ -56,8 +60,8 @@ public class FrameResourceTests
     }
 
     /// <summary>
-    /// The resource is listed once, as a template with this device's id written in and the picture's type, and
-    /// never as a resource of its own.
+    /// The resource is listed once, under the contract's name for a camera's picture, as a template with this
+    /// device's id written in and the picture's type, and never as a resource of its own.
     /// </summary>
     [Test]
     public async Task TheTemplate_IsListed_AndNoResourceIs()
@@ -68,9 +72,13 @@ public class FrameResourceTests
         var resources = await mcp.Client.ListResourcesAsync();
 
         Assert.That(templates, Has.Count.EqualTo(1));
-        Assert.That(templates[0].UriTemplate, Is.EqualTo("nagwag://camera/gate-camera/frames/{captureId}"));
-        Assert.That(templates[0].MimeType, Is.EqualTo("image/jpeg"));
-        Assert.That(resources, Is.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(templates[0].Name, Is.EqualTo("camera_frame"));
+            Assert.That(templates[0].UriTemplate, Is.EqualTo("nagwag://camera/gate-camera/frames/{captureId}"));
+            Assert.That(templates[0].MimeType, Is.EqualTo("image/jpeg"));
+            Assert.That(resources, Is.Empty);
+        });
     }
 
     /// <summary>A read reaches a resource's own match and read with the address just as the client sent it.</summary>
@@ -92,7 +100,7 @@ public class FrameResourceTests
     public async Task AKeptPicture_IsReadAsItsOwnBytes_Twice()
     {
         byte[] jpeg = [0xFF, 0xD8, 0x01, 0x02, 0x03];
-        Assert.That(_store.TryKeep(new CameraFrame(jpeg, _clock.GetUtcNow()), out var id), Is.True);
+        Assert.That(_store.TryKeep(new CameraFrame(jpeg, _clock.GetUtcNow()), Stamp, out var id), Is.True);
         await using var mcp = await ServedAsync();
         var uri = _address.Write(id);
 
@@ -165,7 +173,7 @@ public class FrameResourceTests
     /// <summary>Keeps a small picture, and gives its id.</summary>
     private FrameId Keep()
     {
-        Assert.That(_store.TryKeep(new CameraFrame([0xFF, 0xD8], _clock.GetUtcNow()), out var id), Is.True);
+        Assert.That(_store.TryKeep(new CameraFrame([0xFF, 0xD8], _clock.GetUtcNow()), Stamp, out var id), Is.True);
         return id;
     }
 

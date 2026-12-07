@@ -1,0 +1,75 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: a generation and a lease",
+  "caption": "CameraStates holds the camera's state, its generation and its lease, and changes all three at once by the TransitionTable, cancelling the lease of the state that ended. Its gate is reached only through Hold(), a guard that alone asks whether a StateTicket is still current. CameraWork and SpeechTurn take their turn under that gate, always with a ticket: a turn is refused when the state has changed since, and otherwise hands back the call's token joined to the ticket's lease.",
+  "classes": {
+    "types": [
+      {
+        "id": "states",
+        "name": "CameraStates",
+        "kind": "class",
+        "members": [
+          "+Current",
+          "+Ticket",
+          "+TryChange(input, out transition)",
+          "  a change ends the old lease",
+          "+Hold(): the gate, until disposed"
+        ]
+      },
+      {
+        "id": "held",
+        "name": "CameraStates.Held",
+        "kind": "struct",
+        "members": [
+          "a ref struct, never held across an await",
+          "+IsCurrent(ticket)",
+          "+Dispose(): lets the gate go"
+        ]
+      },
+      {
+        "id": "ticket",
+        "name": "StateTicket",
+        "kind": "record",
+        "members": [
+          "+Generation",
+          "+Since: when the state began",
+          "+Lease: CancellationToken"
+        ]
+      },
+      {
+        "id": "table",
+        "name": "TransitionTable",
+        "kind": "static",
+        "members": [
+          "+TryFind(state, input, out transition)"
+        ]
+      },
+      {
+        "id": "work",
+        "name": "CameraWork",
+        "kind": "class",
+        "members": [
+          "+TryTake(job, ticket, token, out joined, out refusal)",
+          "+Free()"
+        ]
+      },
+      {
+        "id": "turn",
+        "name": "SpeechTurn",
+        "kind": "class",
+        "members": [
+          "+TryTake(ticket, token, out joined, out refusal)",
+          "+Free()"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "states", "to": "table", "kind": "uses" },
+      { "from": "states", "to": "ticket", "kind": "creates" },
+      { "from": "states", "to": "held", "kind": "creates" },
+      { "from": "work", "to": "states", "kind": "holds" },
+      { "from": "turn", "to": "states", "kind": "holds" },
+      { "from": "held", "to": "ticket", "kind": "uses" }
+    ]
+  }
+}

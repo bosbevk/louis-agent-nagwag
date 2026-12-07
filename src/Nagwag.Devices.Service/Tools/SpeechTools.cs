@@ -3,8 +3,11 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
@@ -19,18 +22,26 @@ namespace Nagwag.Devices.Service.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public sealed class SpeechTools
 {
+    /// <summary>The part an utterance asks.</summary>
+    private static readonly DevicePart[] Speaker = [DevicePart.Speaker];
+
     private readonly ISpeaker _speaker;
     private readonly SpeechLimits _limits;
     private readonly SpeechTurn _turn;
     private readonly TimeProvider _clock;
+    private readonly PartCalls _calls;
 
-    /// <summary>The speaker's tool, for a speaker kept within these limits, one turn at a time.</summary>
-    public SpeechTools(ISpeaker speaker, SpeechLimits limits, SpeechTurn turn, TimeProvider clock)
+    /// <summary>
+    /// The speaker's tool, for a speaker kept within these limits, one turn at a time, and asked only through the
+    /// calls that mark a failed speaker down.
+    /// </summary>
+    public SpeechTools(ISpeaker speaker, SpeechLimits limits, SpeechTurn turn, TimeProvider clock, PartCalls calls)
     {
         _speaker = speaker;
         _limits = limits;
         _turn = turn;
         _clock = clock;
+        _calls = calls;
 
         // Speaking changes the world outside and destroys nothing, but each utterance is heard again, so it is never
         // idempotent.
@@ -61,22 +72,30 @@ public sealed class SpeechTools
     public async Task<CallToolResult> SpeakAsync(
         [Description("The plain words to say, at most 200 characters, on one line, with no markup.")]
         string text,
+        RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
     {
-        // A text the device won't say, or an utterance while the speaker speaks or rests, is refused, marked as an
-        // error, and the speaker is never asked.
+        // A call no gate let in runs nothing.
+        if (!AdmittedCall.TryFindTicket(call, DeviceTool.AudioSpeak, out var ticket, out var notAdmitted))
+            return Answer(notAdmitted, isError: true);
+
+        // A text the device won't say, or an utterance in a state left since it was let in, or while the speaker
+        // speaks or rests, is refused, marked as an error, and the speaker is never asked.
         if (!_limits.TryAccept(text, out var notSaid))
             return Answer(notSaid, isError: true);
-        if (!_turn.TryTake(out var notNow))
+        if (!_turn.TryTake(ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
-        // The speaker hears the caller's cancellation and the deadline alike. It returns only once it is silent, so
-        // the turn is freed, and the rest starts, only then, however the utterance ended.
+        // The speaker hears the caller's cancellation, the state's end and the deadline alike, and a fault it reports
+        // marks it down. It returns only once it is silent, so the turn is freed, and the rest starts, only then,
+        // however the utterance ended.
+        using var callOrState = joined;
         using var deadline = new CancellationTokenSource(_limits.Deadline, _clock);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(callOrState.Token, deadline.Token);
         try
         {
-            await _speaker.SpeakAsync(text, _limits.VolumePercent, either.Token);
+            await _calls.RunAsync(Speaker, token => _speaker.SpeakAsync(text, _limits.VolumePercent, token),
+                either.Token);
         }
         // Past the deadline the utterance was cut off, which the caller hears as an error; a caller's own
         // cancellation goes on to the caller, as a pan's does.

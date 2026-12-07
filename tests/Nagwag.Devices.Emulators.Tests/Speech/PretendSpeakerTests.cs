@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Speech;
 
 namespace Nagwag.Devices.Emulators.Tests.Speech;
@@ -39,5 +40,41 @@ public class PretendSpeakerTests
         Assert.That(async () => await speaker.SpeakAsync("Hello.", 60, new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
         Assert.That(speaker.Said, Is.Empty);
+    }
+
+    /// <summary>
+    /// With the speaker failed, an utterance fails as a real driver's would, naming the speaker and why, and isn't
+    /// kept as said.
+    /// </summary>
+    [Test]
+    public void WithTheSpeakerFailed_AnUtteranceFailsNamingIt_AndIsNotKept()
+    {
+        var speaker = new PretendSpeaker();
+        speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated));
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() => speaker.SpeakAsync("Hello.", 60,
+            CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.Speaker));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.Overheated));
+            Assert.That(speaker.Said, Is.Empty);
+        });
+    }
+
+    /// <summary>A new speaker answers for itself, ok, and then the failure a test sets.</summary>
+    [Test]
+    public async Task TheSpeaker_AnswersOk_ThenTheFailureSet()
+    {
+        var speaker = new PretendSpeaker();
+        var quiet = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
+
+        var before = await speaker.CheckHealthAsync(CancellationToken.None);
+        speaker.Answer(quiet);
+        var after = await speaker.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(before, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.Speaker) }));
+        Assert.That(after, Is.EqualTo(new[] { quiet }));
     }
 }

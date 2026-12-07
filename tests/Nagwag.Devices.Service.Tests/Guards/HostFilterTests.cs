@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards;
 
@@ -23,7 +23,7 @@ public class HostFilterTests
     public async Task AHostOfThisMachine_IsServed(string host)
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, host);
 
@@ -39,7 +39,7 @@ public class HostFilterTests
     public async Task AForeignHost_IsRefused()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, "evil.example");
 
@@ -51,7 +51,7 @@ public class HostFilterTests
     public async Task NoHost_IsRefused()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, host: null);
 
@@ -63,7 +63,7 @@ public class HostFilterTests
     public async Task AnEmptyHost_IsRefused()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, "");
 
@@ -75,7 +75,7 @@ public class HostFilterTests
     public async Task AForeignHostWithAnApprovedOrigin_IsRefused()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera);
+        await using var device = await CameraScenario.InDetectionAsync(camera);
 
         var status = await PanRequest.SendAsync(device.Server, Asked, "evil.example", ApprovedOrigin);
 
@@ -87,7 +87,7 @@ public class HostFilterTests
     public async Task EveryHostAllowedInTheSettings_StillRefusesAForeignHost()
     {
         var camera = new PretendCamera();
-        await using var device = await InMemoryDeviceService.StartAsync(camera, "--AllowedHosts=*");
+        await using var device = await CameraScenario.InDetectionAsync(camera, "--AllowedHosts=*");
 
         var status = await PanRequest.SendAsync(device.Server, Asked, "evil.example");
 

@@ -32,6 +32,9 @@ public enum SpeechToolMessage
     [Description("The speaker is still speaking. Ask again once it has finished.")]
     Speaking,
 
+    [Description("The camera's state changed after this call was let in, so the speaker wasn't asked. Ask again.")]
+    StateChanged,
+
     [Description("""
         The speaker is resting after its last utterance. Seconds left before it speaks again: {SecondsLeft}.
         """)]

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Emulators at a glance",
-  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it, and a test sets what it senses through methods of its own.",
+  "caption": "A library of pretend devices: each keeps its real twin's contract with no hardware behind it, and a test sets what it senses, and how each of its parts is doing, through methods of its own.",
   "cards": {
     "rows": [
       {
@@ -40,6 +40,12 @@
             "icon": "message",
             "title": "PretendSpeaker",
             "text": "Plays at once, and keeps each utterance with its volume."
+          },
+          {
+            "id": "flow",
+            "icon": "exchange",
+            "title": "PretendEventFlow",
+            "text": "The board's word, as a test sends it, in its order."
           }
         ]
       },
@@ -55,7 +61,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor and ISpeaker."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow."
           }
         ]
       }
@@ -64,7 +70,8 @@
       { "from": "top", "to": "camera" },
       { "from": "top", "to": "presence" },
       { "from": "top", "to": "thermal" },
-      { "from": "top", "to": "speaker" }
+      { "from": "top", "to": "speaker" },
+      { "from": "top", "to": "flow" }
     ]
   }
 }

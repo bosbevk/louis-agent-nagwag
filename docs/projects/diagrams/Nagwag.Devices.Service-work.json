@@ -1,0 +1,147 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the controller's own work",
+  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is logged with DiagnosticText's clean word of why and queued as WorkFailed with the state's ticket, and WorkFailures picks its code by where it came from; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work, the state and the code, on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down, and any other failure of the driver's is thrown as HeadTurnFailedException.",
+  "classes": {
+    "types": [
+      {
+        "id": "controller",
+        "name": "CameraController",
+        "kind": "class",
+        "members": [
+          "a change: held work cleared, old work",
+          "  ended, then entry, then Start",
+          "WorkFailed: TryRetry, or MarkWorkHeld",
+          "RetryWork: RunAgain"
+        ]
+      },
+      {
+        "id": "ongoing",
+        "name": "OngoingWork",
+        "kind": "class",
+        "members": [
+          "+Start(state, ticket, token)",
+          "+RunAgain(state, ticket, token)",
+          "+TryRetry(ticket, token, out failure)",
+          "+WaitUntilEndedAsync()"
+        ]
+      },
+      {
+        "id": "retries",
+        "name": "WorkRetries",
+        "kind": "static",
+        "members": [
+          "+TryFindPause(failures, out pause)",
+          "  1, 2, 4 seconds, then held"
+        ]
+      },
+      {
+        "id": "sweep",
+        "name": "Sweep",
+        "kind": "class",
+        "members": [
+          "+RunAsync(ticket, token)",
+          "  a dwell, a step, back at each end"
+        ]
+      },
+      {
+        "id": "return",
+        "name": "RecoveryReturn",
+        "kind": "class",
+        "members": [
+          "+RunAsync(ticket, token)",
+          "  the observe time, then back to 0"
+        ]
+      },
+      {
+        "id": "head",
+        "name": "HeadTurns",
+        "kind": "class",
+        "members": [
+          "+Degrees",
+          "+TurnToAsync(degrees, ticket, token)"
+        ]
+      },
+      {
+        "id": "work",
+        "name": "CameraWork",
+        "kind": "class",
+        "members": [
+          "+TryTake(job, ticket, token, out joined, out refusal): a caller",
+          "+TakeWhenFreeAsync(job, ticket, token)",
+          "+Free(): wakes a waiting take"
+        ]
+      },
+      {
+        "id": "calls",
+        "name": "PartCalls",
+        "kind": "class",
+        "members": [
+          "+RunAsync(parts, call, token)"
+        ]
+      },
+      {
+        "id": "register",
+        "name": "HealthRegister",
+        "kind": "class",
+        "members": [
+          "+HeldWork: HeldWork?",
+          "+MarkWorkHeld(state, failure)",
+          "+ClearHeldWork()"
+        ]
+      },
+      {
+        "id": "held",
+        "name": "HeldWork",
+        "kind": "record",
+        "members": [
+          "+State, Error: WorkFailure",
+          "  the contract's, a code, never text"
+        ]
+      },
+      {
+        "id": "failures",
+        "name": "WorkFailures",
+        "kind": "static",
+        "members": [
+          "+Of(failure): WorkFailure",
+          "  the head's turn, or the controller's",
+          "+Cause(failure): the one the log tells"
+        ]
+      },
+      {
+        "id": "diagnostic",
+        "name": "DiagnosticText",
+        "kind": "static",
+        "members": [
+          "+From(failure): one clean line",
+          "+From(detail): a driver's words, alike",
+          "  at most 200 letters, for the log"
+        ]
+      },
+      {
+        "id": "headfailed",
+        "name": "HeadTurnFailedException",
+        "kind": "class",
+        "members": [
+          "+InnerException: the driver's own"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "controller", "to": "ongoing", "kind": "holds" },
+      { "from": "controller", "to": "register", "kind": "uses" },
+      { "from": "ongoing", "to": "sweep", "kind": "holds" },
+      { "from": "ongoing", "to": "return", "kind": "holds" },
+      { "from": "ongoing", "to": "retries", "kind": "uses" },
+      { "from": "sweep", "to": "head", "kind": "uses" },
+      { "from": "return", "to": "head", "kind": "uses" },
+      { "from": "head", "to": "work", "kind": "uses" },
+      { "from": "head", "to": "calls", "kind": "uses" },
+      { "from": "register", "to": "held", "kind": "holds" },
+      { "from": "ongoing", "to": "failures", "kind": "uses" },
+      { "from": "ongoing", "to": "diagnostic", "kind": "uses" },
+      { "from": "head", "to": "headfailed", "kind": "creates" }
+    ]
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Contract: each part's health",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the nine PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health.",
+  "classes": {
+    "types": [
+      {
+        "id": "reports",
+        "name": "IReportsHealth",
+        "kind": "interface",
+        "members": [
+          "+CheckHealthAsync(token): PartHealth list",
+          "  one for each part it holds; only asks"
+        ]
+      },
+      {
+        "id": "pan",
+        "name": "IPanMount",
+        "kind": "interface",
+        "members": [
+          "  ICamera inherits it",
+          "  head position ok once 0 is known"
+        ]
+      },
+      {
+        "id": "presence",
+        "name": "IPresenceSensor",
+        "kind": "interface",
+        "members": [
+          "  the radar and the heat sensor apart"
+        ]
+      },
+      {
+        "id": "thermal",
+        "name": "IThermalSensor",
+        "kind": "interface",
+        "members": [
+          "  the thermal sensor"
+        ]
+      },
+      {
+        "id": "speaker",
+        "name": "ISpeaker",
+        "kind": "interface",
+        "members": [
+          "  the speaker"
+        ]
+      },
+      {
+        "id": "health",
+        "name": "PartHealth",
+        "kind": "record",
+        "members": [
+          "+Part, Condition, Reason",
+          "  a reason exactly when not ok",
+          "+Ok(part)"
+        ]
+      },
+      {
+        "id": "reason",
+        "name": "PartReason",
+        "kind": "enum",
+        "members": [
+          "NotCheckedYet, NotFitted",
+          "NotMonitored, NoDriver",
+          "NoResponse, BadReadings",
+          "PositionLost, Overheated",
+          "HardwareFault"
+        ]
+      },
+      {
+        "id": "part",
+        "name": "DevicePart",
+        "kind": "enum",
+        "members": [
+          "CameraModule, FrameStore, HeadPosition",
+          "ServoSupply, CoreSupply, BoardLink",
+          "Radar, HeatSensor, ThermalSensor, Sonar",
+          "InfraredLights, Microphones, Speaker"
+        ]
+      },
+      {
+        "id": "condition",
+        "name": "PartCondition",
+        "kind": "enum",
+        "members": [
+          "Ok, Degraded, Unavailable",
+          "NotFitted, NotMonitored"
+        ]
+      },
+      {
+        "id": "failed",
+        "name": "PartFailedException",
+        "kind": "class",
+        "members": [
+          "+Part, Reason, Detail",
+          "  the detail for the log alone",
+          "  a hardware fault, and nothing else"
+        ]
+      },
+      {
+        "id": "reply",
+        "name": "HealthReply",
+        "kind": "record",
+        "members": [
+          "+State: OperatingState",
+          "+Readiness, Parts",
+          "+HeldWork?, Monitoring",
+          "  one snapshot of the whole device"
+        ]
+      },
+      {
+        "id": "fault",
+        "name": "MonitoringFault",
+        "kind": "record",
+        "members": [
+          "+Monitor: MonitoringKind",
+          "+Parts: DevicePart list",
+          "  beside the parts' last health"
+        ]
+      },
+      {
+        "id": "kind",
+        "name": "MonitoringKind",
+        "kind": "enum",
+        "members": [
+          "PresenceSampling = presence_sampling_failed",
+          "HealthCheck = health_check_failed"
+        ]
+      },
+      {
+        "id": "readiness",
+        "name": "Readiness",
+        "kind": "enum",
+        "members": [
+          "Waiting = waiting",
+          "Ready = ready",
+          "Lost = lost"
+        ]
+      },
+      {
+        "id": "held",
+        "name": "HeldWork",
+        "kind": "record",
+        "members": [
+          "+State: OperatingState",
+          "+Error: WorkFailure",
+          "  software, no part's fault"
+        ]
+      },
+      {
+        "id": "failure",
+        "name": "WorkFailure",
+        "kind": "enum",
+        "members": [
+          "CameraOperationFailed = camera_operation_failed",
+          "ControllerWorkFailed = controller_work_failed"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "pan", "to": "reports", "kind": "inherits" },
+      { "from": "presence", "to": "reports", "kind": "inherits" },
+      { "from": "thermal", "to": "reports", "kind": "inherits" },
+      { "from": "speaker", "to": "reports", "kind": "inherits" },
+      { "from": "reports", "to": "health", "kind": "creates" },
+      { "from": "health", "to": "part", "kind": "holds" },
+      { "from": "health", "to": "condition", "kind": "holds" },
+      { "from": "health", "to": "reason", "kind": "holds" },
+      { "from": "failed", "to": "part", "kind": "holds" },
+      { "from": "failed", "to": "reason", "kind": "holds" },
+      { "from": "reply", "to": "readiness", "kind": "holds" },
+      { "from": "reply", "to": "health", "kind": "holds" },
+      { "from": "reply", "to": "held", "kind": "holds" },
+      { "from": "held", "to": "failure", "kind": "holds" },
+      { "from": "reply", "to": "fault", "kind": "holds" },
+      { "from": "fault", "to": "kind", "kind": "holds" },
+      { "from": "fault", "to": "part", "kind": "holds" }
+    ]
+  }
+}

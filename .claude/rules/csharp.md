@@ -4,12 +4,13 @@ paths: ["**/*.cs"]
 
 # C#: the how of every rule
 
-Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, and how a lock
-is held in `csharp-locks.md`; both load alongside this file. Every ADR below is the framework's,
-linked. A type named as the framework's is in one of its packages, and which one a project takes is settled in its part.
+Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, how a lock is
+held in `csharp-locks.md`, and how a thing is named in `csharp-names.md`; all three load alongside this file. Every
+ADR below is the framework's, linked. A type named as the framework's is in one of its packages, and which one a
+project takes is settled in its part.
 
 The rules come in this order: what "fix as you touch" covers, a choice between outcomes, regular expressions, values
-and what is stored or sent, choices and texts, asking the type, names, size and shape, layout, and how a file changes.
+and what is stored or sent, choices and texts, asking the type, size and shape, layout, and how a file changes.
 
 ## What "fix as you touch" covers
 
@@ -64,6 +65,12 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   framework's `SettingChoice.TryParse` (`LouisAgent.Choices`: case ignored, aliases, never a number). It is written
   with `.Wire()`, the text on `[WireName]`, never `ToString()`. Code switches on the enum, and the "supported" list
   comes from it.
+- **A protocol identifier is matched exactly** (Louis, 2026-12-07). When resolving an externally supplied protocol
+  identifier for admission or dispatch, use its exact `Wire()` name with ordinal comparison. Do not use
+  `SettingChoice.TryParse`, case folding or aliases for protocol identifiers whose matching rules are exact.
+  `SettingChoice.TryParse` remains appropriate for configuration and user-facing choices whose contract explicitly
+  allows case-insensitive parsing and aliases. MCP's tool names are one: its [tools spec][mcp-tools] says they
+  "SHOULD be considered case-sensitive", so the device's gate finds a tool by its exact served name.
 - **A name that repeats is an enum too**: a toolset, a role, a mode. Each pluggable project (pack, identity, eval
   set) keeps its own copy, and the rest share one. Wire names stay as they are.
 - **No message text inline.** Exceptions, log lines, tool results and user text are message enum members with a
@@ -106,32 +113,7 @@ line: could a type answer this? These shapes say none was asked.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
-## Names
-
-| Kind | Name | Example |
-|---|---|---|
-| An action | A verb or verb phrase | `Read`, `Take`, `FindLastWordEnd` |
-| An answer to an event | `On` and what happened | `OnPointerCame`, `OnCaptionLeft` |
-| Awaited or streamed (`Task`, `ValueTask`, `IAsyncEnumerable`) | Ends in `Async` | `StreamPromptAsync` |
-| A stream operator | An extension named for what it gives back, no `Async` | `turn.Paced(clock)` |
-| A record from another of our types | `Of` | `ToolsetRow.Of(toolset, context)` |
-| From an outside shape (JSON, settings, a file) | `From` | `ReplayStore.From(options)` |
-| Chosen for a key | `For` | `RatesMappers.For(format)` |
-| A class that holds something | `Create`, `Build` | `ChatPipeline.Build(…)` |
-| From text | `Parse`, `TryParse` | `SettingChoice.TryParse` |
-| An attempt that may miss | `Try…`, a Boolean, the result in `out` | `TryRead(out var update)` |
-| A test's data builder | Named for what it builds | `Text("…")`, `Turn([…])` |
-
-- A property or field is a noun or adjective; a yes or no reads affirmative.
-- An extension method only as a stream operator on an interface, or where an instance method would break a
-  dependency rule; its class is named for its idea, never `…Extensions`.
-- No `Get` on what should be a property, no abbreviation, no `Ex` or `2` suffix.
-- A type is a noun for what it is, no prefix, no empty word (`Manager`, `Helper`, `Utils`, `Data`, `Info`, `Service`,
-  `Base`); .NET's endings (`…Exception`, `…Attribute`, `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`,
-  `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an enum singular, plural if `[Flags]`; generics `T…`.
-- A touched file leaves with every method and type named this way; a rename goes through Rider, a type with its file.
-
-*Decided in:* [the framework's ADR 0126][f0126].
+How a method, a type and a member are named is in [csharp-names.md](csharp-names.md).
 
 ## Size and shape
 
@@ -197,4 +179,4 @@ string is built with `$"{…}"`, a `const` too, never `+`.
 [f0057]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0057-regex-is-the-last-option.md
 [f0119]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0119-declare-name-then-pass.md
 [f0123]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md
-[f0126]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0126-a-name-says-what-it-is-by-its-kind.md
+[mcp-tools]: https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-names

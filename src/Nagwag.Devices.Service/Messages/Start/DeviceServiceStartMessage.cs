@@ -9,10 +9,30 @@ namespace Nagwag.Devices.Service.Messages.Start;
 public enum DeviceServiceStartMessage
 {
     [Description("""
-        The device service was built with no part to serve. Give it at least one, a camera, a presence sensor, a heat
-        sensor or a speaker, before Build, so it did not start.
+        The device service was built without its {Part}, which the device needs, so it did not start. Give the part
+        before Build.
         """)]
-    NoParts,
+    [Holes(typeof(RequiredPartMissingHoles))]
+    RequiredPartMissing,
+
+    [Description("""
+        The device service was built with none of {Parts}, and the device needs one of them, so it did not start. Give
+        one before Build.
+        """)]
+    [Holes(typeof(RequiredCapabilityMissingHoles))]
+    RequiredCapabilityMissing,
+
+    [Description("""
+        The device service was given a camera but no event flow, which the camera reads its events' outcomes and the
+        alert's controls from, so it did not start. Give the flow before Build.
+        """)]
+    EventFlowMissing,
+
+    [Description("""
+        The device's health was given drivers that don't match its parts: each driver is there and answers for parts
+        of its own, none of them answered for by two, and only parts its profile watches. So it did not start.
+        """)]
+    SourcesDontMatch,
 
     [Description("""
         The setting {Key} would give the device service an address of its own. It listens on the loopback address
@@ -32,27 +52,5 @@ public enum DeviceServiceStartMessage
         The device service could not tell which addresses it was listening on, so it can't show they are loopback
         only. It listens on the loopback address only until N2.4 brings the token check, so it stopped.
         """)]
-    NoAddressToCheck,
-
-    [Description("""
-        The camera's range in the settings, Camera:MinDegrees {MinDegrees} to Camera:MaxDegrees {MaxDegrees}, must
-        run from a lower angle to a higher one, so the device service did not start.
-        """)]
-    [Holes(typeof(CameraRangeBackwardsHoles))]
-    CameraRangeBackwards,
-
-    [Description("""
-        The camera's range in the settings, {MinDegrees} to {MaxDegrees} degrees, reaches past what the camera can
-        turn, {ReachMinDegrees} to {ReachMaxDegrees}. The settings may only narrow it, so the device service did not
-        start.
-        """)]
-    [Holes(typeof(CameraRangeBeyondReachHoles))]
-    CameraRangeBeyondReach,
-
-    [Description("""
-        The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and
-        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
-        """)]
-    [Holes(typeof(DeviceIdNotPlainHoles))]
-    DeviceIdNotPlain
+    NoAddressToCheck
 }

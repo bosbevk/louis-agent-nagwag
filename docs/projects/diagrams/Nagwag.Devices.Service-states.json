@@ -1,0 +1,193 @@
+{
+  "kind": "flow",
+  "type": "state-machine",
+  "title": "Nagwag.Devices.Service: the camera's nine states and what changes them",
+  "caption": "Every arrow is a row of the transition table that changes the state, named with its input. Five rows keep the state, so the picture draws no arrow for them: rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work is retried; and row 24 in Boot and Fault, DangerConfirmed, AlertRequested and AlertCleared, which change the alert's causes and never the state. AlertStanding takes Watching back to Alert while a cause is still open, such as one that outlived Fault. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's outcomes, fed again as the kinds they were, take the same arrows, and an input with no row moves nothing.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      {
+        "id": "boot",
+        "label": "Boot",
+        "tone": "plain"
+      },
+      {
+        "id": "watching",
+        "label": "Watching",
+        "tone": "green"
+      },
+      {
+        "id": "detection",
+        "label": "Detection",
+        "tone": "teal"
+      },
+      {
+        "id": "verification",
+        "label": "Verification",
+        "tone": "teal"
+      },
+      {
+        "id": "tracking",
+        "label": "Tracking",
+        "tone": "teal"
+      },
+      {
+        "id": "interaction",
+        "label": "Interaction",
+        "tone": "blue"
+      },
+      {
+        "id": "alert",
+        "label": "Alert",
+        "tone": "red"
+      },
+      {
+        "id": "recovery",
+        "label": "Recovery",
+        "tone": "amber"
+      },
+      {
+        "id": "fault",
+        "label": "Fault",
+        "tone": "red"
+      }
+    ],
+    "edges": [
+      {
+        "from": "boot",
+        "to": "watching",
+        "word": "PartsReady"
+      },
+      {
+        "from": "boot",
+        "to": "fault",
+        "word": "RequiredLost, after the first check"
+      },
+      {
+        "from": "watching",
+        "to": "detection",
+        "word": "PresenceSensed, PendingWaiting"
+      },
+      {
+        "from": "detection",
+        "to": "verification",
+        "word": "Accepted"
+      },
+      {
+        "from": "detection",
+        "to": "recovery",
+        "word": "PresenceGone"
+      },
+      {
+        "from": "verification",
+        "to": "tracking",
+        "word": "Confirmed"
+      },
+      {
+        "from": "verification",
+        "to": "recovery",
+        "word": "NotConfirmed"
+      },
+      {
+        "from": "tracking",
+        "to": "interaction",
+        "word": "TargetInZone"
+      },
+      {
+        "from": "tracking",
+        "to": "recovery",
+        "word": "PresenceGone"
+      },
+      {
+        "from": "interaction",
+        "to": "recovery",
+        "word": "TargetLeft"
+      },
+      {
+        "from": "watching",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested, AlertStanding"
+      },
+      {
+        "from": "detection",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "verification",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "tracking",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "interaction",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "recovery",
+        "to": "alert",
+        "word": "DangerConfirmed, AlertRequested"
+      },
+      {
+        "from": "alert",
+        "to": "recovery",
+        "word": "AlertCleared, the last cause"
+      },
+      {
+        "from": "recovery",
+        "to": "watching",
+        "word": "ClearPeriodEnded"
+      },
+      {
+        "from": "recovery",
+        "to": "detection",
+        "word": "PresenceSensed"
+      },
+      {
+        "from": "fault",
+        "to": "boot",
+        "word": "FaultCleared"
+      },
+      {
+        "from": "watching",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "detection",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "verification",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "tracking",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "interaction",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "alert",
+        "to": "fault",
+        "word": "RequiredLost"
+      },
+      {
+        "from": "recovery",
+        "to": "fault",
+        "word": "RequiredLost"
+      }
+    ]
+  }
+}

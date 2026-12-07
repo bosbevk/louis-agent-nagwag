@@ -1,0 +1,64 @@
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Hosting;
+
+namespace Nagwag.Devices.Service.Tests;
+
+/// <summary>
+/// A camera with every part its profile has a driver for: the test's camera, and a pretend presence sensor, thermal
+/// sensor and speaker, in an area its settings name. Only a test of a missing part builds one with less.
+/// </summary>
+internal static class CompleteCamera
+{
+    /// <summary>
+    /// The area every test's camera watches, since the settings' own is empty and a camera needs one.
+    /// </summary>
+    private const string AreaArgument = "--Device:Area=front-yard";
+
+    /// <summary>
+    /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
+    /// </summary>
+    public static DeviceServiceBuilder Create(ICamera camera, params string[] args) =>
+        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
+
+    /// <summary>
+    /// The same builder, with these parts and event flow, which the test makes sense someone, fail, and speak for the
+    /// brain.
+    /// </summary>
+    public static DeviceServiceBuilder Create(
+        ICamera camera, IPresenceSensor presence, IThermalSensor thermal, ISpeaker speaker, IEventFlow flow,
+        params string[] args) =>
+        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
+            flow);
+
+    /// <summary>
+    /// The program's arguments with the test's area first, so an argument of the test's own that sets the area wins.
+    /// </summary>
+    public static string[] Arguments(string[] args) => [AreaArgument, .. args];
+
+    /// <summary>
+    /// Gives a builder this camera, a pretend presence sensor, thermal sensor and speaker, and a pretend event flow.
+    /// </summary>
+    public static DeviceServiceBuilder Give(DeviceServiceBuilder builder, ICamera camera) =>
+        Give(builder, camera, new PretendPresenceSensor(), new PretendThermalSensor(), new PretendSpeaker(),
+            new PretendEventFlow());
+
+    /// <summary>The same parts, with these other parts and event flow.</summary>
+    private static DeviceServiceBuilder Give(
+        DeviceServiceBuilder builder, ICamera camera, IPresenceSensor presence, IThermalSensor thermal,
+        ISpeaker speaker, IEventFlow flow) =>
+        builder
+            .WithCamera(camera)
+            .WithPresenceSensor(presence)
+            .WithThermalSensor(thermal)
+            .WithSpeaker(speaker)
+            .WithEventFlow(flow);
+}

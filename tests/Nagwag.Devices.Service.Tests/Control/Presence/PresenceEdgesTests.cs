@@ -1,0 +1,287 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.State;
+using static Nagwag.Devices.Service.Control.Presence.PresenceChange;
+
+namespace Nagwag.Devices.Service.Tests.Control.Presence;
+
+/// <summary>
+/// Someone sensed, or close enough to speak to, is said once in a state, at its first reading that shows it; gone and
+/// left are said once, only after the 10 second window has passed with no sighting, counted from the later of the last
+/// sighting and the state's start.
+/// </summary>
+public class PresenceEdgesTests
+{
+    /// <summary>When the first state in each test began.</summary>
+    private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
+
+    private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
+
+    /// <summary>The radar, as the register holds it down.</summary>
+    private static readonly PartHealth RadarDown =
+        new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+
+    /// <summary>The heat sensor, as the register holds it down.</summary>
+    private static readonly PartHealth HeatDown =
+        new(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings);
+
+    private PresenceEdges _edges = null!;
+
+    /// <summary>Fresh edges for each test, on the controller's default numbers.</summary>
+    [SetUp]
+    public void SetUp() => _edges = new PresenceEdges(new ControllerOptions());
+
+    /// <summary>Someone sensed is said at the first reading, and never again in the same state.</summary>
+    [Test]
+    public void SomeoneSensed_IsSaidOnce_InAState()
+    {
+        var first = _edges.Observe(First, At(0.5), Radar(4));
+        var again = _edges.Observe(First, At(1), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(again, Is.Empty);
+        });
+    }
+
+    /// <summary>Someone still there when a new state starts is said again, at that state's first reading.</summary>
+    [Test]
+    public void SomeoneStillThere_IsSaidAgain_InANewState()
+    {
+        _edges.Observe(First, At(0.5), Radar(4));
+        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None);
+
+        var inTheNext = _edges.Observe(next, At(1.5), Radar(4));
+
+        Assert.That(inTheNext, Is.EqualTo(new[] { Sensed }));
+    }
+
+    /// <summary>
+    /// The radar within 3 metres, the edge too, is someone in the zone; past it, only someone sensed.
+    /// </summary>
+    [TestCase(2.0, true)]
+    [TestCase(3.0, true)]
+    [TestCase(3.5, false)]
+    public void TheRadarWithinThreeMetres_IsSomeoneInTheZone(double metres, bool inZone)
+    {
+        var said = _edges.Observe(First, At(0.5), Radar(metres));
+
+        Assert.That(said, Is.EqualTo(inZone ? new[] { Sensed, InZone } : new[] { Sensed }));
+    }
+
+    /// <summary>Warmth alone is someone sensed, but never someone in the zone, since only the radar measures.</summary>
+    [Test]
+    public void WarmthAlone_IsSomeoneSensed_NeverInTheZone() =>
+        Assert.That(_edges.Observe(First, At(0.5), Warmth()), Is.EqualTo(new[] { Sensed }));
+
+    /// <summary>
+    /// Gone is said once the window has passed since the last sighting, not a moment before, and only once.
+    /// </summary>
+    [Test]
+    public void Gone_IsSaidOnce_TheWindowAfterTheLastSighting()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var early = Readings(First, 1.5, 10.5, Nobody());
+        var onTime = _edges.Observe(First, At(11), Nobody());
+        var later = Readings(First, 11.5, 20, Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(later, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// With nobody seen in a state, the window counts from when the state began, not from its first reading.
+    /// </summary>
+    [Test]
+    public void WithNobodySeen_TheWindowCountsFromTheStatesStart()
+    {
+        var early = Readings(First, 0.5, 9.5, Nobody());
+        var onTime = _edges.Observe(First, At(10), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>A sighting inside the window starts it again.</summary>
+    [Test]
+    public void ASightingInsideTheWindow_StartsItAgain()
+    {
+        _edges.Observe(First, At(1), Radar(4));
+        Readings(First, 1.5, 7.5, Nobody());
+        _edges.Observe(First, At(8), Warmth());
+
+        var notYet = Readings(First, 8.5, 17.5, Nobody());
+        var onTime = _edges.Observe(First, At(18), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notYet, Is.EqualTo(new[] { Left }));
+            Assert.That(onTime, Is.EqualTo(new[] { Gone }));
+        });
+    }
+
+    /// <summary>
+    /// A visitor who steps back past 3 metres has left once the window passes with no reading inside it, and a single
+    /// reading past it changes nothing before then; they are still sensed, so not gone.
+    /// </summary>
+    [Test]
+    public void AVisitorWhoStepsBack_HasLeft_OnlyAfterTheWindow()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var oneReadingPast = _edges.Observe(First, At(1.5), Radar(4));
+        var notYet = Readings(First, 2, 10.5, Radar(4));
+        var onTime = _edges.Observe(First, At(11), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(oneReadingPast, Is.Empty);
+            Assert.That(notYet, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Left }));
+        });
+    }
+
+    /// <summary>
+    /// With no half that counts, nothing is said: no one sensed, and no one gone, however long it lasts, for unknown
+    /// is not absence.
+    /// </summary>
+    [Test]
+    public void WithNoHalfThatCounts_NothingIsSaid_HoweverLong()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+
+        var said = Enumerable.Range(2, 60)
+            .SelectMany(second => _edges.Observe(First, At(second), NothingCounts()))
+            .ToList();
+
+        Assert.That(said, Is.Empty);
+    }
+
+    /// <summary>
+    /// A stretch when nothing counted starts the window again: once a half counts once more and says nobody, gone and
+    /// left come only a whole window later.
+    /// </summary>
+    [Test]
+    public void AStretchWithNothingCounting_StartsTheWindowAgain()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        _edges.Observe(First, At(15), NothingCounts());
+
+        var soon = Readings(First, 15.5, 24.5, Nobody());
+        var aWindowLater = _edges.Observe(First, At(25), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(soon, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
+    /// A reading of nobody that comes after a gap no reading covered, as a read that hung would, is no evidence of
+    /// absence: the window starts again there, and gone and left come only a whole window of readings later.
+    /// </summary>
+    [Test]
+    public void NobodyAfterAGap_NeverEndsAVisit_UntilAWholeWindowOfReadings()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var afterAStall = _edges.Observe(First, At(15.5), Nobody());
+        var notYet = Readings(First, 16, 25, Nobody());
+        var aWindowLater = _edges.Observe(First, At(25.5), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterAStall, Is.Empty);
+            Assert.That(notYet, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
+    /// A sighting after a gap no reading covered still counts at once: a late reading of someone is someone.
+    /// </summary>
+    [Test]
+    public void ASightingAfterAGap_StillCounts()
+    {
+        Readings(First, 0.5, 2, Nobody());
+
+        var afterAStall = _edges.Observe(First, At(15), Radar(2));
+
+        Assert.That(afterAStall, Is.EqualTo(new[] { Sensed, InZone }));
+    }
+
+    /// <summary>
+    /// With the radar down, the heat sensor feeling someone says someone is there, and nothing of the zone; feeling
+    /// nobody for a minute, it says nobody is gone or has left, for it feels only movement. Once the radar counts
+    /// again and sees nobody, gone and left come a whole window later.
+    /// </summary>
+    [Test]
+    public void TheHeatSensorAlone_SaysSomeone_ButNeverGoneOrLeft()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None);
+        var felt = Enumerable.Range(2, 20)
+            .SelectMany(second => _edges.Observe(First, At(second), HeatAlone(true)))
+            .ToList();
+
+        var warmInANewState = _edges.Observe(nextState, At(23), HeatAlone(true));
+        var coldForAMinute = Enumerable.Range(24, 60)
+            .SelectMany(second => _edges.Observe(nextState, At(second), HeatAlone(false)))
+            .ToList();
+        var radarBackSoon = Readings(nextState, 84, 92.5, Nobody());
+        var aWindowLater = _edges.Observe(nextState, At(93), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(felt, Is.Empty);
+            Assert.That(warmInANewState, Is.EqualTo(new[] { Sensed }));
+            Assert.That(coldForAMinute, Is.Empty);
+            Assert.That(radarBackSoon, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>The time this many seconds after the first state began.</summary>
+    private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
+
+    /// <summary>
+    /// The same reading every half second, the sampler's pace, from one time to another, both included, and every
+    /// change they make, in order.
+    /// </summary>
+    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading)
+    {
+        var said = new List<PresenceChange>();
+        for (var seconds = from; seconds <= to; seconds += 0.5)
+            said.AddRange(_edges.Observe(ticket, At(seconds), reading));
+        return said;
+    }
+
+    /// <summary>The radar sees someone this far away, and nothing warm, both sensors ok.</summary>
+    private static PresenceReply Radar(double metres) =>
+        new(new RadarReading(true, metres), new HeatReading(false), [], [], []);
+
+    /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>
+    private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), [], [], []);
+
+    /// <summary>Neither sensor senses anyone, both ok.</summary>
+    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
+
+    /// <summary>The radar is left out, down, and the heat sensor feels someone or not.</summary>
+    private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown], [], []);
+
+    /// <summary>Both halves are left out, down: nothing that counts was read.</summary>
+    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
+}

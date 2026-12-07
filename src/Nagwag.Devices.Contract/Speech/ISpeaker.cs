@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Health;
+
 namespace Nagwag.Devices.Contract.Speech;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Nagwag.Devices.Contract.Speech;
 /// and how often, is the device service's to hold, not the speaker's.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public interface ISpeaker
+public interface ISpeaker : IReportsHealth
 {
     /// <summary>
     /// Says the text at this volume, while the caller waits, and completes normally only once all of it was said.

@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
@@ -33,9 +35,14 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     /// <summary>The client, connected to the service's /mcp.</summary>
     public McpClient Client { get; }
 
-    /// <summary>Builds the service for this camera and these arguments, serves it in memory, and connects.</summary>
+    /// <summary>The service's own start and stop, as the host tells them.</summary>
+    public IHostApplicationLifetime Lifetime => _service.Services.GetRequiredService<IHostApplicationLifetime>();
+
+    /// <summary>
+    /// Builds a complete camera around this one, with these arguments, serves it in memory, and connects.
+    /// </summary>
     public static Task<InMemoryDeviceService> StartAsync(ICamera camera, params string[] args) =>
-        StartAsync(parts => parts.WithCamera(camera), args);
+        StartAsync(parts => CompleteCamera.Give(parts, camera), args);
 
     /// <summary>
     /// Builds the service with the parts this gives it and these arguments, serves it in memory, and connects.
@@ -43,12 +50,19 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     public static async Task<InMemoryDeviceService> StartAsync(
         Func<DeviceServiceBuilder, DeviceServiceBuilder> giveParts, params string[] args)
     {
-        var service = giveParts(DeviceServiceBuilder.Create(args))
+        var service = giveParts(DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments(args)))
             .WithWebHost(web => web.UseTestServer())
             .Build();
         var server = TellAddresses(service, LoopbackAddresses);
         await service.StartAsync();
 
+        var client = await ConnectAsync(server);
+        return new InMemoryDeviceService(service, server, client);
+    }
+
+    /// <summary>A client connected to the /mcp of the service on this test server, over Streamable HTTP.</summary>
+    public static async Task<McpClient> ConnectAsync(TestServer server)
+    {
         var endpoint = new Uri(server.BaseAddress, "/mcp");
         var http = new HttpClientTransportOptions
         {
@@ -56,9 +70,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
             TransportMode = HttpTransportMode.StreamableHttp
         };
         var transport = new HttpClientTransport(http, server.CreateClient(), loggerFactory: null, ownsHttpClient: true);
-        var client = await McpClient.CreateAsync(transport);
-
-        return new InMemoryDeviceService(service, server, client);
+        return await McpClient.CreateAsync(transport);
     }
 
     /// <summary>The test server under a service built for it, told these addresses before the service starts.</summary>

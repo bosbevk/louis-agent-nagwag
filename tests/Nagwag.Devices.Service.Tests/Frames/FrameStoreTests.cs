@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Frames;
 
 namespace Nagwag.Devices.Service.Tests.Frames;
@@ -13,6 +15,9 @@ public class FrameStoreTests
 {
     private const int MiB = 1024 * 1024;
     private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
+
+    /// <summary>The stamp a picture is kept with, where a test doesn't look at it.</summary>
+    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1);
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
@@ -29,18 +34,48 @@ public class FrameStoreTests
     [TearDown]
     public void TearDown() => _store.Dispose();
 
+    /// <summary>The store answers for itself as one part of the device, and it is ok.</summary>
+    [Test]
+    public async Task TheStore_AnswersItsOwnPartOk()
+    {
+        var health = await _store.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.FrameStore) }));
+    }
+
     /// <summary>A picture kept is found, and found again after it was read.</summary>
     [Test]
     public void APictureKept_IsFound_AndFoundAgainAfterItIsRead()
     {
         var picture = Picture(100);
 
-        Assert.That(_store.TryKeep(picture, out var id), Is.True);
+        Assert.That(_store.TryKeep(picture, Stamp, out var id), Is.True);
 
         Assert.That(_store.TryFind(id, out var first), Is.True);
         Assert.That(_store.TryFind(id, out var second), Is.True);
         Assert.That(first, Is.SameAs(picture));
         Assert.That(second, Is.SameAs(picture));
+    }
+
+    /// <summary>
+    /// A picture keeps the stamp it was kept with, each its own, and the stamp goes when the picture does: pushed out,
+    /// or past its ten minutes.
+    /// </summary>
+    [Test]
+    public void APicture_KeepsItsOwnStamp_UntilItGoes()
+    {
+        var inAlert = new FrameStamp(OperatingState.Alert, 7);
+        Assert.That(_store.TryKeep(Picture(100), inAlert, out var alertId), Is.True);
+        var inDetection = new FrameStamp(OperatingState.Detection, 3);
+        Assert.That(_store.TryKeep(Picture(100), inDetection, out var detectionId), Is.True);
+
+        Assert.That(_store.TryFindStamp(alertId, out var alertStamp), Is.True);
+        Assert.That(_store.TryFindStamp(detectionId, out var detectionStamp), Is.True);
+        Assert.That(alertStamp, Is.EqualTo(inAlert));
+        Assert.That(detectionStamp, Is.EqualTo(inDetection));
+
+        _clock.Advance(TenMinutes);
+        Assert.That(_store.TryFindStamp(alertId, out _), Is.False);
     }
 
     /// <summary>The twenty-first picture pushes out the first, and the second stays.</summary>
@@ -82,7 +117,7 @@ public class FrameStoreTests
     {
         var held = Keep(Picture(100));
 
-        Assert.That(_store.TryKeep(Picture(16 * MiB + 1), out _), Is.False);
+        Assert.That(_store.TryKeep(Picture(16 * MiB + 1), Stamp, out _), Is.False);
 
         Assert.That(_store.TryFind(held, out _), Is.True);
         Assert.That(_store.Count, Is.EqualTo(1));
@@ -95,7 +130,7 @@ public class FrameStoreTests
     {
         var held = Keep(Picture(100));
 
-        Assert.That(_store.TryKeep(Picture(16 * MiB), out var whole), Is.True);
+        Assert.That(_store.TryKeep(Picture(16 * MiB), Stamp, out var whole), Is.True);
 
         Assert.That(_store.TryFind(whole, out _), Is.True);
         Assert.That(_store.TryFind(held, out _), Is.False);
@@ -163,7 +198,7 @@ public class FrameStoreTests
 
         Parallel.For(0, 50, i =>
         {
-            Assert.That(_store.TryKeep(Picture(1000 + i), out var id), Is.True);
+            Assert.That(_store.TryKeep(Picture(1000 + i), Stamp, out var id), Is.True);
             answered.Add(id);
         });
 
@@ -190,7 +225,7 @@ public class FrameStoreTests
     /// <summary>Keeps a picture that must be kept, and gives its id.</summary>
     private FrameId Keep(CameraFrame picture)
     {
-        Assert.That(_store.TryKeep(picture, out var id), Is.True);
+        Assert.That(_store.TryKeep(picture, Stamp, out var id), Is.True);
         return id;
     }
 

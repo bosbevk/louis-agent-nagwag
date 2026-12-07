@@ -63,9 +63,7 @@ public class ReloadTests
     [Test]
     public async Task AnEndpointWrittenWhileItRuns_IsNeverBound()
     {
-        await using var service = DeviceServiceBuilder.Create(["--contentRoot", _contentRoot])
-            .WithCamera(new PretendCamera())
-            .Build();
+        await using var service = CompleteCamera.Create(new PretendCamera(), "--contentRoot", _contentRoot).Build();
         await service.StartAsync();
         var reloaded = ReloadOf(service.Services.GetRequiredService<IConfiguration>());
 
