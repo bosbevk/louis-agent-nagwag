@@ -51,6 +51,27 @@ public class PresenceEvidenceTests
     }
 
     /// <summary>
+    /// Each half is held to its own sensor by its name, not by where it sits in the snapshot: with the snapshot's two
+    /// given heat sensor first, the radar unseen before the read still loses the radar's half alone.
+    /// </summary>
+    [Test]
+    public void ASnapshotInAnotherOrder_StillHoldsEachHalfToItsOwnSensor()
+    {
+        _register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [Radar]);
+        var before = _evidence.TrustNow().Reverse().ToList();
+        _register.ClearMonitoringFailed(MonitoringKind.HealthCheck, [Radar]);
+
+        var reply = _evidence.KeepTrustedHalves(before, Someone);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.Null);
+            Assert.That(reply.Heat, Is.EqualTo(Someone.Heat));
+            Assert.That(reply.ChangedDuringRead, Is.EqualTo(new[] { Radar }));
+        });
+    }
+
+    /// <summary>
     /// The radar unseen before the read and seen again after: its half doesn't count though it is trusted now, and it
     /// is named as changed, not as unseen.
     /// </summary>

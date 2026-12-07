@@ -27,7 +27,11 @@ public sealed class PresenceEvidence(HealthRegister register)
     public PresenceReply KeepTrustedHalves(IReadOnlyList<PartTrust> before, PresenceReading reading)
     {
         var after = TrustNow();
-        var held = before.Zip(after, (was, now) => was.HeldUntil(now)).ToArray();
+
+        // Each sensor's two snapshots are paired by its part, whatever order either list is in.
+        var pairs = after.Select(now => (Was: before.Single(was => was.Health.Part == now.Health.Part), Now: now))
+            .ToDictionary(pair => pair.Now.Health.Part);
+        bool Held(DevicePart part) => pairs[part].Was.HeldUntil(pairs[part].Now);
 
         // What the reply says of each sensor is how it stands after the read, and whether its trust moved between.
         DevicePart[] unseen = [.. after.Where(trust => !trust.Seen).Select(trust => trust.Health.Part)];
@@ -35,13 +39,12 @@ public sealed class PresenceEvidence(HealthRegister register)
             unseen.Length == 0 ? [] : [new MonitoringFault(MonitoringKind.HealthCheck, unseen)];
         DevicePart[] changed =
         [
-            .. before.Zip(after).Where(pair => pair.First.Version != pair.Second.Version)
-                .Select(pair => pair.Second.Health.Part)
+            .. after.Where(now => pairs[now.Health.Part].Was.Version != now.Version).Select(now => now.Health.Part)
         ];
 
         return new PresenceReply(
-            held[0] ? reading.Radar : null,
-            held[1] ? reading.Heat : null,
+            Held(DevicePart.Radar) ? reading.Radar : null,
+            Held(DevicePart.HeatSensor) ? reading.Heat : null,
             [.. after.Select(trust => trust.Health).Where(health => health.Condition != PartCondition.Ok)],
             unseenFaults,
             changed);

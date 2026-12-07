@@ -110,7 +110,8 @@ Its `Presence/PresenceEvidenceTests` hold the one filter presence is read throug
 sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
 it, with no change of trust between. A radar unseen before and seen again after, unseen and seen again during the
 read, or marked down and ok again during it, gives no reading and is named as changed; one unseen during the read
-leaves the heat sensor's half; a sensor marked down during the read is named both down and changed; and a down
+leaves the heat sensor's half; a sensor marked down during the read is named both down and changed; a snapshot in
+another order still holds each half to its own sensor, by name; and a down
 sensor whose reason changes, or presence sampling failing, changes no trust.
 
 Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
