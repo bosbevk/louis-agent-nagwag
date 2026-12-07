@@ -484,13 +484,21 @@ log. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it,
 under the register's own lock. Neither moves the readiness or its revision, and neither raises `ReadinessChanged`, so
 held work never takes the camera to Fault. Part 17 tells when it is kept and when it is forgotten.
 
+It also keeps what it can't see right now. A part's last health can be old news when the way the device watches it
+keeps failing, so `MarkMonitoringFailed` keeps, for one `MonitoringKind`, the parts that way can't see, and
+`ClearMonitoringFailed` forgets them once it sees them again. Each part is kept on its own within its kind, so one
+driver's checks coming back leaves another's still unseen, and no single flag stands for a whole kind. The parts' last
+health stays exactly as it was, and so do the readiness and its revision. The presence sampler is the one that marks
+it today, as part 16 tells.
+
 Anyone outside reads all of this at one address, `nagwag://health`, through MCP's `resources/read`. `HealthResource`
 serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it. A read asks the
-register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order and
-the held work, if any, all taken in one go under the register's lock. That's the contract's `HealthReply`, and the
-resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state, part,
-condition and failure code is written by its wire name, such as `camera_module`, `not_fitted` and
-`camera_operation_failed`. A read only reports what the
+register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order,
+the held work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with
+its parts in the inventory's, all taken in one go under the register's lock. That's the contract's `HealthReply`, and
+the resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state,
+part, condition and code is written by its wire name, such as `camera_module`, `not_fitted`,
+`camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
 
@@ -680,6 +688,16 @@ radar and the heat sensor through `PartCalls`, so a sensor whose driver throws f
 asked again at the next sample. It reads the camera's ticket before the sensors, so what a reading says is stamped
 with the state it was taken in.
 
+A reading can also fail with an error that names no part: a driver's lost link, its own bug, or a cancellation of its
+own while the service runs on. That sample is thrown away. It says nobody is there no more than it says someone is:
+the sampler hands the edges a reading where nothing counts, the same as a reading with both sensors down, so the gap
+starts the window again and a stretch of failed samples can never add up to a visitor gone. The controller runs on,
+and the failure is logged once, as a warning, when a streak of them starts, the error cleaned by `DiagnosticText`,
+and once, as information, when a reading comes back. Three failed samples in a row are more than a stumble, so the
+sampler then marks presence sampling failing on the register for the radar and the heat sensor, and the next reading
+clears it. A part's own fault is the part's to tell: it marks that part down, and is no failure of sampling. Only the
+service's own stop ends the sampler.
+
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
 same filter the presence tool answers by in part 10, and keeps only the halves the register holds as ok. A half left
@@ -718,10 +736,10 @@ what the radar can sense, which the presence sensor states for itself as `RadarR
 one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
 the program, naming the setting and its value, and *Configuration* below says how to write each.
 
-If the sampler, the flow, the queue or a state's timer fails, the others are stopped and the failure ends the
-controller. When the service stops, the controller ends only once the state's work and its timers have. The queue has
-no bound and is never closed, so a write into it is never refused, before the controller reads it, while it does and
-after it stops, and no input is lost on the way in.
+If the sampler fails in the controller's own code, or the flow, the queue or a state's timer fails, the others are
+stopped and the failure ends the controller. When the service stops, the controller ends only once the state's work
+and its timers have. The queue has no bound and is never closed, so a write into it is never refused, before the
+controller reads it, while it does and after it stops, and no input is lost on the way in.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -898,7 +916,7 @@ This is the place to look things up.
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, the sample period shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
-| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by every half that counts, each once in a state; the zone by the radar, or with it left out, nobody by a quiet heat sensor; with no half that counts nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on |
@@ -916,8 +934,8 @@ This is the place to look things up.
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
 | `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
-| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, and the state's work held |
-| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles` and `WorkHeldHoles` |
+| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again |
+| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles` and `PresenceSamplingFailedHoles` |
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, the sample period not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
@@ -941,7 +959,7 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part and the held work, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, beside the parts' health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
@@ -1142,7 +1160,10 @@ driver whose every check waits until the test answers it: an ok that arrives aft
 nothing more, a check begun after a mark-down brings the part back, and of two checks under way at once the later
 one's answer stands even when the earlier one answers last. While a check waits on its driver, or a listener is told
 of a change, another thread still reads the register at once. It holds held work: a new register holds none,
-held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone.
+held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. A
+way of watching that fails is reported beside the parts' last health, which stays ok, as does the readiness, until
+it sees them again; each part it can't see stands on its own, so one driver seen again leaves another unseen, and
+each kind is reported in its own order with its parts in the inventory's.
 Asked about one need, it holds presence met while either sensor is ok and unmet with both down, naming each with its
 own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. A mark-down
 answers whether it changed the part: the first does, the same again doesn't, another reason does, and a part not
@@ -1157,7 +1178,9 @@ The server lists it at `nagwag://health` under `health`, as JSON. A read answers
 readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
 sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work
 is read with its state and its code, `controller_work_failed`. Each of a driver's five reasons is read as its own
-code. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not checked yet.
+code. No way of watching fails until one does, and then it is read as `presence_sampling_failed` with its parts,
+`radar` and `heat_sensor`. A read over a driver whose check never answers asks it nothing, and reads waiting, the
+module not checked yet.
 And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the camera module
 unavailable with the code it was marked down with, `no_response`. Through `CameraScenario` too, a head whose driver
 throws `PartFailedException` with words holding a path, a host's name and a forged log line is read as
@@ -1218,7 +1241,13 @@ radar marked down while the pretend radar still reads someone. That radar's word
 and can't hold a visit: the heat sensor feeling nobody ends Detection in Recovery a window later, and back in
 Watching nothing wakes again. A warm body the heat sensor feels keeps Detection and Interaction, while the heat
 sensor feeling nobody ends Interaction a window later with its event still unfinished. Once the radar answers ok
-again, its word counts. In Alert, presence finishes no event and releases no cause.
+again, its word counts. In Alert, presence finishes no event and releases no cause. `SamplingFailureTests`, beside
+it, makes the readings fail through `FailingPresence`, the pretend sensors whose reading a test can make throw. Failed
+samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then nobody, end the
+visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
+line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
+sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
+ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
 `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
 together by hand over the pretend parts and flow, on a clock the test moves. It holds that nothing is checked before
 the signal opens, that Boot's check then brings Watching, and that a controller stopped while it waits ends cleanly.

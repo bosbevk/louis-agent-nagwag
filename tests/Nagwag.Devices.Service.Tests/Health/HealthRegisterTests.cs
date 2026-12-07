@@ -510,6 +510,51 @@ public class HealthRegisterTests
     private HealthRegister RegisterWithAHeldCamera(HeldHealthDriver held) =>
         new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [held, _frames, _presence, _speaker]);
 
+    /// <summary>
+    /// A way of watching that fails is reported with the parts it can't see, beside their last health, which stays as
+    /// it was, as does the readiness; once it sees them again, it is gone.
+    /// </summary>
+    [Test]
+    public async Task AWatchThatFails_IsReportedBesideThePartsLastHealth_UntilItSeesThemAgain()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+
+        register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
+        var failing = register.Report(OperatingState.Watching);
+        register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failing.Monitoring.Select(InWords),
+                Is.EqualTo((string[])["PresenceSampling: Radar, HeatSensor"]));
+            Assert.That(HealthOf(register, DevicePart.Radar), Is.EqualTo(PartHealth.Ok(DevicePart.Radar)));
+            Assert.That(failing.Readiness, Is.EqualTo(Readiness.Ready));
+            Assert.That(register.Report(OperatingState.Watching).Monitoring, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Each part a way of watching can't see stands on its own, so one driver's checks coming back leaves another's
+    /// still failing, and every kind is reported in its own order with its parts in the inventory's.
+    /// </summary>
+    [Test]
+    public void EachPartAWatchCantSee_StandsOnItsOwn()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Speaker]);
+        register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.HeadPosition, DevicePart.CameraModule]);
+        register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.Radar]);
+        register.ClearMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Speaker]);
+
+        Assert.That(register.Report(OperatingState.Watching).Monitoring.Select(InWords),
+            Is.EqualTo((string[])["PresenceSampling: Radar", "HealthCheck: CameraModule, HeadPosition"]));
+    }
+
+    /// <summary>A failing way of watching and its parts, as one line a test can compare.</summary>
+    private static string InWords(MonitoringFault fault) => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}";
+
     /// <summary>Every readiness the register announces from now on, in the order it announces them.</summary>
     private static List<HealthRegister.ReadinessReport> Listen(HealthRegister register)
     {

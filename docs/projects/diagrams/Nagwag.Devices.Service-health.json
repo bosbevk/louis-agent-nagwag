@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
   "classes": {
     "types": [
       {
@@ -65,6 +65,8 @@
           "  a part keeps only a newer write",
           "+Check(rule): met, or the parts that fail it",
           "+HeldWork, MarkWorkHeld, ClearHeldWork",
+          "+MarkMonitoringFailed, ClearMonitoringFailed:",
+          "  each part a kind can't see, on its own",
           "+Report(state): HealthReply, in one go"
         ]
       },

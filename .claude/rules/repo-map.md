@@ -25,7 +25,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # for the two sensors, its readings, which refuse a number
                                # that isn't finite; Health/, each part's health, and in
                                # Health/Reporting/ the device's whole HealthReply, with its
-                               # Readiness and its HeldWork, whose WorkFailure is a code;
+                               # Readiness, its HeldWork, whose WorkFailure is a code,
+                               # and its Monitoring, each a MonitoringFault of a
+                               # MonitoringKind and the parts it can't see;
                                # State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix

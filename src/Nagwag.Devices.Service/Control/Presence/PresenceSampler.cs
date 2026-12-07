@@ -1,7 +1,12 @@
+using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
 
@@ -9,20 +14,31 @@ namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
 /// Reads the radar and the heat sensor every sample period, keeps only the halves the register holds as ok, and queues
-/// what they say changed, stamped with the state the reading was taken in.
+/// what they say changed, stamped with the state the reading was taken in. A reading that fails is no evidence either
+/// way, and a run of them is reported on the register as sampling failing.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceSampler(
     IPresenceSensor presence,
     PresenceEvidence evidence,
     PartCalls calls,
+    HealthRegister register,
     CameraStates states,
     ControlQueue queue,
     IOptions<ControllerOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<PresenceSampler> logger)
 {
+    /// <summary>How many samples in a row must fail before sampling is reported as failing.</summary>
+    private const int FailingAfter = 3;
+
     /// <summary>The parts a reading asks.</summary>
     private static readonly DevicePart[] Sensors = [DevicePart.Radar, DevicePart.HeatSensor];
+
+    /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
+    private static readonly PresenceReply NothingRead = new(null, null, []);
+
+    private int _failedInARow;
 
     /// <summary>Samples until it is stopped.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -34,21 +50,67 @@ public sealed class PresenceSampler(
             // The ticket is read before the sensors, so what the reading says is stamped with the state it was taken
             // in.
             var ticket = states.Ticket;
-            PresenceReading reading;
-            try
-            {
-                reading = await calls.RunAsync(Sensors, presence.ReadAsync, cancellationToken);
-            }
-            catch (PartFailedException)
-            {
-                // The part is marked down already, and its health speaks for it; the next sample asks again.
-                continue;
-            }
-
-            // A half the register doesn't hold as ok is no evidence, whatever it still says.
-            var kept = evidence.KeepOkHalves(reading);
+            var kept = await SampleAsync(cancellationToken);
             foreach (var change in edges.Observe(ticket, clock.GetUtcNow(), kept))
                 queue.Write(new ControlInput.Sensed(change, ticket));
         }
+    }
+
+    /// <summary>The halves of one reading that count, or nothing read when the reading failed.</summary>
+    private async Task<PresenceReply> SampleAsync(CancellationToken cancellationToken)
+    {
+        PresenceReading reading;
+        try
+        {
+            reading = await calls.RunAsync(Sensors, presence.ReadAsync, cancellationToken);
+        }
+        catch (PartFailedException)
+        {
+            // The part is marked down already, and its health speaks for it; the next sample asks again.
+            return NothingRead;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Only the service's own stop ends the sampler.
+            throw;
+        }
+        catch (Exception failure)
+        {
+            // An error that names no part, a driver's own cancellation too, fails this sample alone.
+            NoteFailure(failure);
+            return NothingRead;
+        }
+
+        NoteRead();
+
+        // A half the register doesn't hold as ok is no evidence, whatever it still says.
+        return evidence.KeepOkHalves(reading);
+    }
+
+    /// <summary>
+    /// Counts a failed sample: says so as a streak of them starts, and reports sampling failing once the streak is
+    /// long enough to be more than a stumble.
+    /// </summary>
+    private void NoteFailure(Exception failure)
+    {
+        _failedInARow++;
+        if (_failedInARow == FailingAfter)
+            register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, Sensors);
+        if (_failedInARow != 1)
+            return;
+
+        var failing = new PresenceSamplingFailedHoles(DiagnosticText.From(failure));
+        logger.LogWarning("{Failing}", MessageText.Format(ControllerMessage.PresenceSamplingFailed, failing));
+    }
+
+    /// <summary>Ends a streak of failed samples, if there was one: sampling is seen again, and says so.</summary>
+    private void NoteRead()
+    {
+        if (_failedInARow == 0)
+            return;
+
+        _failedInARow = 0;
+        register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, Sensors);
+        logger.LogInformation("{Recovered}", MessageText.Template(ControllerMessage.PresenceSamplingRecovered));
     }
 }

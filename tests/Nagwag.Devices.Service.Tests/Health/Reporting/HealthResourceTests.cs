@@ -27,7 +27,7 @@ public class HealthResourceTests
 {
     /// <summary>A driver's message that would leak a file's path and the device's name, and forge a log line.</summary>
     private const string Leaky =
-        "lost /var/lib/nagwag/head.cal on camera-07.farm.local\r\nfail: forged line\u001b[2J";
+        "lost /var/lib/nagwag/head.cal on camera-07.farm.local\r\nfail: forged line\e[2J";
 
     /// <summary>How long a test waits for the server to answer.</summary>
     private static readonly TimeSpan Patience = CameraScenario.Patience;
@@ -227,6 +227,30 @@ public class HealthResourceTests
 
         var parts = json.GetProperty("parts").EnumerateArray().ToList();
         Assert.That(ReasonOf(parts, "radar"), Is.EqualTo(reason.Wire()));
+    }
+
+    /// <summary>
+    /// Each way of watching that fails travels by its own code, with the parts it can't see by theirs, and none fails
+    /// until one does.
+    /// </summary>
+    [Test]
+    public async Task AFailingWatch_IsReadAsItsCode_WithItsPartsCodes()
+    {
+        var register = Register();
+        await using var mcp = await ServedAsync(register);
+        var before = await ReadJsonAsync(mcp.Client);
+
+        register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]);
+        var json = await ReadJsonAsync(mcp.Client);
+
+        var fault = json.GetProperty("monitoring").EnumerateArray().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.GetProperty("monitoring").GetArrayLength(), Is.Zero);
+            Assert.That(fault.GetProperty("monitor").GetString(), Is.EqualTo("presence_sampling_failed"));
+            Assert.That(fault.GetProperty("parts").EnumerateArray().Select(part => part.GetString()),
+                Is.EqualTo((string[])["radar", "heat_sensor"]));
+        });
     }
 
     /// <summary>

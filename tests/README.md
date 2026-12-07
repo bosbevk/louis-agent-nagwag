@@ -6,7 +6,9 @@ The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool tr
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
 name that keeps the same rule, a camera's picture as `camera_frame` and its health as `health`. A device's
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
-`camera_operation_failed` or `controller_work_failed`, the only two. It also holds the contract's
+`camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
+`presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
+a code. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
@@ -106,7 +108,9 @@ while the heat sensor holds, says nothing. Its versions hold, over `HeldHealthDr
 for the test's answer: an ok arriving after a mark-down can't undo it, a check begun after one brings the part back,
 and of two checks under way at once the later one's answer stands, whichever answers last. Nothing is held while a
 driver is asked or a listener is told. Held work holds too: a new register holds none, held work is kept apart
-from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the
+from the parts and moves neither the readiness nor its revision, and cleared it is gone. A way of watching that fails
+is reported beside the parts' last health, which stays as it was, each part it can't see on its own, until it sees
+them again. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
 a part degraded, not checked yet, not fitted or not monitored never meets a need. A mark-down answers whether it
 changed the part. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
@@ -117,7 +121,8 @@ register nothing else reads.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
-among them. Held work is read with its state and its code, a read over a driver that never answers asks it nothing,
+among them. Held work is read with its state and its code, a failing way of watching by its code with its parts',
+a read over a driver that never answers asks it nothing,
 and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
 fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
 none of that text anywhere in the health. `HealthRefresherTests`, beside it, holds that no driver is asked before
@@ -177,12 +182,15 @@ said, and such a stretch starts the window again, while the heat sensor alone, t
 gone and left, never in the zone. `PresenceSamplerTests` holds the same through the whole controller, with the radar
 marked down while the pretend radar still reads someone: its word wakes nothing and can't hold a visit or the zone,
 a warm body felt keeps Detection and Interaction, a radar back ok counts again, and in Alert presence finishes no
-event and releases no cause. `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
-together by hand over the pretend parts and flow, on a clock the test moves. It holds nothing checked before the
-start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
-inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
-a danger in Fault kept until the parts are back, and a readiness older than one already read, or than Boot's check,
-dropped. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end bringing
+event and releases no cause. `SamplingFailureTests`, over `FailingPresence`, holds that readings failing with no part
+at fault wake nothing, end no visit before a whole window after they come back, and leave the controller running; a
+streak is logged once, cleaned, as it starts and once as it ends, and three in a row report presence sampling
+failing until a reading clears it, while a part's own fault is the part's alone. `CameraControllerTests` drives the
+controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the
+test moves. It holds nothing checked before the start signal, Boot's check bringing Watching, a clean end while
+waiting, a visit walking the states on their real inputs, an input from a state already left dropped, an input with
+no row logged, Boot's own announcement heard once, a danger in Fault kept until the parts are back, and a readiness
+older than one already read, or than Boot's check, dropped. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end bringing
 Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`, a clock that can't
 make it failing the controller, seen even while the controller waits for input. `ControlQueueTests` holds that a
 write is never refused, before a reader or after one stopped.

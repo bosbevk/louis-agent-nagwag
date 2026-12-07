@@ -23,6 +23,11 @@ public sealed class HealthRegister
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
     private readonly Dictionary<DevicePart, long> _written = [];
     private readonly HashSet<DevicePart> _answered = [];
+
+    // Each part a way of watching can't see is kept on its own, so one driver seen again leaves another unseen.
+    private readonly Dictionary<MonitoringKind, HashSet<DevicePart>> _unseen =
+        Enum.GetValues<MonitoringKind>().ToDictionary(kind => kind, _ => new HashSet<DevicePart>());
+
     private long _version;
     private long _revision;
     private HeldWork? _heldWork;
@@ -100,13 +105,13 @@ public sealed class HealthRegister
     }
 
     /// <summary>
-    /// How the device is doing in this state, read in one go: its readiness, every part and the held work, as they
-    /// stand together. Nothing is asked of a driver.
+    /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
+    /// of watching that fails, as they stand together. Nothing is asked of a driver.
     /// </summary>
     public HealthReply Report(OperatingState state)
     {
         lock (_gate)
-            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork);
+            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, MonitoringNow());
     }
 
     /// <summary>
@@ -127,6 +132,23 @@ public sealed class HealthRegister
     /// </summary>
     public bool MarkDown(DevicePart part, PartReason reason) =>
         Keep([new PartHealth(part, PartCondition.Unavailable, reason)], NextVersion());
+
+    /// <summary>
+    /// Keeps that this way of watching can't see these parts now. Their last health stays as it was, beside it, and
+    /// so does the readiness.
+    /// </summary>
+    public void MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
+    {
+        lock (_gate)
+            _unseen[kind].UnionWith(parts);
+    }
+
+    /// <summary>Forgets that this way of watching can't see these parts, once it sees them again.</summary>
+    public void ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
+    {
+        lock (_gate)
+            _unseen[kind].ExceptWith(parts);
+    }
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
@@ -194,6 +216,14 @@ public sealed class HealthRegister
 
     /// <summary>Every part as it stands, in the inventory's order.</summary>
     private IReadOnlyList<PartHealth> PartsNow() => [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
+
+    /// <summary>Each way of watching that can't see a part now, in kind order, its parts in the inventory's.</summary>
+    private IReadOnlyList<MonitoringFault> MonitoringNow() =>
+    [
+        .. Enum.GetValues<MonitoringKind>()
+            .Where(kind => _unseen[kind].Count > 0)
+            .Select(kind => new MonitoringFault(kind, [.. Enum.GetValues<DevicePart>().Where(_unseen[kind].Contains)]))
+    ];
 
     /// <summary>News asked for at this version is newer than the part's last write.</summary>
     private bool IsNewer(DevicePart part, long asked) => asked > _written.GetValueOrDefault(part);

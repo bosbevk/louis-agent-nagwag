@@ -6,7 +6,6 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
-using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Control;
@@ -19,6 +18,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tools;
 
@@ -89,8 +89,9 @@ internal sealed class ControllerRig : IAsyncDisposable
         var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
         var actions = new ControllerActions(Register, Queue, options, Clock);
+        var evidence = new PresenceEvidence(Register);
         var sampler =
-            new PresenceSampler(Presence, new PresenceEvidence(Register), calls, States, Queue, options, Clock);
+            new PresenceSampler(Presence, evidence, calls, Register, States, Queue, options, Clock, SamplerLogger);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, Flow, Logger);
     }
@@ -104,8 +105,8 @@ internal sealed class ControllerRig : IAsyncDisposable
     /// <summary>What the camera is busy with, which a caller's job and the controller's turns share.</summary>
     public CameraWork Work { get; }
 
-    /// <summary>The pretend radar and heat sensor, sensing nobody until a test says.</summary>
-    public PretendPresenceSensor Presence { get; } = new();
+    /// <summary>The pretend radar and heat sensor, sensing nobody and failing never until a test says.</summary>
+    public FailingPresence Presence { get; } = new();
 
     /// <summary>The pretend event flow, as the board would write it.</summary>
     public PretendEventFlow Flow { get; } = new();
@@ -130,6 +131,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the controller's ongoing work logged.</summary>
     public RecordingLogger<OngoingWork> WorkLogger { get; } = new();
+
+    /// <summary>What the presence sampler logged.</summary>
+    public RecordingLogger<PresenceSampler> SamplerLogger { get; } = new();
 
     /// <summary>The controller's own run, once it has started.</summary>
     public Task? Running => _controller.ExecuteTask;

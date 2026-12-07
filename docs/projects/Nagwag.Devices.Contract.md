@@ -139,7 +139,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth and any HeldWork, which holds a WorkFailure code](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -177,6 +177,14 @@ was, so the code says only where. The code is the device's own, never an excepti
 path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
 stays in the device's own log. The device service answers this record when its health is read, and the same shape is
 the one a device's health takes wherever it goes.
+
+A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
+a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
+parts it can't see. There are two kinds. `presence_sampling_failed` means reading the radar and the heat sensor keeps
+failing, and `health_check_failed` means asking a driver how its parts are doing keeps failing. A fault sits beside
+the parts' health and never changes it, so a reader sees both the last answer and that it can't be refreshed. The
+list is empty while every way of watching works. A fault takes only the contract's own codes: a kind or a part that
+isn't one is refused, naming `monitor` or `parts`.
 
 ### 9. The camera's nine states
 
@@ -248,10 +256,12 @@ This is the place to look things up.
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartReason.cs` | Why a part isn't ok, nine codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated` and `HardwareFault`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts` and its `HeldWork`, if any |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, and each way of watching that fails, in `Monitoring` |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
+| `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
+| `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
@@ -299,7 +309,9 @@ driver's words it was given, the camera module and the speaker, keeps those word
 number that isn't a code. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
-two are all there are. `OperatingStateTests`, in
+two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
+`presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
+that a kind or a part that isn't a code is refused. `OperatingStateTests`, in
 `State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
 
 `EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
