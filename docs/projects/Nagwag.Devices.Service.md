@@ -884,13 +884,13 @@ the ticket of its state, so the input counts only there. A new state's work is a
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 `CameraToolsTests` calls the tool through a real MCP client and server, joined in memory, with each call let in
-under the camera's state now by `Admitting`, a filter of the tests' `Gate/` that stands in for the gate. It holds the
+under the camera's state now by `Admitting`, a filter that stands in for the gate. It holds the
 listing with its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't
 a whole number refused before the camera is asked, and a cancelled pan. It holds too that a pan with no ticket is
 refused with the camera unmoved, and that one let in under a state the camera has since left is refused as stale.
 `HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
 `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
-fault, sit apart from the tests in `Tools/Fakes/`. `CaptureFrameTests` calls the picture tool the
+fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,

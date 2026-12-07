@@ -3,7 +3,7 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.State;
 
-namespace Nagwag.Devices.Service.Tests.Gate;
+namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// Call filters for the tools' own tests, which stand below the gate: each lets every call in under a ticket, as the

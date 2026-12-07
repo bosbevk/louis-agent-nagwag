@@ -24,14 +24,15 @@ terms' link), and every entry its picture. Run them with
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
 and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
-network. Its `Tools/` and `Control/Work/` tests share five test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`,
-`HeldSensor`, `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, each told below where a test uses it. Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
+network. Its `Tools/` and `Control/Work/` tests share six test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`,
+`HeldSensor`, `HeldSpeaker`, `ReusingCamera`, `FailingCamera` and `Admitting`, each told below where a test uses it.
+Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
 pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
 an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
 it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next. Each call there is let in under the camera's state
-now by `Admitting`, a filter in the tests' `Gate/` that stands in for the gate. A pan with no ticket is refused and
+now by `Admitting`, a filter that stands in for the gate. A pan with no ticket is refused and
 the camera stays put, and so is one let in under a state the camera has since left, refused as stale.
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
