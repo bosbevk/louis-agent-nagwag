@@ -146,9 +146,7 @@ public sealed class HealthRegister
 
     /// <summary>How far each of these parts can be trusted now, all read at one moment, in the order given.</summary>
     public IReadOnlyList<PartTrust> TrustOf(IReadOnlyList<DevicePart> parts) =>
-        Locked(() => parts.Select(part =>
-                new PartTrust(_parts[part], _monitoring.Sees(MonitoringKind.HealthCheck, part), _trust.VersionOf(part)))
-            .ToList());
+        Locked(() => parts.Select(TrustNowOf).ToList());
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
@@ -316,7 +314,13 @@ public sealed class HealthRegister
     private bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
 
     /// <summary>A part is trusted while it is ok and its health check can see it.</summary>
-    private bool IsTrusted(DevicePart part) => IsOk(part) && _monitoring.Sees(MonitoringKind.HealthCheck, part);
+    private bool IsTrusted(DevicePart part) => PartTrust.Counts(_parts[part], IsSeen(part));
+
+    /// <summary>Whether the health check can see this part now.</summary>
+    private bool IsSeen(DevicePart part) => _monitoring.Sees(MonitoringKind.HealthCheck, part);
+
+    /// <summary>How far this part can be trusted now, with the version its trust has reached.</summary>
+    private PartTrust TrustNowOf(DevicePart part) => new(_parts[part], IsSeen(part), _trust.VersionOf(part));
 
     /// <summary>Moves each part's trust version that a mark changed, and answers what the mark answered.</summary>
     private bool TrustFollowed(bool changed)

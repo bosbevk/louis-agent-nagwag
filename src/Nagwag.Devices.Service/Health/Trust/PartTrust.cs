@@ -11,7 +11,10 @@ namespace Nagwag.Devices.Service.Health.Trust;
 public sealed record PartTrust(PartHealth Health, bool Seen, long Version)
 {
     /// <summary>The part is ok and its health check can see it, so what it reads counts.</summary>
-    public bool IsTrusted => Health.Condition == PartCondition.Ok && Seen;
+    public bool IsTrusted => Counts(Health, Seen);
+
+    /// <summary>A part's word counts while it is ok and its health check can see it.</summary>
+    public static bool Counts(PartHealth health, bool seen) => health.Condition == PartCondition.Ok && seen;
 
     /// <summary>
     /// Whether a reading taken between this snapshot and a later one counts: trusted at both, with no change of
