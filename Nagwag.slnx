@@ -23,6 +23,7 @@
   </Folder>
   <Folder Name="/.claude/rules/">
     <File Path=".claude/rules/csharp-locks.md" />
+    <File Path=".claude/rules/csharp-names.md" />
     <File Path=".claude/rules/csharp-summaries.md" />
     <File Path=".claude/rules/csharp.md" />
     <File Path=".claude/rules/design-rules.md" />

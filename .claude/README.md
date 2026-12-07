@@ -12,7 +12,7 @@ needed, and the ones that must never be missed are loaded always.
 | Layer | Files | When Claude Code loads it |
 |---|---|---|
 | Always | `docs/CLAUDE.md`, which the root `CLAUDE.md` imports | Every session, whole |
-| With a kind of file | `rules/`: `repo-map.md` and `design-rules.md`, which have no `paths` header and so load in every session, and `csharp.md`, `csharp-summaries.md` and `csharp-locks.md`, which load when a `.cs` file is read or edited. `tests.md` loads with a file under `tests/`. `docs.md` loads with any `.md` file. `prompts.md` loads with a prompt under an `agents/` folder or a `SKILL.md`, both under `src/` (never Claude Code's own agents and skills in `.claude/`), or a `…ToolMessage.cs`. `hosts.md` loads with any file in the five programs' folders | When a matching file is read or edited; a rule with no `paths` header, at the start of every session |
+| With a kind of file | `rules/`: `repo-map.md` and `design-rules.md`, which have no `paths` header and so load in every session, and `csharp.md`, `csharp-summaries.md`, `csharp-locks.md` and `csharp-names.md`, which load when a `.cs` file is read or edited. `tests.md` loads with a file under `tests/`. `docs.md` loads with any `.md` file. `prompts.md` loads with a prompt under an `agents/` folder or a `SKILL.md`, both under `src/` (never Claude Code's own agents and skills in `.claude/`), or a `…ToolMessage.cs`. `hosts.md` loads with any file in the five programs' folders | When a matching file is read or edited; a rule with no `paths` header, at the start of every session |
 | For a job | `skills/{name}/SKILL.md` | Its description is always in view. Its body loads when Claude judges the job matches, or when someone types `/name` |
 
 Two rules follow from the last row.
