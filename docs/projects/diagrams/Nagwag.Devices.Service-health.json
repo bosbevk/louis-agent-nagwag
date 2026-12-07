@@ -191,7 +191,14 @@
         "kind": "enum",
         "members": [
           "PartMarkedDown, PartMarkedDownSaying",
-          "FailedPartNotInCall",
+          "FailedPartNotInCall"
+        ]
+      },
+      {
+        "id": "checkSaid",
+        "name": "HealthCheckMessage",
+        "kind": "enum",
+        "members": [
           "HealthCheckFailed, HealthCheckAnswers",
           "HealthCheckAnsweredWrong"
         ]
@@ -235,7 +242,8 @@
       { "from": "calls", "to": "failed", "kind": "uses" },
       { "from": "register", "to": "failed", "kind": "uses" },
       { "from": "register", "to": "lines", "kind": "uses" },
-      { "from": "lines", "to": "said", "kind": "uses" }
+      { "from": "lines", "to": "said", "kind": "uses" },
+      { "from": "lines", "to": "checkSaid", "kind": "uses" }
     ]
   }
 }

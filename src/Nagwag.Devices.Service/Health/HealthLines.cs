@@ -4,6 +4,8 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
+using Nagwag.Devices.Service.Messages.HealthCheck;
+using Nagwag.Devices.Service.Messages.HealthCheck.Holes;
 
 namespace Nagwag.Devices.Service.Health;
 
@@ -41,7 +43,7 @@ internal static class HealthLines
     public static string CheckFailed(IReadOnlyCollection<DevicePart> parts, Exception failure)
     {
         var failed = new HealthCheckFailedHoles(Named(parts), DiagnosticText.From(failure));
-        return MessageText.Format(HealthMessage.HealthCheckFailed, failed);
+        return MessageText.Format(HealthCheckMessage.HealthCheckFailed, failed);
     }
 
     /// <summary>
@@ -50,14 +52,14 @@ internal static class HealthLines
     public static string CheckAnsweredWrong(IReadOnlyCollection<DevicePart> parts, IReadOnlyList<PartHealth> answers)
     {
         var wrong = new HealthCheckAnsweredWrongHoles(Named(parts), Named([.. answers.Select(answer => answer.Part)]));
-        return MessageText.Format(HealthMessage.HealthCheckAnsweredWrong, wrong);
+        return MessageText.Format(HealthCheckMessage.HealthCheckAnsweredWrong, wrong);
     }
 
     /// <summary>A driver's health check that answers again for its parts.</summary>
     public static string CheckAnswers(IReadOnlyCollection<DevicePart> parts)
     {
         var answers = new HealthCheckAnswersHoles(Named(parts));
-        return MessageText.Format(HealthMessage.HealthCheckAnswers, answers);
+        return MessageText.Format(HealthCheckMessage.HealthCheckAnswers, answers);
     }
 
     /// <summary>The parts by their wire names, in the order given.</summary>

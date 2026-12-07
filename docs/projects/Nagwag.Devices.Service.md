@@ -1071,8 +1071,10 @@ This is the place to look things up.
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
-| `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down with its code, with or without its driver's words, the warning for a fault named for another part, a driver's check that fails, one that answers for the wrong parts, and one that answers again |
-| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles`, `FailedPartNotInCallHoles`, `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles` and `HealthCheckAnswersHoles`, the six lines' holes |
+| `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
+| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
+| `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, and one that answers again |
+| `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles` and `HealthCheckAnswersHoles`, the three lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |

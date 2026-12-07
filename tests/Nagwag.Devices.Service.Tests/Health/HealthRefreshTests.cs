@@ -9,6 +9,8 @@ using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
+using Nagwag.Devices.Service.Messages.HealthCheck;
+using Nagwag.Devices.Service.Messages.HealthCheck.Holes;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 
@@ -207,7 +209,7 @@ public class HealthRefreshTests
             Assert.That(_log.Lines,
                 Is.EqualTo(new[]
                 {
-                    (LogLevel.Warning, MessageText.Format(HealthMessage.HealthCheckAnsweredWrong, answered))
+                    (LogLevel.Warning, MessageText.Format(HealthCheckMessage.HealthCheckAnsweredWrong, answered))
                 }));
         });
     }
@@ -343,14 +345,14 @@ public class HealthRefreshTests
     private static string CheckFailed(Exception failure)
     {
         var failed = new HealthCheckFailedHoles("camera_module, head_position", DiagnosticText.From(failure));
-        return MessageText.Format(HealthMessage.HealthCheckFailed, failed);
+        return MessageText.Format(HealthCheckMessage.HealthCheckFailed, failed);
     }
 
     /// <summary>The log's line for the camera's check answering again.</summary>
     private static string CheckAnswers()
     {
         var answers = new HealthCheckAnswersHoles("camera_module, head_position");
-        return MessageText.Format(HealthMessage.HealthCheckAnswers, answers);
+        return MessageText.Format(HealthCheckMessage.HealthCheckAnswers, answers);
     }
 
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
