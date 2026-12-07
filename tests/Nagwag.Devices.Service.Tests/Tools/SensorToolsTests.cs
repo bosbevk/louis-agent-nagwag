@@ -17,6 +17,7 @@ using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -67,10 +68,10 @@ public class SensorToolsTests
 
     /// <summary>
     /// The presence tool, as the model sees it listed, names the parts its answer has, unseen among them, and its
-    /// description tells what an empty half's leftOut and unseen say.
+    /// description tells what an empty half's leftOut, unseen and changedDuringRead say.
     /// </summary>
     [Test]
-    public async Task ThePresenceTool_ListsUnseen_InItsSchemaAndItsWords()
+    public async Task ThePresenceTool_ListsWhyAHalfIsEmpty_InItsSchemaAndItsWords()
     {
         await using var mcp = await ServedAsync(new PretendPresenceSensor(), new PretendThermalSensor());
 
@@ -81,8 +82,11 @@ public class SensorToolsTests
             .Select(part => part.Name);
         Assert.Multiple(() =>
         {
-            Assert.That(properties, Is.EquivalentTo(new[] { "radar", "heat", "leftOut", "unseen" }));
+            Assert.That(properties,
+                Is.EquivalentTo(new[] { "radar", "heat", "leftOut", "unseen", "changedDuringRead" }));
             Assert.That(presence.Description, Does.Contain("unseen names it"));
+            Assert.That(presence.Description, Does.Contain("changedDuringRead names it"));
+            Assert.That(presence.Description, Does.Contain("asking again gives a fresh reading"));
             Assert.That(presence.Description, Does.Contain("never evidence that nobody is there"));
         });
     }
@@ -108,7 +112,7 @@ public class SensorToolsTests
             Assert.That(structured, Is.Not.Null);
         });
         Assert.That(structured!.Value.EnumerateObject().Select(part => part.Name),
-            Is.EqualTo(new[] { "radar", "heat", "leftOut", "unseen" }));
+            Is.EqualTo(new[] { "radar", "heat", "leftOut", "unseen", "changedDuringRead" }));
         var reply = ReplyOf(result);
         Assert.Multiple(() =>
         {
@@ -116,6 +120,7 @@ public class SensorToolsTests
             Assert.That(reply.Heat, Is.EqualTo(new HeatReading(false)));
             Assert.That(reply.LeftOut, Is.Empty);
             Assert.That(reply.Unseen, Is.Empty);
+            Assert.That(reply.ChangedDuringRead, Is.Empty);
             Assert.That(JsonElement.DeepEquals(TextAsJson(result), structured.Value), Is.True);
         });
     }
@@ -305,6 +310,39 @@ public class SensorToolsTests
             Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 2)));
             Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
             Assert.That(reply.Unseen, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A radar whose trust changed while it was read, unseen then seen again, gives no reading though it is ok and
+    /// seen now: it is named in changedDuringRead, by its wire name, and in neither leftOut nor unseen.
+    /// </summary>
+    [Test]
+    public async Task ASensorWhoseTrustChangedDuringTheRead_IsNamedChanged_AndGivesNoReading()
+    {
+        var presence = new FailingPresence();
+        presence.Sense(new PresenceReading(new RadarReading(true, 2), new HeatReading(true)));
+        var thermal = new PretendThermalSensor();
+        var register = await CheckedRegisterAsync(presence, thermal);
+        presence.DuringRead(() =>
+        {
+            register.MarkMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Radar]);
+            register.ClearMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Radar]);
+        });
+        await using var mcp = await ServedAsync(presence, thermal, register);
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        var changed = result.StructuredContent!.Value.GetProperty("changedDuringRead").EnumerateArray()
+            .Select(part => part.GetString());
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.Null);
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
+            Assert.That(reply.LeftOut, Is.Empty);
+            Assert.That(reply.Unseen, Is.Empty);
+            Assert.That(changed, Is.EqualTo(new[] { "radar" }));
         });
     }
 

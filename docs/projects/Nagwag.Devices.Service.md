@@ -351,31 +351,42 @@ with the call's token joined to the lease of the state the call was let in under
 no turn, but it still stops when the camera leaves that state, as a pan or an utterance does, and a sensor that
 answers anyway, after the state or the call ended, is never answered: its reading belongs to a state the camera has
 left, so the call ends cancelled instead. The answer is the
-contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with four parts,
-`radar`, `heat`, `leftOut` and `unseen`. The radar says whether it saw something move and how far away, in metres,
-and the heat sensor whether it felt a body's warmth. They stay two parts, never folded into one verdict, so a later
-check can see which of them agreed. Nothing detected is a reading too, both parts saying no, and never an error.
+contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with five parts,
+`radar`, `heat`, `leftOut`, `unseen` and `changedDuringRead`. The radar says whether it saw something move and how
+far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded into one
+verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying no,
+and never an error.
 
-A sensor that isn't working gives no reading at all, even when its driver still answers one. After the read, the
-tool hands the reading to `PresenceEvidence`, the one filter the controller's sampler reads presence through too, in
-part 16. It asks the health register of part 12 about each sensor on its own, and keeps a half only while the
-register holds its sensor as ok. A half it doesn't keep is empty, and `leftOut` names its sensor as the register
-holds it: the part, its condition and the code of why, by their wire names, such as `radar`, `unavailable` and
-`no_response`. So a radar marked down that still reads "someone at
-2 metres" is left out, and the heat sensor's half comes back on its own. This matters because a failed sensor's
-"nobody there" looks just like a working one's. The register is asked after the read, so a sensor marked down while
-it was read is left out too. With both sensors down, the gate of part 18 refuses the call before it gets here.
+A sensor that isn't working gives no reading at all, even when its driver still answers one. The tool reads through
+`PresenceEvidence`, the one filter the controller's sampler reads presence through too, in part 16. It asks the
+health register of part 12 how far each sensor can be trusted twice, once just before the read and once just after,
+and keeps a half only when its sensor was trusted both times. A half it doesn't keep is empty. When its sensor is
+down after the read, `leftOut` names it as the register holds it: the part, its condition and the code of why, by
+their wire names, such as `radar`, `unavailable` and `no_response`. So a radar marked down that still reads "someone
+at 2 metres" is left out, and the heat sensor's half comes back on its own. This matters because a failed sensor's
+"nobody there" looks just like a working one's. With both sensors down, the gate of part 18 refuses the call before
+it gets here.
 
 A sensor can also be ok by its last health and still not be trusted, when its health check can't see it now, as part
-12 tells. Its last ok is old news, and a sensor nobody can check might say "nobody there" for any reason. So
-`PresenceEvidence` asks the register too which of the two sensors the health check can't see, and leaves those halves
-out as well. `leftOut` doesn't name such a sensor, since its health isn't down. `unseen` names it instead, as the
-health reply's own `MonitoringFault`: `health_check_failed` and the parts, such as `radar`. Only the health check's
-sight counts here, and only for the radar and the heat sensor, so presence sampling failing, or the thermal sensor
-unseen, changes nothing in the reply. Health and sight are kept apart, so a sensor that is down and unseen is named in
-both. Once the check sees the sensor again and it is ok, its half counts again. The tool's description tells the
-model the same: an empty half is never evidence that nobody is there, nor that someone is, and `leftOut` and `unseen`
-say why it is empty.
+12 tells. Its last ok is old news, and a sensor nobody can check might say "nobody there" for any reason. So a sensor
+counts as trusted only while it is ok and its health check can see it. `leftOut` doesn't name an unseen sensor,
+since its health isn't down. `unseen` names it instead, as the health reply's own `MonitoringFault`:
+`health_check_failed` and the parts, such as `radar`. Only the health check's sight counts here, and only for the
+radar and the heat sensor, so presence sampling failing, or the thermal sensor unseen, changes nothing in the reply.
+Health and sight are kept apart, so a sensor that is down and unseen is named in both. Both lists say how each sensor
+stands after the read.
+
+Two snapshots alone could miss a change in between: a radar could go unseen during the read and be seen again before
+the second look, and both looks would say trusted. So the register keeps a trust version for each part, which rises
+each time the part's trust changes, whether its health or its health check's sight moved it, and both sensors' trust
+is read together, under the register's lock, with their versions. A half counts only when its sensor was trusted
+before and after, with the same version. A sensor whose version moved gives no reading this time, even when it is ok
+and seen again by the end, and `changedDuringRead` names it, beside whatever `leftOut` and `unseen` say of it now.
+That says the version changed between the two looks, not when the sensor took its sample. A change that leaves a
+part's trust as it was, such as a down sensor's reason changing, moves no version. Once the sensor stays trusted
+through a read, its half counts again. The tool's description tells the model the same: an empty half is never
+evidence that nobody is there, nor that someone is; `leftOut`, `unseen` and `changedDuringRead` say why it is empty;
+and a change during the read is no hardware failure, so asking again gives a fresh reading.
 
 `thermal_get_hotspots` works the same way on the thermal sensor. Its answer is the contract's `ThermalReading`, which
 holds the warm regions in the order the sensor found them. Each has its first column and row on the 32 by 24 grid,
@@ -431,7 +442,7 @@ is the watcher's identity's to hold, in part 3.
 
 ### 12. How each part is doing: the health register
 
-![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; the trust versions the register holds, and each part's trust it answers at one moment; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
@@ -783,10 +794,12 @@ any other, and no absence either. Only the service's own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
-same filter the presence tool answers by in part 10, and keeps only the halves the register holds as ok and the
-health check can see. A half left out is no evidence either way: it can't say someone is there, and it can't say
-nobody is. So sensors whose check has stopped answering, reading "nobody there", never end a visit. When its sensor
-answers ok again, and its check sees it, its readings count again.
+same filter the presence tool answers by in part 10, taking the sensors' trust just before each read and keeping only
+the halves whose sensor was ok and seen by its health check both before and after, with no change of trust between.
+A half left out is no evidence either way: it can't say someone is there, and it can't say nobody is. So sensors
+whose check has stopped answering, or whose trust changes during each read, never end a visit by reading "nobody
+there". When its sensor answers ok again, its check sees it, and it stays trusted through a read, its readings count
+again.
 
 `PresenceEdges` then turns what is left into the four changes the table hears. Someone is sensed when a half that
 counts detects them, and nobody is there when every half that counts says so. Someone is in the zone when the radar
@@ -1072,7 +1085,7 @@ This is the place to look things up.
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
-| `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: a reading's halves kept only while the register holds each sensor as ok and its health check can see it, asked after the read, each half not ok named as the register holds it in `leftOut`, and each unseen by its health check named in `unseen` |
+| `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
@@ -1084,8 +1097,9 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, and asked by `UnseenOf(kind, parts)`, which of those parts that way of watching can't see now, whatever their last health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
-| `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `UnseenOf(kind, parts)`, which of those parts one way of watching can't see, in the order given, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
+| `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
@@ -1215,19 +1229,26 @@ holds too that a picture keeps its own stamp until it goes, and that the store a
 test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly as
 the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
-and object schemas, the presence tool's schema naming its four parts and its description saying what `leftOut` and
-`unseen` mean, a presence reading answered as its record with the radar and the heat apart, nothing left out or
-unseen, and the same JSON as text, nothing sensed answered as nothing detected, two hotspots answered in order and
-none as an empty list, a cancelled call that reaches the sensor's token, a reading caught by a change of state
-stopped at the sensor and answered as an error, a reading a deaf sensor answers only after the state ended answered
-as an error too, with no reading in it, and each reading with no ticket refused with the sensor never asked. On
-pretend sensors that both read someone at 2 metres, it holds the radar marked down left out and named by its wire
-names, the heat sensor's half kept; the heat sensor marked down left out the same way, the radar's kept; and with
-both marked down, no reading at all and both named in order. With the health check unable to see the radar while its
-health is ok, it holds the radar's half empty, nothing left out, and the radar named in `unseen` as
-`health_check_failed`, the heat sensor's half kept; a sensor down and unseen at once named in both; both halves
-counting again once the check sees them again; and presence sampling failing, or the thermal sensor unseen, leaving
-both halves and nothing unseen.
+and object schemas, the presence tool's schema naming its five parts and its description saying what `leftOut`,
+`unseen` and `changedDuringRead` mean and that asking again gives a fresh reading, a presence reading answered as its
+record with the radar and the heat apart, nothing left out, unseen or changed, and the same JSON as text, nothing
+sensed answered as nothing detected, two hotspots answered in order and none as an empty list, a cancelled call that
+reaches the sensor's token, a reading caught by a change of state stopped at the sensor and answered as an error, a
+reading a deaf sensor answers only after the state ended answered as an error too, with no reading in it, and each
+reading with no ticket refused with the sensor never asked. On pretend sensors that both read someone at 2 metres,
+it holds the radar marked down left out and named by its wire names, the heat sensor's half kept; the heat sensor
+marked down left out the same way, the radar's kept; and with both marked down, no reading at all and both named in
+order. With the health check unable to see the radar while its health is ok, it holds the radar's half empty,
+nothing left out, and the radar named in `unseen` as `health_check_failed`, the heat sensor's half kept; a sensor
+down and unseen at once named in both; both halves counting again once the check sees them again; and presence
+sampling failing, or the thermal sensor unseen, leaving both halves and nothing unseen. Over `FailingPresence`, a
+radar that goes unseen and is seen again while it is read gives no reading, is named in `changedDuringRead` by its
+wire name, and in neither `leftOut` nor `unseen`.
+`PresenceEvidenceTests`, in `Presence/`, holds the filter on its own, over a register the pretend sensors answered:
+both halves kept when trusted through the read; the radar unseen before and seen again after, unseen and seen again
+during the read, and marked down and ok again by its next check during the read, each giving no reading and named
+changed; the radar unseen during the read leaving the heat sensor's half; a sensor marked down during the read named
+both down and changed; and a down sensor whose reason changes, or presence sampling failing, changing no trust.
 `HeldSensor` is a sensor those tests keep mid-reading, or, made deaf, one that ignores its token and answers only
 when the test releases it.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
@@ -1434,7 +1455,8 @@ sample too. Three failures in a row report presence sampling failing for the rad
 ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
 `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
 Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty seconds on, though the
-sensors' last health is ok; and once the check answers again, the visit ends a whole window later.
+sensors' last health is ok; sensors whose check fails and answers again during each read, reading nobody, keep it
+too; and once the check answers again, the visit ends a whole window later.
 `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
 together by hand over the pretend parts and flow, on a clock the test moves. It holds that nothing is checked before
 the signal opens, that Boot's check then brings Watching, and that a controller stopped while it waits ends cleanly.

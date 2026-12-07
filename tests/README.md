@@ -69,7 +69,9 @@ reading someone at 2 metres, a sensor marked down is left out of the reply thoug
 condition and why, the other half kept, and with both down neither half comes back; that a sensor ok but unseen by
 its health check is left out too, named in `unseen` and not in `leftOut`, one down and unseen is named in both, and
 both count again once the check sees them, while presence sampling failing or the thermal sensor unseen changes
-nothing; that the presence tool's schema names `unseen` and its description says what an empty half means; that two
+nothing; that a radar unseen and seen again while it is read gives no reading and is named in `changedDuringRead`
+alone; that the presence tool's schema names `unseen` and `changedDuringRead` and its description says what an empty
+half means and that asking again gives a fresh reading; that two
 hotspots come back in order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor
 kept mid-reading, that a cancelled call reaches the sensor's token, and that a change of state stops a reading at
 the sensor too, though the caller never cancelled, and the call answers an error; made deaf, a sensor that answers
@@ -100,6 +102,13 @@ device's, a guessed id, a picture pushed out and one past ten minutes, are each 
 as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
 asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, that a picture keeps its
 own stamp until it goes, and that the store answers its own part ok.
+
+Its `Presence/PresenceEvidenceTests` hold the one filter presence is read through, over a register the pretend
+sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
+it, with no change of trust between. A radar unseen before and seen again after, unseen and seen again during the
+read, or marked down and ok again during it, gives no reading and is named as changed; one unseen during the read
+leaves the heat sensor's half; a sensor marked down during the read is named both down and changed; and a down
+sensor whose reason changes, or presence sampling failing, changes no trust.
 
 Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
 for each of the thirteen parts, presence as the radar or the heat sensor, a profile leaving out a part refused, and
@@ -232,7 +241,8 @@ at fault wake nothing, end no visit before a whole window after they come back, 
 streak is logged once, cleaned, as it starts and once as it ends, and three in a row report presence sampling
 failing until a reading clears it, while a part's own fault is the part's alone. `UnseenPresenceTests`, over
 `FailingPresence` with its health check failing, holds that sensors the check can't see, reading nobody, never end a
-visit, and that once it sees them again a visit ends a whole window later. `CameraControllerTests` drives the
+visit, nor do sensors whose check fails and answers again during each read, and that once it sees them again a visit
+ends a whole window later. `CameraControllerTests` drives the
 controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the
 test moves. It holds nothing checked before the start signal, Boot's check bringing Watching, a clean end while
 waiting, a visit walking the states on their real inputs, an input from a state already left dropped, an input with

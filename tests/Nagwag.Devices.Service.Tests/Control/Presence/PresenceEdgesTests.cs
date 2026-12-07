@@ -217,17 +217,17 @@ public class PresenceEdgesTests
 
     /// <summary>The radar sees someone this far away, and nothing warm, both sensors ok.</summary>
     private static PresenceReply Radar(double metres) =>
-        new(new RadarReading(true, metres), new HeatReading(false), [], []);
+        new(new RadarReading(true, metres), new HeatReading(false), [], [], []);
 
     /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>
-    private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), [], []);
+    private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), [], [], []);
 
     /// <summary>Neither sensor senses anyone, both ok.</summary>
-    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], []);
+    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
 
     /// <summary>The radar is left out, down, and the heat sensor feels someone or not.</summary>
-    private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown], []);
+    private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown], [], []);
 
     /// <summary>Both halves are left out, down: nothing that counts was read.</summary>
-    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], []);
+    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
 }

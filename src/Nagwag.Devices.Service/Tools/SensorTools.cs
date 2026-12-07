@@ -59,19 +59,23 @@ public sealed class SensorTools
         how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a
         reading, not an error. A sensor that isn't working gives no reading at all: its half is empty, and leftOut
         names it, with its condition and why. A sensor whose health check can't see it now gives no reading either,
-        even if its last health was ok: its half is empty, and unseen names it. A sensor can be named in both. An empty
-        half is never evidence that nobody is there, nor that someone is: read leftOut and unseen to know why it is
-        empty.
+        even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen say how each sensor
+        stands after the read. A sensor whose trust changed between the checks taken just before and just after the
+        read gives no reading this time, even if it is ok and seen now: its half is empty, and
+        changedDuringRead names it. That is no hardware failure, and asking again gives a fresh reading. A sensor
+        can be named in more than one of these. An empty half is never evidence that nobody is there, nor that
+        someone is: read leftOut, unseen and changedDuringRead to know why it is empty.
         """)]
     public async Task<PresenceReply> GetPresenceAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
         using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
+        var before = _evidence.TrustNow();
         var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, callOrState.Token);
 
         // A driver that answers after the call or its state ended answers for a state the camera has left.
         callOrState.Token.ThrowIfCancellationRequested();
-        return _evidence.KeepOkHalves(reading);
+        return _evidence.KeepTrustedHalves(before, reading);
     }
 
     /// <summary>The warm regions the thermal sensor sees now, in the order it found them.</summary>

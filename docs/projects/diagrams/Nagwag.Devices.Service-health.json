@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts says each driver's parts once, in one list, and from it registers one HealthRegister, given each driver paired with its parts as a Source, the frame store among them, and PartCalls, which hands the register a PartFailedException its driver throws, so the part is marked down at once when the call holds it, and throws a MisnamedPartFaultException when it doesn't. A refresh asks each driver on its own: one whose check throws leaves its parts as they stood, unseen by the health check, and the register logs the failure once as it starts and once as it ends, through HealthLines. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts says each driver's parts once, in one list, and from it registers one HealthRegister, given each driver paired with its parts as a Source, the frame store among them, and PartCalls, which hands the register a PartFailedException its driver throws, so the part is marked down at once when the call holds it, and throws a MisnamedPartFaultException when it doesn't. A refresh asks each driver on its own: one whose check throws leaves its parts as they stood, unseen by the health check, and the register logs the failure once as it starts and once as it ends, through HealthLines. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
   "classes": {
     "types": [
       {
@@ -80,7 +80,7 @@
           "+HeldWork, MarkWorkHeld, ClearHeldWork",
           "+MarkMonitoringFailed, ClearMonitoringFailed:",
           "  each part a kind can't see, on its own",
-          "+UnseenOf(kind, parts): those it can't see",
+          "+TrustOf(parts): each PartTrust, at one moment",
           "+Report(state): HealthReply, in one go"
         ]
       },
@@ -226,9 +226,30 @@
           "  each driver's newest check",
           "+Mark(kind, parts, seen)",
           "+MarkSeenOnly(kind, parts, seen)",
-          "+UnseenOf(kind, parts)",
+          "+Sees(kind, part)",
           "+Faults(): a copy, in order",
           "  no lock: called under the register's"
+        ]
+      },
+      {
+        "id": "trust",
+        "name": "TrustVersions",
+        "kind": "class",
+        "members": [
+          "+Follow(): moves the version of each",
+          "  part whose trust changed",
+          "+VersionOf(part)",
+          "  no lock: called under the register's"
+        ]
+      },
+      {
+        "id": "partTrust",
+        "name": "PartTrust",
+        "kind": "record",
+        "members": [
+          "+Health, Seen, Version",
+          "+IsTrusted: ok and seen",
+          "+HeldUntil(after): trusted at both, same version"
         ]
       }
     ],
@@ -250,6 +271,8 @@
       { "from": "profile", "to": "rule", "kind": "holds" },
       { "from": "register", "to": "profile", "kind": "holds" },
       { "from": "register", "to": "monitoring", "kind": "holds" },
+      { "from": "register", "to": "trust", "kind": "holds" },
+      { "from": "register", "to": "partTrust", "kind": "creates" },
       { "from": "register", "to": "reports", "kind": "holds" },
       { "from": "register", "to": "readiness", "kind": "creates" },
       { "from": "register", "to": "rule", "kind": "uses" },

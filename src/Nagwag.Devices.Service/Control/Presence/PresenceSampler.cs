@@ -36,7 +36,7 @@ public sealed class PresenceSampler(
     private static readonly DevicePart[] Sensors = [DevicePart.Radar, DevicePart.HeatSensor];
 
     /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
-    private static readonly PresenceReply NothingRead = new(null, null, [], []);
+    private static readonly PresenceReply NothingRead = new(null, null, [], [], []);
 
     private int _failedInARow;
 
@@ -59,6 +59,8 @@ public sealed class PresenceSampler(
     /// <summary>The halves of one reading that count, or nothing read when the reading failed.</summary>
     private async Task<PresenceReply> SampleAsync(CancellationToken cancellationToken)
     {
+        // The sensors' trust before the read, so a half whose trust changes while it is read never counts.
+        var before = evidence.TrustNow();
         PresenceReading reading;
         try
         {
@@ -83,8 +85,8 @@ public sealed class PresenceSampler(
 
         NoteRead();
 
-        // A half the register doesn't hold as ok is no evidence, whatever it still says.
-        return evidence.KeepOkHalves(reading);
+        // A half not trusted from before the read to after it is no evidence, whatever it still says.
+        return evidence.KeepTrustedHalves(before, reading);
     }
 
     /// <summary>

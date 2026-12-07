@@ -6,13 +6,15 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
 /// The pretend radar and heat sensor, whose reading a test can make fail, with an error that names no part, as a
-/// driver's lost link or its own bug would, or with a part's fault, and whose health check it can make fail apart.
+/// driver's lost link or its own bug would, or with a part's fault, whose health check it can make fail apart, and
+/// during whose reading it can change the world.
 /// </summary>
 internal sealed class FailingPresence : IPresenceSensor
 {
     private readonly PretendPresenceSensor _sensors = new();
     private volatile Exception? _failure;
     private volatile Exception? _checkFailure;
+    private volatile Action? _duringRead;
 
     /// <inheritdoc />
     public double RadarReachMetres => _sensors.RadarReachMetres;
@@ -41,9 +43,16 @@ internal sealed class FailingPresence : IPresenceSensor
             ? Task.FromException<IReadOnlyList<PartHealth>>(failure)
             : _sensors.CheckHealthAsync(cancellationToken);
 
+    /// <summary>Runs this while each reading is under way, from now on, as a change the world makes mid-read.</summary>
+    public void DuringRead(Action change) => _duringRead = change;
+
     /// <inheritdoc />
-    public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken) =>
-        _failure is { } failure
-            ? Task.FromException<PresenceReading>(failure)
-            : _sensors.ReadAsync(cancellationToken);
+    public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)
+    {
+        if (_failure is { } failure)
+            return Task.FromException<PresenceReading>(failure);
+
+        _duringRead?.Invoke();
+        return _sensors.ReadAsync(cancellationToken);
+    }
 }

@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
+using Nagwag.Devices.Service.Health.Trust;
 using Nagwag.Devices.Service.Messages.Start;
 
 namespace Nagwag.Devices.Service.Health;
@@ -29,6 +30,7 @@ public sealed class HealthRegister
     private readonly Dictionary<DevicePart, long> _written = [];
     private readonly HashSet<DevicePart> _answered = [];
     private readonly MonitoringState _monitoring = new();
+    private readonly TrustVersions _trust;
 
     private long _version;
     private long _revision;
@@ -52,6 +54,7 @@ public sealed class HealthRegister
         var fitted = sources.SelectMany(source => source.Parts).ToHashSet();
         foreach (var part in Enum.GetValues<DevicePart>())
             _parts[part] = profile.StartingHealth(part, fitted.Contains(part));
+        _trust = new TrustVersions(IsTrusted);
     }
 
     /// <summary>Every part of the hardware as it stands now, in the inventory's order.</summary>
@@ -132,18 +135,20 @@ public sealed class HealthRegister
     /// last health stays as it was, beside it, and so does the readiness.
     /// </summary>
     public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        Locked(() => _monitoring.Mark(kind, parts, seen: false));
+        Locked(() => TrustFollowed(_monitoring.Mark(kind, parts, seen: false)));
 
     /// <summary>
     /// Forgets that this way of watching can't see these parts, once it sees them again, and answers whether one was
     /// unseen until now.
     /// </summary>
     public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        Locked(() => _monitoring.Mark(kind, parts, seen: true));
+        Locked(() => TrustFollowed(_monitoring.Mark(kind, parts, seen: true)));
 
-    /// <summary>Which of these parts this way of watching can't see now, whatever their last health.</summary>
-    public IReadOnlyList<DevicePart> UnseenOf(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        Locked(() => _monitoring.UnseenOf(kind, parts));
+    /// <summary>How far each of these parts can be trusted now, all read at one moment, in the order given.</summary>
+    public IReadOnlyList<PartTrust> TrustOf(IReadOnlyList<DevicePart> parts) =>
+        Locked(() => parts.Select(part =>
+                new PartTrust(_parts[part], _monitoring.Sees(MonitoringKind.HealthCheck, part), _trust.VersionOf(part)))
+            .ToList());
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
@@ -266,6 +271,7 @@ public sealed class HealthRegister
 
             var sightChanged = driver is { } answered &&
                                _monitoring.MarkSeenOnly(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
+            _trust.Follow();
             settled = new Settled(partsChanged, sightChanged);
             changed = ReadinessNow() == before ? null : new ReadinessReport(ReadinessNow(), ++_revision);
         }
@@ -308,6 +314,16 @@ public sealed class HealthRegister
 
     /// <summary>A part whose driver last said it is ok.</summary>
     private bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
+
+    /// <summary>A part is trusted while it is ok and its health check can see it.</summary>
+    private bool IsTrusted(DevicePart part) => IsOk(part) && _monitoring.Sees(MonitoringKind.HealthCheck, part);
+
+    /// <summary>Moves each part's trust version that a mark changed, and answers what the mark answered.</summary>
+    private bool TrustFollowed(bool changed)
+    {
+        _trust.Follow();
+        return changed;
+    }
 
     /// <summary>
     /// A driver the device was given, and the parts it answers for; no other driver answers for them.

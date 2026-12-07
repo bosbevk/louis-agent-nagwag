@@ -98,8 +98,9 @@
         "name": "PresenceEvidence",
         "kind": "class",
         "members": [
-          "+KeepOkHalves(reading)",
-          "  a half not ok or unseen is no evidence"
+          "+KeepTrustedHalves(before, reading)",
+          "  a half not trusted through the read",
+          "  is no evidence"
         ]
       },
       {
