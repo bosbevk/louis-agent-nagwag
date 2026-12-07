@@ -84,13 +84,17 @@ public sealed class PretendEventFlow : IEventFlow
     public async IAsyncEnumerable<FlowInput> ReadAllAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        CancellationToken connection;
-        lock (_gate)
-            connection = _connection?.Token ?? throw new InvalidOperationException();
-
+        var connection = ReadConnection();
         using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, connection);
         while (true)
             yield return await NextAsync(reading.Token, cancellationToken);
+    }
+
+    /// <summary>The connection a reader holds now; there is none to read before the flow is open.</summary>
+    private CancellationToken ReadConnection()
+    {
+        lock (_gate)
+            return _connection?.Token ?? throw new InvalidOperationException();
     }
 
     /// <summary>

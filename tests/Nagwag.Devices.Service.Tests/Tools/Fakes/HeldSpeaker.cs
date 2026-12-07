@@ -43,8 +43,7 @@ internal sealed class HeldSpeaker : ISpeaker
     public async Task SpeakAsync(string text, int volumePercent, CancellationToken cancellationToken)
     {
         var said = new Utterance(text, volumePercent);
-        lock (_gate)
-            _said.Add(said);
+        Note(said);
         _speaking.TrySetResult();
 
         // A cancellation is noted at once, but the sound plays on until the test lets it stop, as a real speaker
@@ -52,5 +51,12 @@ internal sealed class HeldSpeaker : ISpeaker
         await using var noted = cancellationToken.Register(() => _cancelled.TrySetResult());
         await _letGo.Task;
         cancellationToken.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>Keeps what it was asked to say, in the order it was asked.</summary>
+    private void Note(Utterance said)
+    {
+        lock (_gate)
+            _said.Add(said);
     }
 }
