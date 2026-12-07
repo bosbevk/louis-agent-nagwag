@@ -7,9 +7,10 @@ using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
-/// The sampler reads only the halves of presence the register holds as ok. A half that is down is no evidence either
-/// way: what it still says can't wake the camera or keep a visit going, while the other half, healthy, still can. The
-/// heat sensor alone never ends a visit, and what presence says never finishes an event or ends the alert.
+/// The sampler keeps only the halves of presence trusted from before the read to after it. A half that is down is no
+/// evidence either way: what it still says can't wake the camera or keep a visit going, while the other half,
+/// healthy, still can. The heat sensor alone never ends a visit, and presence never finishes an event or ends the
+/// alert.
 /// </summary>
 public class PresenceSamplerTests
 {
