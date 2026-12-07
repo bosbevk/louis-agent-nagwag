@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 5 | 30 |
+| Parts (`N`) | 6 | 29 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (32)
+## Open (31)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -37,8 +37,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; seven children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
-| [N2.2.1.1](plans/N2.2.1.1-states-and-health.md) | The camera's states and health: its own actions, `Allows(state, tool)`, leases, the health register, Fault | Next |
-| N2.2.1.2 | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination` | After N2.2.1.1 |
+| N2.2.1.2 | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination` | Next |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |
 | N2.2.1.4 | Hearing: the microphone and voice-activity contracts, `audio_get_events`, `audio_get_status`, the mute | After N2.2.1.3 |
 | N2.2.1.5 | Listening: the transcriber, `audio_listen`, `audio_stop_listening`, bounded windows | After N2.2.1.4 |
@@ -69,6 +68,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| N2.2.1.1 | 7 December 2026 | The camera's states and health: Rev L's nine states run by the camera's own controller from one transition table, one change at a time; generations and leases, so a call caught in a change is refused or stopped; the gate's `Allows(state, tool)` on every call and read; the event ledger and its alert causes; each part's health in the register, Boot's check and Fault, with what can't be watched shown as `Monitoring`; and the event flow opened again after each loss; its [write-up](learning/N2.2.1.1-states-and-health.md) |
 | NFX1 | 6 December 2026 | Only this machine, and only once it is checked: Kestrel reads no endpoints from settings, a foreign or missing `Host` and a foreign `Origin` are refused, a startup gate answers 503 until the bound addresses are checked, and the check on GitHub pins its actions and keeps its tokens to where they're needed; its [write-up](learning/NFX1-only-this-machine.md) |
 | N2.1 | 6 December 2026 | The contract and the first tool: `camera_set_pan` over MCP on the pretend camera, refused past its range and while turning, a cancelled pan stopping the camera, the device service on loopback alone until N2.4, three test projects and the check on GitHub ([#24](https://github.com/bosbevk/louis-agent-nagwag/pull/24)); its [write-up](learning/N2.1-the-first-tool.md) |
 | N0.4 | 6 December 2026 | Ship and write: seven skills, from writing a doc to shipping a merge, each rewritten from the framework's for Nagwag with its three test jobs, and `Nagwag.DocDiagrams`, Nagwag's own drawing tool on the framework's released packages (decision record 0015); its [write-up](learning/N0.4-ship-and-write.md). Closed on Louis's word without the trial or the check in a project cloud thread |

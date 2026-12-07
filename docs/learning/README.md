@@ -5,6 +5,7 @@ are written for Louis to read after the work, and each names the skills of the [
 
 | Part | Write-up | Skills |
 |---|---|---|
+| N2.2.1.1 | [The camera's states and health](N2.2.1.1-states-and-health.md): nine states from one table run one change at a time, a gate that lets a call in only in a state that allows it, each part's health deciding Boot and Fault, and every feeder surviving its own failure | 4, 9, 11, 14, 15, 17, 18 |
 | N2.2.1 | [The camera's night tools](N2.2.1-the-cameras-night-tools.md): a picture returned by reference and kept in a store bounded in count, bytes and age, two readings as records, speech the device limits, and pretend parts with ten night photographs | 4, 5, 7, 11, 14, 15, 18 |
 | N0.1 | [The foundation](N0.1-the-foundation.md): where an instruction lives decides when Claude sees it, `write-a-skill` tried before it was trusted, and a rule guarded inside git once reading command text kept missing | 7, 15, 16 |
 | NFX1 | [Only this machine, and only once it is checked](NFX1-only-this-machine.md): no setting adds a listener, a foreign Host or Origin is refused, a gate answers 503 until the bound addresses are checked, and the check on GitHub holds only what it needs | 11, 15, 18 |

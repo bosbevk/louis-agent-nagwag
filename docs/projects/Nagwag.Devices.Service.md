@@ -1463,6 +1463,8 @@ to: N2.5 reads that from the generation. The tests hold a second camera job whil
 mid-picture, but not two that arrive at almost the same instant. Only the pretend flow stands behind the event flow,
 so its connection, its subscription and what it keeps while it is down are the pretend one's: the board's own flow
 comes with part 4, and the pretend flow's tests are written against the contract alone, for that flow to pass too.
+The closed-request store lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied
+to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs
