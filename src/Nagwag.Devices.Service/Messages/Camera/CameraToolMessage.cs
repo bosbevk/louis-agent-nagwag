@@ -30,9 +30,5 @@ public enum CameraToolMessage
 
     [Description("Taken at {TakenAtUtc}, facing {Degrees} degrees.")]
     [Holes(typeof(FrameTakenHoles))]
-    FrameTaken,
-
-    [Description("Unknown resource URI: '{Uri}'")]
-    [Holes(typeof(FrameNotFoundHoles))]
-    FrameNotFound
+    FrameTaken
 }

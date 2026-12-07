@@ -38,6 +38,11 @@ A tool's name must also suit every place it travels. MCP and each model provider
 tests hold every member of `DeviceTool` to the strictest of them, the framework's rule: 1 to 64 letters, digits,
 underscores or hyphens. So a tool added later is checked the moment it's named.
 
+A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
+`DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`. The device
+registers the resource under that name, and its read gate knows the resource by it, so the two can't drift apart.
+The tests hold every resource's name to the same rule as a tool's.
+
 ### 2. A range of angles that answers for itself
 
 A pan mount, the part that turns what it carries left and right, may face only so far either way. `PanLimits` is
@@ -202,6 +207,7 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
+| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` |
 | `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
 | `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
@@ -237,7 +243,8 @@ framework's GitHub Packages feed. The framework comes only as released packages,
 
 ## Extending it
 
-A new tool is a new member of `DeviceTool`, marked with its `[WireName]`, and the name test checks it at once. A
+A new tool is a new member of `DeviceTool`, marked with its `[WireName]`, and the name test checks it at once; a new
+resource is a new member of `DeviceResource`, checked the same way. A
 new kind of device part gets its interface here, in a folder of its own beside `Camera/`, so its pretend twin and its
 real driver keep the same one. Nothing here may reference another project of Nagwag's.
 
@@ -245,7 +252,8 @@ real driver keep the same one. Nothing here may reference another project of Nag
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
-its own name, turning the camera as `camera_set_pan` among them. `PanLimitsTests`, in `Aim/`, works on the camera
+its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
+resource, and that a camera's picture is listed as `camera_frame`. `PanLimitsTests`, in `Aim/`, works on the camera
 eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, and that one degree past either end
 is refused. And it holds that a backwards range can't be made.
 

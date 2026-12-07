@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
@@ -102,6 +103,31 @@ public class CaptureFrameTests
             Assert.That(link.Size, Is.EqualTo(Night001().Length));
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
             Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
+        });
+    }
+
+    /// <summary>
+    /// The picture is kept with the state and the generation of the ticket its call was let in under, and the stamp
+    /// stays when the camera moves on.
+    /// </summary>
+    [Test]
+    public async Task APicture_IsStamped_WithTheTicketItWasLetInUnder()
+    {
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        _states.TryChange(StateInput.PresenceSensed(), out _);
+        var inDetection = _states.Ticket;
+        await using var mcp = await ServedAsync(new PretendCamera());
+
+        var link = LinkOf(await CaptureAsync(mcp.Client));
+        _states.TryChange(StateInput.PresenceGone(drivingEventAccepted: false), out _);
+
+        Assert.That(GateCamera.TryRead(link.Uri, out var id), Is.True);
+        Assert.That(_store.TryFindStamp(id, out var stamp), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(inDetection.State, Is.EqualTo(OperatingState.Detection));
+            Assert.That(_states.Current, Is.Not.EqualTo(OperatingState.Detection));
+            Assert.That(stamp, Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation)));
         });
     }
 

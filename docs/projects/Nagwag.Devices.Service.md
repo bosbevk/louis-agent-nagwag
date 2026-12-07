@@ -299,6 +299,11 @@ as 22 URL-safe characters. A picture keeps its own copy of its bytes, so a camer
 same buffer can't change one already kept. A picture larger than the store's 16 MiB is refused, marked `isError`,
 naming its size and the cap, and nothing is kept.
 
+Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
+gate let the capture in under, never read again from the camera afterwards. So a picture taken in Recovery is
+stamped Recovery, even when the camera has moved on by the time the picture is stored. The stamp stays with the
+picture until the store lets it go.
+
 A capture, a read and the store's timer can all come at once, since MCP serves requests side by side. So every look
 at the store and every change to it, the limits checked, the oldest pushed out, the new picture put in and the total
 kept, runs inside one short lock. The id's random bits are drawn before the lock, and no picture's bytes are copied
@@ -318,8 +323,10 @@ nothing: the token check that comes in N2.4 guards `resources/read` as it guards
 
 ### 9. Reading a picture back, or not found
 
-The client reads the link with `resources/read`. The MCP SDK asks each resource whether the address is its own, and
-`FrameResource` answers by reading it with `FrameAddress` alone, never asking the store. An address is the device's
+The client reads the link with `resources/read`. `FrameResource` is listed under `camera_frame`, the name the
+contract gives a camera's picture in `DeviceResource`, so it can't be spelled differently anywhere. The MCP SDK asks
+each resource whether the address is its own, and `FrameResource` answers by reading it with `FrameAddress` alone,
+never asking the store. An address is the device's
 own only when it reads back to itself exactly: the prefix with this device's id, then a capture id that writes back
 the same 22 characters. So a query, a trailing slash, capitals, another device's id or an escaped character is never
 its own. The read then reads the address again and asks the store. A picture still held is answered as one blob of
@@ -330,7 +337,8 @@ serves: the words "Unknown resource URI: '…'" with the address as sent, and no
 protocol version the client and the server agreed. From `2026-07-28`, the version the SDK agrees by default, it is
 -32602, invalid parameters; before it, as with a client that asks for `2025-11-25`, it is -32002, resource not found.
 So a caller can't tell a guessed id from a picture pushed out or past its ten minutes, nor from an address that was
-never the device's.
+never the device's. That answer is built in one place, `ResourceNotFound`, which the read gate of part 18 answers
+with too.
 
 ### 10. Who is there, and where it's warm: two readings as records
 
@@ -734,13 +742,31 @@ camera isn't asked. A call that reaches a tool with no ticket, which only happen
 is refused too: "camera_set_pan wasn't let in by the camera's gate, so nothing was asked." That's the Gatekeeper
 pattern, one place deciding what may pass, with every tool failing closed behind it.
 
-*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+A read of a resource never passes the call filter, so a second gate stands in front of every `resources/read`. The
+read gate, `ReadGate`, is the read filter the builder hands the same server. By the time it runs, the SDK has
+already matched the address to the resource that serves it. When nothing serves the address, the gate lets the read
+go on, and the SDK answers it exactly as it would with no gate there, and nothing is logged.
+
+Otherwise the gate reads the matched resource's name as one of the contract's `DeviceResource` names and asks that
+resource's rule, by the camera's state now. A picture, `camera_frame`, is read in every state, Boot and Fault too:
+its capture was let in, and the state since doesn't take its link back. So a picture taken in Recovery is read
+there, read the same once the camera is back in Watching, and its stamp still says Recovery.
+
+A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
+not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
+warning naming the address: "nagwag://probe/secret is served, but the read gate has no rule for it, so it was
+answered as not found." So an unknown resource is refused by default, and a new one is read only once it has its
+own rule. The gate knows a resource only by its name, never by its type, so it needs nothing from the folders of
+the resources it guards.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store, the address and the frame resource, and the three message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, which every tool reads](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -773,6 +799,8 @@ This is the place to look things up.
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
 | `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its name is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, answers the ticket or the refusal that names the tool |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
@@ -800,9 +828,10 @@ This is the place to look things up.
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
-| `Frames/FrameStore.cs` | The pictures in memory, oldest let go first and each let go after its time, found by capture id; it answers its own part, the frame store, ok |
+| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
+| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
-| `Frames/FrameResource.cs` | The pictures through `resources/read`: an address of its own read from the store, anything else not found as the SDK answers it |
+| `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
@@ -813,7 +842,7 @@ This is the place to look things up.
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, when and where one was taken, and not found |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
@@ -821,6 +850,8 @@ This is the place to look things up.
 | `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words |
 | `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles` and `PartNotOkHoles` |
+| `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
+| `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -869,6 +900,10 @@ is a new member of the contract's `DeviceTool`. Its words to the caller go in `C
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
 Then the pretend device and the real one refuse alike.
 
+A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
+resource takes its name from there. It also needs its own rule in `ReadGate.Allows`, saying in which states it may
+be read. Until it has one, the read gate answers every read of it as not found and logs why.
+
 A new part is a new `With` method on the builder, taking the part's interface from the contract and handing it to a
 new `Fit` on `FittedParts`. Its tools are registered in `FittedParts.Register` only when it's given, as the camera's,
 the sensors' and the speaker's are. A limit on what a part does lives in the service's code, checked before the part
@@ -895,16 +930,19 @@ same way. It holds the listing and its hints, the link and the line, that readin
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
 and a cancelled picture that frees the camera. It holds a picture with no ticket refused with the camera never asked,
-and one let in under a state since left refused with none taken. `FrameStoreTests` holds the store's limits on a
+and one let in under a state since left refused with none taken. It holds a picture stamped with the state and the
+generation of the ticket it was let in under, even when the state has moved on by the time it's kept.
+`FrameStoreTests` holds the store's limits on a
 clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the
-oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
-nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It holds too that the
-store answers its own part ok. `FrameIdTests` holds
-that ids differ, are 22 URL-safe characters and read back only from that one text, and `FrameAddressTests` that an
-address reads back only when it rebuilds to itself, with sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the
-SDK lists the template and reaches a resource's match and read with the address as sent. Then, on a store whose clock
-the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
-as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
+oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten,
+the store holds nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It
+holds too that a picture keeps its own stamp until it goes, and that the store answers its own part ok.
+`FrameIdTests` holds that ids differ, are 22 URL-safe characters and read back only from that one text, and
+`FrameAddressTests` that an address reads back only when it rebuilds to itself, with sixteen refusals.
+`FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under the name
+`camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock the
+test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly as
+the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
 and object schemas, a presence reading answered as its record with the radar and the heat apart, nothing left out,
 and the same JSON as text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an
@@ -1038,6 +1076,11 @@ words, naming the tool and the state, and seven that their state allows reaching
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
 tool refused. It holds the thermal reading refused with its sensor marked down, naming the part, how it is and why,
 presence still answered with either sensor down, and refused in Fault with both down, naming each with its reason.
+`ReadGateTests` holds the read gate. A picture is readable in each of the nine states. An address nothing serves
+gets exactly the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read:
+its reader hears the SDK's not-found and the service logs one warning naming its address, both behind the gate alone
+and in the whole service through `CameraScenario`. And a picture taken in Recovery is read there, read the same back
+in Watching, and stamped Recovery with the generation it was taken under.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
@@ -1056,9 +1099,10 @@ how long. A reading's record reaches a client as structured content, but no agen
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
 with only its speaker, can't be built until its own profile is written. Only Boot's check refreshes the register while
 the service runs, and nothing reads its held work yet. Held work stays held until the state changes, and the
-controller's take isn't first in line, as part 17 tells. Reading a picture back through `resources/read` doesn't
-pass the gate. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
-two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
+controller's take isn't first in line, as part 17 tells. A picture's stamp keeps the state and the generation it
+was taken under, but not yet which event it belongs to: N2.5 reads that from the generation. The tests hold a
+second camera job while one is held mid-turn or mid-picture, but not two that arrive at almost the same instant.
+What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
@@ -13,6 +14,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
@@ -41,7 +43,12 @@ internal sealed class CameraScenario : IAsyncDisposable
     }
 
     /// <summary>The service built around this camera, with these arguments, not yet started.</summary>
-    public CameraScenario(ICamera camera, params string[] args)
+    public CameraScenario(ICamera camera, params string[] args) : this(camera, static _ => { }, args)
+    {
+    }
+
+    /// <summary>The service built around this camera, with these arguments and this change to its services.</summary>
+    private CameraScenario(ICamera camera, Action<IServiceCollection> more, string[] args)
     {
         Camera = camera;
 
@@ -53,9 +60,18 @@ internal sealed class CameraScenario : IAsyncDisposable
                 {
                     services.AddSingleton<TimeProvider>(Clock);
                     services.AddSingleton<IHostedService>(Held);
+                    more(services);
                 }))
             .Build();
     }
+
+    /// <summary>
+    /// A scenario around the pretend camera whose service also serves this resource, beside the camera's own, for a
+    /// test of what the service does with a resource it has no rule for.
+    /// </summary>
+    public static CameraScenario Serving(McpServerResource extra) =>
+        new(new PretendCamera(), services => services.AddOptions<McpServerOptions>()
+            .Configure(server => (server.ResourceCollection ??= []).Add(extra)), []);
 
     /// <summary>The clock the whole device runs on.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
@@ -83,6 +99,12 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The service's health register, where a test marks a part down.</summary>
     public HealthRegister Register => _service.Services.GetRequiredService<HealthRegister>();
+
+    /// <summary>The pictures the device keeps.</summary>
+    public FrameStore Frames => _service.Services.GetRequiredService<FrameStore>();
+
+    /// <summary>Where the device's pictures are read, to find a picture's id in its link.</summary>
+    public FrameAddress FrameAddress => _service.Services.GetRequiredService<FrameAddress>();
 
     /// <summary>How the camera's module is doing, as the service's register holds it.</summary>
     public PartCondition CameraModule =>

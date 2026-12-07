@@ -15,7 +15,8 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool; in Aim/, a mount
+                               # today five tools' names in DeviceTool, and a camera
+                               # picture's resource name in DeviceResource; in Aim/, a mount
                                # that turns, IPanMount, with its own Reach as PanLimits;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
@@ -42,8 +43,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (parts 2, 7, 8 and 13); today a web program serving the
                                # camera's pan and picture tools, CameraTools, over MCP at
                                # /mcp, with a refusal past the limit and one job at a time
-                               # (CameraWork), and its pictures kept in Frames/FrameStore
-                               # and read back through Frames/FrameResource; the two
+                               # (CameraWork), and its pictures kept in Frames/FrameStore,
+                               # each with its Frames/FrameStamp, and read back through
+                               # Frames/FrameResource; the two
                                # sensors' readings, SensorTools, each a typed record,
                                # presence leaving out a half the register holds not ok;
                                # the speaker's audio_speak, SpeechTools, within
@@ -87,7 +89,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # lets a call in only when Gate/CallPermissions says the
                                # camera's state allows it and the register says each
                                # need Gate/ToolNeeds names is met by a part that is ok,
-                               # its StateTicket carried to the tool by Gate/AdmittedCall
+                               # its StateTicket carried to the tool by Gate/AdmittedCall;
+                               # and Gate/ReadGate, the filter on every resource read,
+                               # which reads a resource only by a rule for its contract
+                               # name and answers the rest by Gate/ResourceNotFound
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

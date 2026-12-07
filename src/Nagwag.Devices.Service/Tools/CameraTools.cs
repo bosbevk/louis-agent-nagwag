@@ -159,7 +159,8 @@ public sealed class CameraTools
         }
 
         // The store keeps every picture but one larger than all it may hold, which is refused, naming both sizes.
-        if (!_store.TryKeep(frame, out var id))
+        var stamp = FrameStamp.Of(ticket);
+        if (!_store.TryKeep(frame, stamp, out var id))
         {
             var tooLarge = new FrameTooLargeHoles(frame.Jpeg.Length, _store.Limits.MaxBytes);
             return Answer(MessageText.Format(CameraToolMessage.FrameTooLarge, tooLarge), isError: true);

@@ -3,7 +3,8 @@
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
-every model provider accept, so a tool is checked the moment it is named. It also holds the contract's records to
+every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
+name that keeps the same rule, a camera's picture as `camera_frame`. It also holds the contract's records to
 their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. And it
 holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds the event flow's
@@ -43,7 +44,8 @@ picture into one buffer, the first link still reads the first picture. A picture
 size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
 and a cancelled picture frees the camera for the next job. A picture with no ticket is refused and the camera isn't
-asked, and one let in under a state since left is refused with none taken.
+asked, and one let in under a state since left is refused with none taken. A picture is kept stamped with the state
+and the generation of the ticket it was let in under, even when the state has moved on by the time it's kept.
 
 Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -79,13 +81,14 @@ stale, even while the speaker speaks, and leaves it free. A current ticket while
 and fifty asking at once with a ticket get one turn.
 
 Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
-resource of its own: the server says it serves resources, lists the one template and no resource, and hands a
-read to the resource's match and read with the address just as sent. Then, on a `FrameStore` whose clock the test
+resource of its own: the server says it serves resources, lists the one template, under the name `camera_frame`, and
+no resource, and hands a read to the resource's match and read with the address just as sent. Then, on a
+`FrameStore` whose clock the test
 moves, a picture is read as its own bytes twice, and seven addresses that find no picture, three malformed, another
 device's, a guessed id, a picture pushed out and one past ten minutes, are each answered with the same code and words
 as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
-asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, and that the store
-answers its own part ok.
+asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, that a picture keeps its
+own stamp until it goes, and that the store answers its own part ok.
 
 Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
 for each of the thirteen parts, presence as the radar or the heat sensor, a profile leaving out a part refused, and
@@ -131,6 +134,12 @@ tool. A caller's pan while the controller sweeps is refused, and the head stays 
 that isn't one of the device's tools is refused too. With the thermal sensor marked down, its reading is refused,
 naming the part, how it is and why. Presence still answers with either sensor down, and with both down, in Fault,
 it is refused, naming each sensor with its own reason.
+
+`ReadGateTests` holds the read gate in front of every resource read. A picture is readable in each of the nine
+states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource served under a
+name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service logs one warning
+naming the address, with the gate alone and in the whole service. A picture taken in Recovery is read there, read the
+same back in Watching, and its stamp says Recovery with the generation it was taken under.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a

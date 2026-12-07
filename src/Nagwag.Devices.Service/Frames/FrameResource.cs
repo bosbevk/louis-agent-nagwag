@@ -1,10 +1,8 @@
-using LouisAgent.Abstractions.Messages;
-using ModelContextProtocol;
+using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using Nagwag.Devices.Service.Messages;
-using Nagwag.Devices.Service.Messages.Camera;
-using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Gate;
 
 namespace Nagwag.Devices.Service.Frames;
 
@@ -16,21 +14,15 @@ namespace Nagwag.Devices.Service.Frames;
 /// Our own resource, not the SDK's template matching: an address is one only when it reads back to itself through
 /// the device's own address, so no unescaping or loose match can reach a picture.
 /// </remarks>
-/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public sealed class FrameResource(FrameStore store, FrameAddress address) : McpServerResource
 {
     /// <summary>What every picture is.</summary>
     public const string MimeType = "image/jpeg";
 
-    /// <summary>
-    /// The first protocol version whose not-found is the invalid-parameters code; earlier ones have their own.
-    /// </summary>
-    private const string InvalidParamsSince = "2026-07-28";
-
     /// <inheritdoc />
     public override ResourceTemplate ProtocolResourceTemplate { get; } = new()
     {
-        Name = "camera_frame",
+        Name = DeviceResource.CameraFrame.Wire(),
         Title = "camera.frame",
         UriTemplate = address.Template,
         MimeType = MimeType,
@@ -47,24 +39,11 @@ public sealed class FrameResource(FrameStore store, FrameAddress address) : McpS
     public override ValueTask<ReadResourceResult> ReadAsync(
         RequestContext<ReadResourceRequestParams> request, CancellationToken cancellationToken)
     {
-        var uri = request.Params?.Uri ?? string.Empty;
+        var uri = request.Params.Uri;
         if (!address.TryRead(uri, out var id) || !store.TryFind(id, out var frame))
-            throw NotFound(uri, request.Server.NegotiatedProtocolVersion);
+            throw ResourceNotFound.For(uri, request.Server.NegotiatedProtocolVersion);
 
         var blob = BlobResourceContents.FromBytes(frame.Jpeg, uri, MimeType);
         return ValueTask.FromResult(new ReadResourceResult { Contents = [blob] });
-    }
-
-    /// <summary>
-    /// The SDK's own not-found for this address: its words, and the code of the protocol version the client agreed.
-    /// </summary>
-    private static McpProtocolException NotFound(string uri, string? agreedVersion)
-    {
-        var missing = new FrameNotFoundHoles(uri);
-        var message = MessageText.Format(CameraToolMessage.FrameNotFound, missing);
-        var code = string.CompareOrdinal(agreedVersion, InvalidParamsSince) >= 0
-            ? McpErrorCode.InvalidParams
-            : McpErrorCode.ResourceNotFound;
-        return new McpProtocolException(message, code);
     }
 }
