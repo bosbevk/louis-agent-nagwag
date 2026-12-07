@@ -226,19 +226,20 @@ public sealed class HealthRegister
     /// <summary>
     /// Settles a driver's fault, from a call for these parts or from a check: a part of the call's is marked down, and
     /// logged once, as it changes; another is the driver's mistake, logged, and marks nothing down. A check that
-    /// reports a fault answered, so its parts are seen.
+    /// reports its own part's fault answered, so its parts are seen; one that names another's leaves them unseen.
     /// </summary>
     private void SettleFault(
         int? checking, long asked, IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
     {
         var own = parts.Contains(failed.Part);
         PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
-        var settled = Settle(checking, asked, down, seen: true);
-        if (settled.IsNewest && !own)
+        var settled = Settle(checking, asked, down, seen: own);
+        // A call's mistake is logged each time; a check's once, as its parts become unseen.
+        if (!own && (checking is null ? settled.IsNewest : settled.SightChanged))
             _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
         if (settled.PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
-        if (settled.SightChanged)
+        if (settled.SightChanged && own)
             _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(parts));
     }
 

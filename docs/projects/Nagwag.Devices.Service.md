@@ -448,8 +448,10 @@ since an error that names no part says nothing of the hardware. Its parts are sh
 driver's parts, even a driver that fails its very first check, before it ever answered, still names them. When it
 answers again, only its own parts are seen again, so another driver still failing stays shown. A
 `PartFailedException` from a check is the driver's answer for that part: the part is marked down with its code, as a
-call's fault is, and the driver counts as seen. A driver's own cancellation, such as its timeout, is a failure like
-any other. Only the caller's own cancellation goes back to the caller, and leaves nothing unseen.
+call's fault is, and the driver counts as seen. A fault the check names for a part that isn't the driver's own is a
+wrong answer: it marks no part down, its parts stay or become unseen, and a warning says which part it named, once,
+as they become unseen. A driver's own cancellation, such as its timeout, is a failure like any other. Only the
+caller's own cancellation goes back to the caller, and leaves nothing unseen.
 
 Two refreshes can be under way at once, so one driver can have two checks out. When a check starts, the register
 takes a new version for it under its lock, and that check becomes its driver's newest. Its result counts only while
@@ -1290,6 +1292,9 @@ part the profile doesn't watch or no driver at all are refused with the words of
 camera's own, which are taken. Over `HeldHealthDriver`, whose checks end when the test answers or fails them, an
 answer with another driver's part, a part twice beside or in place of the other, one part alone, or nothing at all is
 set aside whole: every fitted part stays ok, the camera's two show unseen, and one warning says what it answered for.
+`HealthCheckFaultTests` holds a camera's check that throws a fault for the speaker: after a failed check its parts
+stay unseen, and after an answer they become unseen, no part changes either way, and over three checks one warning
+names the speaker.
 Of two checks under way at once, an older answer after a newer failure changes nothing, the parts still not checked
 yet and unseen, and an older failure after a newer answer changes nothing either, the parts ok, seen and nothing
 logged. `MonitoringStateTests`, in `Health/Monitoring/`, holds that a driver's check is its newest until that driver
