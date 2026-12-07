@@ -223,8 +223,10 @@ camera, and its caller is asked to check its arguments.
 `ReadGateTests` holds the read gate in front of every resource read. A picture and the health are each readable in
 all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
 served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service
-logs one warning naming the address, with the gate alone and in the whole service. A picture taken in Recovery is
-read there, read the same back in Watching, and its stamp says Recovery with the generation it was taken under.
+logs one warning naming the address, with the gate alone and in the whole service. A resource is known only by its
+exact name: one served as `Health` or `CameraFrame` is refused, and one served as `health` is read. A picture taken
+in Recovery is read there, read the same back in Watching, and its stamp says Recovery with the generation it was
+taken under.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is

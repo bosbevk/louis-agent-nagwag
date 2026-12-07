@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol;
@@ -24,6 +25,10 @@ namespace Nagwag.Devices.Service.Gate;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
 {
+    // Each resource by its exact contract name, as the tool gate finds a tool: no other case, and no alias.
+    private static readonly FrozenDictionary<string, DeviceResource> ResourcesByName =
+        Enum.GetValues<DeviceResource>().ToFrozenDictionary(resource => resource.Wire(), StringComparer.Ordinal);
+
     /// <summary>The read filter the service's MCP server runs every resources/read through.</summary>
     public McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> Guard(
         McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> next) =>
@@ -52,8 +57,7 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
 
         // Only a resource can match a read's address; anything else here has no rule.
         return read.MatchedPrimitive is McpServerResource matched
-               && SettingChoice.TryParse<DeviceResource>(matched.ProtocolResourceTemplate.Name, out var named)
-               && named is { } resource
+               && ResourcesByName.TryGetValue(matched.ProtocolResourceTemplate.Name, out var resource)
                && Allows(resource, states.Current);
     }
 

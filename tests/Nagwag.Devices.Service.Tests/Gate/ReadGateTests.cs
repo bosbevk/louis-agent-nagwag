@@ -37,6 +37,10 @@ public class ReadGateTests
 
     private bool _unruledRead;
 
+    /// <summary>No test starts with the resource already read, since one instance runs every test.</summary>
+    [SetUp]
+    public void SetUp() => _unruledRead = false;
+
     /// <summary>A camera's picture may be read whatever state the camera is in.</summary>
     [Test]
     public void ACameraFrame_IsReadable_InEveryState([Values] OperatingState state) =>
@@ -91,6 +95,27 @@ public class ReadGateTests
             Assert.That(refused.Message, Does.EndWith(MessageText.Format(ReadMessage.ResourceNotFound, notFound)));
             Assert.That(logger.Lines,
                 Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ReadMessage.NoReadRule, noRule)) }));
+        });
+    }
+
+    /// <summary>
+    /// A resource is known only by its exact contract name: one served as "Health" or "CameraFrame", another case or
+    /// a name the settings parser would take, is refused as not found, while one served as "health" is read.
+    /// </summary>
+    [TestCase("Health", false)]
+    [TestCase("CameraFrame", false)]
+    [TestCase("health", true)]
+    public async Task AResource_IsKnownOnlyByItsExactName(string name, bool read)
+    {
+        var logger = new RecordingLogger<ReadGate>();
+        await using var gated = await ServedAsync(logger, UnruledResource(name));
+
+        var answered = await TryReadAsync(gated.Client, Unruled);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_unruledRead, Is.EqualTo(read));
+            Assert.That(answered, read ? Is.Null : Is.Not.Null);
         });
     }
 
@@ -152,13 +177,13 @@ public class ReadGateTests
         return InMemoryMcp.StartAsync([], [resource], filters: filters => filters.ReadResourceFilters.Add(gate.Guard));
     }
 
-    /// <summary>A resource served under a name no rule names, which notes it if it is ever read.</summary>
-    private McpServerResource UnruledResource()
+    /// <summary>A resource served under this name, a name no rule names unless a test says so, which notes a read.</summary>
+    private McpServerResource UnruledResource(string name = "probe_resource")
     {
         var options = new McpServerResourceCreateOptions
         {
             UriTemplate = Unruled,
-            Name = "probe_resource"
+            Name = name
         };
         return McpServerResource.Create(
             (RequestContext<ReadResourceRequestParams> _) =>
@@ -183,6 +208,20 @@ public class ReadGateTests
 
         Assert.Fail($"{uri} was read");
         throw new UnreachableException();
+    }
+
+    /// <summary>The refusal a read answers, or none when it was read.</summary>
+    private static async Task<McpProtocolException?> TryReadAsync(McpClient client, string uri)
+    {
+        try
+        {
+            await client.ReadResourceAsync(uri).AsTask().WaitAsync(Patience);
+            return null;
+        }
+        catch (McpProtocolException refused)
+        {
+            return refused;
+        }
     }
 
     /// <summary>The picture's bytes a read answers.</summary>

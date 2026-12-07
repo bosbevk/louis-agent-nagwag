@@ -1011,12 +1011,13 @@ read gate, `ReadGate`, is the read filter the builder hands the same server. By 
 already matched the address to the resource that serves it. When nothing serves the address, the gate lets the read
 go on, and the SDK answers it exactly as it would with no gate there, and nothing is logged.
 
-Otherwise the gate reads the matched resource's name as one of the contract's `DeviceResource` names and asks that
-resource's rule, by the camera's state now. A picture, `camera_frame`, is read in every state, Boot and Fault too:
-its capture was let in, and the state since doesn't take its link back. So a picture taken in Recovery is read
-there, read the same once the camera is back in Watching, and its stamp still says Recovery. The device's health,
-`health`, is read in every state too: Fault is where it matters most, since it says which part took the camera
-there and why.
+Otherwise the gate finds the matched resource by its exact contract name, one of `DeviceResource`'s, and asks that
+resource's rule, by the camera's state now. It matches the name as the tool gate matches a tool's: the same case,
+with no alias, so a resource served as `Health` or `CameraFrame` has no rule and is refused. A picture,
+`camera_frame`, is read in every state, Boot and Fault too: its capture was let in, and the state since doesn't
+take its link back. So a picture taken in Recovery is read there, read the same once the camera is back in
+Watching, and its stamp still says Recovery. The device's health, `health`, is read in every state too: Fault is
+where it matters most, since it says which part took the camera there and why.
 
 A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
 not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
@@ -1070,7 +1071,7 @@ This is the place to look things up.
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
 | `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
-| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its name is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, marks the call as begun before it looks, then answers the ticket or the refusal that names the tool; `HasBegun` tells the gate whether the tool began |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
@@ -1556,8 +1557,9 @@ error and nothing it held.
 nothing serves
 gets exactly the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read:
 its reader hears the SDK's not-found and the service logs one warning naming its address, both behind the gate alone
-and in the whole service through `CameraScenario`. And a picture taken in Recovery is read there, read the same back
-in Watching, and stamped Recovery with the generation it was taken under.
+and in the whole service through `CameraScenario`. A resource is known only by its exact name: one served as
+`Health` or `CameraFrame` is refused, and one served as `health` is read. And a picture taken in Recovery is read
+there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
