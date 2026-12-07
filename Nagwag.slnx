@@ -33,6 +33,10 @@
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
+  <Folder Name="/.claude/agents/">
+    <File Path=".claude/agents/boundary-reviewer.md" />
+    <File Path=".claude/agents/code-reviewer.md" />
+  </Folder>
   <Folder Name="/.claude/skills/check-a-doc/">
     <File Path=".claude/skills/check-a-doc/SKILL.md" />
     <File Path=".claude/skills/check-a-doc/tests.md" />

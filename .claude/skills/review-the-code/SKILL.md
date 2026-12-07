@@ -28,9 +28,9 @@ wrong, what is missing and what is good. Seven stops come first.
 6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to Louis on its own
    card through [`/put-a-finding`](../put-a-finding/SKILL.md), and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
-   When the change holds anything but docs and this thread built it, it starts the review as a fresh subagent on
-   Opus 5.5 at high, told the change, its plan, and to change nothing. A docs-only change is reviewed where it was
-   written, and the review's first paragraph says the work is this thread's own.
+   When the change holds anything but docs and this thread built it, it starts the `code-reviewer` agent, told the
+   change, its plan, and to change nothing. Running as that agent, review directly, and never start another. A
+   docs-only change is reviewed where it was written, and the review's first paragraph says the work is its own.
 
 ## The steps
 
@@ -55,7 +55,7 @@ what it ran on so Louis can see it was kept.
 
 | Where | The pair is read from | How it is set |
 |---|---|---|
-| A subagent a building thread starts | The brief's first line, where the building thread names both, `opus` and `high`, since `${CLAUDE_EFFORT}` reaches a subagent unfilled | Set when it is started and said in the brief; the review's first line repeats both from the brief |
+| The `code-reviewer` agent a building thread starts | The agent's own definition, `.claude/agents/code-reviewer.md`, which pins `claude-opus-5-5` and `high`, since `${CLAUDE_EFFORT}` reaches a subagent unfilled | Pinned by the agent; the review's first line names both |
 | A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
 | Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
 
