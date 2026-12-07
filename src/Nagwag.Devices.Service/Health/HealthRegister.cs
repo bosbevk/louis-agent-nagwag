@@ -12,12 +12,12 @@ namespace Nagwag.Devices.Service.Health;
 /// part's driver can say it is ok; the register knows nothing of hardware.
 /// </summary>
 /// <remarks>
-/// Versioned Value: every write to a part carries the version taken when its news was asked for, a check's before its
-/// driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last. So a check begun
-/// before a fault can't undo it, while one begun after can bring the part back, and no lock is held while a driver
-/// answers. A check's result counts only while it is its driver's newest, so an older one can't undo a newer.
+/// Every write to a part carries a version from one rising counter, taken under the register's lock: a check's as it
+/// starts, a mark-down's as it comes. A part keeps only a write newer than its last, so a check begun before a fault
+/// can't undo it, and no lock is held while a driver answers. Each check also becomes its driver's newest as it
+/// starts, and its result may change that driver's health and monitoring only while it still is, so an older, slower
+/// check can't overwrite a newer one.
 /// </remarks>
-/// <seealso href="https://martinfowler.com/articles/patterns-of-distributed-systems/versioned-value.html">Fowler: Versioned Value</seealso>
 public sealed class HealthRegister
 {
     private readonly Lock _gate = new();
@@ -314,7 +314,9 @@ public sealed class HealthRegister
     /// </summary>
     public sealed record Source(IReportsHealth Driver, IReadOnlyList<DevicePart> Parts)
     {
-        /// <summary>Whether an answer holds exactly one health for each of the driver's parts, and none for another.</summary>
+        /// <summary>
+        /// Whether an answer holds exactly one health for each of the driver's parts, and none for another.
+        /// </summary>
         public bool AnswersWhole(IReadOnlyList<PartHealth> answers) =>
             answers.Count == Parts.Count && Parts.All(part => answers.Count(answer => answer.Part == part) == 1);
     }
@@ -325,6 +327,8 @@ public sealed class HealthRegister
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
     public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
 
-    /// <summary>What a check's result did: whether it still counted, changed a part, and changed what is seen.</summary>
+    /// <summary>
+    /// What a check's result did: whether it still counted, changed a part, and changed what is seen.
+    /// </summary>
     private sealed record Settled(bool IsNewest, bool PartsChanged, bool SightChanged);
 }

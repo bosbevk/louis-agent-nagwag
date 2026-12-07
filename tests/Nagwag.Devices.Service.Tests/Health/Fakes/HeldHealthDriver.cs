@@ -42,7 +42,9 @@ internal sealed class HeldHealthDriver : IReportsHealth
         asked.SetResult(health);
     }
 
-    /// <summary>Fails one check, by the order it was asked in, with this, as a driver that lost its hardware would.</summary>
+    /// <summary>
+    /// Fails one check, by the order it was asked in, with this, as a driver that lost its hardware would.
+    /// </summary>
     public void Fail(int check, Exception failure)
     {
         TaskCompletionSource<IReadOnlyList<PartHealth>> asked;

@@ -370,7 +370,9 @@ public class HealthRefreshTests
     private static PartHealth HealthIn(HealthRegister register, DevicePart part) =>
         register.Parts.Single(health => health.Part == part);
 
-    /// <summary>Refreshes the register, answering the held camera's check with these, and waits for the refresh.</summary>
+    /// <summary>
+    /// Refreshes the register, answering the held camera's check with these, and waits for the refresh.
+    /// </summary>
     private static async Task AnsweredAsync(
         HealthRegister register, HeldHealthDriver held, int check, params PartHealth[] answers)
     {

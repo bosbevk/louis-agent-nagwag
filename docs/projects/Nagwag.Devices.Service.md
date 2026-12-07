@@ -489,7 +489,7 @@ every write to a part carries a version, a number taken under the register's loc
 check takes its version just before its driver is asked, and a mark-down takes one as it comes. A part keeps a write
 only when its version is newer than the part's last one, and drops the rest. So a check begun before a fault can't
 undo it, while a check begun after it can bring the part back. Of two checks under way at once, the later one's
-answer stands, even when the earlier one answers last. That's Fowler's Versioned Value.
+answer stands, even when the earlier one answers last.
 
 The register also says when the device's readiness changes, through its `ReadinessChanged` event. An answer that
 leaves the readiness as it was says nothing. And the register speaks only once it has let go of its lock, so a

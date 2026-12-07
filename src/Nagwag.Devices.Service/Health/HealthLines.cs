@@ -44,7 +44,9 @@ internal static class HealthLines
         return MessageText.Format(HealthMessage.HealthCheckFailed, failed);
     }
 
-    /// <summary>A driver's health check whose answer wasn't once for each of its parts, naming what it answered for.</summary>
+    /// <summary>
+    /// A driver's health check whose answer wasn't once for each of its parts, naming what it answered for.
+    /// </summary>
     public static string CheckAnsweredWrong(IReadOnlyCollection<DevicePart> parts, IReadOnlyList<PartHealth> answers)
     {
         var wrong = new HealthCheckAnsweredWrongHoles(Named(parts), Named([.. answers.Select(answer => answer.Part)]));
