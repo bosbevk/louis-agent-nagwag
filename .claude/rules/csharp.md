@@ -64,6 +64,12 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   framework's `SettingChoice.TryParse` (`LouisAgent.Choices`: case ignored, aliases, never a number). It is written
   with `.Wire()`, the text on `[WireName]`, never `ToString()`. Code switches on the enum, and the "supported" list
   comes from it.
+- **A protocol identifier is matched exactly** (Louis, 2026-12-07). When resolving an externally supplied protocol
+  identifier for admission or dispatch, use its exact `Wire()` name with ordinal comparison. Do not use
+  `SettingChoice.TryParse`, case folding or aliases for protocol identifiers whose matching rules are exact.
+  `SettingChoice.TryParse` remains appropriate for configuration and user-facing choices whose contract explicitly
+  allows case-insensitive parsing and aliases. MCP's tool names are one: its [tools spec][mcp-tools] says they
+  "SHOULD be considered case-sensitive", so the device's gate finds a tool by its exact served name.
 - **A name that repeats is an enum too**: a toolset, a role, a mode. Each pluggable project (pack, identity, eval
   set) keeps its own copy, and the rest share one. Wire names stay as they are.
 - **No message text inline.** Exceptions, log lines, tool results and user text are message enum members with a
@@ -198,3 +204,4 @@ string is built with `$"{…}"`, a `const` too, never `+`.
 [f0119]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0119-declare-name-then-pass.md
 [f0123]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md
 [f0126]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0126-a-name-says-what-it-is-by-its-kind.md
+[mcp-tools]: https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-names
