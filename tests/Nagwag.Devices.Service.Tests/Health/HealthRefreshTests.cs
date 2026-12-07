@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
@@ -14,9 +15,10 @@ using Nagwag.Devices.Service.Tests.Health.Fakes;
 namespace Nagwag.Devices.Service.Tests.Health;
 
 /// <summary>
-/// A refresh asks each driver on its own: one whose check throws leaves its own parts as they last stood, shown as
-/// unseen by the health check, and every other driver is still asked. Its failure is logged once as it starts and
-/// once as it ends, and the drivers the register is given must each answer for parts of their own.
+/// A refresh asks each driver on its own: one whose check throws, or answers for anything but exactly its own parts,
+/// leaves its own parts as they last stood, shown as unseen by the health check, and every other driver is still
+/// asked. Its failure is logged once as it starts and once as it ends, only a driver's newest check counts, and the
+/// drivers the register is given must each answer for parts of their own.
 /// </summary>
 public class HealthRefreshTests
 {
@@ -25,6 +27,16 @@ public class HealthRefreshTests
 
     /// <summary>The camera's two parts, which its driver answers for.</summary>
     private static readonly DevicePart[] CameraParts = [DevicePart.CameraModule, DevicePart.HeadPosition];
+
+    /// <summary>Every part the tests' register is given, by the camera's driver and the others alike.</summary>
+    private static readonly DevicePart[] FittedParts =
+    [
+        DevicePart.CameraModule, DevicePart.HeadPosition, DevicePart.FrameStore, DevicePart.Radar,
+        DevicePart.HeatSensor, DevicePart.Speaker
+    ];
+
+    /// <summary>The camera's two parts, each answered ok.</summary>
+    private static readonly PartHealth[] CameraOk = [.. CameraParts.Select(PartHealth.Ok)];
 
     private FailingHealthDriver _camera = null!;
     private FailingHealthDriver _speaker = null!;
@@ -173,6 +185,84 @@ public class HealthRefreshTests
     }
 
     /// <summary>
+    /// A check that answers for a part not its own, for one of its own twice, or not once for each of its own, is set
+    /// aside whole: even its own parts keep their last health, shown unseen, and one line says what it answered.
+    /// </summary>
+    [TestCaseSource(nameof(WrongAnswers))]
+    public async Task AnAnswerNotExactlyItsOwnParts_IsSetAsideWhole(PartHealth[] wrong)
+    {
+        var held = new HeldHealthDriver();
+        var register = new HealthRegister(DeviceProfile.Camera, SourcesOf(held, _speaker), _log);
+        await AnsweredAsync(register, held, 0, CameraOk);
+
+        await AnsweredAsync(register, held, 1, wrong);
+
+        var answered = new HealthCheckAnsweredWrongHoles(
+            "camera_module, head_position", string.Join(", ", wrong.Select(health => health.Part.Wire())));
+        Assert.Multiple(() =>
+        {
+            Assert.That(FittedParts.Select(part => HealthIn(register, part)),
+                Is.EqualTo(FittedParts.Select(PartHealth.Ok)));
+            Assert.That(UnseenIn(register), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[]
+                {
+                    (LogLevel.Warning, MessageText.Format(HealthMessage.HealthCheckAnsweredWrong, answered))
+                }));
+        });
+    }
+
+    /// <summary>
+    /// Of two checks of one driver at once, an older one that answers after a newer one failed changes nothing: the
+    /// newer failure stands, and its parts keep the health they had.
+    /// </summary>
+    [Test]
+    public async Task AnOlderAnswer_AfterANewerFailure_ChangesNothing()
+    {
+        var held = new HeldHealthDriver();
+        var register = new HealthRegister(DeviceProfile.Camera, SourcesOf(held, _speaker), _log);
+        var older = register.RefreshAsync(CancellationToken.None);
+        var newer = register.RefreshAsync(CancellationToken.None);
+
+        held.Fail(1, new InvalidOperationException(Leaky));
+        await newer;
+        held.Answer(0, CameraOk);
+        await older;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthIn(register, DevicePart.CameraModule).Reason, Is.EqualTo(PartReason.NotCheckedYet));
+            Assert.That(UnseenIn(register), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+        });
+    }
+
+    /// <summary>
+    /// Of two checks of one driver at once, an older one that fails after a newer one answered changes nothing: the
+    /// newer answer stands, and its parts are seen.
+    /// </summary>
+    [Test]
+    public async Task AnOlderFailure_AfterANewerAnswer_ChangesNothing()
+    {
+        var held = new HeldHealthDriver();
+        var register = new HealthRegister(DeviceProfile.Camera, SourcesOf(held, _speaker), _log);
+        var older = register.RefreshAsync(CancellationToken.None);
+        var newer = register.RefreshAsync(CancellationToken.None);
+
+        held.Answer(1, CameraOk);
+        await newer;
+        held.Fail(0, new InvalidOperationException(Leaky));
+        await older;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthIn(register, DevicePart.CameraModule),
+                Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(UnseenIn(register), Is.Empty);
+            Assert.That(_log.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// The caller's own cancellation goes back to the caller, and marks nothing unseen and logs nothing.
     /// </summary>
     [Test]
@@ -264,12 +354,55 @@ public class HealthRefreshTests
     }
 
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
-    private string[] Unseen() =>
+    private string[] Unseen() => UnseenIn(_register);
+
+    /// <summary>Each way of watching this register holds as failing now, as its kind and its parts in words.</summary>
+    private static string[] UnseenIn(HealthRegister register) =>
     [
-        .. _register.Report(OperatingState.Watching).Monitoring
+        .. register.Report(OperatingState.Watching).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 
     /// <summary>How this part stands in the register now.</summary>
-    private PartHealth HealthOf(DevicePart part) => _register.Parts.Single(health => health.Part == part);
+    private PartHealth HealthOf(DevicePart part) => HealthIn(_register, part);
+
+    /// <summary>How this part stands in this register now.</summary>
+    private static PartHealth HealthIn(HealthRegister register, DevicePart part) =>
+        register.Parts.Single(health => health.Part == part);
+
+    /// <summary>Refreshes the register, answering the held camera's check with these, and waits for the refresh.</summary>
+    private static async Task AnsweredAsync(
+        HealthRegister register, HeldHealthDriver held, int check, params PartHealth[] answers)
+    {
+        var refresh = register.RefreshAsync(CancellationToken.None);
+        held.Answer(check, answers);
+        await refresh;
+    }
+
+    /// <summary>
+    /// Answers that aren't exactly one health for each of the camera's two parts, each saying its own parts are down,
+    /// so an answer kept in part would show: one with a part of another driver's, one part twice beside the other, one
+    /// part twice in place of the other, one part alone, and nothing.
+    /// </summary>
+    private static IEnumerable<TestCaseData> WrongAnswers()
+    {
+        yield return new TestCaseData((object)new[]
+            {
+                Down(DevicePart.CameraModule), Down(DevicePart.HeadPosition), Down(DevicePart.Speaker)
+            })
+            .SetName("{m}(another driver's part)");
+        yield return new TestCaseData((object)new[]
+            {
+                Down(DevicePart.CameraModule), Down(DevicePart.CameraModule), Down(DevicePart.HeadPosition)
+            })
+            .SetName("{m}(a part twice, beside the other)");
+        yield return new TestCaseData((object)new[] { Down(DevicePart.CameraModule), Down(DevicePart.CameraModule) })
+            .SetName("{m}(a part twice, in place of the other)");
+        yield return new TestCaseData((object)new[] { Down(DevicePart.CameraModule) }).SetName("{m}(one part alone)");
+        yield return new TestCaseData((object)Array.Empty<PartHealth>()).SetName("{m}(nothing)");
+    }
+
+    /// <summary>A part its driver says has stopped answering.</summary>
+    private static PartHealth Down(DevicePart part) =>
+        new(part, PartCondition.Unavailable, PartReason.NoResponse);
 }

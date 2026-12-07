@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Health.Monitoring;
 using Nagwag.Devices.Service.Messages.Start;
 
 namespace Nagwag.Devices.Service.Health;
@@ -14,7 +15,7 @@ namespace Nagwag.Devices.Service.Health;
 /// Versioned Value: every write to a part carries the version taken when its news was asked for, a check's before its
 /// driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last. So a check begun
 /// before a fault can't undo it, while one begun after can bring the part back, and no lock is held while a driver
-/// answers.
+/// answers. A check's result counts only while it is its driver's newest, so an older one can't undo a newer.
 /// </remarks>
 /// <seealso href="https://martinfowler.com/articles/patterns-of-distributed-systems/versioned-value.html">Fowler: Versioned Value</seealso>
 public sealed class HealthRegister
@@ -26,10 +27,7 @@ public sealed class HealthRegister
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
     private readonly Dictionary<DevicePart, long> _written = [];
     private readonly HashSet<DevicePart> _answered = [];
-
-    // Each part a way of watching can't see is kept on its own, so one driver seen again leaves another unseen.
-    private readonly Dictionary<MonitoringKind, HashSet<DevicePart>> _unseen =
-        Enum.GetValues<MonitoringKind>().ToDictionary(kind => kind, _ => new HashSet<DevicePart>());
+    private readonly MonitoringState _monitoring = new();
 
     private long _version;
     private long _revision;
@@ -42,7 +40,8 @@ public sealed class HealthRegister
     public HealthRegister(DeviceProfile profile, IReadOnlyList<Source> sources, ILogger<HealthRegister> logger)
     {
         // A driver can still come null from code that ignores the annotations, and the register asks every one.
-        if (sources.Any(source => (object?)source.Driver is null) || !profile.Fits([.. sources.Select(source => source.Parts)]))
+        if (sources.Any(source => (object?)source.Driver is null) ||
+            !profile.Fits([.. sources.Select(source => source.Parts)]))
             throw new ArgumentException(MessageText.Template(DeviceServiceStartMessage.SourcesDontMatch),
                 nameof(sources));
 
@@ -51,7 +50,7 @@ public sealed class HealthRegister
         _logger = logger;
         var fitted = sources.SelectMany(source => source.Parts).ToHashSet();
         foreach (var part in Enum.GetValues<DevicePart>())
-            _parts[part] = StartingHealth(part, fitted.Contains(part));
+            _parts[part] = profile.StartingHealth(part, fitted.Contains(part));
     }
 
     /// <summary>Every part of the hardware as it stands now, in the inventory's order.</summary>
@@ -98,14 +97,14 @@ public sealed class HealthRegister
     public event Action<ReadinessReport>? ReadinessChanged;
 
     /// <summary>
-    /// Asks every driver how its parts are doing, keeps what each answers for a part it was given, and answers the
-    /// readiness that leaves, with its revision. A driver that can't be asked leaves its parts as they were, shown as
-    /// unseen, and the others are still asked.
+    /// Asks every driver how its parts are doing, keeps what each answers when it answers for exactly its own parts,
+    /// and answers the readiness that leaves, with its revision. A driver that can't be asked, or answers wrong,
+    /// leaves its parts as they were, shown as unseen, and the others are still asked.
     /// </summary>
     public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
-        foreach (var source in _sources)
-            await CheckAsync(source, cancellationToken);
+        for (var driver = 0; driver < _sources.Count; driver++)
+            await CheckAsync(driver, cancellationToken);
 
         lock (_gate)
             return new ReadinessReport(ReadinessNow(), _revision);
@@ -118,7 +117,7 @@ public sealed class HealthRegister
     public HealthReply Report(OperatingState state)
     {
         lock (_gate)
-            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, MonitoringNow());
+            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, _monitoring.Faults());
     }
 
     /// <summary>
@@ -138,37 +137,35 @@ public sealed class HealthRegister
     /// that changed the part: a part not given, or already down for the same reason, is left as it was.
     /// </summary>
     public bool MarkDown(DevicePart part, PartReason reason) =>
-        Keep([new PartHealth(part, PartCondition.Unavailable, reason)], NextVersion());
+        Settle(null, NextVersion(), [new PartHealth(part, PartCondition.Unavailable, reason)], seen: false)
+            .PartsChanged;
 
     /// <summary>
     /// Marks the part a driver's fault names down, when the call was for it, and logs it once, as the register takes
     /// the change. A fault named for another part is the driver's own mistake, so it is logged and marks nothing down.
     /// </summary>
-    public void MarkDown(IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
-    {
-        if (!parts.Contains(failed.Part))
-        {
-            _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
-            return;
-        }
-
-        if (MarkDown(failed.Part, failed.Reason))
-            _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
-    }
+    public void MarkDown(IReadOnlyCollection<DevicePart> parts, PartFailedException failed) =>
+        SettleFault(null, NextVersion(), parts, failed);
 
     /// <summary>
     /// Keeps that this way of watching can't see these parts now, and answers whether one was seen until now. Their
     /// last health stays as it was, beside it, and so does the readiness.
     /// </summary>
-    public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        ChangesUnseen(kind, unseen => unseen.UnionWith(parts));
+    public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
+    {
+        lock (_gate)
+            return _monitoring.Mark(kind, parts, seen: false);
+    }
 
     /// <summary>
     /// Forgets that this way of watching can't see these parts, once it sees them again, and answers whether one was
     /// unseen until now.
     /// </summary>
-    public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        ChangesUnseen(kind, unseen => unseen.ExceptWith(parts));
+    public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts)
+    {
+        lock (_gate)
+            return _monitoring.Mark(kind, parts, seen: true);
+    }
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
     internal void MarkWorkHeld(OperatingState state, WorkFailure failure)
@@ -186,30 +183,18 @@ public sealed class HealthRegister
     }
 
     /// <summary>
-    /// A part with no driver yet is not monitored, one given is unavailable until its driver answers, and any other
-    /// is not fitted.
+    /// Asks the driver at this place how its parts are doing, and settles what it answers. A fault it reports for one
+    /// of its parts marks that part down, and is its answer; an answer not exactly for its own parts, or anything
+    /// else it throws, leaves its parts as they were, unseen. Each is logged once, as it changes what is seen.
     /// </summary>
-    private PartHealth StartingHealth(DevicePart part, bool given) =>
-        (_profile.PolicyOf(part), given) switch
-        {
-            (PartPolicy.NotMonitored, _) => new PartHealth(part, PartCondition.NotMonitored, PartReason.NoDriver),
-            (_, true) => new PartHealth(part, PartCondition.Unavailable, PartReason.NotCheckedYet),
-            _ => new PartHealth(part, PartCondition.NotFitted, PartReason.NotFitted)
-        };
-
-    /// <summary>
-    /// Asks one driver how its parts are doing, and keeps what it answers. A fault it reports for one of its parts
-    /// marks that part down, and is its answer; anything else it throws leaves its parts as they were, unseen.
-    /// </summary>
-    private async Task CheckAsync(Source source, CancellationToken cancellationToken)
+    private async Task CheckAsync(int driver, CancellationToken cancellationToken)
     {
-        // A version taken before the driver is asked, so an answer that comes back after a newer write to its part is
-        // known to be older news, and is dropped.
-        var asked = NextVersion();
+        var source = _sources[driver];
+        var asked = NextVersion(checking: driver);
         IReadOnlyList<PartHealth> answers;
         try
         {
-            answers = await source.Driver.CheckHealthAsync(cancellationToken);
+            answers = [.. await source.Driver.CheckHealthAsync(cancellationToken)];
         }
         // Only the caller's own cancellation goes back to it; a driver's own, its timeout, is its failure.
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -218,98 +203,98 @@ public sealed class HealthRegister
         }
         catch (PartFailedException failed)
         {
-            MarkDown(source.Parts, failed);
-            Seen(source);
+            SettleFault(driver, asked, source.Parts, failed);
             return;
         }
         catch (Exception failure)
         {
-            Unseen(source, failure);
+            if (Settle(driver, asked, [], seen: false).SightChanged)
+                _logger.LogWarning("{Failed}", HealthLines.CheckFailed(source.Parts, failure));
             return;
         }
 
-        Keep(answers, asked);
-        Seen(source);
-    }
-
-    /// <summary>
-    /// The driver answered, so its parts are seen again; that it does so is logged once, as it changes.
-    /// </summary>
-    private void Seen(Source source)
-    {
-        if (ClearMonitoringFailed(MonitoringKind.HealthCheck, source.Parts))
+        // An answer is taken whole or not at all: one that isn't exactly one health for each of the driver's own
+        // parts keeps none of it, its own parts' included.
+        var whole = source.AnswersWhole(answers);
+        var settled = Settle(driver, asked, whole ? answers : [], seen: whole);
+        if (settled.SightChanged && whole)
             _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(source.Parts));
+        if (settled.SightChanged && !whole)
+            _logger.LogWarning("{Wrong}", HealthLines.CheckAnsweredWrong(source.Parts, answers));
     }
 
     /// <summary>
-    /// The driver couldn't be asked, so its parts are unseen; that it fails is logged once, as it starts, with what it
-    /// threw cleaned and never the exception itself.
+    /// Settles a driver's fault, from a call for these parts or from a check: a part of the call's is marked down, and
+    /// logged once, as it changes; another is the driver's mistake, logged, and marks nothing down. A check that
+    /// reports a fault answered, so its parts are seen.
     /// </summary>
-    private void Unseen(Source source, Exception failure)
+    private void SettleFault(
+        int? checking, long asked, IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
     {
-        if (MarkMonitoringFailed(MonitoringKind.HealthCheck, source.Parts))
-            _logger.LogWarning("{Failed}", HealthLines.CheckFailed(source.Parts, failure));
+        var own = parts.Contains(failed.Part);
+        PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
+        var settled = Settle(checking, asked, down, seen: true);
+        if (settled.IsNewest && !own)
+            _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
+        if (settled.PartsChanged)
+            _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
+        if (settled.SightChanged)
+            _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(parts));
     }
 
-    /// <summary>Changes the parts this way of watching can't see, and answers whether that changed any.</summary>
-    private bool ChangesUnseen(MonitoringKind kind, Action<HashSet<DevicePart>> change)
+    /// <summary>
+    /// A version no write has had yet, for a mark-down, or for a check about to ask the driver at this place, whose
+    /// newest check it becomes.
+    /// </summary>
+    private long NextVersion(int? checking = null)
     {
         lock (_gate)
         {
-            var unseen = _unseen[kind];
-            var before = unseen.Count;
-            change(unseen);
-            return unseen.Count != before;
+            var version = ++_version;
+            if (checking is { } driver)
+                _monitoring.CheckStarted(driver, version);
+            return version;
         }
     }
 
-    /// <summary>A version no write has had yet, for a check about to ask its driver or a mark-down.</summary>
-    private long NextVersion()
-    {
-        lock (_gate)
-            return ++_version;
-    }
-
     /// <summary>
-    /// Keeps what was answered for each part a driver answers for, unless the part has had a newer write since this
-    /// news was asked for; any other part keeps how it started. Answers whether any part's health changed.
+    /// Applies news in one step: each answer kept unless its part has had a newer write since the news was asked for,
+    /// and, for a driver's check that is still its newest, its parts seen or, when it failed, unseen. A check a newer
+    /// one overtook changes nothing. A change of readiness is announced once the gate is let go.
     /// </summary>
-    private bool Keep(IEnumerable<PartHealth> answers, long asked)
+    private Settled Settle(int? driver, long asked, IReadOnlyList<PartHealth> answers, bool seen)
     {
-        ReadinessReport? changed = null;
-        var anyChanged = false;
+        ReadinessReport? changed;
+        Settled settled;
         lock (_gate)
         {
+            if (driver is { } checking && !_monitoring.IsNewestCheck(checking, asked))
+                return new Settled(false, false, false);
+
             var before = ReadinessNow();
+            var partsChanged = false;
             foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part) && IsNewer(answer.Part, asked)))
             {
-                anyChanged |= _parts[answer.Part] != answer;
+                partsChanged |= _parts[answer.Part] != answer;
                 _parts[answer.Part] = answer;
                 _written[answer.Part] = asked;
                 _answered.Add(answer.Part);
             }
 
-            var after = ReadinessNow();
-            if (after != before)
-                changed = new ReadinessReport(after, ++_revision);
+            var sightChanged = driver is { } answered &&
+                               _monitoring.Mark(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
+            settled = new Settled(true, partsChanged, sightChanged);
+            changed = ReadinessNow() == before ? null : new ReadinessReport(ReadinessNow(), ++_revision);
         }
 
         // Whoever listens hears of the change once the gate is let go, so it can ask the register anything.
         if (changed is not null)
             ReadinessChanged?.Invoke(changed);
-        return anyChanged;
+        return settled;
     }
 
     /// <summary>Every part as it stands, in the inventory's order.</summary>
     private IReadOnlyList<PartHealth> PartsNow() => [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
-
-    /// <summary>Each way of watching that can't see a part now, in kind order, its parts in the inventory's.</summary>
-    private IReadOnlyList<MonitoringFault> MonitoringNow() =>
-    [
-        .. Enum.GetValues<MonitoringKind>()
-            .Where(kind => _unseen[kind].Count > 0)
-            .Select(kind => new MonitoringFault(kind, [.. Enum.GetValues<DevicePart>().Where(_unseen[kind].Contains)]))
-    ];
 
     /// <summary>News asked for at this version is newer than the part's last write.</summary>
     private bool IsNewer(DevicePart part, long asked) => asked > _written.GetValueOrDefault(part);
@@ -327,11 +312,19 @@ public sealed class HealthRegister
     /// <summary>
     /// A driver the device was given, and the parts it answers for; no other driver answers for them.
     /// </summary>
-    public sealed record Source(IReportsHealth Driver, IReadOnlyList<DevicePart> Parts);
+    public sealed record Source(IReportsHealth Driver, IReadOnlyList<DevicePart> Parts)
+    {
+        /// <summary>Whether an answer holds exactly one health for each of the driver's parts, and none for another.</summary>
+        public bool AnswersWhole(IReadOnlyList<PartHealth> answers) =>
+            answers.Count == Parts.Count && Parts.All(part => answers.Count(answer => answer.Part == part) == 1);
+    }
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
     public sealed record ReadinessReport(Readiness Readiness, long Revision);
 
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
     public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
+
+    /// <summary>What a check's result did: whether it still counted, changed a part, and changed what is seen.</summary>
+    private sealed record Settled(bool IsNewest, bool PartsChanged, bool SightChanged);
 }

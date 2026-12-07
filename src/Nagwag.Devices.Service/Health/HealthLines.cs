@@ -9,8 +9,8 @@ namespace Nagwag.Devices.Service.Health;
 
 /// <summary>
 /// The lines the device's health log writes, the same from a tool's call and from a health check: a part marked
-/// down, a fault named for a part the call didn't hold, and a driver's check that fails and answers again. A driver's
-/// own words reach them only cleaned.
+/// down, a fault named for a part the call didn't hold, and a driver's check that fails, answers for the wrong parts,
+/// and answers again. A driver's own words reach them only cleaned.
 /// </summary>
 internal static class HealthLines
 {
@@ -42,6 +42,13 @@ internal static class HealthLines
     {
         var failed = new HealthCheckFailedHoles(Named(parts), DiagnosticText.From(failure));
         return MessageText.Format(HealthMessage.HealthCheckFailed, failed);
+    }
+
+    /// <summary>A driver's health check whose answer wasn't once for each of its parts, naming what it answered for.</summary>
+    public static string CheckAnsweredWrong(IReadOnlyCollection<DevicePart> parts, IReadOnlyList<PartHealth> answers)
+    {
+        var wrong = new HealthCheckAnsweredWrongHoles(Named(parts), Named([.. answers.Select(answer => answer.Part)]));
+        return MessageText.Format(HealthMessage.HealthCheckAnsweredWrong, wrong);
     }
 
     /// <summary>A driver's health check that answers again for its parts.</summary>

@@ -5,8 +5,8 @@ using Nagwag.Devices.Service.Messages.Health.Holes;
 namespace Nagwag.Devices.Service.Messages.Health;
 
 /// <summary>
-/// What the device logs about a driver's fault in one of its parts, and about a driver whose health check fails and
-/// answers again.
+/// What the device logs about a driver's fault in one of its parts, and about a driver whose health check fails,
+/// answers for the wrong parts, or answers again.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum HealthMessage
@@ -32,5 +32,12 @@ public enum HealthMessage
 
     [Description("The health check of {Parts} answers again.")]
     [Holes(typeof(HealthCheckAnswersHoles))]
-    HealthCheckAnswers
+    HealthCheckAnswers,
+
+    [Description("""
+        The health check of {Parts} answered for [{Answered}], not once for each of them, so its answer was set aside
+        and their last health stands, unseen.
+        """)]
+    [Holes(typeof(HealthCheckAnsweredWrongHoles))]
+    HealthCheckAnsweredWrong
 }

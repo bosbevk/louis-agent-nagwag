@@ -36,6 +36,7 @@
           "+TryFindMissing(fitted, out refusal)",
           "+Fits(parts by driver): none twice,",
           "  none empty, only parts it watches",
+          "+StartingHealth(part, given)",
           "+ReadinessOf(parts, answered)"
         ]
       },
@@ -65,7 +66,9 @@
           "+RefreshAsync(token): ReadinessReport",
           "  each Source asked on its own, each",
           "  check versioned before it asks; one",
-          "  that throws leaves its parts, unseen",
+          "  that throws, or answers not exactly",
+          "  its own parts, leaves them, unseen;",
+          "  only a driver's newest check counts",
           "+MarkDown(parts, failed): a call's fault",
           "+ReadinessChanged: raised outside its lock",
           "+MarkDown(part, code): a newer version,",
@@ -151,7 +154,8 @@
         "kind": "static",
         "members": [
           "+MarkedDown, NotInCall",
-          "+CheckFailed, CheckAnswers",
+          "+CheckFailed, CheckAnsweredWrong,",
+          "  CheckAnswers",
           "  a driver's words cleaned"
         ]
       },
@@ -188,7 +192,20 @@
         "members": [
           "PartMarkedDown, PartMarkedDownSaying",
           "FailedPartNotInCall",
-          "HealthCheckFailed, HealthCheckAnswers"
+          "HealthCheckFailed, HealthCheckAnswers",
+          "HealthCheckAnsweredWrong"
+        ]
+      },
+      {
+        "id": "monitoring",
+        "name": "MonitoringState",
+        "kind": "class",
+        "members": [
+          "+CheckStarted, IsNewestCheck:",
+          "  each driver's newest check",
+          "+Mark(kind, parts, seen)",
+          "+Faults(): a copy, in order",
+          "  no lock: called under the register's"
         ]
       }
     ],
@@ -209,6 +226,7 @@
       { "from": "profile", "to": "policy", "kind": "holds" },
       { "from": "profile", "to": "rule", "kind": "holds" },
       { "from": "register", "to": "profile", "kind": "holds" },
+      { "from": "register", "to": "monitoring", "kind": "holds" },
       { "from": "register", "to": "reports", "kind": "holds" },
       { "from": "register", "to": "readiness", "kind": "creates" },
       { "from": "register", "to": "rule", "kind": "uses" },

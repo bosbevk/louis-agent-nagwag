@@ -3,8 +3,8 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Service.Tests.Health.Fakes;
 
 /// <summary>
-/// A driver whose every health check waits until the test answers it, so a test can let a check answer late, after a
-/// mark-down or after a later check, in whatever order it likes.
+/// A driver whose every health check waits until the test answers or fails it, so a test can let a check end late,
+/// after a mark-down or after a later check, in whatever order it likes.
 /// </summary>
 internal sealed class HeldHealthDriver : IReportsHealth
 {
@@ -40,5 +40,15 @@ internal sealed class HeldHealthDriver : IReportsHealth
             asked = _checks[check];
 
         asked.SetResult(health);
+    }
+
+    /// <summary>Fails one check, by the order it was asked in, with this, as a driver that lost its hardware would.</summary>
+    public void Fail(int check, Exception failure)
+    {
+        TaskCompletionSource<IReadOnlyList<PartHealth>> asked;
+        lock (_gate)
+            asked = _checks[check];
+
+        asked.SetException(failure);
     }
 }

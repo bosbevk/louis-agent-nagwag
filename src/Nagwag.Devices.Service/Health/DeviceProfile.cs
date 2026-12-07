@@ -63,6 +63,18 @@ public sealed class DeviceProfile
     public PartPolicy PolicyOf(DevicePart part) => _policies[part];
 
     /// <summary>
+    /// How a part stands before any driver answers: one the profile doesn't watch is not monitored, one given is
+    /// unavailable until its driver answers, and any other is not fitted.
+    /// </summary>
+    public PartHealth StartingHealth(DevicePart part, bool given) =>
+        (PolicyOf(part), given) switch
+        {
+            (PartPolicy.NotMonitored, _) => new PartHealth(part, PartCondition.NotMonitored, PartReason.NoDriver),
+            (_, true) => new PartHealth(part, PartCondition.Unavailable, PartReason.NotCheckedYet),
+            _ => new PartHealth(part, PartCondition.NotFitted, PartReason.NotFitted)
+        };
+
+    /// <summary>
     /// Whether these part lists, one for each driver, fit the profile: no part in two lists, no list empty, and only
     /// parts it watches.
     /// </summary>

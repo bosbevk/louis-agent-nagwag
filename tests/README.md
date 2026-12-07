@@ -126,8 +126,13 @@ test makes throw: one that throws keeps its parts as they stood and shows them u
 others are still asked, two failing stand apart, one failing its very first check still names its parts, and a part's
 fault from a check marks it down and counts as an answer. A failure is logged once as it starts and once as it ends,
 its words cleaned; the caller's cancellation goes back to it, while a driver's own is its failure; and sources that
-don't fit the device are refused, naming why. These four test doubles, with `UncheckableCamera`, the pretend camera
-whose health check a test can make throw, live in `Health/Fakes/`, as the tools' doubles live in `Tools/Fakes/`.
+don't fit the device are refused, naming why. Over `HeldHealthDriver`, which the test answers or fails check by
+check, an answer that isn't exactly one health for each of the driver's own parts is set aside whole, its parts
+unseen and one warning naming what it answered for, and of two checks of one driver under way at once, the older
+changes nothing once the newer began, in either order. `Health/Monitoring/MonitoringStateTests` holds the newest
+check of each driver, and the faults handed out as a copy, in order. These four test doubles, with
+`UncheckableCamera`, the pretend camera whose health check a test can make throw, live in `Health/Fakes/`, as the
+tools' doubles live in `Tools/Fakes/`.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
