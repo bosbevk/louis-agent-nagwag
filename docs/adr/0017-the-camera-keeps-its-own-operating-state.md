@@ -30,7 +30,7 @@ And the camera's own alarm must hold when the board or the agent fails, which is
 
 A camera whose link to the board is lost moves only on its own evidence and its fail-safe, so its state may lag the board's, and it may sound for an event the board would have handled. Every new tool needs its row in the permission table, and every silent cell stays refused until someone settles it. The camera keeps a small record of its own events and their stamps, beside the board's.
 
-With the radar out, a visit in Tracking or Interaction can stay until the radar recovers, the board's outcome arrives or another row applies, which Louis accepted as better than silently ending a security visit because a person stood still. Such a visit needs a degraded-operation policy that makes it visible and bounds it in operation without making up a "gone"; that policy is not decided yet.
+With the radar out, a visit in Tracking or Interaction can stay until the radar recovers, the board's outcome arrives or another row applies, which Louis accepted as better than silently ending a security visit because a person stood still. Such a visit needs a degraded-operation policy that makes it visible and bounds it in operation without making up a "gone"; that policy is not decided yet, and N2.2.1.7 must settle it before it closes.
 
 This record uses 0009's names for an event's final states. The plan's more exact names for two of them, "alarm output switched on" and "alarm ended", still wait for Louis under item 6 of the plan's *Waiting for you*, and 0009 is not rewritten here.
 
