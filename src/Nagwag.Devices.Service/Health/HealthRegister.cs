@@ -86,8 +86,7 @@ public sealed class HealthRegister
         for (var driver = 0; driver < _sources.Count; driver++)
             await CheckAsync(driver, cancellationToken);
 
-        lock (_gate)
-            return new ReadinessReport(ReadinessNow(), _revision);
+        return Locked(() => new ReadinessReport(ReadinessNow(), _revision));
     }
 
     /// <summary>
@@ -282,8 +281,10 @@ public sealed class HealthRegister
     /// a wait.
     /// </summary>
     /// <remarks>
-    /// Execute Around: the register's quick reads and marks all take the lock the same way, so it is taken in one
-    /// place. Settle keeps its own lock, since it must raise ReadinessChanged only after letting go.
+    /// Execute Around: the register's quick reads and its monitoring marks, each of which answers a value, take the
+    /// lock the same way, so it is taken here for them all. Three keep their own: the held-work marks, which answer
+    /// nothing; NextVersion, which also starts a check; and Settle, which raises ReadinessChanged only after letting
+    /// go.
     /// </remarks>
     /// <seealso href="https://java-design-patterns.com/patterns/execute-around/">Execute Around</seealso>
     private T Locked<T>(Func<T> read)
