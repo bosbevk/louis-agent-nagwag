@@ -91,6 +91,11 @@ refuses one that isn't a number or is endless, then a negative one, naming `Metr
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
 
+A caller over MCP gets a `PresenceReply` instead. It holds the same two readings, but each is empty when its sensor
+isn't working, and `LeftOut` holds each sensor left out as a `PartHealth`: which part, how it is and why. A failed
+sensor's "nobody there" looks just like a working one's, so the reply never carries it. Which sensors are working is
+the device service's to say, from its health register.
+
 The sensor also says how far its radar can sense at all, `RadarReachMetres`, as its maker declares it, the way a pan
 mount states its own `Reach`. It's a maximum, never a promise that everyone that far off is seen. So no setting may
 ask the radar to judge further than that, and the device service refuses an interaction distance past it. A reading
@@ -203,6 +208,7 @@ This is the place to look things up.
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
+| `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty when its sensor isn't ok, and `LeftOut`, the `PartHealth` of each sensor left out |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
 | `Presence/HeatReading.cs` | `Detected` |
 | `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)`, and its health through `IReportsHealth` |

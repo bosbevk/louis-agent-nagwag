@@ -55,9 +55,11 @@ it, over two hundred rounds.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend
 sensors. They hold that each is listed with its title, four hints and an output schema of type object; that a
-presence reading comes back as its record, the radar and the heat as two parts, with the same JSON as text; that
-nothing sensed comes back as nothing detected, not an error; that two hotspots come back in order, inside a
-`ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
+presence reading comes back as its record, the radar and the heat as two parts and nothing left out, with the same
+JSON as text; that nothing sensed comes back as nothing detected, not an error; that, on pretend sensors both reading
+someone at 2 metres, a sensor marked down is left out of the reply though it still reads, and named with its
+condition and why, the other half kept, and with both down neither half comes back; that two hotspots come back in
+order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading, that a cancelled call
 reaches the sensor's token. A reading with no ticket, of either sensor, is refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed

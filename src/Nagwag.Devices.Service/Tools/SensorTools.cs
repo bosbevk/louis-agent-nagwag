@@ -3,10 +3,12 @@ using LouisAgent.Choices;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Health;
 
 namespace Nagwag.Devices.Service.Tools;
 
@@ -16,14 +18,25 @@ namespace Nagwag.Devices.Service.Tools;
 /// </summary>
 public sealed class SensorTools
 {
+    /// <summary>The radar's half of presence, asked about on its own.</summary>
+    private static readonly CapabilityRule RadarAlone = new([DevicePart.Radar]);
+
+    /// <summary>The heat sensor's half, asked about on its own.</summary>
+    private static readonly CapabilityRule HeatAlone = new([DevicePart.HeatSensor]);
+
     private readonly IPresenceSensor? _presence;
     private readonly IThermalSensor? _thermal;
+    private readonly HealthRegister _register;
 
-    /// <summary>The readings of whichever sensors this device has.</summary>
-    public SensorTools(IPresenceSensor? presence, IThermalSensor? thermal)
+    /// <summary>
+    /// The readings of whichever sensors this device has, each half of presence kept only while the register holds its
+    /// sensor as ok.
+    /// </summary>
+    public SensorTools(IPresenceSensor? presence, IThermalSensor? thermal, HealthRegister register)
     {
         _presence = presence;
         _thermal = thermal;
+        _register = register;
 
         List<McpServerTool> served = [];
         if (presence is not null)
@@ -40,13 +53,29 @@ public sealed class SensorTools
     [Description("""
         Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and
         how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a
-        reading, not an error.
+        reading, not an error. A sensor that isn't working gives no reading at all: its half is empty, and leftOut
+        names it, with its condition and why, so an empty half never means nobody is there.
         """)]
-    public Task<PresenceReading> GetPresenceAsync(
+    public async Task<PresenceReply> GetPresenceAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
         RequireAdmitted(call, DeviceTool.MotionGetPresence);
-        return _presence!.ReadAsync(cancellationToken);
+        var reading = await _presence!.ReadAsync(cancellationToken);
+        return KeepingOnlyOkHalves(reading);
+    }
+
+    /// <summary>
+    /// The reading with each half the register doesn't hold as ok taken out and named, as the register holds it. The
+    /// register is asked after the read, so a sensor marked down while it was read is left out too.
+    /// </summary>
+    private PresenceReply KeepingOnlyOkHalves(PresenceReading reading)
+    {
+        var radar = _register.Check(RadarAlone);
+        var heat = _register.Check(HeatAlone);
+        return new PresenceReply(
+            radar.IsMet ? reading.Radar : null,
+            heat.IsMet ? reading.Heat : null,
+            [.. radar.Failing, .. heat.Failing]);
     }
 
     /// <summary>The warm regions the thermal sensor sees now, in the order it found them.</summary>

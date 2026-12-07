@@ -44,7 +44,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # /mcp, with a refusal past the limit and one job at a time
                                # (CameraWork), and its pictures kept in Frames/FrameStore
                                # and read back through Frames/FrameResource; the two
-                               # sensors' readings, SensorTools, each a typed record;
+                               # sensors' readings, SensorTools, each a typed record,
+                               # presence leaving out a half the register holds not ok;
                                # the speaker's audio_speak, SpeechTools, within
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;

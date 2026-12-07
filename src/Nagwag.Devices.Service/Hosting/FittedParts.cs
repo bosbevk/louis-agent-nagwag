@@ -147,8 +147,11 @@ internal sealed class FittedParts
         if (_presence is { } presence)
             services.AddSingleton(presence);
 
-        var sensorTools = new SensorTools(_presence, _thermal);
-        services.AddOptions<McpServerOptions>().Configure(server => AddTools(server, sensorTools.ServerTools));
+        // Each half of presence is answered as the register holds its sensor, so the tools are built once it exists.
+        services.AddSingleton(provider =>
+            new SensorTools(_presence, _thermal, provider.GetRequiredService<HealthRegister>()));
+        services.AddOptions<McpServerOptions>()
+            .Configure<SensorTools>((server, sensorTools) => AddTools(server, sensorTools.ServerTools));
     }
 
     /// <summary>

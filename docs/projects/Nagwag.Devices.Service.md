@@ -335,11 +335,20 @@ never the device's.
 ### 10. Who is there, and where it's warm: two readings as records
 
 The client calls `motion_get_presence`, which takes no input. `SensorTools` asks the presence sensor for a reading
-with the call's token, and answers it as it came. The answer is the contract's `PresenceReading`, a typed record, sent
-as MCP's structured content: a JSON object with two parts, `radar` and `heat`. The radar says whether it saw
-something move and how far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never
-folded into one verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts
-saying no, and never an error.
+with the call's token. The answer is the contract's `PresenceReply`, a typed record, sent as MCP's structured
+content: a JSON object with three parts, `radar`, `heat` and `leftOut`. The radar says whether it saw something move
+and how far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded
+into one verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying
+no, and never an error.
+
+A sensor that isn't working gives no reading at all, even when its driver still answers one. After the read, the
+tool asks the health register of part 12 about each sensor on its own, and keeps a half only while the register holds
+its sensor as ok. A half it doesn't keep is empty, and `leftOut` names its sensor as the register holds it: the part,
+its condition and why, by their wire names. So a radar marked down that still reads "someone at 2 metres" is left
+out, and the heat sensor's half comes back on its own. This matters because a failed sensor's "nobody there" looks
+just like a working one's. The register is asked after the read, so a sensor marked down while it was read is left
+out too. With both sensors down, the gate of part 18 refuses the call before it gets here. The tool's description
+tells the model the same: an empty half never means nobody is there.
 
 `thermal_get_hotspots` works the same way on the thermal sensor. Its answer is the contract's `ThermalReading`, which
 holds the warm regions in the order the sensor found them. Each has its first column and row on the 32 by 24 grid,
@@ -785,7 +794,7 @@ This is the place to look things up.
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each answering its record as structured content with its schema |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each answering its record as structured content with its schema; presence as a `PresenceReply`, each half kept only while the register holds its sensor as ok, and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
@@ -897,9 +906,12 @@ SDK lists the template and reaches a resource's match and read with the address 
 the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly
 as the SDK answers an address nothing serves, under the default version and under `2025-11-25`.
 `SensorToolsTests` calls the two readings the same way, on the pretend sensors. It holds their listing, titles, hints
-and object schemas, a presence reading answered as its record with the radar and the heat apart and the same JSON as
-text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an empty list, and a
-cancelled call that reaches the sensor's token, and each reading with no ticket refused with the sensor never asked.
+and object schemas, a presence reading answered as its record with the radar and the heat apart, nothing left out,
+and the same JSON as text, nothing sensed answered as nothing detected, two hotspots answered in order and none as an
+empty list, and a cancelled call that reaches the sensor's token, and each reading with no ticket refused with the
+sensor never asked. On pretend sensors that both read someone at 2 metres, it holds the radar marked down left out and
+named by its wire names, the heat sensor's half kept; the heat sensor marked down left out the same way, the radar's
+kept; and with both marked down, no reading at all and both named in order.
 `HeldSensor` is a sensor those tests keep mid-reading.
 `SpeechToolsTests` calls `audio_speak` the same way, on a clock the test moves. It holds the listing, its hints and
 its one input, an utterance that reaches the pretend speaker at 70, and each of the four refusals as `isError` with the

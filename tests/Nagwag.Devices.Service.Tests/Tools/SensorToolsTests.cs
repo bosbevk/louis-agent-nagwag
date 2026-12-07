@@ -3,11 +3,13 @@ using LouisAgent.Abstractions.Messages;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
@@ -61,15 +63,15 @@ public class SensorToolsTests
     }
 
     /// <summary>
-    /// What the sensor sensed comes back as the reading's record, the radar and the heat sensor as two parts and no
-    /// verdict of their own, and the same JSON comes as text for a client that reads only text.
+    /// With both sensors ok, what they sensed comes back as the reply's record, the radar and the heat sensor as two
+    /// parts and no verdict of their own, nothing left out, and the same JSON comes as text for a client that reads
+    /// only text.
     /// </summary>
     [Test]
     public async Task APresenceReading_IsAnsweredAsItsRecord_TheRadarAndTheHeatApart()
     {
         var presence = new PretendPresenceSensor();
-        var sensed = new PresenceReading(new RadarReading(true, 7.5), new HeatReading(false));
-        presence.Sense(sensed);
+        presence.Sense(new PresenceReading(new RadarReading(true, 7.5), new HeatReading(false)));
         await using var mcp = await ServedAsync(presence, new PretendThermalSensor());
 
         var result = await CallAsync(mcp.Client, GetPresence);
@@ -78,9 +80,15 @@ public class SensorToolsTests
         Assert.That(result.IsError, Is.Not.True);
         Assert.That(structured, Is.Not.Null);
         Assert.That(structured!.Value.EnumerateObject().Select(part => part.Name),
-            Is.EqualTo(new[] { "radar", "heat" }));
-        Assert.That(structured.Value.Deserialize<PresenceReading>(McpJsonUtilities.DefaultOptions), Is.EqualTo(sensed));
-        Assert.That(JsonElement.DeepEquals(TextAsJson(result), structured.Value), Is.True);
+            Is.EqualTo(new[] { "radar", "heat", "leftOut" }));
+        var reply = ReplyOf(result);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 7.5)));
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(false)));
+            Assert.That(reply.LeftOut, Is.Empty);
+            Assert.That(JsonElement.DeepEquals(TextAsJson(result), structured.Value), Is.True);
+        });
     }
 
     /// <summary>With nothing sensed yet, the answer is the reading that says nothing was seen, not an error.</summary>
@@ -88,13 +96,90 @@ public class SensorToolsTests
     public async Task NothingSensed_IsAnsweredAsNothingDetected_NotAnError()
     {
         await using var mcp = await ServedAsync(new PretendPresenceSensor(), new PretendThermalSensor());
-        var nothing = new PresenceReading(new RadarReading(false, 0), new HeatReading(false));
 
         var result = await CallAsync(mcp.Client, GetPresence);
 
-        Assert.That(result.IsError, Is.Not.True);
-        Assert.That(result.StructuredContent?.Deserialize<PresenceReading>(McpJsonUtilities.DefaultOptions),
-            Is.EqualTo(nothing));
+        var reply = ReplyOf(result);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(reply.Radar, Is.EqualTo(new RadarReading(false, 0)));
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(false)));
+        });
+    }
+
+    /// <summary>
+    /// With the radar down, its half is left out though the sensor still reads a plausible one: the reply carries no
+    /// radar reading, the heat sensor's own, and the radar's health as the register holds it, by its wire names.
+    /// </summary>
+    [Test]
+    public async Task TheRadarDown_IsLeftOut_AndNamed_ThoughItStillReads()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkDown(DevicePart.Radar, "no answer on the bus");
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        var leftOutOnTheWire = result.StructuredContent!.Value.GetProperty("leftOut").EnumerateArray()
+            .Select(health => (health.GetProperty("part").GetString(), health.GetProperty("condition").GetString()));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.Null);
+            Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
+            Assert.That(reply.LeftOut,
+                Is.EqualTo(
+                    new[] { new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no answer on the bus") }));
+            Assert.That(leftOutOnTheWire, Is.EqualTo(new[] { ("radar", "unavailable") }));
+        });
+    }
+
+    /// <summary>With the heat sensor down, its half is left out the same way, and the radar's is kept.</summary>
+    [Test]
+    public async Task TheHeatSensorDown_IsLeftOut_AndNamed_ThoughItStillReads()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.EqualTo(new RadarReading(true, 2)));
+            Assert.That(reply.Heat, Is.Null);
+            Assert.That(reply.LeftOut,
+                Is.EqualTo(new[]
+                {
+                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 kelvin")
+                }));
+        });
+    }
+
+    /// <summary>
+    /// With both down, a call that reaches the tool anyway carries no reading at all, and names both, in order. The
+    /// gate refuses such a call before it gets here.
+    /// </summary>
+    [Test]
+    public async Task BothSensorsDown_AreBothLeftOut()
+    {
+        var (mcp, register) = await PlausibleSensorsAsync();
+        await using var _ = mcp;
+        register.MarkDown(DevicePart.Radar, "no answer on the bus");
+        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+
+        var result = await CallAsync(mcp.Client, GetPresence);
+
+        var reply = ReplyOf(result);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Radar, Is.Null);
+            Assert.That(reply.Heat, Is.Null);
+            Assert.That(reply.LeftOut.Select(health => health.Part),
+                Is.EqualTo(new[] { DevicePart.Radar, DevicePart.HeatSensor }));
+        });
     }
 
     /// <summary>
@@ -127,7 +212,8 @@ public class SensorToolsTests
     public async Task AReadingWithNoTicket_IsRefused_AndTheSensorIsNotAsked(string name)
     {
         var sensor = new HeldSensor();
-        await using var mcp = await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor).ServerTools);
+        var register = await CheckedRegisterAsync(sensor, sensor);
+        await using var mcp = await InMemoryMcp.StartAsync(new SensorTools(sensor, sensor, register).ServerTools);
         var notAdmitted = new NotAdmittedHoles(name);
 
         var result = await CallAsync(mcp.Client, name);
@@ -159,11 +245,48 @@ public class SensorToolsTests
     }
 
     /// <summary>
-    /// A server with the sensors' tools for these two sensors, every call let in under a ticket, and a client
-    /// connected to it.
+    /// A server with the sensors' tools for these two sensors, their register checked once, every call let in under
+    /// a ticket, and a client connected to it.
     /// </summary>
-    private static Task<InMemoryMcp> ServedAsync(IPresenceSensor presence, IThermalSensor thermal) =>
-        InMemoryMcp.StartAsync(new SensorTools(presence, thermal).ServerTools, [], filters: Admitting.Under(AnyTicket));
+    private static async Task<InMemoryMcp> ServedAsync(IPresenceSensor presence, IThermalSensor thermal) =>
+        await ServedAsync(presence, thermal, await CheckedRegisterAsync(presence, thermal));
+
+    /// <summary>The same, with this register, which the test marks parts down on.</summary>
+    private static Task<InMemoryMcp> ServedAsync(
+        IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
+        InMemoryMcp.StartAsync(new SensorTools(presence, thermal, register).ServerTools, [],
+            filters: Admitting.Under(AnyTicket));
+
+    /// <summary>
+    /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served
+    /// with the register a test marks down.
+    /// </summary>
+    private static async Task<(InMemoryMcp Mcp, HealthRegister Register)> PlausibleSensorsAsync()
+    {
+        var presence = new PretendPresenceSensor();
+        presence.Sense(new PresenceReading(new RadarReading(true, 2), new HeatReading(true)));
+        var thermal = new PretendThermalSensor();
+        var register = await CheckedRegisterAsync(presence, thermal);
+        return (await ServedAsync(presence, thermal, register), register);
+    }
+
+    /// <summary>A register of a device given these two sensors, after their first check.</summary>
+    private static async Task<HealthRegister> CheckedRegisterAsync(IPresenceSensor presence, IThermalSensor thermal)
+    {
+        var sensors = new HashSet<DevicePart>
+        {
+            DevicePart.Radar,
+            DevicePart.HeatSensor,
+            DevicePart.ThermalSensor
+        };
+        var register = new HealthRegister(DeviceProfile.Camera, sensors, [presence, thermal]);
+        await register.RefreshAsync(CancellationToken.None);
+        return register;
+    }
+
+    /// <summary>The presence reply, read from the answer's structured content.</summary>
+    private static PresenceReply ReplyOf(CallToolResult result) =>
+        result.StructuredContent!.Value.Deserialize<PresenceReply>(McpJsonUtilities.DefaultOptions)!;
 
     /// <summary>Calls a reading's tool, which takes no input; a call that never answers fails the test.</summary>
     private static async Task<CallToolResult> CallAsync(
@@ -176,5 +299,5 @@ public class SensorToolsTests
 
     /// <summary>The answer's text, read as JSON.</summary>
     private static JsonElement TextAsJson(CallToolResult result) =>
-        JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text).RootElement;
+        JsonElement.Parse(result.Content.OfType<TextContentBlock>().Single().Text);
 }
