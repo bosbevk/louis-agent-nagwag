@@ -25,9 +25,6 @@ public sealed class OngoingWork(
     TimeProvider clock,
     ILogger<OngoingWork> logger)
 {
-    /// <summary>The most a failure's word of why keeps, so a long message never fills the log or the report.</summary>
-    private const int MaxErrorLength = 200;
-
     private Task _running = Task.CompletedTask;
     private int _failures;
     private string _lastError = "";
@@ -95,7 +92,7 @@ public sealed class OngoingWork(
     /// </summary>
     private void Report(OperatingState state, StateTicket ticket, Exception failure)
     {
-        var error = Describe(failure);
+        var error = DiagnosticText.From(failure);
         Volatile.Write(ref _lastError, error);
 
         var failed = new WorkFailedHoles(state, error);
@@ -112,12 +109,5 @@ public sealed class OngoingWork(
             return;
 
         queue.Write(new ControlInput.Made(StateInput.RetryWork(isCurrentGeneration: true), ticket));
-    }
-
-    /// <summary>A short word of why the work failed: what kind of failure, and its message, never its stack.</summary>
-    private static string Describe(Exception failure)
-    {
-        var error = $"{failure.GetType().Name}: {failure.Message}";
-        return error.Length <= MaxErrorLength ? error : error[..MaxErrorLength];
     }
 }

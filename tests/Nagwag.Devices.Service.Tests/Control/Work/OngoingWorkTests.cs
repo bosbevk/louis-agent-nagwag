@@ -135,10 +135,36 @@ public class OngoingWorkTests
         });
     }
 
-    /// <summary>The line the controller logs as it holds a state's work.</summary>
-    private static string HeldLine(Contract.State.OperatingState state)
+    /// <summary>
+    /// A failure whose message breaks lines and carries terminal controls is logged as one clean line each time it
+    /// fails and once it is held, so it can never write a line of its own into the log.
+    /// </summary>
+    [Test]
+    public async Task AFailureThatBreaksLines_IsLoggedAsOneCleanLine_WhenItFailsAndWhenItIsHeld()
     {
-        var held = new WorkHeldHoles(state, Why);
+        var camera = new FailingCamera(error: "lost\r\nfail: forged\u001b[2J\u0007");
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        const string clean = "InvalidOperationException: lost fail: forged [2J";
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+
+        var failed = new WorkFailedHoles(Watching, clean);
+        var failedLine = (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed));
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.WorkLogger.Lines, Is.EqualTo(Enumerable.Repeat(failedLine, 4).ToArray()));
+            Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching, clean))));
+            Assert.That(rig.Logger.Lines.Concat(rig.WorkLogger.Lines).SelectMany(line => line.Item2),
+                Has.None.Matches<char>(char.IsControl));
+        });
+    }
+
+    /// <summary>The line the controller logs as it holds a state's work, by the word of why it was held with.</summary>
+    private static string HeldLine(Contract.State.OperatingState state, string why = Why)
+    {
+        var held = new WorkHeldHoles(state, why);
         return MessageText.Format(ControllerMessage.WorkHeld, held);
     }
 
