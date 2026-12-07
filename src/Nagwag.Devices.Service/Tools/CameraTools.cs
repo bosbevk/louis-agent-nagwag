@@ -137,7 +137,8 @@ public sealed class CameraTools
 
     /// <summary>
     /// Takes a picture where the camera faces, keeps it, and answers a link to read it with when and where it was
-    /// taken; refused while the camera is busy, or when the picture is too large to keep.
+    /// taken; refused while the camera is busy, or when the picture is too large to keep, and never kept when it
+    /// comes back after the call or its state ended.
     /// </summary>
     [Description("""
         Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten
@@ -163,6 +164,10 @@ public sealed class CameraTools
         try
         {
             frame = await _calls.RunAsync(Module, _camera.CaptureAsync, joined.Token);
+
+            // A driver that answers after the call or its state ended answers for a state the camera has left, so
+            // its picture is never kept, decided while the camera is still held.
+            joined.Token.ThrowIfCancellationRequested();
             degrees = _camera.Degrees;
         }
         finally

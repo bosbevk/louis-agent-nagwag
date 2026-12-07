@@ -282,7 +282,10 @@ A caller can give up on a pan halfway. Over stateless HTTP, the client's cancell
 request's end cancels the token the tool passed to the camera. The camera stops where it got to and faces that
 angle. The tool frees it, and the next pan goes ahead as usual. The caller has stopped waiting, so it reads no answer:
 its call ends cancelled. A cancelled picture goes the same way: the token reaches the camera, no picture is kept,
-and the camera is freed for the next job.
+and the camera is freed for the next job. A camera that ignores its token and hands back a picture anyway, after the
+call or the state it was let in under ended, has its picture dropped too: the tool checks the call's token, joined to
+the state's lease, as soon as the camera answers and while the camera is still held, so the picture is never kept,
+linked or shown. Over a changed state the gate answers "ask again", as part 18 tells.
 
 This is the camera's job, through the contract: the service passes the token on, and a camera honours it. The
 pretend camera turns at once, so it only honours a token already cancelled before it turns. The tests prove a
@@ -1215,8 +1218,10 @@ same way. It holds the listing and its hints, the link and the line, that readin
 pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one buffer. It
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
 and a cancelled picture that frees the camera. It holds a picture with no ticket refused with the camera never asked,
-and one let in under a state since left refused with none taken. It holds a picture stamped with the state and the
-generation of the ticket it was let in under, even when the state has moved on by the time it's kept.
+and one let in under a state since left refused with none taken. With a deaf `HeldCamera`, which answers only once
+the test lets it go, behind the real gate, it holds a picture answered after the camera left the state its call was
+let in under answered "ask again", with no link and nothing kept. It holds a picture stamped with the state and the
+generation of the ticket it was let in under, the stamp staying when the camera moves on afterwards.
 `FrameStoreTests` holds the store's limits on a
 clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the
 oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten,

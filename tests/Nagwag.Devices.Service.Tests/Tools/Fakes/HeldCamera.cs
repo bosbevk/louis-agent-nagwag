@@ -7,9 +7,9 @@ namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 /// <summary>
 /// A camera that stays mid-turn, or mid-picture, until the test lets it go, so a test can ask for more while the
 /// camera is busy, or cancel what is under way. Cancelled, a turn stops at the angle the test chose as the one it
-/// reached.
+/// reached. Made deaf, it ignores a picture's token and answers only when the test lets it go.
 /// </summary>
-internal sealed class HeldCamera(int stopsAt) : ICamera
+internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
 {
     private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _turning = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -75,7 +75,8 @@ internal sealed class HeldCamera(int stopsAt) : ICamera
 
         try
         {
-            await _letGo.Task.WaitAsync(cancellationToken);
+            // A deaf camera hears no cancellation, as a driver that ignores its token wouldn't.
+            await _letGo.Task.WaitAsync(deaf ? CancellationToken.None : cancellationToken);
             return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch);
         }
         // A cancelled picture is never taken.

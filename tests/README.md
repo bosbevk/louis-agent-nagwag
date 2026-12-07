@@ -49,8 +49,10 @@ picture into one buffer, the first link still reads the first picture. A picture
 size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
 and a cancelled picture frees the camera for the next job. A picture with no ticket is refused and the camera isn't
-asked, and one let in under a state since left is refused with none taken. A picture is kept stamped with the state
-and the generation of the ticket it was let in under, even when the state has moved on by the time it's kept.
+asked, and one let in under a state since left is refused with none taken. Made deaf, behind the real gate, a camera
+that answers only after the state its call was let in under ended has its picture answered "ask again", with no link
+and nothing kept. A picture is kept stamped with the state and the generation of the ticket it was let in under, and
+the stamp stays when the camera moves on afterwards.
 
 Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier

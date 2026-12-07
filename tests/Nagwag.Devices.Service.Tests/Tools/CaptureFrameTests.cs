@@ -1,13 +1,18 @@
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
@@ -275,6 +280,32 @@ public class CaptureFrameTests
         Assert.That((await capture).IsError, Is.Not.True);
     }
 
+    /// <summary>
+    /// A picture a deaf camera answers only after the camera left the state the call was let in under is never kept
+    /// or answered: behind the real gate, the caller is asked again, and the store holds nothing.
+    /// </summary>
+    [Test]
+    public async Task APictureAnsweredAfterItsStateEnded_IsAskedAgain_AndNothingIsKept()
+    {
+        var camera = new HeldCamera(stopsAt: 0, deaf: true);
+        var gate = await GateOverAsync(camera);
+        await using var mcp = await ServedAsync(camera, filters => filters.CallToolFilters.Add(gate.Guard));
+        var capture = CaptureAsync(mcp.Client);
+        await camera.Capturing.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        camera.LetGo();
+        var result = await capture;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
     /// <summary>A picture whose call is cancelled frees the camera, which takes the next job.</summary>
     [Test]
     public async Task ACancelledPicture_FreesTheCamera_ForTheNextJob()
@@ -327,6 +358,23 @@ public class CaptureFrameTests
     /// <summary>The one link a picture answers.</summary>
     private static ResourceLinkBlock LinkOf(CallToolResult result) =>
         result.Content.OfType<ResourceLinkBlock>().Single();
+
+    /// <summary>
+    /// The real gate in front of the picture tool, which it lets in in every state, over a register this camera and
+    /// the test's store have answered.
+    /// </summary>
+    private async Task<ToolGate> GateOverAsync(ICamera camera)
+    {
+        HealthRegister.Source[] parts =
+        [
+            new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_store, [DevicePart.FrameStore])
+        ];
+        var register = new HealthRegister(DeviceProfile.Camera, parts, NullLogger<HealthRegister>.Instance);
+        await register.RefreshAsync(CancellationToken.None);
+        var permissions = new CallPermissions(new HashSet<DeviceTool> { DeviceTool.CameraCaptureFrame });
+        return new ToolGate(_states, permissions, register, NullLogger<ToolGate>.Instance);
+    }
 
     /// <summary>The bytes of the one blob a read answers.</summary>
     private static byte[] BytesOf(ReadResourceResult read) =>
