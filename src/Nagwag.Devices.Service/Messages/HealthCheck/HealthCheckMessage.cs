@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Service.Messages.HealthCheck;
 
 /// <summary>
 /// What the device logs about asking a driver how its parts are doing: a check that fails, answers for the wrong
-/// parts, or answers again.
+/// parts, answers again, or answers only with one part's fault.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum HealthCheckMessage
@@ -24,5 +24,12 @@ public enum HealthCheckMessage
         and their last health stands, unseen.
         """)]
     [Holes(typeof(HealthCheckAnsweredWrongHoles))]
-    HealthCheckAnsweredWrong
+    HealthCheckAnsweredWrong,
+
+    [Description("""
+        The health check answered only that {Part} failed, so {Siblings} keep their last health, unseen, until it
+        answers for them again.
+        """)]
+    [Holes(typeof(HealthCheckAnsweredOnlyFaultHoles))]
+    HealthCheckAnsweredOnlyFault
 }

@@ -137,8 +137,7 @@ public sealed class HealthRegister
     /// that changed the part: a part not given, or already down for the same reason, is left as it was.
     /// </summary>
     public bool MarkDown(DevicePart part, PartReason reason) =>
-        Settle(null, NextVersion(), [new PartHealth(part, PartCondition.Unavailable, reason)], seen: false)
-            .PartsChanged;
+        Settle(null, NextVersion(), [new PartHealth(part, PartCondition.Unavailable, reason)], seen: []).PartsChanged;
 
     /// <summary>
     /// Marks the part a driver's fault names down, when the call was for it, and logs it once, as the register takes
@@ -184,8 +183,9 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Asks the driver at this place how its parts are doing, and settles what it answers. A fault it reports for one
-    /// of its parts marks that part down, and is its answer; an answer not exactly for its own parts, or anything
-    /// else it throws, leaves its parts as they were, unseen. Each is logged once, as it changes what is seen.
+    /// of its parts marks that part down, and is its answer for that part alone; an answer not exactly for its own
+    /// parts, or anything else it throws, leaves its parts as they were, unseen. Each is logged once, as it changes
+    /// what is seen.
     /// </summary>
     private async Task CheckAsync(int driver, CancellationToken cancellationToken)
     {
@@ -208,7 +208,7 @@ public sealed class HealthRegister
         }
         catch (Exception failure)
         {
-            if (Settle(driver, asked, [], seen: false).SightChanged)
+            if (Settle(driver, asked, [], seen: []).SightChanged)
                 _logger.LogWarning("{Failed}", HealthLines.CheckFailed(source.Parts, failure));
             return;
         }
@@ -216,7 +216,7 @@ public sealed class HealthRegister
         // An answer is taken whole or not at all: one that isn't exactly one health for each of the driver's own
         // parts keeps none of it, its own parts' included.
         var whole = source.AnswersWhole(answers);
-        var settled = Settle(driver, asked, whole ? answers : [], seen: whole);
+        var settled = Settle(driver, asked, whole ? answers : [], seen: whole ? source.Parts : []);
         if (settled.SightChanged && whole)
             _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(source.Parts));
         if (settled.SightChanged && !whole)
@@ -226,22 +226,26 @@ public sealed class HealthRegister
     /// <summary>
     /// Settles a driver's fault, from a call for these parts or from a check: a part of the call's is marked down, and
     /// logged once, as it changes; another is the driver's mistake, logged, and marks nothing down. A check that
-    /// reports its own part's fault answered, so its parts are seen; one that names another's leaves them unseen.
+    /// reports its own part's fault answered for that part alone, so its other parts are unseen; one that names
+    /// another's leaves them all unseen.
     /// </summary>
     private void SettleFault(
         int? checking, long asked, IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
     {
         var own = parts.Contains(failed.Part);
         PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
-        var settled = Settle(checking, asked, down, seen: own);
+        var settled = Settle(checking, asked, down, seen: own ? [failed.Part] : []);
         // A call's mistake is logged each time; a check's once, as its parts become unseen.
         if (!own && (checking is null ? settled.IsNewest : settled.SightChanged))
             _logger.LogWarning("{Warning}", HealthLines.NotInCall(parts, failed));
         if (settled.PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
         if (settled.SightChanged && own)
-            _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(parts));
+            Log(HealthLines.FaultAnswered(parts, failed));
     }
+
+    /// <summary>Writes a line of the health log at the level it was given.</summary>
+    private void Log((LogLevel Level, string Text) line) => _logger.Log(line.Level, "{Line}", line.Text);
 
     /// <summary>
     /// A version no write has had yet, for a mark-down, or for a check about to ask the driver at this place, whose
@@ -260,10 +264,11 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Applies news in one step: each answer kept unless its part has had a newer write since the news was asked for,
-    /// and, for a driver's check that is still its newest, its parts seen or, when it failed, unseen. A check a newer
-    /// one overtook changes nothing. A change of readiness is announced once the gate is let go.
+    /// and, for a driver's check that is still its newest, the parts it saw seen and the driver's others unseen. A
+    /// check a newer one overtook changes nothing. A change of readiness is announced once the gate is let go.
     /// </summary>
-    private Settled Settle(int? driver, long asked, IReadOnlyList<PartHealth> answers, bool seen)
+    private Settled Settle(
+        int? driver, long asked, IReadOnlyList<PartHealth> answers, IReadOnlyCollection<DevicePart> seen)
     {
         ReadinessReport? changed;
         Settled settled;
@@ -283,7 +288,7 @@ public sealed class HealthRegister
             }
 
             var sightChanged = driver is { } answered &&
-                               _monitoring.Mark(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
+                               _monitoring.MarkSeenOnly(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
             settled = new Settled(true, partsChanged, sightChanged);
             changed = ReadinessNow() == before ? null : new ReadinessReport(ReadinessNow(), ++_revision);
         }

@@ -155,7 +155,7 @@
         "members": [
           "+MarkedDown, NotInCall",
           "+CheckFailed, CheckAnsweredWrong,",
-          "  CheckAnswers",
+          "  CheckAnswers, FaultAnswered",
           "  a driver's words cleaned"
         ]
       },
@@ -200,7 +200,8 @@
         "kind": "enum",
         "members": [
           "HealthCheckFailed, HealthCheckAnswers",
-          "HealthCheckAnsweredWrong"
+          "HealthCheckAnsweredWrong",
+          "HealthCheckAnsweredOnlyFault"
         ]
       },
       {
@@ -211,6 +212,7 @@
           "+CheckStarted, IsNewestCheck:",
           "  each driver's newest check",
           "+Mark(kind, parts, seen)",
+          "+MarkSeenOnly(kind, parts, seen)",
           "+Faults(): a copy, in order",
           "  no lock: called under the register's"
         ]

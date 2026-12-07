@@ -12,7 +12,7 @@ namespace Nagwag.Devices.Service.Health;
 /// <summary>
 /// The lines the device's health log writes, the same from a tool's call and from a health check: a part marked
 /// down, a fault named for a part the call didn't hold, and a driver's check that fails, answers for the wrong parts,
-/// and answers again. A driver's own words reach them only cleaned.
+/// answers only with one part's fault, and answers again. A driver's own words reach them only cleaned.
 /// </summary>
 internal static class HealthLines
 {
@@ -60,6 +60,21 @@ internal static class HealthLines
     {
         var answers = new HealthCheckAnswersHoles(Named(parts));
         return MessageText.Format(HealthCheckMessage.HealthCheckAnswers, answers);
+    }
+
+    /// <summary>
+    /// A check that answered with its own part's fault, as the log tells it: a warning naming the driver's other parts
+    /// it left unseen, or, when the part is its only one, the check answering again.
+    /// </summary>
+    public static (LogLevel Level, string Text) FaultAnswered(
+        IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
+    {
+        DevicePart[] siblings = [.. parts.Where(part => part != failed.Part)];
+        if (siblings.Length == 0)
+            return (LogLevel.Information, CheckAnswers(parts));
+
+        var onlyFault = new HealthCheckAnsweredOnlyFaultHoles(failed.Part.Wire(), Named(siblings));
+        return (LogLevel.Warning, MessageText.Format(HealthCheckMessage.HealthCheckAnsweredOnlyFault, onlyFault));
     }
 
     /// <summary>The parts by their wire names, in the order given.</summary>

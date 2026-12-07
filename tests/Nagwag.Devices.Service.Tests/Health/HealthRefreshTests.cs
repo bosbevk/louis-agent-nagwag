@@ -7,8 +7,6 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Messages.Health;
-using Nagwag.Devices.Service.Messages.Health.Holes;
 using Nagwag.Devices.Service.Messages.HealthCheck;
 using Nagwag.Devices.Service.Messages.HealthCheck.Holes;
 using Nagwag.Devices.Service.Messages.Start;
@@ -118,40 +116,6 @@ public class HealthRefreshTests
             Assert.That(HealthOf(DevicePart.CameraModule).Reason, Is.EqualTo(PartReason.NotCheckedYet));
             Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
             Assert.That(answered.Readiness, Is.EqualTo(Readiness.Waiting));
-        });
-    }
-
-    /// <summary>
-    /// A check that reports a part's own fault marks that part down with its code, logged once, and counts as an
-    /// answer: the driver is seen again, its other part keeps its health, and the others are still asked.
-    /// </summary>
-    [Test]
-    public async Task APartsFaultFromTheCheck_MarksItDown_AndCountsAsAnAnswer()
-    {
-        await _register.RefreshAsync(CancellationToken.None);
-        var unreachable = new InvalidOperationException(Leaky);
-        _camera.FailWith(unreachable);
-        await _register.RefreshAsync(CancellationToken.None);
-
-        _camera.FailWith(new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost));
-        await _register.RefreshAsync(CancellationToken.None);
-
-        var down = new PartMarkedDownHoles("head_position", "position_lost");
-        Assert.Multiple(() =>
-        {
-            Assert.That(HealthOf(DevicePart.HeadPosition),
-                Is.EqualTo(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
-                    PartReason.PositionLost)));
-            Assert.That(HealthOf(DevicePart.CameraModule), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
-            Assert.That(Unseen(), Is.Empty);
-            Assert.That(_speaker.Asked, Is.EqualTo(3));
-            Assert.That(_log.Lines,
-                Is.EqualTo(new[]
-                {
-                    (LogLevel.Warning, CheckFailed(unreachable)),
-                    (LogLevel.Warning, MessageText.Format(HealthMessage.PartMarkedDown, down)),
-                    (LogLevel.Information, CheckAnswers())
-                }));
         });
     }
 

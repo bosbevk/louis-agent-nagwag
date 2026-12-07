@@ -123,16 +123,18 @@ logged as a warning, through `RecordingLogger` as the register's own log, since 
 down. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
 `HealthRefreshTests` holds that each driver is asked on its own, over `FailingHealthDriver`, a driver whose check the
 test makes throw: one that throws keeps its parts as they stood and shows them unseen by the health check while the
-others are still asked, two failing stand apart, one failing its very first check still names its parts, and a part's
-fault from a check marks it down and counts as an answer. A failure is logged once as it starts and once as it ends,
+others are still asked, two failing stand apart, and one failing its very first check still names its parts. A
+failure is logged once as it starts and once as it ends,
 its words cleaned; the caller's cancellation goes back to it, while a driver's own is its failure; and sources that
 don't fit the device are refused, naming why. Over `HeldHealthDriver`, which the test answers or fails check by
 check, an answer that isn't exactly one health for each of the driver's own parts is set aside whole, its parts
 unseen and one warning naming what it answered for, and of two checks of one driver under way at once, the older
-changes nothing once the newer began, in either order. `HealthCheckFaultTests` holds a check that throws a fault for
-another driver's part: it changes no part, leaves its own parts unseen, and is logged once.
-`Health/Monitoring/MonitoringStateTests` holds the newest
-check of each driver, and the faults handed out as a copy, in order. These four test doubles, with
+changes nothing once the newer began, in either order. `HealthCheckFaultTests` holds a check that throws a part's
+fault: its own part's marks that part down and sees it alone, leaving the driver's other parts unseen until a whole
+answer, a one-part driver's leaves nothing unseen, an older one changes nothing after a newer answer, and one for
+another driver's part changes no part, leaves its own parts unseen, and is logged once.
+`Health/Monitoring/MonitoringStateTests` holds the newest check of each driver, and the faults handed out as a copy,
+in order. These four test doubles, with
 `UncheckableCamera`, the pretend camera whose health check a test can make throw, live in `Health/Fakes/`, as the
 tools' doubles live in `Tools/Fakes/`.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server

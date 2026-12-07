@@ -32,6 +32,14 @@ internal sealed class MonitoringState
             ? ChangesUnseen(kind, unseen => unseen.ExceptWith(parts))
             : ChangesUnseen(kind, unseen => unseen.UnionWith(parts));
 
+    /// <summary>
+    /// Keeps that this way of watching sees these of a driver's parts now and can't see the rest, in one step, and
+    /// answers whether that changed any.
+    /// </summary>
+    public bool MarkSeenOnly(MonitoringKind kind, IEnumerable<DevicePart> parts,
+        IReadOnlyCollection<DevicePart> seen) =>
+        Mark(kind, seen, seen: true) | Mark(kind, parts.Except(seen), seen: false);
+
     /// <summary>Each way of watching that can't see a part now, in kind order, its parts in the inventory's.</summary>
     public IReadOnlyList<MonitoringFault> Faults() =>
     [
