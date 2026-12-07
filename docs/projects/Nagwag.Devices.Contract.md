@@ -88,7 +88,10 @@ can't be made: the constructor refuses it, naming `Jpeg`.
 
 ### 5. Two readings that say whether someone is there
 
-`IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. It answers a `PresenceReading` that
+`IPresenceSensor` reads a radar and a heat sensor together, with `ReadAsync`. Which two parts those are is said once,
+on the interface itself: `IPresenceSensor.Parts` is the radar and the heat sensor, in that order, as a list no
+reader can change, and the service, the pretend sensor and a real driver all ask it rather than writing the pair
+out. It answers a `PresenceReading` that
 holds the two side by side: a `RadarReading`, whether the radar saw something and how far away it is in metres, and
 a `HeatReading`, whether the heat sensor felt a body's warmth. They stay two readings, never one verdict, so a later
 check can see which of them agreed. A radar's distance is a finite number and never negative: the constructor
@@ -256,7 +259,7 @@ This is the place to look things up.
 | `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
-| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
+| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
@@ -315,7 +318,8 @@ holds that a hotspot on the grid is kept, the whole grid and each far corner inc
 a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
 holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
-are refused, naming `Metres`.
+are refused, naming `Metres`. `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the
+heat sensor, in that order, and that no reader can change them.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the nine codes, each by its wire name, in order. It
