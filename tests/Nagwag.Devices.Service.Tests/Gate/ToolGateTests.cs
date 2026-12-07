@@ -1,7 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
-using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Messages.Gate;
@@ -98,6 +98,67 @@ public class ToolGateTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
+        });
+    }
+
+    /// <summary>
+    /// The thermal sensor marked down while the camera watches leaves the state as it was, but its tool is refused,
+    /// naming the part, how it is and why, and the sensor isn't asked.
+    /// </summary>
+    [Test]
+    public async Task AToolWhosePartHasFailed_IsRefused_NamingThePartAndWhy()
+    {
+        await _scenario.StartWatchingAsync();
+        _scenario.Register.MarkDown(DevicePart.ThermalSensor, "the grid went dark");
+        var part = new PartNotOkHoles("thermal_sensor", "unavailable", "the grid went dark");
+        var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), MessageText.Format(GateMessage.PartNotOk, part));
+
+        var result = await CallAsync(ThermalGetHotspots);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_scenario.States.Current, Is.EqualTo(Watching));
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
+        });
+    }
+
+    /// <summary>Presence stays open while either the radar or the heat sensor is ok.</summary>
+    [TestCase(DevicePart.Radar)]
+    [TestCase(DevicePart.HeatSensor)]
+    public async Task Presence_WithOneSensorDown_StillReachesItsTool(DevicePart down)
+    {
+        await _scenario.StartWatchingAsync();
+        _scenario.Register.MarkDown(down, "no answer on the bus");
+
+        var result = await CallAsync(MotionGetPresence);
+
+        Assert.That(result.IsError, Is.Not.True, TextOf(result));
+    }
+
+    /// <summary>
+    /// With both presence sensors down the camera goes to Fault, where presence is allowed, and the gate refuses it,
+    /// naming each sensor with its own reason.
+    /// </summary>
+    [Test]
+    public async Task Presence_WithBothSensorsDown_IsRefused_NamingEach()
+    {
+        await _scenario.StartWatchingAsync();
+        _scenario.Register.MarkDown(DevicePart.Radar, "no answer on the bus");
+        _scenario.Register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        await _scenario.UntilAsync(Fault);
+        var radar = new PartNotOkHoles("radar", "unavailable", "no answer on the bus");
+        var heat = new PartNotOkHoles("heat_sensor", "unavailable", "reads 0 kelvin");
+        var both =
+            $"{MessageText.Format(GateMessage.PartNotOk, radar)}; {MessageText.Format(GateMessage.PartNotOk, heat)}";
+        var refused = new PartsNotOkHoles(MotionGetPresence.Wire(), both);
+
+        var result = await CallAsync(MotionGetPresence);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
         });
     }
 

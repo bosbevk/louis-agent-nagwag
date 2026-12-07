@@ -86,6 +86,18 @@ public sealed class HealthRegister
             return new ReadinessReport(ReadinessNow(), _revision);
     }
 
+    /// <summary>
+    /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
+    /// with why.
+    /// </summary>
+    public CapabilityCheck Check(CapabilityRule rule)
+    {
+        lock (_gate)
+            return rule.AnyOf.Any(IsOk)
+                ? new CapabilityCheck(true, [])
+                : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _parts[part])]);
+    }
+
     /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
     public void MarkDown(DevicePart part, string reason) =>
         Keep([new PartHealth(part, PartCondition.Unavailable, reason)]);
@@ -178,6 +190,9 @@ public sealed class HealthRegister
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
     public sealed record ReadinessReport(Readiness Readiness, long Revision);
+
+    /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
+    public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
 
     /// <summary>
     /// The camera's own work its controller stopped trying, in the state it was held in, and a short word of why.

@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why.",
   "classes": {
     "types": [
       {
@@ -60,6 +60,7 @@
           "+RefreshAsync(token): ReadinessReport",
           "+ReadinessChanged: raised outside its lock",
           "+MarkDown(part, reason)",
+          "+Check(rule): met, or the parts that fail it",
           "+HeldWork, MarkWorkHeld, ClearHeldWork"
         ]
       },
@@ -128,6 +129,7 @@
       { "from": "register", "to": "reports", "kind": "holds" },
       { "from": "register", "to": "readiness", "kind": "creates" },
       { "from": "register", "to": "said", "kind": "uses" },
+      { "from": "register", "to": "rule", "kind": "uses" },
       { "from": "store", "to": "reports", "kind": "implements" },
       { "from": "calls", "to": "register", "kind": "holds" },
       { "from": "calls", "to": "failed", "kind": "uses" },

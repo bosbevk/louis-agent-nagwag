@@ -698,13 +698,26 @@ The gate asks `CallPermissions` whether that state allows that tool. Its answers
 in Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching. A presence reading is
 allowed in every state but Boot and Tracking. The thermal reading is allowed in Watching, Verification, Tracking,
 Interaction, Alert and Fault, and the speaker only in Interaction and Alert. A cell the table leaves empty is refused,
-so in Boot nothing is let in at all. `CallPermissions` also keeps a list of tools let in whatever the state, for a
-tool such as a stop. The camera's list is empty today.
+so in Boot nothing is let in at all. `CallPermissions` also keeps a list of tools let in whatever the state and
+whatever their parts, for a tool such as a stop. The camera's list is empty today.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
 the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
-carries on where it was. A call the state allows is let in: the gate puts the ticket in the call's own request
-context, through `AdmittedCall`, and hands the call on.
+carries on where it was.
+
+A call the state allows then meets its parts. `ToolNeeds` says what each tool needs: a picture needs the camera
+module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading
+the thermal sensor, and the speaker the speaker. Each need is a `CapabilityRule`, met by any one of its parts, so
+presence is one rule with two parts and a picture is two rules of one part each. For each need, the gate asks the
+health register of part 12 whether it's met, and the register alone decides. A need is met only by a part the
+register holds as ok, in every state. Degraded, unavailable, not checked yet, not fitted and not monitored all fail
+it. When a need isn't met, the register hands back each of its parts as it holds them, and the gate refuses the call
+in those words: "thermal_get_hotspots needs a part that isn't ok, so nothing was asked: thermal_sensor is
+unavailable, the grid went dark." So with the radar down and the heat sensor fine, presence still runs. With both
+down it's refused, naming each sensor with its own reason.
+
+A call its state and its parts allow is let in: the gate puts the ticket in the call's own request context, through
+`AdmittedCall`, and hands the call on.
 
 Every tool then looks for that ticket before anything else. The camera's tools and the speaker's take their turn
 under it, as part 14 tells, so a call let in just before the state changed is refused as stale at its take, and the
@@ -748,8 +761,9 @@ This is the place to look things up.
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period and queues each change, stamped with the state the reading was taken in |
 | `Control/Presence/PresenceEdges.cs` | Turns readings into changes: sensed and in the zone said at once, gone and left once the window has passed with no sighting, each once in a state |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
-| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once, a tool its state doesn't allow refused `isError` naming the tool and the state, and an allowed call admitted with the ticket and handed on |
-| `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state, empty for `Camera`; and `Allows(state, tool)` |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on |
+| `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
+| `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, answers the ticket or the refusal that names the tool |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
@@ -783,7 +797,7 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Readiness.cs` | Whether the device is ready: waiting, ready or lost |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
@@ -796,8 +810,8 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
 | `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
-| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, and not a tool of this device |
-| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles` and `NotAToolHoles` |
+| `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words |
+| `Messages/Gate/Holes/` | `NotAdmittedHoles`, `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles` and `PartNotOkHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
 `LouisAgent.Abstractions` 0.1.0 for `MessageText`, and references `Nagwag.Devices.Emulators`, which brings the
@@ -873,8 +887,8 @@ pretend camera showed, and that a picture is its own when `ReusingCamera` writes
 holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused mid-picture,
 and a cancelled picture that frees the camera. It holds a picture with no ticket refused with the camera never asked,
 and one let in under a state since left refused with none taken. `FrameStoreTests` holds the store's limits on a
-clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the oldest until it
-fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
+clock the test moves: the twenty-first picture pushes out the first, one that would pass 16 MiB pushes out the
+oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes and not at ten, the store holds
 nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave twenty. It holds too that the
 store answers its own part ok. `FrameIdTests` holds
 that ids differ, are 22 URL-safe characters and read back only from that one text, and `FrameAddressTests` that an
@@ -913,8 +927,8 @@ The start's two tests sit together in the tests' `Guards/Startup/`, while their 
 `StartupGateTests` hold the service's start with `HeldStart` after the server serves and before the address check.
 They hold that every request then gets 503 and never reaches the camera, that the same pan is served once the check
 passes and the camera has reached Detection, and that a service the check refuses still answers 503 after its
-refusal. They also hold that neither the gate, its start signal nor the service's container is part of the public API. `StartupSignalTests` holds the signal
-on its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at
+refusal. They also hold that neither the gate, its start signal nor the service's container is part of the public
+API. `StartupSignalTests` holds the signal on its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at
 once and a second open is harmless, and a waiter that gives up stops waiting.
 Every hosting and guard test builds a complete camera through `CompleteCamera`, and only the tests of a missing part
 leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder given nothing, refused for its
@@ -940,8 +954,10 @@ marked down before any check losing it. A part nobody answers for is never marke
 given is left out. Its announcements hold too: a refresh that makes the camera ready says so once and answers the same
 revision, a required part marked down says lost with the next revision, and a refresh that changes nothing, or a
 radar lost while the heat sensor holds, says nothing. It holds held work: a new register holds none, held work is
-kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
-the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
+kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one
+need, it holds presence met while either sensor is ok and unmet with both down, naming each with its own reason, and
+a need never met by a part degraded, not checked yet, not fitted or not monitored. `PartCallsTests` holds that a
+call that works answers what the driver answered, that a fault for the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
 marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
@@ -1001,10 +1017,15 @@ it passes, that nothing is checked or moved when it fails, and that the controll
 event of its own, and connects a client, for the tests whose call the gate must let in.
 The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five
 tools, allowed exactly when record 0017's table says so, the camera's always-allowed list empty, and a tool put on
-that list let in in every state. `ToolGateTests` drives the whole service through `CameraScenario`. It holds four
-calls their state doesn't allow refused in the gate's words, naming the tool and the state, and seven that their
-state allows reaching their tool. It holds a caller's pan refused while the controller sweeps in Watching, the head
-left where the sweep turned it, and a name that isn't a tool refused.
+that list let in in every state. `ToolNeedsTests` holds that every tool has its needs, that each tool needs exactly
+its own parts, written out in the test, and that no need names a part the camera's profile doesn't monitor.
+`AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and
+holds that the tool on the always-allowed list is let in all the same, and refused off it. `ToolGateTests` drives
+the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
+words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
+refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
+tool refused. It holds the thermal reading refused with its sensor marked down, naming the part, how it is and why,
+presence still answered with either sensor down, and refused in Fault with both down, naming each with its reason.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
@@ -1023,9 +1044,8 @@ how long. A reading's record reaches a client as structured content, but no agen
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
 with only its speaker, can't be built until its own profile is written. Only Boot's check refreshes the register while
 the service runs, and nothing reads its held work yet. Held work stays held until the state changes, and the
-controller's take isn't first in line, as part 17 tells. The gate lets a tool in by the camera's state alone: it
-doesn't ask whether the parts the tool needs are healthy, and reading a picture back through `resources/read` doesn't
-pass it. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+controller's take isn't first in line, as part 17 tells. Reading a picture back through `resources/read` doesn't
+pass the gate. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
 two that arrive at almost the same instant. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

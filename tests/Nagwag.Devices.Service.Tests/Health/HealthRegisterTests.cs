@@ -273,6 +273,88 @@ public class HealthRegisterTests
         });
     }
 
+    /// <summary>Presence holds while either the radar or the heat sensor is ok, and nothing is named failing.</summary>
+    [TestCase(DevicePart.Radar)]
+    [TestCase(DevicePart.HeatSensor)]
+    public async Task ARule_IsMet_WhileAnyOfItsPartsIsOk(DevicePart down)
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+
+        register.MarkDown(down, "no answer on the bus");
+        var check = register.Check(Presence);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(check.IsMet, Is.True);
+            Assert.That(check.Failing, Is.Empty);
+        });
+    }
+
+    /// <summary>With both presence parts down the rule fails, naming each part with its own reason, in order.</summary>
+    [Test]
+    public async Task ARule_IsNotMet_WhenEveryPartHasFailed_NamingEach()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+
+        register.MarkDown(DevicePart.Radar, "no answer on the bus");
+        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        var check = register.Check(Presence);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(check.IsMet, Is.False);
+            Assert.That(check.Failing,
+                Is.EqualTo(new[]
+                {
+                    new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no answer on the bus"),
+                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 kelvin")
+                }));
+        });
+    }
+
+    /// <summary>A part that works, but only just, doesn't meet a need: only ok does.</summary>
+    [Test]
+    public async Task ADegradedPart_DoesNotMeetARule()
+    {
+        var degraded = new PartHealth(DevicePart.Speaker, PartCondition.Degraded, "amplifier too hot");
+        var register = RegisterWithoutTheThermalSensor();
+        _speaker.Answer(degraded);
+        await register.RefreshAsync(CancellationToken.None);
+
+        var check = register.Check(new CapabilityRule([DevicePart.Speaker]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(check.IsMet, Is.False);
+            Assert.That(check.Failing, Is.EqualTo(new[] { degraded }));
+        });
+    }
+
+    /// <summary>
+    /// A part not checked yet, not fitted or not monitored doesn't meet a need either, and is named as the register
+    /// holds it.
+    /// </summary>
+    [TestCase(DevicePart.Speaker, PartCondition.Unavailable)]
+    [TestCase(DevicePart.ThermalSensor, PartCondition.NotFitted)]
+    [TestCase(DevicePart.Sonar, PartCondition.NotMonitored)]
+    public void APartNotOk_DoesNotMeetARule(DevicePart part, PartCondition condition)
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        var check = register.Check(new CapabilityRule([part]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(check.IsMet, Is.False);
+            Assert.That(check.Failing.Single().Condition, Is.EqualTo(condition));
+        });
+    }
+
+    /// <summary>Presence, which the radar or the heat sensor gives.</summary>
+    private static readonly CapabilityRule Presence = new([DevicePart.Radar, DevicePart.HeatSensor]);
+
     /// <summary>The parts a camera with no thermal sensor is given.</summary>
     private static readonly HashSet<DevicePart> CameraWithoutTheThermalSensor =
     [

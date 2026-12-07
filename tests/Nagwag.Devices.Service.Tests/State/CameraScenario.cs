@@ -81,10 +81,12 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>The camera's state, as the service keeps it.</summary>
     public CameraStates States => _service.Services.GetRequiredService<CameraStates>();
 
+    /// <summary>The service's health register, where a test marks a part down.</summary>
+    public HealthRegister Register => _service.Services.GetRequiredService<HealthRegister>();
+
     /// <summary>How the camera's module is doing, as the service's register holds it.</summary>
     public PartCondition CameraModule =>
-        _service.Services.GetRequiredService<HealthRegister>().Parts
-            .Single(health => health.Part == DevicePart.CameraModule).Condition;
+        Register.Parts.Single(health => health.Part == DevicePart.CameraModule).Condition;
 
     /// <summary>The controller's run, once the service has started it.</summary>
     public Task? Controller =>

@@ -84,8 +84,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # which waits for a caller's job in CameraWork; and
                                # Gate/ToolGate, MCP's filter on every tool call, which
                                # lets a call in only when Gate/CallPermissions says the
-                               # camera's state allows it, its StateTicket carried to
-                               # the tool by Gate/AdmittedCall
+                               # camera's state allows it and the register says each
+                               # need Gate/ToolNeeds names is met by a part that is ok,
+                               # its StateTicket carried to the tool by Gate/AdmittedCall
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

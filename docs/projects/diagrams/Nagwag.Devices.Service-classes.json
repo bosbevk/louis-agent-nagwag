@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens StartupSignal, which the gate reads and the controller waits for. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in.",
+  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens StartupSignal, which the gate reads and the controller waits for. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part meeting it is ok, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in.",
   "classes": {
     "types": [
       {
@@ -366,11 +366,20 @@
         ]
       },
       {
+        "id": "needs",
+        "name": "ToolNeeds",
+        "kind": "static",
+        "members": [
+          "+For(tool): one CapabilityRule per need"
+        ]
+      },
+      {
         "id": "gateSaid",
         "name": "GateMessage",
         "kind": "enum",
         "members": [
-          "NotAdmitted, StateRefused, NotATool"
+          "NotAdmitted, StateRefused, NotATool",
+          "PartsNotOk, PartNotOk"
         ]
       }
     ],
@@ -638,6 +647,11 @@
       {
         "from": "toolGate",
         "to": "permissions",
+        "kind": "uses"
+      },
+      {
+        "from": "toolGate",
+        "to": "needs",
         "kind": "uses"
       },
       {

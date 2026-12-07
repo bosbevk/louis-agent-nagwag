@@ -24,5 +24,17 @@ public enum GateMessage
         {Tool} isn't a tool of this device, so nothing was asked.
         """)]
     [Holes(typeof(NotAToolHoles))]
-    NotATool
+    NotATool,
+
+    [Description("""
+        {Tool} needs a part that isn't ok, so nothing was asked: {Parts}.
+        """)]
+    [Holes(typeof(PartsNotOkHoles))]
+    PartsNotOk,
+
+    [Description("""
+        {Part} is {Condition}, {Reason}
+        """)]
+    [Holes(typeof(PartNotOkHoles))]
+    PartNotOk
 }

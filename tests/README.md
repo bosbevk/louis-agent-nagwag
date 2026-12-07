@@ -94,7 +94,9 @@ nobody answers for is never marked down, and an answer for a part not given is l
 announcements too: a refresh that makes the camera ready says so once and answers the same revision, a required part
 marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost while the heat
 sensor holds, says nothing. Held work holds too: a new register holds none, held work is kept apart from the parts
-and moves neither the readiness nor its revision, and cleared it is gone. `PartCallsTests` holds that a
+and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the register says
+presence is met while either sensor is ok, and unmet with both down, naming each with its own reason; a part
+degraded, not checked yet, not fitted or not monitored never meets a need. `PartCallsTests` holds that a
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`.
@@ -108,19 +110,24 @@ a change moves it, counts the next generation and ends the old lease, while an i
 row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
 cancels what it is joined to, fifty asking to leave Boot at once make one change, and a ticket says its state and
 when that state began. `CameraStartTests` drives the camera as its builder puts it together, through
-`CameraScenario`, served in memory with the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is
-checked while the address check is held, that Boot's check brings Watching once it passes, that nothing is checked
+`CameraScenario`, served in memory with the pretend event flow, on a clock the test moves, its start held by
+`HeldStart`. It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it passes, that nothing is checked
 or moved when it fails, and that the controller then ends cleanly. `CameraScenario` can also start a camera in
 Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with a client
 connected.
 
 Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each of the forty-five cells, nine states by five
 tools, allowed exactly when decision record 0017's table says so; that the camera's list of tools always allowed
-starts empty; and that a tool put on that list is let in in every state. `ToolGateTests` drives the whole service
-through `CameraScenario`. Four calls their state doesn't allow, such as a pan in Watching or the speaker in
+starts empty; and that a tool put on that list is let in in every state. `ToolNeedsTests` holds that every tool has
+its needs, each exactly its own parts as the test writes them out, and that none names a part the camera's profile
+doesn't monitor. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
+yet: on the always-allowed list it is let in all the same, and off it it is refused. `ToolGateTests` drives the whole
+service through `CameraScenario`. Four calls their state doesn't allow, such as a pan in Watching or the speaker in
 Detection, are refused in the gate's words, naming the tool and the state, and seven their state allows reach their
 tool. A caller's pan while the controller sweeps is refused, and the head stays where the sweep turned it. A name
-that isn't one of the device's tools is refused too.
+that isn't one of the device's tools is refused too. With the thermal sensor marked down, its reading is refused,
+naming the part, how it is and why. Presence still answers with either sensor down, and with both down, in Fault,
+it is refused, naming each sensor with its own reason.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a
@@ -161,8 +168,8 @@ of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while
 is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
-They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
-with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
+They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
+an empty one are answered 400, even with `AllowedHosts` set to `*`. A request with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
 403: `null`, two values, one with a trailing slash or capitals, one that isn't an origin or carries more than a
 scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera.
 
@@ -171,8 +178,8 @@ the source's `Guards/`. `StartupGateTests` hold the service's start with `HeldSt
 in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
 same pan is served once the check passes and the camera has reached Detection; and that when the check refuses an
-address, the service is refused as before and still answers 503 afterwards. They also hold that only the service can open the gate: neither the gate
-nor the service's container is public.
+address, the service is refused as before and still answers 503 afterwards. They also hold that only the service
+can open the gate: neither the gate nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together, and every one of them, the guards' too, builds a
 complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that
