@@ -353,7 +353,8 @@ the same machine makes those two fail, and `ReloadTests` too. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
-`Integration` category and the check on GitHub leaves it out. `ProcessExitTests` starts a real program and reads how
+`Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after
+the unit tests, so it is proved on Linux too. `ProcessExitTests` starts a real program and reads how
 it ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which ships nowhere: it puts the device
 service together line for line as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its

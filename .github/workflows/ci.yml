@@ -52,3 +52,8 @@ jobs:
       # The unit tests only: a test that leaves its process carries the Integration category and is left out.
       - name: Unit tests
         run: dotnet test Nagwag.slnx --no-build --filter "Category!=Integration"
+
+      # The device service's integration tests, named one project at a time, since each needs nothing the runner
+      # lacks: they start a program built beside them, offline, and read how it ends on Linux.
+      - name: Device service integration tests
+        run: dotnet test tests/Nagwag.Devices.Service.IntegrationTests --no-build

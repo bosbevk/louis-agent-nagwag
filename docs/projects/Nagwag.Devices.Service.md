@@ -1612,7 +1612,8 @@ address with the device's id from its settings, and a controller that fails stop
 failure, which a test holds too. `ProcessExitTests`, in the service's own `IntegrationTests`, starts
 `Nagwag.Devices.Service.FailingHost`, the service's program line for line but on a board's flow that fails, as a
 real process, and holds that it ends with an exit code that isn't zero and names the failure; it carries the
-`Integration` category, so the check on GitHub leaves it out. Then it runs on Kestrel's real
+`Integration` category, so the unit tests' run leaves it out, and the check on GitHub runs it in a step of its own,
+on Linux. Then it runs on Kestrel's real
 loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and
 `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the check on GitHub
