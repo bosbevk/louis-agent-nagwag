@@ -283,6 +283,32 @@ public class SensorToolsTests
     }
 
     /// <summary>
+    /// A sensor that ignores the state's end and answers after it is never answered: the reading belongs to a state
+    /// the camera has left, so the call answers an error, and no reading.
+    /// </summary>
+    [TestCase(GetPresence)]
+    [TestCase(GetHotspots)]
+    public async Task AReadingAnsweredAfterItsStateEnded_IsNeverAnswered(string name)
+    {
+        var sensor = new HeldSensor(deaf: true);
+        using var states = new CameraStates(new FakeTimeProvider());
+        var tools = ToolsOver(sensor, sensor, await CheckedRegisterAsync(sensor, sensor));
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(states));
+        var reading = CallAsync(mcp.Client, name);
+        await sensor.Reading.WaitAsync(Patience);
+
+        states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        sensor.Release();
+        var result = await reading;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.StructuredContent, Is.Null);
+        });
+    }
+
+    /// <summary>
     /// A server with the sensors' tools for these two sensors, their register checked once, every call let in under
     /// a ticket, and a client connected to it.
     /// </summary>

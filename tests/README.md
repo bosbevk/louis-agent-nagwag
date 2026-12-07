@@ -69,7 +69,8 @@ someone at 2 metres, a sensor marked down is left out of the reply though it sti
 condition and why, the other half kept, and with both down neither half comes back; that two hotspots come back in
 order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor kept mid-reading,
 that a cancelled call reaches the sensor's token, and that a change of state stops a reading at the sensor too,
-though the caller never cancelled, and the call answers an error. A reading with no ticket, of either sensor, is
+though the caller never cancelled, and the call answers an error; made deaf, a sensor that answers only after the
+state ended is answered as an error too, with no reading in it. A reading with no ticket, of either sensor, is
 refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed

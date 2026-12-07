@@ -65,6 +65,9 @@ public sealed class SensorTools
     {
         using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
         var reading = await _calls.RunAsync(PresenceParts, _presence!.ReadAsync, callOrState.Token);
+
+        // A driver that answers after the call or its state ended answers for a state the camera has left.
+        callOrState.Token.ThrowIfCancellationRequested();
         return _evidence.KeepOkHalves(reading);
     }
 
@@ -78,13 +81,16 @@ public sealed class SensorTools
     {
         using var callOrState = JoinedToItsState(call, DeviceTool.ThermalGetHotspots, cancellationToken);
         var hotspots = await _calls.RunAsync(Thermal, _thermal!.FindHotspotsAsync, callOrState.Token);
+
+        // A driver that answers after the call or its state ended answers for a state the camera has left.
+        callOrState.Token.ThrowIfCancellationRequested();
         return new ThermalReading(hotspots);
     }
 
     /// <summary>
     /// The call's token joined to the lease of the state the gate let it in under, so the sensor stops when either
-    /// ends. A reading no gate let in reads nothing: its answer is a record, so the refusal is thrown, and the SDK
-    /// answers it as the tool's error, with these words.
+    /// ends, and a reading answered after either ended is dropped. A reading no gate let in reads nothing: its answer
+    /// is a record, so the refusal is thrown, and the SDK answers it as the tool's error, with these words.
     /// </summary>
     private static CancellationTokenSource JoinedToItsState(
         RequestContext<CallToolRequestParams> call, DeviceTool tool, CancellationToken cancellationToken)
