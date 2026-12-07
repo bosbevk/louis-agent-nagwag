@@ -61,14 +61,14 @@ public class PretendThermalSensorTests
     {
         var sensor = new PretendThermalSensor();
         sensor.Sense([Person]);
-        sensor.Answer(new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, "half its grid reads zero"));
+        sensor.Answer(new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, PartReason.BadReadings));
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() => sensor.FindHotspotsAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Part, Is.EqualTo(DevicePart.ThermalSensor));
-            Assert.That(failure?.Reason, Is.EqualTo("half its grid reads zero"));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.BadReadings));
         });
     }
 
@@ -77,7 +77,7 @@ public class PretendThermalSensorTests
     public async Task TheSensor_AnswersOk_ThenTheFailureSet()
     {
         var sensor = new PretendThermalSensor();
-        var dim = new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, "half its grid reads zero");
+        var dim = new PartHealth(DevicePart.ThermalSensor, PartCondition.Degraded, PartReason.BadReadings);
 
         var before = await sensor.CheckHealthAsync(CancellationToken.None);
         sensor.Answer(dim);

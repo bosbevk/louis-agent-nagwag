@@ -37,8 +37,8 @@ public class DriverFaultTests
     {
         await _scenario.StartInDetectionAsync();
         var camera = (PretendCamera)_scenario.Camera;
-        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no frame for two seconds"));
-        var part = new PartNotOkHoles("camera_module", "unavailable", "no frame for two seconds");
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
+        var part = new PartNotOkHoles("camera_module", "unavailable", "no_response");
         var refused = new PartsNotOkHoles(CaptureFrame, MessageText.Format(GateMessage.PartNotOk, part));
 
         var failed = await CallAsync(CaptureFrame);
@@ -49,8 +49,7 @@ public class DriverFaultTests
         {
             Assert.That(failed.IsError, Is.True);
             Assert.That(HealthOf(DevicePart.CameraModule),
-                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable,
-                    "no frame for two seconds")));
+                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse)));
             Assert.That(TextOf(next), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
         });
     }
@@ -89,8 +88,8 @@ public class DriverFaultTests
     {
         await _scenario.StartWatchingAsync();
         _scenario.Thermal.Answer(new PartHealth(DevicePart.ThermalSensor, PartCondition.Unavailable,
-            "the grid went dark"));
-        var part = new PartNotOkHoles("thermal_sensor", "unavailable", "the grid went dark");
+            PartReason.NoResponse));
+        var part = new PartNotOkHoles("thermal_sensor", "unavailable", "no_response");
         var refused = new PartsNotOkHoles(FindHotspots, MessageText.Format(GateMessage.PartNotOk, part));
 
         var failed = await CallAsync(FindHotspots);
@@ -100,7 +99,7 @@ public class DriverFaultTests
         {
             Assert.That(failed.IsError, Is.True);
             Assert.That(HealthOf(DevicePart.ThermalSensor),
-                Is.EqualTo(new PartHealth(DevicePart.ThermalSensor, PartCondition.Unavailable, "the grid went dark")));
+                Is.EqualTo(new PartHealth(DevicePart.ThermalSensor, PartCondition.Unavailable, PartReason.NoResponse)));
             Assert.That(_scenario.States.Current, Is.EqualTo(OperatingState.Watching));
             Assert.That(TextOf(next), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
         });
@@ -114,7 +113,7 @@ public class DriverFaultTests
     public async Task ASpeakerThatFailsDuringAnUtterance_IsMarkedDown_AndTheNextIsRefused()
     {
         await _scenario.StartInAlertAsync();
-        _scenario.Speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot"));
+        _scenario.Speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated));
         var stateRefused = new StateRefusedHoles(Speak, OperatingState.Fault);
 
         var failed = await SpeakAsync();
@@ -126,7 +125,7 @@ public class DriverFaultTests
             Assert.That(failed.IsError, Is.True);
             Assert.That(_scenario.Speaker.Said, Is.Empty);
             Assert.That(HealthOf(DevicePart.Speaker),
-                Is.EqualTo(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot")));
+                Is.EqualTo(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated)));
             Assert.That(TextOf(next), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, stateRefused)));
         });
     }

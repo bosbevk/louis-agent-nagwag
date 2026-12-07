@@ -13,7 +13,8 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 /// </summary>
 public class PresenceSamplerTests
 {
-    private const string RadarDown = "no answer on its serial line";
+    /// <summary>Why the radar is down in these tests: it stopped answering.</summary>
+    private const PartReason RadarDown = PartReason.NoResponse;
 
     private ControllerRig _rig = null!;
 

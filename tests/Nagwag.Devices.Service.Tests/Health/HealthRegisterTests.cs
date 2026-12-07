@@ -1,4 +1,3 @@
-using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
@@ -8,7 +7,6 @@ using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Messages.Health;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 
@@ -49,11 +47,11 @@ public class HealthRegisterTests
         Assert.Multiple(() =>
         {
             Assert.That(HealthOf(register, DevicePart.Speaker),
-                Is.EqualTo(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, NotCheckedYet)));
+                Is.EqualTo(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.NotCheckedYet)));
             Assert.That(HealthOf(register, DevicePart.ThermalSensor),
-                Is.EqualTo(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, NotFitted)));
+                Is.EqualTo(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted)));
             Assert.That(HealthOf(register, DevicePart.Microphones),
-                Is.EqualTo(new PartHealth(DevicePart.Microphones, PartCondition.NotMonitored, NoDriver)));
+                Is.EqualTo(new PartHealth(DevicePart.Microphones, PartCondition.NotMonitored, PartReason.NoDriver)));
             Assert.That(register.Readiness, Is.EqualTo(Readiness.Waiting));
         });
     }
@@ -89,7 +87,7 @@ public class HealthRegisterTests
     public async Task TheRadarFailed_WithTheHeatSensorOk_LeavesTheCameraReady()
     {
         var register = RegisterWithoutTheThermalSensor();
-        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo for ten seconds");
+        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
         _presence.Answer(silent);
 
         await register.RefreshAsync(CancellationToken.None);
@@ -103,8 +101,8 @@ public class HealthRegisterTests
     public async Task BothPresencePartsFailed_LosesTheCamera()
     {
         var register = RegisterWithoutTheThermalSensor();
-        _presence.Answer(new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo"));
-        _presence.Answer(new PartHealth(DevicePart.HeatSensor, PartCondition.Degraded, "reads cold"));
+        _presence.Answer(new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse));
+        _presence.Answer(new PartHealth(DevicePart.HeatSensor, PartCondition.Degraded, PartReason.BadReadings));
 
         await register.RefreshAsync(CancellationToken.None);
 
@@ -116,7 +114,7 @@ public class HealthRegisterTests
     public async Task ARequiredPartDegraded_LosesTheCamera()
     {
         var register = RegisterWithoutTheThermalSensor();
-        _speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Degraded, "amplifier too hot"));
+        _speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Degraded, PartReason.Overheated));
 
         await register.RefreshAsync(CancellationToken.None);
 
@@ -131,11 +129,27 @@ public class HealthRegisterTests
     {
         var register = RegisterWithoutTheThermalSensor();
 
-        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+        register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
 
         Assert.That(HealthOf(register, DevicePart.CameraModule),
-            Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no frame for two seconds")));
+            Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse)));
         Assert.That(register.Readiness, Is.EqualTo(Readiness.Lost));
+    }
+
+    /// <summary>
+    /// A mark-down answers whether it changed the part: the first does, the same again doesn't, and another reason
+    /// does, so whoever logs it logs each change once.
+    /// </summary>
+    [Test]
+    public void AMarkDown_AnswersWhetherItChangedThePart()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+
+        var first = register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
+        var again = register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
+        var other = register.MarkDown(DevicePart.Radar, PartReason.BadReadings);
+
+        Assert.That(new[] { first, again, other }, Is.EqualTo(new[] { true, false, true }));
     }
 
     /// <summary>
@@ -150,22 +164,29 @@ public class HealthRegisterTests
             [_camera, _frames, _presence, new PretendThermalSensor(), _speaker]);
         await register.RefreshAsync(CancellationToken.None);
 
-        register.MarkDown(part, "failed in the test");
+        register.MarkDown(part, PartReason.HardwareFault);
 
         var expected = RequiredByTheCamera.Contains(part) ? Readiness.Lost : Readiness.Ready;
         Assert.That(register.Readiness, Is.EqualTo(expected));
     }
 
-    /// <summary>A part not fitted, or with no driver, can't be marked down: nothing answers for it.</summary>
+    /// <summary>
+    /// A part not fitted, or with no driver, can't be marked down, and the mark-down says it changed nothing: nothing
+    /// answers for it.
+    /// </summary>
     [TestCase(DevicePart.ThermalSensor, PartCondition.NotFitted)]
     [TestCase(DevicePart.Microphones, PartCondition.NotMonitored)]
     public void APartNobodyAnswersFor_IsNeverMarkedDown(DevicePart part, PartCondition stays)
     {
         var register = RegisterWithoutTheThermalSensor();
 
-        register.MarkDown(part, "a fault for a part that isn't there");
+        var changed = register.MarkDown(part, PartReason.HardwareFault);
 
-        Assert.That(HealthOf(register, part).Condition, Is.EqualTo(stays));
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(register, part).Condition, Is.EqualTo(stays));
+            Assert.That(changed, Is.False);
+        });
     }
 
     /// <summary>A driver answering for a part the device wasn't given changes nothing for that part.</summary>
@@ -208,7 +229,7 @@ public class HealthRegisterTests
         await register.RefreshAsync(CancellationToken.None);
         var heard = Listen(register);
 
-        register.MarkDown(DevicePart.Speaker, "the amplifier stopped");
+        register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
 
         Assert.That(heard, Is.EqualTo(new[] { new HealthRegister.ReadinessReport(Readiness.Lost, 2) }));
     }
@@ -240,7 +261,7 @@ public class HealthRegisterTests
         await register.RefreshAsync(CancellationToken.None);
         var heard = Listen(register);
 
-        register.MarkDown(DevicePart.Radar, "no answer on its serial line");
+        register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
 
         Assert.That(heard, Is.Empty);
     }
@@ -257,15 +278,14 @@ public class HealthRegisterTests
         var heard = Listen(register);
 
         var refresh = register.RefreshAsync(CancellationToken.None);
-        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+        register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         held.Answer(0, CameraOk);
         await refresh;
 
         Assert.Multiple(() =>
         {
             Assert.That(HealthOf(register, DevicePart.CameraModule),
-                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable,
-                    "no frame for two seconds")));
+                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse)));
             Assert.That(heard, Is.EqualTo(new[] { new HealthRegister.ReadinessReport(Readiness.Lost, 1) }));
         });
     }
@@ -279,7 +299,7 @@ public class HealthRegisterTests
         var held = new HeldHealthDriver();
         var register = RegisterWithAHeldCamera(held);
 
-        register.MarkDown(DevicePart.CameraModule, "no frame for two seconds");
+        register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         var refresh = register.RefreshAsync(CancellationToken.None);
         held.Answer(0, CameraOk);
         await refresh;
@@ -300,7 +320,7 @@ public class HealthRegisterTests
     {
         var held = new HeldHealthDriver();
         var register = RegisterWithAHeldCamera(held);
-        var stopped = new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "stopped streaming");
+        var stopped = new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse);
 
         var earlier = register.RefreshAsync(CancellationToken.None);
         var later = register.RefreshAsync(CancellationToken.None);
@@ -390,7 +410,7 @@ public class HealthRegisterTests
         var register = RegisterWithoutTheThermalSensor();
         await register.RefreshAsync(CancellationToken.None);
 
-        register.MarkDown(down, "no answer on the bus");
+        register.MarkDown(down, PartReason.NoResponse);
         var check = register.Check(Presence);
 
         Assert.Multiple(() =>
@@ -407,8 +427,8 @@ public class HealthRegisterTests
         var register = RegisterWithoutTheThermalSensor();
         await register.RefreshAsync(CancellationToken.None);
 
-        register.MarkDown(DevicePart.Radar, "no answer on the bus");
-        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
+        register.MarkDown(DevicePart.HeatSensor, PartReason.BadReadings);
         var check = register.Check(Presence);
 
         Assert.Multiple(() =>
@@ -417,8 +437,8 @@ public class HealthRegisterTests
             Assert.That(check.Failing,
                 Is.EqualTo(new[]
                 {
-                    new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no answer on the bus"),
-                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 kelvin")
+                    new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse),
+                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings)
                 }));
         });
     }
@@ -427,7 +447,7 @@ public class HealthRegisterTests
     [Test]
     public async Task ADegradedPart_DoesNotMeetARule()
     {
-        var degraded = new PartHealth(DevicePart.Speaker, PartCondition.Degraded, "amplifier too hot");
+        var degraded = new PartHealth(DevicePart.Speaker, PartCondition.Degraded, PartReason.Overheated);
         var register = RegisterWithoutTheThermalSensor();
         _speaker.Answer(degraded);
         await register.RefreshAsync(CancellationToken.None);
@@ -481,12 +501,6 @@ public class HealthRegisterTests
     /// <summary>The parts a camera can't work without, written out here rather than read from its profile.</summary>
     private static readonly HashSet<DevicePart> RequiredByTheCamera =
         [DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Speaker];
-
-    private static string NotCheckedYet => MessageText.Template(HealthMessage.NotCheckedYet);
-
-    private static string NotFitted => MessageText.Template(HealthMessage.NotFitted);
-
-    private static string NoDriver => MessageText.Template(HealthMessage.DriverNotImplemented);
 
     /// <summary>A register for the camera's profile, given every part but the thermal sensor.</summary>
     private HealthRegister RegisterWithoutTheThermalSensor() =>

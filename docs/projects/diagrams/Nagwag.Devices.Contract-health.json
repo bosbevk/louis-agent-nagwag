@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth and any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the nine PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth and any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text.",
   "classes": {
     "types": [
       {
@@ -52,8 +52,20 @@
         "kind": "record",
         "members": [
           "+Part, Condition, Reason",
-          "  a reason never blank when not ok",
+          "  a reason exactly when not ok",
           "+Ok(part)"
+        ]
+      },
+      {
+        "id": "reason",
+        "name": "PartReason",
+        "kind": "enum",
+        "members": [
+          "NotCheckedYet, NotFitted",
+          "NotMonitored, NoDriver",
+          "NoResponse, BadReadings",
+          "PositionLost, Overheated",
+          "HardwareFault"
         ]
       },
       {
@@ -81,8 +93,8 @@
         "name": "PartFailedException",
         "kind": "class",
         "members": [
-          "+Part, Reason",
-          "  a reason never blank",
+          "+Part, Reason, Detail",
+          "  the detail for the log alone",
           "  a hardware fault, and nothing else"
         ]
       },
@@ -135,7 +147,9 @@
       { "from": "reports", "to": "health", "kind": "creates" },
       { "from": "health", "to": "part", "kind": "holds" },
       { "from": "health", "to": "condition", "kind": "holds" },
+      { "from": "health", "to": "reason", "kind": "holds" },
       { "from": "failed", "to": "part", "kind": "holds" },
+      { "from": "failed", "to": "reason", "kind": "holds" },
       { "from": "reply", "to": "readiness", "kind": "holds" },
       { "from": "reply", "to": "health", "kind": "holds" },
       { "from": "reply", "to": "held", "kind": "holds" },

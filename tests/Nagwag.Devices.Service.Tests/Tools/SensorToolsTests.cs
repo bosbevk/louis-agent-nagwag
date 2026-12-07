@@ -114,28 +114,30 @@ public class SensorToolsTests
 
     /// <summary>
     /// With the radar down, its half is left out though the sensor still reads a plausible one: the reply carries no
-    /// radar reading, the heat sensor's own, and the radar's health as the register holds it, by its wire names.
+    /// radar reading, the heat sensor's own, and the radar's health as the register holds it, by its wire names, its
+    /// reason's code among them.
     /// </summary>
     [Test]
     public async Task TheRadarDown_IsLeftOut_AndNamed_ThoughItStillReads()
     {
         var (mcp, register) = await PlausibleSensorsAsync();
         await using var _ = mcp;
-        register.MarkDown(DevicePart.Radar, "no answer on the bus");
+        register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
 
         var result = await CallAsync(mcp.Client, GetPresence);
 
         var reply = ReplyOf(result);
         var leftOutOnTheWire = result.StructuredContent!.Value.GetProperty("leftOut").EnumerateArray()
-            .Select(health => (health.GetProperty("part").GetString(), health.GetProperty("condition").GetString()));
+            .Select(health => (health.GetProperty("part").GetString(), health.GetProperty("condition").GetString(),
+                health.GetProperty("reason").GetString()));
         Assert.Multiple(() =>
         {
             Assert.That(reply.Radar, Is.Null);
             Assert.That(reply.Heat, Is.EqualTo(new HeatReading(true)));
             Assert.That(reply.LeftOut,
                 Is.EqualTo(
-                    new[] { new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no answer on the bus") }));
-            Assert.That(leftOutOnTheWire, Is.EqualTo(new[] { ("radar", "unavailable") }));
+                    new[] { new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse) }));
+            Assert.That(leftOutOnTheWire, Is.EqualTo(new[] { ("radar", "unavailable", "no_response") }));
         });
     }
 
@@ -145,7 +147,7 @@ public class SensorToolsTests
     {
         var (mcp, register) = await PlausibleSensorsAsync();
         await using var _ = mcp;
-        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        register.MarkDown(DevicePart.HeatSensor, PartReason.BadReadings);
 
         var result = await CallAsync(mcp.Client, GetPresence);
 
@@ -157,7 +159,7 @@ public class SensorToolsTests
             Assert.That(reply.LeftOut,
                 Is.EqualTo(new[]
                 {
-                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 kelvin")
+                    new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings)
                 }));
         });
     }
@@ -171,8 +173,8 @@ public class SensorToolsTests
     {
         var (mcp, register) = await PlausibleSensorsAsync();
         await using var _ = mcp;
-        register.MarkDown(DevicePart.Radar, "no answer on the bus");
-        register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
+        register.MarkDown(DevicePart.HeatSensor, PartReason.BadReadings);
 
         var result = await CallAsync(mcp.Client, GetPresence);
 

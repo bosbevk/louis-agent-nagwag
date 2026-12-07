@@ -60,7 +60,8 @@
           "+RefreshAsync(token): ReadinessReport",
           "  each check versioned before it asks",
           "+ReadinessChanged: raised outside its lock",
-          "+MarkDown(part, reason): a newer version",
+          "+MarkDown(part, code): a newer version,",
+          "  answering whether it changed the part",
           "  a part keeps only a newer write",
           "+Check(rule): met, or the parts that fail it",
           "+HeldWork, MarkWorkHeld, ClearHeldWork",
@@ -131,7 +132,8 @@
         "members": [
           "+RunAsync(parts, call, token)",
           "  a PartFailedException for its part",
-          "  marks it down, and the caller gets it"
+          "  marks it down, and the caller gets it",
+          "  a change logged once, words cleaned"
         ]
       },
       {
@@ -157,7 +159,7 @@
         "name": "PartFailedException",
         "kind": "class",
         "members": [
-          "+Part, Reason"
+          "+Part, Reason, Detail"
         ]
       },
       {
@@ -165,8 +167,8 @@
         "name": "HealthMessage",
         "kind": "enum",
         "members": [
-          "NotCheckedYet, DriverNotImplemented",
-          "NotFitted, FailedPartNotInCall"
+          "PartMarkedDown, PartMarkedDownSaying",
+          "FailedPartNotInCall"
         ]
       }
     ],
@@ -189,7 +191,6 @@
       { "from": "register", "to": "profile", "kind": "holds" },
       { "from": "register", "to": "reports", "kind": "holds" },
       { "from": "register", "to": "readiness", "kind": "creates" },
-      { "from": "register", "to": "said", "kind": "uses" },
       { "from": "register", "to": "rule", "kind": "uses" },
       { "from": "store", "to": "reports", "kind": "implements" },
       { "from": "calls", "to": "register", "kind": "holds" },

@@ -1,8 +1,6 @@
-using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
-using Nagwag.Devices.Service.Messages.Health;
 
 namespace Nagwag.Devices.Service.Health;
 
@@ -123,8 +121,11 @@ public sealed class HealthRegister
                 : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _parts[part])]);
     }
 
-    /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
-    public void MarkDown(DevicePart part, string reason) =>
+    /// <summary>
+    /// Marks a part given to the device unavailable at once, with why, as a driver's fault says, and answers whether
+    /// that changed the part: a part not given, or already down for the same reason, is left as it was.
+    /// </summary>
+    public bool MarkDown(DevicePart part, PartReason reason) =>
         Keep([new PartHealth(part, PartCondition.Unavailable, reason)], NextVersion());
 
     /// <summary>Keeps the work the controller stopped trying in this state, with the code of where it failed.</summary>
@@ -149,10 +150,9 @@ public sealed class HealthRegister
     private PartHealth StartingHealth(DevicePart part, bool given) =>
         (_profile.PolicyOf(part), given) switch
         {
-            (PartPolicy.NotMonitored, _) => Reasoned(part, PartCondition.NotMonitored,
-                HealthMessage.DriverNotImplemented),
-            (_, true) => Reasoned(part, PartCondition.Unavailable, HealthMessage.NotCheckedYet),
-            _ => Reasoned(part, PartCondition.NotFitted, HealthMessage.NotFitted)
+            (PartPolicy.NotMonitored, _) => new PartHealth(part, PartCondition.NotMonitored, PartReason.NoDriver),
+            (_, true) => new PartHealth(part, PartCondition.Unavailable, PartReason.NotCheckedYet),
+            _ => new PartHealth(part, PartCondition.NotFitted, PartReason.NotFitted)
         };
 
     /// <summary>A version no write has had yet, for a check about to ask its driver or a mark-down.</summary>
@@ -164,16 +164,18 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Keeps what was answered for each part a driver answers for, unless the part has had a newer write since this
-    /// news was asked for; any other part keeps how it started.
+    /// news was asked for; any other part keeps how it started. Answers whether any part's health changed.
     /// </summary>
-    private void Keep(IEnumerable<PartHealth> answers, long asked)
+    private bool Keep(IEnumerable<PartHealth> answers, long asked)
     {
         ReadinessReport? changed = null;
+        var anyChanged = false;
         lock (_gate)
         {
             var before = ReadinessNow();
             foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part) && IsNewer(answer.Part, asked)))
             {
+                anyChanged |= _parts[answer.Part] != answer;
                 _parts[answer.Part] = answer;
                 _written[answer.Part] = asked;
                 _answered.Add(answer.Part);
@@ -187,6 +189,7 @@ public sealed class HealthRegister
         // Whoever listens hears of the change once the gate is let go, so it can ask the register anything.
         if (changed is not null)
             ReadinessChanged?.Invoke(changed);
+        return anyChanged;
     }
 
     /// <summary>Every part as it stands, in the inventory's order.</summary>
@@ -223,10 +226,6 @@ public sealed class HealthRegister
 
     /// <summary>A part whose driver last said it is ok.</summary>
     private bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
-
-    /// <summary>A health that isn't ok, with the register's own reason for it.</summary>
-    private static PartHealth Reasoned(DevicePart part, PartCondition condition, HealthMessage reason) =>
-        new(part, condition, MessageText.Template(reason));
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
     public sealed record ReadinessReport(Readiness Readiness, long Revision);

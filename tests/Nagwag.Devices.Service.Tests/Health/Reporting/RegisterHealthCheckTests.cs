@@ -46,7 +46,7 @@ public class RegisterHealthCheckTests
     public async Task Lost_IsUnhealthy()
     {
         await _register.RefreshAsync(CancellationToken.None);
-        _register.MarkDown(DevicePart.Speaker, "the amplifier stopped");
+        _register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
 
         Assert.That(await StatusAsync(), Is.EqualTo(HealthStatus.Unhealthy));
     }

@@ -50,7 +50,7 @@ public class PretendSpeakerTests
     public void WithTheSpeakerFailed_AnUtteranceFailsNamingIt_AndIsNotKept()
     {
         var speaker = new PretendSpeaker();
-        speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot"));
+        speaker.Answer(new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated));
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() => speaker.SpeakAsync("Hello.", 60,
             CancellationToken.None));
@@ -58,7 +58,7 @@ public class PretendSpeakerTests
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Part, Is.EqualTo(DevicePart.Speaker));
-            Assert.That(failure?.Reason, Is.EqualTo("amplifier too hot"));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.Overheated));
             Assert.That(speaker.Said, Is.Empty);
         });
     }
@@ -68,7 +68,7 @@ public class PretendSpeakerTests
     public async Task TheSpeaker_AnswersOk_ThenTheFailureSet()
     {
         var speaker = new PretendSpeaker();
-        var quiet = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "amplifier too hot");
+        var quiet = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
 
         var before = await speaker.CheckHealthAsync(CancellationToken.None);
         speaker.Answer(quiet);

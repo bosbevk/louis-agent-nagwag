@@ -59,7 +59,7 @@ public class HeadTurnsTests
     public async Task APartsFault_ComesOutAsItself()
     {
         var camera = new PretendCamera();
-        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the encoder lost its count"));
+        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost));
         await using var rig = new ControllerRig(camera);
 
         var failure = await TurnFailureAsync(rig, CancellationToken.None);

@@ -4,18 +4,17 @@ using Nagwag.Devices.Service.Messages.Health.Holes;
 
 namespace Nagwag.Devices.Service.Messages.Health;
 
-/// <summary>Why a part's health reads as it does in the register, and what the register logs about a driver.</summary>
+/// <summary>What the device logs about a driver's fault in one of its parts.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum HealthMessage
 {
-    [Description("not checked yet")]
-    NotCheckedYet,
+    [Description("{Part} was marked down as {Reason}.")]
+    [Holes(typeof(PartMarkedDownHoles))]
+    PartMarkedDown,
 
-    [Description("driver not implemented")]
-    DriverNotImplemented,
-
-    [Description("not fitted")]
-    NotFitted,
+    [Description("{Part} was marked down as {Reason}. Its driver said: {Detail}")]
+    [Holes(typeof(PartMarkedDownSayingHoles))]
+    PartMarkedDownSaying,
 
     [Description("""
         A driver reported {Part} failed during a call for {CallParts}, which doesn't hold it, so no part was marked

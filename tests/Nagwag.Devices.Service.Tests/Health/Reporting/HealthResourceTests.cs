@@ -106,7 +106,9 @@ public class HealthResourceTests
             Assert.That(ConditionOf(parts, "camera_module"), Is.EqualTo("ok"));
             Assert.That(ConditionOf(parts, "thermal_sensor"), Is.EqualTo("not_fitted"));
             Assert.That(ConditionOf(parts, "microphones"), Is.EqualTo("not_monitored"));
-            Assert.That(ReasonOf(parts, "microphones"), Is.Not.Empty);
+            Assert.That(ReasonOf(parts, "microphones"), Is.EqualTo("no_driver"));
+            Assert.That(ReasonOf(parts, "thermal_sensor"), Is.EqualTo("not_fitted"));
+            Assert.That(ReasonOf(parts, "camera_module"), Is.Null);
             Assert.That(HeldWorkIn(json), Is.EqualTo(JsonValueKind.Null).Or.EqualTo(JsonValueKind.Undefined));
         });
     }
@@ -191,7 +193,7 @@ public class HealthResourceTests
     {
         await using var scenario = new CameraScenario();
         await scenario.StartWatchingAsync();
-        scenario.Register.MarkDown(DevicePart.CameraModule, "no frames from the sensor");
+        scenario.Register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         await scenario.UntilAsync(OperatingState.Fault);
 
         var json = await ReadJsonAsync(scenario.Client);
@@ -202,7 +204,52 @@ public class HealthResourceTests
             Assert.That(json.GetProperty("state").GetString(), Is.EqualTo("fault"));
             Assert.That(json.GetProperty("readiness").GetString(), Is.EqualTo("lost"));
             Assert.That(ConditionOf(parts, "camera_module"), Is.EqualTo("unavailable"));
-            Assert.That(ReasonOf(parts, "camera_module"), Is.EqualTo("no frames from the sensor"));
+            Assert.That(ReasonOf(parts, "camera_module"), Is.EqualTo("no_response"));
+        });
+    }
+
+    /// <summary>
+    /// Every reason travels in the health by its own code, the one the contract names it by: each is read back as
+    /// written for a part whose driver set it.
+    /// </summary>
+    [TestCase(PartReason.NoResponse)]
+    [TestCase(PartReason.BadReadings)]
+    [TestCase(PartReason.PositionLost)]
+    [TestCase(PartReason.Overheated)]
+    [TestCase(PartReason.HardwareFault)]
+    public async Task EachReason_IsReadAsItsCode(PartReason reason)
+    {
+        var register = Register();
+        register.MarkDown(DevicePart.Radar, reason);
+        await using var mcp = await ServedAsync(register);
+
+        var json = await ReadJsonAsync(mcp.Client);
+
+        var parts = json.GetProperty("parts").EnumerateArray().ToList();
+        Assert.That(ReasonOf(parts, "radar"), Is.EqualTo(reason.Wire()));
+    }
+
+    /// <summary>
+    /// A driver's fault with words that hold a path, a host's name and a forged log line marks its part down, by the
+    /// whole service, with the fault's code alone: none of its words reach the health the board reads.
+    /// </summary>
+    [Test]
+    public async Task ADriversFault_IsReadAsItsCodeAlone_WithNoneOfItsWords()
+    {
+        var camera = new FailingCamera(failure: () =>
+            new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost, Leaky));
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartWatchingAsync();
+        for (var second = 0; second < 30 && scenario.States.Current != OperatingState.Fault; second++)
+            await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
+
+        var text = (await ReadTextAsync(scenario.Client)).Text;
+
+        var parts = JsonElement.Parse(text).GetProperty("parts").EnumerateArray().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReasonOf(parts, "head_position"), Is.EqualTo("position_lost"));
+            Assert.That(text, Does.Not.Contain("head.cal").And.Not.Contain("camera-07").And.Not.Contain("forged"));
         });
     }
 

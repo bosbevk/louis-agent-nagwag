@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
@@ -10,13 +11,17 @@ using Nagwag.Devices.Service.Messages.Health.Holes;
 namespace Nagwag.Devices.Service.Tests.Health;
 
 /// <summary>
-/// A driver's call through PartCalls: a hardware fault for a part of the call marks it down at once and still reaches
-/// the caller; a cancellation, a refused argument, or a fault named for another part marks nothing down.
+/// A driver's call through PartCalls: a hardware fault for a part of the call marks it down at once with the fault's
+/// code, logs it once with the driver's words cleaned, and still reaches the caller; a cancellation, a refused
+/// argument, or a fault named for another part marks nothing down.
 /// </summary>
 public class PartCallsTests
 {
     /// <summary>The parts a camera's capture concerns.</summary>
     private static readonly DevicePart[] Capture = [DevicePart.CameraModule];
+
+    /// <summary>A driver's words that would name a path and forge a line of the log.</summary>
+    private const string Leaky = "lost /dev/video0 on camera-07\r\nfail: forged line\e[2J";
 
     private PretendCamera _camera = null!;
     private HealthRegister _register = null!;
@@ -48,18 +53,19 @@ public class PartCallsTests
         {
             Assert.That(answer, Is.EqualTo(42));
             Assert.That(ConditionOf(DevicePart.CameraModule), Is.EqualTo(PartCondition.Unavailable));
-            Assert.That(ReasonOf(DevicePart.CameraModule),
-                Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.NotCheckedYet));
+            Assert.That(_log.Lines, Is.Empty);
         });
     }
 
     /// <summary>
-    /// A hardware fault for the call's part marks that part down at once, and the caller still sees it.
+    /// A hardware fault for the call's part marks that part down at once with the fault's code, and the caller still
+    /// sees it.
     /// </summary>
     [Test]
     public void AFaultForThePartOfTheCall_MarksItDown_AndReachesTheCaller()
     {
-        var fault = new PartFailedException(DevicePart.CameraModule, "no frame for two seconds");
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse);
 
         var thrown = Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
@@ -67,9 +73,49 @@ public class PartCallsTests
         Assert.Multiple(() =>
         {
             Assert.That(thrown, Is.SameAs(fault));
-            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo("no frame for two seconds"));
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.NoResponse));
             Assert.That(_register.Readiness, Is.EqualTo(Readiness.Lost));
         });
+    }
+
+    /// <summary>
+    /// A mark-down is logged once, as it changes the part, with the driver's words on one clean line; the same fault
+    /// again changes nothing and logs nothing.
+    /// </summary>
+    [Test]
+    public void AMarkDown_IsLoggedOnce_WithTheDriversWordsCleaned()
+    {
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse, Leaky);
+        var saying = new PartMarkedDownSayingHoles("camera_module", "no_response", DiagnosticText.From(Leaky));
+
+        Assert.ThrowsAsync<PartFailedException>(() =>
+            _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
+        Assert.ThrowsAsync<PartFailedException>(() =>
+            _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[]
+                {
+                    (LogLevel.Warning, MessageText.Format(HealthMessage.PartMarkedDownSaying, saying))
+                }));
+            Assert.That(_log.Lines.Single().Item2, Does.Not.Contain("\r").And.Not.Contain("\n"));
+        });
+    }
+
+    /// <summary>A fault with no words of the driver's is logged with its code alone.</summary>
+    [Test]
+    public void AMarkDownWithNoWords_IsLoggedWithItsCodeAlone()
+    {
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.Overheated);
+        var down = new PartMarkedDownHoles("camera_module", "overheated");
+
+        Assert.ThrowsAsync<PartFailedException>(() =>
+            _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
+
+        Assert.That(_log.Lines,
+            Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.PartMarkedDown, down)) }));
     }
 
     /// <summary>A cancellation, and an argument the driver refused, are no fault: nothing is marked down.</summary>
@@ -84,8 +130,12 @@ public class PartCallsTests
         Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(refused), CancellationToken.None));
 
-        Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
-        Assert.That(_register.Readiness, Is.EqualTo(Readiness.Waiting));
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.NotCheckedYet));
+            Assert.That(_register.Readiness, Is.EqualTo(Readiness.Waiting));
+            Assert.That(_log.Lines, Is.Empty);
+        });
     }
 
     /// <summary>
@@ -94,7 +144,7 @@ public class PartCallsTests
     [Test]
     public void AFaultForAnotherPart_MarksNothingDown_AndIsLogged()
     {
-        var fault = new PartFailedException(DevicePart.HeadPosition, "lost its index");
+        var fault = new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost);
         var mismatch = new FailedPartNotInCallHoles("head_position", "camera_module");
 
         Assert.ThrowsAsync<PartFailedException>(() =>
@@ -103,8 +153,7 @@ public class PartCallsTests
         Assert.Multiple(() =>
         {
             Assert.That(ConditionOf(DevicePart.HeadPosition), Is.EqualTo(PartCondition.Unavailable));
-            Assert.That(ReasonOf(DevicePart.HeadPosition),
-                Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
+            Assert.That(ReasonOf(DevicePart.HeadPosition), Is.EqualTo(PartReason.NotCheckedYet));
             Assert.That(_log.Lines,
                 Is.EqualTo(
                     new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.FailedPartNotInCall, mismatch)) }));
@@ -115,12 +164,12 @@ public class PartCallsTests
     [Test]
     public void AFaultFromACallWithAnAnswer_MarksItsPartDown()
     {
-        var fault = new PartFailedException(DevicePart.CameraModule, "sensor timed out");
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse);
 
         Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException<int>(fault), CancellationToken.None));
 
-        Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo("sensor timed out"));
+        Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.NoResponse));
     }
 
     /// <summary>How the register holds a part now.</summary>
@@ -128,5 +177,5 @@ public class PartCallsTests
         _register.Parts.Single(health => health.Part == part).Condition;
 
     /// <summary>Why the register holds a part as it does.</summary>
-    private string ReasonOf(DevicePart part) => _register.Parts.Single(health => health.Part == part).Reason;
+    private PartReason? ReasonOf(DevicePart part) => _register.Parts.Single(health => health.Part == part).Reason;
 }

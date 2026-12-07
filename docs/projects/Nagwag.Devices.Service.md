@@ -354,7 +354,8 @@ A sensor that isn't working gives no reading at all, even when its driver still 
 tool hands the reading to `PresenceEvidence`, the one filter the controller's sampler reads presence through too, in
 part 16. It asks the health register of part 12 about each sensor on its own, and keeps a half only while the
 register holds its sensor as ok. A half it doesn't keep is empty, and `leftOut` names its sensor as the register
-holds it: the part, its condition and why, by their wire names. So a radar marked down that still reads "someone at
+holds it: the part, its condition and the code of why, by their wire names, such as `radar`, `unavailable` and
+`no_response`. So a radar marked down that still reads "someone at
 2 metres" is left out, and the heat sensor's half comes back on its own. This matters because a failed sensor's
 "nobody there" looks just like a working one's. The register is asked after the read, so a sensor marked down while
 it was read is left out too. With both sensors down, the gate of part 18 refuses the call before it gets here. The
@@ -418,9 +419,10 @@ is the watcher's identity's to hold, in part 3.
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
-A part that was given starts unavailable, with the reason "not checked yet", since nothing has asked its driver. A
-part that wasn't given is not fitted. A part the profile doesn't monitor reads "driver not implemented", given or not,
-so it is never shown as healthy when no driver has said so.
+A part that was given starts unavailable, with the reason `not_checked_yet`, since nothing has asked its driver. A
+part that wasn't given is not fitted, with the reason `not_fitted`. A part the profile doesn't monitor is not
+monitored, with the reason `no_driver`, given or not, so it is never shown as healthy when no driver has said so.
+Every reason is one of the contract's `PartReason` codes, so no driver's own words are ever kept in the register.
 
 Only a part's driver can say the part is ok. `RefreshAsync` asks each driver the device was given, and the frame
 store, which answers its own part ok for as long as the service runs. The register keeps what each driver answers
@@ -434,7 +436,10 @@ then it waits. So a radar that fails beside a heat sensor that works leaves the 
 
 The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
 the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
-unavailable at once, with the reason the exception carries, and the caller still gets the same exception. A
+unavailable at once, with the reason code the exception carries, and the caller still gets the same exception. The
+register answers whether that changed the part, and only a change is logged, once, as a warning naming the part and
+the code, with the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by
+`DiagnosticText`. So a radar that fails at every sample is logged once, not twice a second. A
 cancellation, an argument the driver refused, or any other error marks nothing down, since none of them says the
 hardware failed. A fault named for a part the call doesn't concern is the driver's own mistake: it marks nothing down,
 and is logged as a warning naming both the part and the call's parts.
@@ -942,7 +947,7 @@ This is the place to look things up.
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
-| `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down with its code when the driver throws `PartFailedException` for it, logging each mark-down that changed the part once, the driver's words cleaned by `DiagnosticText`, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
@@ -951,8 +956,8 @@ This is the place to look things up.
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
-| `Messages/Health/HealthMessage.cs` | The register's own reasons, not checked yet, driver not implemented and not fitted, and the warning for a fault named for another part |
-| `Messages/Health/Holes/` | `FailedPartNotInCallHoles`, the warning's holes |
+| `Messages/Health/HealthMessage.cs` | What the log says of a part's fault: a part marked down with its code, with or without its driver's words, and the warning for a fault named for another part |
+| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words |
@@ -1139,17 +1144,24 @@ one's answer stands even when the earlier one answers last. While a check waits 
 of a change, another thread still reads the register at once. It holds held work: a new register holds none,
 held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone.
 Asked about one need, it holds presence met while either sensor is ok and unmet with both down, naming each with its
-own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. `PartCallsTests`
-holds that a call that works answers what the driver answered, that a fault for the call's part marks it down and
-reaches the caller as the same exception, that a cancellation or a refused argument marks nothing, and that a fault
-for another part marks nothing and is logged, through `RecordingLogger`.
+own reason, and a need never met by a part degraded, not checked yet, not fitted or not monitored. A mark-down
+answers whether it changed the part: the first does, the same again doesn't, another reason does, and a part not
+fitted or not monitored is never changed. `PartCallsTests` holds that a call that works answers what the driver
+answered and logs nothing, that a fault for the call's part marks it down with its code and reaches the caller as the
+same exception, and that the mark-down is logged once, the same fault again logging nothing, with the driver's words,
+a path, a line break and a forged line among them, on one line `DiagnosticText` cleaned. A fault with no words is
+logged with its code alone. A cancellation or a refused argument marks nothing and logs nothing, and a fault for
+another part marks nothing and is logged, through `RecordingLogger`.
 `HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in memory.
 The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
-readiness, and every part in the inventory's order by its wire name, an ok camera module, a thermal sensor not fitted
-and microphones not monitored with their reason among them, and no held work. Held work is read with its state and its
-code, `controller_work_failed`. A read over a driver whose check never answers asks it nothing, and reads waiting, the
-module not checked yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost,
-and the camera module unavailable with the reason it was marked down with. Through `CameraScenario` too, a head whose
+readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
+sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work
+is read with its state and its code, `controller_work_failed`. Each of a driver's five reasons is read as its own
+code. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not checked yet.
+And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the camera module
+unavailable with the code it was marked down with, `no_response`. Through `CameraScenario` too, a head whose driver
+throws `PartFailedException` with words holding a path, a host's name and a forged log line is read as
+`position_lost` alone, with none of the words in the text. And a head whose
 driver fails with a message holding a file's path, a host's name, line breaks and a forged log line is held, and read
 as `watching` and `camera_operation_failed` alone: neither the path, the host, the forged line nor either exception's
 name is anywhere in the text. `HealthRefresherTests`, beside it, holds the refresher over a counting driver,

@@ -21,10 +21,12 @@ public class PresenceEdgesTests
     private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
 
     /// <summary>The radar, as the register holds it down.</summary>
-    private static readonly PartHealth RadarDown = new(DevicePart.Radar, PartCondition.Unavailable, "no echo");
+    private static readonly PartHealth RadarDown =
+        new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
 
     /// <summary>The heat sensor, as the register holds it down.</summary>
-    private static readonly PartHealth HeatDown = new(DevicePart.HeatSensor, PartCondition.Unavailable, "reads 0 K");
+    private static readonly PartHealth HeatDown =
+        new(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings);
 
     private PresenceEdges _edges = null!;
 

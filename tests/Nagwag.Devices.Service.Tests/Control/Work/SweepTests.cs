@@ -97,7 +97,7 @@ public class SweepTests
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
 
-        rig.Register.MarkDown(DevicePart.Speaker, "the amplifier stopped");
+        rig.Register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
         await rig.UntilAsync(Fault);
         await camera.Cancelled.WaitAsync(TimeSpan.FromSeconds(10));
         await rig.PassTimeAsync(AWhile);
@@ -120,14 +120,14 @@ public class SweepTests
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
 
-        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the motor stalled"));
+        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
         await rig.PassTimeUntilAsync(() => rig.States.Current == Fault, "Fault", AStep);
 
         var head = rig.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
         Assert.Multiple(() =>
         {
             Assert.That(head.Condition, Is.EqualTo(PartCondition.Unavailable));
-            Assert.That(head.Reason, Is.EqualTo("the motor stalled"));
+            Assert.That(head.Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That(rig.Register.HeldWork, Is.Null);
             Assert.That(rig.WorkLogger.Lines, Is.Empty);
         });

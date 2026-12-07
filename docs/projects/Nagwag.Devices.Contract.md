@@ -139,7 +139,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart; HealthReply holds the device's Readiness, every PartHealth and any HeldWork, which holds a WorkFailure code](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth and any HeldWork, which holds a WorkFailure code](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -148,13 +148,20 @@ sensor, the thermal sensor, the sonar, the 940 nm lights, the microphones with t
 amplifier, and the link to the siren's board. So the device's health always describes the whole camera.
 
 The condition is a `PartCondition`: ok, degraded, unavailable, not fitted, or not monitored. Not monitored is a part
-the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok. A
-part that isn't ok always says why: a health that isn't ok with a blank reason can't be made, and the constructor
-refuses it, naming `Reason`. Every part and every condition travels by a name of its own, marked with `[WireName]`,
-such as `head_position` and `not_monitored`.
+the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok.
 
-When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part and why, such
-as "no frame for two seconds". The reason becomes the part's health, so a blank one is refused, naming `reason`. It
+A part that isn't ok always says why, as a `PartReason`, a code the device owns, never a driver's own words. There
+are nine. The register's own are not checked yet, not fitted, not monitored and no driver; a driver's are no
+response, bad readings, position lost, overheated, and hardware fault for any other fault the hardware reports. A
+health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
+number that isn't one of the nine: the constructor refuses each, naming `reason`. Every part, every condition and
+every reason travels by a name of its own, marked with `[WireName]`, such as `head_position`, `not_monitored` and
+`no_response`.
+
+When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
+`PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
+the part's health, so a number that isn't a reason is refused, naming `reason`. The detail goes only to the device's
+own log: it never enters the exception's message, the part's health or anything the device sends. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
 
@@ -236,10 +243,11 @@ This is the place to look things up.
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
-| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a reason never blank when it isn't ok; `Ok(part)` |
+| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
-| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
+| `Health/PartReason.cs` | Why a part isn't ok, nine codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated` and `HardwareFault`, each with the name it travels by |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts` and its `HeldWork`, if any |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
@@ -282,11 +290,13 @@ holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`.
 
-`PartHealthTests`, in `Health/`, holds that an ok part needs no reason, and that the parts are exactly the camera's
-thirteen. It holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, and that
-each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
-wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
-and the speaker, and refuses an empty or blank reason. `ReadinessTests`, in `Health/Reporting/`, holds that a
+`PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
+exactly the camera's thirteen, and that the reasons are exactly the nine codes, each by its wire name, in order. It
+holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
+with no reason, and that a number that isn't a code is refused, each naming `reason`. It holds that every part and
+every condition has a wire name of its own, and that `PartFailedException` names the part, the reason and the
+driver's words it was given, the camera module and the speaker, keeps those words out of its message, and refuses a
+number that isn't a code. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
 two are all there are. `OperatingStateTests`, in

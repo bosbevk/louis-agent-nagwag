@@ -16,9 +16,35 @@ public class PartHealthTests
     {
         var health = PartHealth.Ok(DevicePart.Speaker);
 
-        Assert.That(health.Condition, Is.EqualTo(PartCondition.Ok));
-        Assert.That(health.Reason, Is.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(health.Condition, Is.EqualTo(PartCondition.Ok));
+            Assert.That(health.Reason, Is.Null);
+        });
     }
+
+    /// <summary>A part that works with a reason is refused, naming the reason as what's wrong.</summary>
+    [Test]
+    public void AnOkPart_WithAReason_IsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartHealth(DevicePart.Radar, PartCondition.Ok, PartReason.NoResponse));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("reason"));
+    }
+
+    /// <summary>
+    /// The reasons are the device's own nine codes, each with the name it travels by, so a tenth must be named here
+    /// too.
+    /// </summary>
+    [Test]
+    public void TheReasons_AreTheNineCodes_EachByItsName() =>
+        Assert.That(Enum.GetValues<PartReason>().Select(reason => reason.Wire()),
+            Is.EqualTo(new[]
+            {
+                "not_checked_yet", "not_fitted", "not_monitored", "no_driver", "no_response", "bad_readings",
+                "position_lost", "overheated", "hardware_fault"
+            }));
 
     /// <summary>
     /// The parts are the camera's whole hardware, as the complete camera's plan lists it, each part named whether or
@@ -27,13 +53,13 @@ public class PartHealthTests
     [Test]
     public void TheParts_AreTheCamerasWholeHardware() =>
         Assert.That(Enum.GetValues<DevicePart>(),
-            Is.EquivalentTo(new[]
-            {
+            Is.EquivalentTo((DevicePart[])
+            [
                 DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.ServoSupply,
                 DevicePart.CoreSupply, DevicePart.Radar, DevicePart.HeatSensor, DevicePart.ThermalSensor,
                 DevicePart.Sonar, DevicePart.InfraredLights, DevicePart.Microphones, DevicePart.Speaker,
                 DevicePart.BoardLink
-            }));
+            ]));
 
     /// <summary>A part that isn't ok, with its reason, is kept as given.</summary>
     [TestCase(PartCondition.Degraded)]
@@ -42,21 +68,31 @@ public class PartHealthTests
     [TestCase(PartCondition.NotMonitored)]
     public void APartNotOk_WithItsReason_IsKept(PartCondition condition)
     {
-        var health = new PartHealth(DevicePart.Radar, condition, "no echo for ten seconds");
+        var health = new PartHealth(DevicePart.Radar, condition, PartReason.NoResponse);
 
-        Assert.That(health.Reason, Is.EqualTo("no echo for ten seconds"));
+        Assert.That(health.Reason, Is.EqualTo(PartReason.NoResponse));
     }
 
     /// <summary>A part that isn't ok with no reason is refused, naming the reason as what's wrong.</summary>
-    [TestCase(PartCondition.Degraded, "")]
-    [TestCase(PartCondition.Unavailable, " ")]
-    [TestCase(PartCondition.NotFitted, "\t")]
-    [TestCase(PartCondition.NotMonitored, "")]
-    public void APartNotOk_WithNoReason_IsRefused(PartCondition condition, string reason)
+    [TestCase(PartCondition.Degraded)]
+    [TestCase(PartCondition.Unavailable)]
+    [TestCase(PartCondition.NotFitted)]
+    [TestCase(PartCondition.NotMonitored)]
+    public void APartNotOk_WithNoReason_IsRefused(PartCondition condition)
     {
-        var refusal = Assert.Throws<ArgumentException>(() => _ = new PartHealth(DevicePart.Radar, condition, reason));
+        var refusal = Assert.Throws<ArgumentException>(() => _ = new PartHealth(DevicePart.Radar, condition, null));
 
-        Assert.That(refusal.ParamName, Is.EqualTo(nameof(PartHealth.Reason)));
+        Assert.That(refusal.ParamName, Is.EqualTo("reason"));
+    }
+
+    /// <summary>A number that isn't one of the codes is no reason, and is refused the same way.</summary>
+    [Test]
+    public void APartNotOk_WithACodeThatIsntOne_IsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, (PartReason)99));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("reason"));
     }
 
     /// <summary>Every part travels by a name of its own.</summary>
@@ -67,23 +103,36 @@ public class PartHealthTests
     [Test]
     public void EveryCondition_HasAWireNameOfItsOwn() => AssertEachHasItsOwnWireName<PartCondition>();
 
-    /// <summary>A driver's sign of a fault names the part that failed, and why.</summary>
+    /// <summary>A driver's sign of a fault names the part that failed, why, and what the driver said.</summary>
     [TestCase(DevicePart.CameraModule)]
     [TestCase(DevicePart.Speaker)]
-    public void APartFailed_NamesThePartAndWhy(DevicePart part)
+    public void APartFailed_NamesThePartWhyAndTheDriversWords(DevicePart part)
     {
-        var failed = new PartFailedException(part, "no frame for two seconds");
+        var failed = new PartFailedException(part, PartReason.NoResponse, "no frame for two seconds");
 
-        Assert.That(failed.Part, Is.EqualTo(part));
-        Assert.That(failed.Reason, Is.EqualTo("no frame for two seconds"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed.Part, Is.EqualTo(part));
+            Assert.That(failed.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(failed.Detail, Is.EqualTo("no frame for two seconds"));
+        });
     }
 
-    /// <summary>A fault with no reason is refused, naming the reason, as a health that isn't ok is.</summary>
-    [TestCase("")]
-    [TestCase(" ")]
-    public void APartFailed_WithNoReason_IsRefused(string reason)
+    /// <summary>The driver's own words never reach the fault's message, which whoever catches it may pass on.</summary>
+    [Test]
+    public void APartFailed_KeepsTheDriversWords_OutOfItsMessage()
     {
-        var refusal = Assert.Throws<ArgumentException>(() => _ = new PartFailedException(DevicePart.Radar, reason));
+        var failed = new PartFailedException(DevicePart.Radar, PartReason.NoResponse, "lost /dev/ttyS2 on camera-07");
+
+        Assert.That(failed.Message, Does.Not.Contain("ttyS2").And.Not.Contain("camera-07"));
+    }
+
+    /// <summary>A number that isn't one of the codes is refused, naming the reason, as a health's is.</summary>
+    [Test]
+    public void APartFailed_WithACodeThatIsntOne_IsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartFailedException(DevicePart.Radar, (PartReason)99));
 
         Assert.That(refusal.ParamName, Is.EqualTo("reason"));
     }

@@ -70,7 +70,7 @@ public class PretendPresenceSensorTests
     public async Task TheRadarFailed_LeavesTheHeatSensorOk()
     {
         var sensor = new PretendPresenceSensor();
-        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo for ten seconds");
+        var silent = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
 
         sensor.Answer(silent);
         var health = await sensor.CheckHealthAsync(CancellationToken.None);
@@ -82,7 +82,7 @@ public class PretendPresenceSensorTests
     [Test]
     public void APartItDoesntHold_IsRefused()
     {
-        var speaker = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, "no sound");
+        var speaker = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.HardwareFault);
 
         var refusal = Assert.Throws<ArgumentException>(() => new PretendPresenceSensor().Answer(speaker));
 

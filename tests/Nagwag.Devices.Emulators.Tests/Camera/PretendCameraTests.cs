@@ -186,7 +186,7 @@ public class PretendCameraTests
     public async Task AFailureSet_IsAnsweredForThatPartAlone()
     {
         var camera = new PretendCamera();
-        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "lost its index");
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
 
         camera.Answer(lost);
         var health = await camera.CheckHealthAsync(CancellationToken.None);
@@ -203,7 +203,7 @@ public class PretendCameraTests
     {
         var camera = new PretendCamera();
         await camera.PanToAsync(10, CancellationToken.None);
-        var stuck = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the motor stalled");
+        var stuck = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
         camera.Answer(stuck);
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() => camera.PanToAsync(20, CancellationToken.None));
@@ -211,7 +211,7 @@ public class PretendCameraTests
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Part, Is.EqualTo(DevicePart.HeadPosition));
-            Assert.That(failure?.Reason, Is.EqualTo("the motor stalled"));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That(camera.Degrees, Is.EqualTo(10));
         });
     }
@@ -221,7 +221,7 @@ public class PretendCameraTests
     public async Task WithOnlyItsModuleFailed_APanStillTurns()
     {
         var camera = new PretendCamera();
-        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no picture"));
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
 
         await camera.PanToAsync(20, CancellationToken.None);
 
@@ -236,9 +236,9 @@ public class PretendCameraTests
     public async Task WithItsModuleFailed_ACaptureFailsNamingTheModule_AndAFailedHeadAloneDoesNot()
     {
         var blind = new PretendCamera();
-        blind.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, "no frame for two seconds"));
+        blind.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
         var stuck = new PretendCamera();
-        stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, "the motor stalled"));
+        stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() => blind.CaptureAsync(CancellationToken.None));
         var frame = await stuck.CaptureAsync(CancellationToken.None);
@@ -246,7 +246,7 @@ public class PretendCameraTests
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Part, Is.EqualTo(DevicePart.CameraModule));
-            Assert.That(failure?.Reason, Is.EqualTo("no frame for two seconds"));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
             Assert.That(frame.Jpeg.IsEmpty, Is.False);
         });
     }
@@ -255,7 +255,7 @@ public class PretendCameraTests
     [Test]
     public void APartItDoesntHold_IsRefused()
     {
-        var radar = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, "no echo");
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
 
         var refusal = Assert.Throws<ArgumentException>(() => new PretendCamera().Answer(radar));
 

@@ -108,10 +108,12 @@ and of two checks under way at once the later one's answer stands, whichever ans
 driver is asked or a listener is told. Held work holds too: a new register holds none, held work is kept apart
 from the parts and moves neither the readiness nor its revision, and cleared it is gone. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
-a part degraded, not checked yet, not fitted or not monitored never meets a need. `PartCallsTests` holds that a
-fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
-argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
-`RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
+a part degraded, not checked yet, not fitted or not monitored never meets a need. A mark-down answers whether it
+changed the part. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
+still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
+cancellation or a refused argument marks nothing, and that a fault named for another part marks nothing and is
+logged as a warning, through `RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a
+register nothing else reads.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored

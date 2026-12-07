@@ -109,8 +109,8 @@ public class ToolGateTests
     public async Task AToolWhosePartHasFailed_IsRefused_NamingThePartAndWhy()
     {
         await _scenario.StartWatchingAsync();
-        _scenario.Register.MarkDown(DevicePart.ThermalSensor, "the grid went dark");
-        var part = new PartNotOkHoles("thermal_sensor", "unavailable", "the grid went dark");
+        _scenario.Register.MarkDown(DevicePart.ThermalSensor, PartReason.NoResponse);
+        var part = new PartNotOkHoles("thermal_sensor", "unavailable", "no_response");
         var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), MessageText.Format(GateMessage.PartNotOk, part));
 
         var result = await CallAsync(ThermalGetHotspots);
@@ -129,7 +129,7 @@ public class ToolGateTests
     public async Task Presence_WithOneSensorDown_StillReachesItsTool(DevicePart down)
     {
         await _scenario.StartWatchingAsync();
-        _scenario.Register.MarkDown(down, "no answer on the bus");
+        _scenario.Register.MarkDown(down, PartReason.NoResponse);
 
         var result = await CallAsync(MotionGetPresence);
 
@@ -144,11 +144,11 @@ public class ToolGateTests
     public async Task Presence_WithBothSensorsDown_IsRefused_NamingEach()
     {
         await _scenario.StartWatchingAsync();
-        _scenario.Register.MarkDown(DevicePart.Radar, "no answer on the bus");
-        _scenario.Register.MarkDown(DevicePart.HeatSensor, "reads 0 kelvin");
+        _scenario.Register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
+        _scenario.Register.MarkDown(DevicePart.HeatSensor, PartReason.BadReadings);
         await _scenario.UntilAsync(Fault);
-        var radar = new PartNotOkHoles("radar", "unavailable", "no answer on the bus");
-        var heat = new PartNotOkHoles("heat_sensor", "unavailable", "reads 0 kelvin");
+        var radar = new PartNotOkHoles("radar", "unavailable", "no_response");
+        var heat = new PartNotOkHoles("heat_sensor", "unavailable", "bad_readings");
         var both =
             $"{MessageText.Format(GateMessage.PartNotOk, radar)}; {MessageText.Format(GateMessage.PartNotOk, heat)}";
         var refused = new PartsNotOkHoles(MotionGetPresence.Wire(), both);

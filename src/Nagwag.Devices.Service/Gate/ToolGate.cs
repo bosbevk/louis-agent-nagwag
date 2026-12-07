@@ -86,7 +86,7 @@ public sealed class ToolGate(CameraStates states, CallPermissions permissions, H
     /// <summary>One part that fails a need, how it is and why, as the register holds it.</summary>
     private static string PartInWords(PartHealth health)
     {
-        var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason);
+        var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason?.Wire());
         return MessageText.Format(GateMessage.PartNotOk, part);
     }
 

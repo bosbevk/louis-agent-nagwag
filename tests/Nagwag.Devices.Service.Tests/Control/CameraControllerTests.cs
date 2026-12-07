@@ -194,7 +194,7 @@ public class CameraControllerTests
         await _rig.SenseUntilAsync(Radar(4), Detection);
         var visit = _rig.Ledger.Driving!.Value;
 
-        _rig.Register.MarkDown(DevicePart.CameraModule, "no frames from the sensor");
+        _rig.Register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         await _rig.UntilAsync(Fault);
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.DangerConfirmed));
         await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
