@@ -135,14 +135,14 @@ public sealed class HealthRegister
     /// last health stays as it was, beside it, and so does the readiness.
     /// </summary>
     public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        Locked(() => TrustFollowed(_monitoring.Mark(kind, parts, seen: false)));
+        Locked(() => MarkSight(kind, parts, seen: false));
 
     /// <summary>
     /// Forgets that this way of watching can't see these parts, once it sees them again, and answers whether one was
     /// unseen until now.
     /// </summary>
     public bool ClearMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
-        Locked(() => TrustFollowed(_monitoring.Mark(kind, parts, seen: true)));
+        Locked(() => MarkSight(kind, parts, seen: true));
 
     /// <summary>How far each of these parts can be trusted now, all read at one moment, in the order given.</summary>
     public IReadOnlyList<PartTrust> TrustOf(IReadOnlyList<DevicePart> parts) =>
@@ -322,9 +322,13 @@ public sealed class HealthRegister
     /// <summary>How far this part can be trusted now, with the version its trust has reached.</summary>
     private PartTrust TrustNowOf(DevicePart part) => new(_parts[part], IsSeen(part), _trust.VersionOf(part));
 
-    /// <summary>Moves each part's trust version that a mark changed, and answers what the mark answered.</summary>
-    private bool TrustFollowed(bool changed)
+    /// <summary>
+    /// Marks whether this way of watching can see these parts, moves the trust version of each part the mark changed,
+    /// and answers whether the mark changed what is unseen.
+    /// </summary>
+    private bool MarkSight(MonitoringKind kind, IReadOnlyList<DevicePart> parts, bool seen)
     {
+        var changed = _monitoring.Mark(kind, parts, seen);
         _trust.Follow();
         return changed;
     }
