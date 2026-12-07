@@ -1,6 +1,6 @@
-using Nagwag.Devices.Service.Control.Work;
+using Nagwag.Devices.Service.Control.Work.Failures;
 
-namespace Nagwag.Devices.Service.Tests.Control.Work;
+namespace Nagwag.Devices.Service.Tests.Control.Work.Failures;
 
 /// <summary>
 /// A failure's word of why for the log is its type and message on one clean line: every control character, line

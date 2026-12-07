@@ -185,8 +185,9 @@ is sensed first. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, t
 why and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning; a change during
 a rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as
 stale, neither retried nor held; and a failure whose message breaks lines logged as one clean line each time.
-`DiagnosticTextTests` holds that word of why: controls, line breaks, separators and direction controls made spaces,
-white space collapsed and trimmed, a joined emoji kept whole, and the text cut to 200 at a whole character.
+Its `Control/Work/Failures/` tests hold what a failure says. `DiagnosticTextTests` holds that word of why: controls,
+line breaks, separators and direction controls made spaces, white space collapsed and trimmed, a joined emoji kept
+whole, and the text cut to 200 at a whole character.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the

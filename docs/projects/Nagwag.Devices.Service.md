@@ -729,10 +729,11 @@ begins, so two states' work never overlap.
 
 When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
 means. It logs it as a warning, with the state and a short word of why: the kind of error and its message, never
-the stack. `DiagnosticText` makes that word, and it is made to be safe in a log. Every control character, line break,
-line or paragraph separator and direction control in the message becomes a space, white space collapses to one space
-and is trimmed, and the whole is cut to 200 letters on the edge of a whole character, so an emoji is kept whole or left
-out whole. So a message can't write a line of its own into the log, or turn the rest of a line around. A zero-width
+the stack. `DiagnosticText` makes that word, and it is made to be safe in a log. It lives in `Control/Work/Failures/`,
+the folder for what a failure is and says, apart from the work itself. Every control character, line break, line or
+paragraph separator and direction control in the message becomes a space, white space collapses to one space and is
+trimmed, and the whole is cut to 200 letters on the edge of a whole character, so an emoji is kept whole or left out
+whole. So a message can't write a line of its own into the log, or turn the rest of a line around. A zero-width
 joiner stays, since it holds an emoji's parts together. Both log lines, the failure's and the held work's, carry that
 same word, and there is no other path for the raw text to reach the log. Then it queues `WorkFailed`, stamped with
 its state's ticket, and the controller reads it like any other input its work made. A failure from a state already
@@ -837,7 +838,7 @@ This is the place to look things up.
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow and reads the queue side by side, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held, and `WaitUntilEndedAsync`; a failure with no part at fault is logged and queued as `WorkFailed` with its state's ticket |
-| `Control/Work/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Control/Work/Failures/DiagnosticText.cs` | A failure's word of why for the log, `From(failure)`: its type and message on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
@@ -1149,15 +1150,16 @@ the head back at 0 three seconds into Recovery, and staying where it was when so
 with its state and why, logged as an error, the state, readiness and parts unmoved; each failure logged as a warning;
 a change during a rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state
 ends dropped as stale, neither retried nor held; and a failure whose message carries a line break, an escape and a
-bell logged as one clean line, the same, each time it fails and once it is held. `DiagnosticTextTests` holds the
-word itself: a plain message kept behind its type; a line break, an escape and a bell made one space; each of the
-fifteen separators and direction controls made a space; white space collapsed and trimmed; a blank message leaving
-the type alone; an emoji joined by a zero-width joiner kept whole; a long message cut to 200; an emoji across the
-bound left out whole, even where its first two code points would fit; and no message, however long, leaving a
-control or more than 200 letters. `CameraStartTests`, in `State/`, drives the camera as the builder puts it together,
-through `CameraScenario`, served in memory with the pretend flow on a clock the test moves and its start held by
-`HeldStart`. It holds that nothing is checked while the address check is held, that Boot's check brings Watching once
-it passes, that nothing is checked or moved when it fails, and that the controller then ends cleanly.
+bell logged as one clean line, the same, each time it fails and once it is held. `DiagnosticTextTests`, in
+`Control/Work/Failures/` with the class it tests, holds the word itself: a plain message kept behind its type; a
+line break, an escape and a bell made one space; each of the fifteen separators and direction controls made a space;
+white space collapsed and trimmed; a blank message leaving the type alone; an emoji joined by a zero-width joiner
+kept whole; a long message cut to 200; an emoji across the bound left out whole, even where its first two code
+points would fit; and no message, however long, leaving a control or more than 200 letters. `CameraStartTests`, in
+`State/`, drives the camera as the builder puts it together, through `CameraScenario`, served in memory with the
+pretend flow on a clock the test moves and its start held by `HeldStart`. It holds that nothing is checked while the
+address check is held, that Boot's check brings Watching once it passes, that nothing is checked or moved when it
+fails, and that the controller then ends cleanly.
 `CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test reaches with no
 event of its own, and connects a client, for the tests whose call the gate must let in.
 The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five

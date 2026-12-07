@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 
-namespace Nagwag.Devices.Service.Control.Work;
+namespace Nagwag.Devices.Service.Control.Work.Failures;
 
 /// <summary>
 /// A failure's word of why for the device's own log: its type and message on one clean line, at most 200 letters, so
