@@ -85,18 +85,30 @@ public class ControllerOptionsValidatorTests
         });
     }
 
-    /// <summary>A sample period as long as the corroboration window is refused, naming both.</summary>
-    [Test]
-    public void ASamplePeriodAsLongAsTheWindow_IsRefused()
+    /// <summary>
+    /// A sample period of half the corroboration window or more is refused, naming both, since a gap of two periods
+    /// would then outlast the window and one late reading of nobody could end a visit.
+    /// </summary>
+    [TestCase(5)]
+    [TestCase(6)]
+    [TestCase(10)]
+    public void ASamplePeriodOfHalfTheWindowOrMore_IsRefused(double seconds)
     {
-        var options = new ControllerOptions { PresenceSamplePeriod = TimeSpan.FromSeconds(10) };
-        var notShorter = new SamplePeriodNotShorterHoles(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+        var period = TimeSpan.FromSeconds(seconds);
+        var options = new ControllerOptions { PresenceSamplePeriod = period };
+        var notShorter = new SamplePeriodNotShorterHoles(period, TimeSpan.FromSeconds(10));
 
         var result = Validate(options);
 
         Assert.That(result.FailureMessage,
             Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter)));
     }
+
+    /// <summary>A sample period just under half the window is kept.</summary>
+    [Test]
+    public void ASamplePeriodJustUnderHalfTheWindow_IsKept() =>
+        Assert.That(Validate(new ControllerOptions { PresenceSamplePeriod = TimeSpan.FromSeconds(4.9) }).Succeeded,
+            Is.True);
 
     /// <summary>An observe time as long as the clear period is refused, naming both.</summary>
     [Test]

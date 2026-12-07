@@ -68,7 +68,8 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
     /// </summary>
     private IEnumerable<string> BrokenRelations(ControllerOptions options)
     {
-        if (options.PresenceSamplePeriod >= options.CorroborationWindow)
+        // A gap of two sample periods counts as nobody looking, so it must be shorter than the window it would restart.
+        if (options.LongestReadingGap >= options.CorroborationWindow)
         {
             var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, options.CorroborationWindow);
             yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter);

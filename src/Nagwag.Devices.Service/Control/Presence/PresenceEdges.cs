@@ -18,10 +18,6 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
 {
-    // How many sample periods may pass between two readings, one missed sample allowed, before the time between
-    // them counts as unknown.
-    private const int SamplesAGapMaySpan = 2;
-
     private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone);
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left);
     private long _generation;
@@ -43,7 +39,7 @@ public sealed class PresenceEdges(ControllerOptions options)
         // Each says a sighting at once, and an absence only once the window has passed with readings all through it:
         // a reading later than one missed sample means a stretch no reading covered.
         var window = options.CorroborationWindow;
-        var longestGap = options.PresenceSamplePeriod * SamplesAGapMaySpan;
+        var longestGap = options.LongestReadingGap;
         PresenceChange?[] said =
         [
             _presence.Read(Sensed(reading), now, window, longestGap),

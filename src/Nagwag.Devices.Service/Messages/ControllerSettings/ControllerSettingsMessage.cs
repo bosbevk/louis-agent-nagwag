@@ -26,9 +26,9 @@ public enum ControllerSettingsMessage
     WaitOutsideLimits,
 
     [Description("""
-        The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, which isn't shorter than
-        the corroboration window, Controller:CorroborationWindow {CorroborationWindow}. So the device service did not
-        start.
+        The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, and two of those aren't
+        shorter than the corroboration window, Controller:CorroborationWindow {CorroborationWindow}, so one late
+        reading could end a visit. So the device service did not start.
         """)]
     [Holes(typeof(SamplePeriodNotShorterHoles))]
     SamplePeriodNotShorter,

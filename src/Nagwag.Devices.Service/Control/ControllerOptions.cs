@@ -10,6 +10,10 @@ public sealed record ControllerOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Controller";
 
+    // How many sample periods may pass between two readings, one missed sample allowed, before the time between them
+    // counts as unknown.
+    private const int SamplesAGapMaySpan = 2;
+
     /// <summary>
     /// How long nobody may be sensed before presence counts as gone, and nobody within the interaction distance before
     /// a visitor counts as left.
@@ -27,6 +31,12 @@ public sealed record ControllerOptions
 
     /// <summary>How often the radar and the heat sensor are read.</summary>
     public TimeSpan PresenceSamplePeriod { get; init; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// The longest a reading of nobody may come after the one before and still count toward someone being gone: two
+    /// sample periods. A longer gap is a stretch nobody looked, so it starts the corroboration window again.
+    /// </summary>
+    public TimeSpan LongestReadingGap => PresenceSamplePeriod * SamplesAGapMaySpan;
 
     /// <summary>How far Watching's sweep turns the camera at each step, in degrees.</summary>
     public int SweepStepDegrees { get; init; } = 5;

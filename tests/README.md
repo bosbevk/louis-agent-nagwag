@@ -235,7 +235,8 @@ taken under.
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is
 refused as written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a
-sample period as long as the window and an observe time as long as the clear period are refused, that a sweep step
+sample period of half the window or more is refused beside one just under half that passes, that an observe time as
+long as the clear period is refused, that a sweep step
 wider than the range is refused beside one as wide that passes, that an interaction distance past the radar's reach
 is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
 `Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three

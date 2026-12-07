@@ -853,7 +853,9 @@ to 4,294,967,294 milliseconds, about 49.7 days, the range .NET's delay and timer
 holds once for every setting that is a wait. A wait outside it would pass the start and then fail when its timer is
 made, so it is refused here instead. The interaction distance and the sweep step must each be more than zero. A
 bare `"30"` still reads as thirty days, which is within the clock's range, so only how the setting is written guards
-against it. The sample period must be shorter than the corroboration window, Recovery's observe time shorter than its
+against it. Two sample periods must be shorter than the corroboration window, since a reading more than two periods
+after the last starts the window again, and a longer gap would let one late reading of nobody end a visit; the
+options say it once, as `LongestReadingGap`, which the edges ask too. Recovery's observe time must be shorter than its
 clear period, and the sweep step no wider than the camera's checked range. The interaction distance must be within
 what the radar can sense, which the presence sensor states for itself as `RadarReachMetres`, 5 metres for the pretend
 one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
@@ -1088,8 +1090,8 @@ This is the place to look things up.
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
-| `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults |
-| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, the sample period shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
+| `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
+| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
@@ -1112,7 +1114,7 @@ This is the place to look things up.
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
 | `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with |
 | `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles` |
-| `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, the sample period not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
+| `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
@@ -1195,7 +1197,7 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | `Controller:CorroborationWindow` | `00:00:10` | How long nobody may be sensed before presence is gone, and nobody near before a visitor has left |
 | `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
 | `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
-| `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read, shorter than the window |
+| `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read; two of them shorter than the window |
 | `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
 | `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
 | `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
@@ -1474,8 +1476,9 @@ The service's stop, while the reader waits or while it reads, ends it with no fu
 The `Control/` tests hold the controller. `ControllerOptionsValidatorTests` holds that the defaults pass; that each
 of the five waits at nothing, at half a millisecond and a millisecond past the longest is refused naming it and the
 range; that a negative wait is refused as it was written, and every wait at the clock's either end passes; that each
-of the two plain numbers at zero is refused naming it; a sample period as long as the window and an observe time as
-long as the clear period refused, a sweep step wider than the range refused beside one as wide that passes, and an
+of the two plain numbers at zero is refused naming it; a sample period of half the window, more than half, or the
+whole window refused beside one just under half that passes, an observe time as long as the clear period refused,
+a sweep step wider than the range refused beside one as wide that passes, and an
 interaction distance past the radar's reach refused beside one at it that passes; and that a duration written as a
 bare number, `"30"`, is read as thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and every wait
 outside refused, and the ends held to the platform: .NET's delay takes the longest wait on the device's clock and
