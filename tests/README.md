@@ -77,8 +77,8 @@ half means and that asking again gives a fresh reading; that two
 hotspots come back in order, inside a `ThermalReading`, and none as an empty list; and, with `HeldSensor`, a sensor
 kept mid-reading, that a cancelled call reaches the sensor's token, and that a change of state stops a reading at
 the sensor too, though the caller never cancelled, and the call answers an error; made deaf, a sensor that answers
-only after the state ended is answered as an error too, with no reading in it. A reading with no ticket, of either
-sensor, is refused and the sensor never asked.
+only after the state ended is answered, behind the real gate, "ask again", with no reading in it. A reading with
+no ticket, of either sensor, is refused and the sensor never asked.
 
 Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
 with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is

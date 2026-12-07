@@ -13,7 +13,7 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
-/// Reads the radar and the heat sensor every sample period, keeps only the halves the register holds as ok, and queues
+/// Reads the radar and the heat sensor every sample period, keeps only the halves trusted across the read, and queues
 /// what they say changed, stamped with the state the reading was taken in. A reading that fails is no evidence either
 /// way, and a run of them is reported on the register as sampling failing.
 /// </summary>

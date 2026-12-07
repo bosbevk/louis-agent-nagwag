@@ -10,8 +10,10 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
@@ -441,7 +443,7 @@ public class SensorToolsTests
 
     /// <summary>
     /// A sensor that ignores the state's end and answers after it is never answered: the reading belongs to a state
-    /// the camera has left, so the call answers an error, and no reading.
+    /// the camera has left, so behind the real gate the caller is asked again, with no reading.
     /// </summary>
     [TestCase(GetPresence)]
     [TestCase(GetHotspots)]
@@ -449,8 +451,16 @@ public class SensorToolsTests
     {
         var sensor = new HeldSensor(deaf: true);
         using var states = new CameraStates(new FakeTimeProvider());
-        var tools = ToolsOver(sensor, sensor, await CheckedRegisterAsync(sensor, sensor));
-        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(states));
+        var register = await CheckedRegisterAsync(sensor, sensor);
+        var tools = ToolsOver(sensor, sensor, register);
+        var readings = new CallPermissions(new HashSet<DeviceTool>
+        {
+            DeviceTool.MotionGetPresence,
+            DeviceTool.ThermalGetHotspots
+        });
+        var gate = new ToolGate(states, readings, register, NullLogger<ToolGate>.Instance);
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [],
+            filters: filters => filters.CallToolFilters.Add(gate.Guard));
         var reading = CallAsync(mcp.Client, name);
         await sensor.Reading.WaitAsync(Patience);
 
@@ -458,9 +468,11 @@ public class SensorToolsTests
         sensor.Release();
         var result = await reading;
 
+        var askAgain = MessageText.Template(GateMessage.StateChangedDuringCall);
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
+            Assert.That(result.Content.OfType<TextContentBlock>().Single().Text, Is.EqualTo(askAgain));
             Assert.That(result.StructuredContent, Is.Null);
         });
     }

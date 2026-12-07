@@ -31,8 +31,8 @@ public sealed class SensorTools
     private readonly PartCalls _calls;
 
     /// <summary>
-    /// The readings of whichever sensors this device has, each half of presence kept only while the register holds its
-    /// sensor as ok.
+    /// The readings of whichever sensors this device has, each half of presence kept only when its sensor's trust holds
+    /// across the read.
     /// </summary>
     public SensorTools(
         IPresenceSensor? presence, IThermalSensor? thermal, PresenceEvidence evidence, PartCalls calls)
@@ -53,7 +53,10 @@ public sealed class SensorTools
     /// <summary>The tools, as an MCP server lists and calls them.</summary>
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
-    /// <summary>What the radar and the heat sensor sense now, each on its own.</summary>
+    /// <summary>
+    /// What the radar and the heat sensor sense now, each on its own, a half answered only when its sensor's trust
+    /// holds across the read.
+    /// </summary>
     [Description("""
         Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and
         how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a

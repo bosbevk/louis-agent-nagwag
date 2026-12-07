@@ -1247,11 +1247,12 @@ and object schemas, the presence tool's schema naming its five parts and its des
 record with the radar and the heat apart, nothing left out, unseen or changed, and the same JSON as text, nothing
 sensed answered as nothing detected, two hotspots answered in order and none as an empty list, a cancelled call that
 reaches the sensor's token, a reading caught by a change of state stopped at the sensor and answered as an error, a
-reading a deaf sensor answers only after the state ended answered as an error too, with no reading in it, and each
-reading with no ticket refused with the sensor never asked. On pretend sensors that both read someone at 2 metres,
-it holds the radar marked down left out and named by its wire names, the heat sensor's half kept; the heat sensor
-marked down left out the same way, the radar's kept; and with both marked down, no reading at all and both named in
-order. With the health check unable to see the radar while its health is ok, it holds the radar's half empty,
+reading a deaf sensor answers only after the state ended answered, behind the real gate, "ask again" with no
+reading in it, and each reading with no ticket refused with the sensor never asked. On pretend sensors that both
+read someone at 2 metres, it holds the radar marked down left out and named by its wire names, the heat sensor's
+half kept; the heat sensor marked down left out the same way, the radar's kept; and with both marked down, no
+reading at all and both named in order. With the health check unable to see the radar while its health is ok, it
+holds the radar's half empty,
 nothing left out, and the radar named in `unseen` as `health_check_failed`, the heat sensor's half kept; a sensor
 down and unseen at once named in both; both halves counting again once the check sees them again; and presence
 sampling failing, or the thermal sensor unseen, leaving both halves and nothing unseen. Over `FailingPresence`, a

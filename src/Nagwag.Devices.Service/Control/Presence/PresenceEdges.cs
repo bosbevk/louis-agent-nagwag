@@ -4,9 +4,9 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
-/// Turns the presence sensors' readings, only the halves whose sensor is ok, into the changes the camera's states
-/// hear. Someone sensed, or in the zone, is said once in a state, at its first reading that shows it; gone and left
-/// are said once, when the corroboration window has passed with nobody there by the radar and every half that counts.
+/// Turns the trusted halves of the presence sensors' readings into the changes the camera's states hear, taking an
+/// unknown as neither presence nor absence. Each change is said once in a state: someone sensed, or in the zone, at
+/// the first reading that shows it, and gone or left once the window has passed with nobody there by the radar.
 /// </summary>
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
@@ -23,7 +23,7 @@ public sealed class PresenceEdges(ControllerOptions options)
     private long _generation;
 
     /// <summary>
-    /// The changes this reading makes, its failed halves already left out, taken in the state this ticket names, at
+    /// The changes this reading makes, its untrusted halves already left out, taken in the state this ticket names, at
     /// this time.
     /// </summary>
     public IReadOnlyList<PresenceChange> Observe(StateTicket ticket, DateTimeOffset now, PresenceReply reading)
