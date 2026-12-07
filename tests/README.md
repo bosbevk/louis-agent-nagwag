@@ -273,7 +273,8 @@ logged, a caller's pan refused as turning while the controller turns, and the co
 caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, and staying put when someone
 is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
 as the head's turn failing with the driver's inside, while a part's fault and a turn the stop or the state's end cuts
-off come out as they are. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its
+off come out as they are, and a turn one degree past the range is refused with the head never asked, while one to
+its edge goes through. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its
 state and its code and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning
 with its code and why; a change during a rest cancelling the retry; held work forgotten at the next change; a turn
 that fails as its state ends dropped as stale, neither retried nor held; and a failure whose message breaks lines

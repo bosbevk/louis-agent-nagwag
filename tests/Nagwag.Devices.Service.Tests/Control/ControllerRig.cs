@@ -85,8 +85,9 @@ internal sealed class ControllerRig : IAsyncDisposable
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
         var calls = new PartCalls(Register);
-        var head = new HeadTurns(camera, Work, calls);
-        var sweep = new Sweep(head, Options.Create(new CameraOptions()), options, Clock);
+        var range = Options.Create(new CameraOptions());
+        var head = new HeadTurns(camera, Work, calls, range);
+        var sweep = new Sweep(head, range, options, Clock);
         var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
         var actions = new ControllerActions(Register, Queue, options, Clock);

@@ -1,9 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 
@@ -18,6 +21,9 @@ public class HeadTurnsTests
 {
     /// <summary>The longest a test waits for a turn to end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>The camera's range by default, which the controller's turns are held to.</summary>
+    private static readonly PanLimits Range = new CameraOptions().Range;
 
     /// <summary>A driver's software failure comes out as the head's turn failing, the driver's own inside it.</summary>
     [Test]
@@ -102,18 +108,44 @@ public class HeadTurnsTests
     }
 
     /// <summary>
-    /// Turns the head of the rig's camera to 5 in the state it is in now, through its own part calls, and gives back
-    /// how the turn failed.
+    /// A turn one degree past the range is refused before the camera is taken, naming the angle, and the head is never
+    /// asked; a turn to the range's own edge goes through.
     /// </summary>
-    private static async Task<Exception?> TurnFailureAsync(ControllerRig rig, CancellationToken stoppingToken)
+    [Test]
+    public async Task ATurnPastTheRange_IsRefused_AndTheHeadIsNeverAsked()
+    {
+        var camera = new PretendCamera();
+        await using var rig = new ControllerRig(camera);
+        var edge = Range.MaxDegrees;
+
+        var past = await TurnFailureAsync(rig, CancellationToken.None, edge + 1);
+        var stayed = camera.Degrees;
+        var atTheEdge = await TurnFailureAsync(rig, CancellationToken.None, edge);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(past, Is.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That((past as ArgumentOutOfRangeException)?.ActualValue, Is.EqualTo(edge + 1));
+            Assert.That(stayed, Is.Zero);
+            Assert.That(atTheEdge, Is.Null);
+            Assert.That(camera.Degrees, Is.EqualTo(edge));
+        });
+    }
+
+    /// <summary>
+    /// Turns the head of the rig's camera to this angle, 5 unless given, in the state it is in now, through its own
+    /// part calls, within the camera's default range, and gives back how the turn failed.
+    /// </summary>
+    private static async Task<Exception?> TurnFailureAsync(
+        ControllerRig rig, CancellationToken stoppingToken, int degrees = 5)
     {
         var calls = new PartCalls(rig.Register);
-        var head = new HeadTurns(rig.Camera, rig.Work, calls);
+        var head = new HeadTurns(rig.Camera, rig.Work, calls, Options.Create(new CameraOptions()));
 
         // A turn that never ends times out here, and that is no answer the test asked about, so it isn't caught.
         try
         {
-            await head.TurnToAsync(5, rig.States.Ticket, stoppingToken).WaitAsync(Patience);
+            await head.TurnToAsync(degrees, rig.States.Ticket, stoppingToken).WaitAsync(Patience);
             return null;
         }
         catch (Exception failure) when (failure is not TimeoutException)

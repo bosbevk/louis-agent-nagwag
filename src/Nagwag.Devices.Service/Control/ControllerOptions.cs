@@ -16,7 +16,10 @@ public sealed record ControllerOptions
     /// </summary>
     public TimeSpan CorroborationWindow { get; init; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>How long Recovery waits with nobody there before the camera goes back to Watching.</summary>
+    /// <summary>
+    /// How long Recovery waits, by time alone, before the camera goes back to Watching. Someone sensed ends Recovery
+    /// first, but a stretch when presence can't be read counts toward it like any other.
+    /// </summary>
     public TimeSpan ClearPeriod { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>How near the radar must see someone, in metres, for them to be a visitor the camera talks to.</summary>

@@ -781,7 +781,10 @@ Only a change newer than both counts.
 Two states act on entry today, both in `ControllerActions`. Boot checks every part, as above. Recovery starts its
 clear period, a timer `StartTimer` hands back to the controller: it waits `ClearPeriod`, 30 seconds by default, on
 the device's clock, then queues `ClearPeriodEnded`, stamped with Recovery's ticket, which takes the camera back to
-Watching. A Recovery that ends sooner, or the controller's stop, cancels the wait, so its end is never said, and that
+Watching. It counts time alone, not time with nobody there: someone sensed ends Recovery first, but while presence
+can't be read, with the radar out or unseen, the wait goes on all the same, so someone standing still then doesn't
+hold the camera in Recovery. Whether it should is the policy for presence the radar can't settle, decided with
+N2.2.1.7. A Recovery that ends sooner, or the controller's stop, cancels the wait, so its end is never said, and that
 is no failure. The controller watches the timer as one of its own tasks, beside the sampler, the flow and the queue,
 without waiting for it, so it reads its next input at once. Any other failure of the timer, such as a clock that
 can't make it, fails the controller, and it is seen at once, even while the controller waits for its next input.
@@ -878,7 +881,10 @@ then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view
 by default, then turns the head back to 0, the straight ahead it was calibrated to. Someone sensed in those three
 seconds brings Detection, and the head stays where it was.
 
-Every turn goes through `HeadTurns`, the controller's one way to move the head. It takes the camera through
+Every turn goes through `HeadTurns`, the controller's one way to move the head. It holds the camera's checked range
+itself, as the pan tool does, since the device keeps its limits whoever asks: an angle past it throws
+`ArgumentOutOfRangeException` before the camera is taken or asked, and the supervisor holds it as the controller's
+own work failing, never the head's. Inside the range, it takes the camera through
 `CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
 16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
@@ -1074,7 +1080,7 @@ This is the place to look things up.
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
-| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
@@ -1183,7 +1189,7 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | Setting | Default | What it is |
 |---|---|---|
 | `Controller:CorroborationWindow` | `00:00:10` | How long nobody may be sensed before presence is gone, and nobody near before a visitor has left |
-| `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits before the camera goes back to Watching |
+| `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
 | `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
 | `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read, shorter than the window |
 | `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
@@ -1525,12 +1531,14 @@ the head back at 0 three seconds into Recovery, and staying where it was when so
 `HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
 makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
 itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.
-`OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the work held on the register
-with its state and `CameraOperationFailed`, logged as an error, the state, readiness and parts unmoved; each failure
-logged as a warning with its code and the driver's own word of why; a change during a rest cancelling the retry; held
-work forgotten at the next change; a turn that fails as its state ends dropped as stale, neither retried nor held;
-and a failure whose message carries a line break, an escape and a bell logged as one clean line each time it fails,
-and the held line with its code alone. The `Control/Work/Failures/` tests sit with the classes they test.
+A turn one degree past the range is refused, naming the angle, with the head never asked, while one to the range's
+edge goes through. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
+work held on the register with its state and `CameraOperationFailed`, logged as an error, the state, readiness and
+parts unmoved; each failure logged as a warning with its code and the driver's own word of why; a change during a
+rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as
+stale, neither retried nor held; and a failure whose message carries a line break, an escape and a bell logged as
+one clean line each time it fails, and the held line with its code alone. The `Control/Work/Failures/` tests sit
+with the classes they test.
 `WorkFailuresTests` holds the head's turn failing as a camera operation, and any other failure as the controller's own
 work, even one of the type a driver throws with a driver's message, an out-of-range argument, a timeout or a
 cancellation; and the head's turn told by the driver's own failure inside it, any other failure as it is.
