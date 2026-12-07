@@ -21,7 +21,8 @@
         "name": "DeviceResource",
         "kind": "enum",
         "members": [
-          "CameraFrame = camera_frame"
+          "CameraFrame = camera_frame",
+          "Health = health"
         ]
       },
       {

@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver.",
   "classes": {
     "types": [
       {
@@ -63,7 +63,8 @@
           "+MarkDown(part, reason): a newer version",
           "  a part keeps only a newer write",
           "+Check(rule): met, or the parts that fail it",
-          "+HeldWork, MarkWorkHeld, ClearHeldWork"
+          "+HeldWork, MarkWorkHeld, ClearHeldWork",
+          "+Report(state): HealthReply, in one go"
         ]
       },
       {
@@ -71,7 +72,27 @@
         "name": "Readiness",
         "kind": "enum",
         "members": [
-          "Waiting, Ready, Lost"
+          "Waiting, Ready, Lost",
+          "  the contract's, by its wire names"
+        ]
+      },
+      {
+        "id": "reply",
+        "name": "HealthReply",
+        "kind": "record",
+        "members": [
+          "+State, Readiness, Parts, HeldWork?",
+          "  the contract's"
+        ]
+      },
+      {
+        "id": "resource",
+        "name": "HealthResource",
+        "kind": "class",
+        "members": [
+          "+Address: nagwag://health",
+          "+ReadAsync(request, token): one JSON text",
+          "  the state now, and the register's Report"
         ]
       },
       {
@@ -125,6 +146,10 @@
       { "from": "builder", "to": "fitted", "kind": "holds" },
       { "from": "fitted", "to": "register", "kind": "creates" },
       { "from": "fitted", "to": "calls", "kind": "creates" },
+      { "from": "fitted", "to": "resource", "kind": "creates" },
+      { "from": "resource", "to": "register", "kind": "holds" },
+      { "from": "register", "to": "reply", "kind": "creates" },
+      { "from": "reply", "to": "readiness", "kind": "holds" },
       { "from": "profile", "to": "policy", "kind": "holds" },
       { "from": "profile", "to": "rule", "kind": "holds" },
       { "from": "register", "to": "profile", "kind": "holds" },

@@ -37,6 +37,8 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
         {
             // A picture is read wherever its capture was let in; the state since doesn't take its link back.
             (DeviceResource.CameraFrame, _) => true,
+            // The health is read in every state, Fault above all, where it says what went wrong.
+            (DeviceResource.Health, _) => true,
             _ => false
         };
 

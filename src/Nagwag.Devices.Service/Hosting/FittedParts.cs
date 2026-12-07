@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
@@ -117,7 +118,7 @@ internal sealed class FittedParts
         services.AddSingleton(CreateCameraTools);
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => AddTools(server, cameraTools.ServerTools));
-        services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
+        services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddResource);
     }
 
     /// <summary>
@@ -172,14 +173,16 @@ internal sealed class FittedParts
     }
 
     /// <summary>
-    /// Keeps the device's health: a register of the parts given, each answered for by its own driver, and the one way
-    /// every call reaches a driver.
+    /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way
+    /// every call reaches a driver, and the health served for reading.
     /// </summary>
     private void AddHealth(IServiceCollection services, DeviceProfile profile)
     {
         var fitted = _fitted.ToHashSet();
         services.AddSingleton(provider => new HealthRegister(profile, fitted, DriversOf(provider)));
         services.AddSingleton<PartCalls>();
+        services.AddSingleton<HealthResource>();
+        services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
     }
 
     /// <summary>Every part given that answers its health, the camera's frame store with the camera.</summary>
@@ -221,17 +224,17 @@ internal sealed class FittedParts
         return new EventLedger(area, closed, logger);
     }
 
-    /// <summary>Puts the pictures' resource in the list the MCP server offers.</summary>
-    private static void AddFrameResource(McpServerOptions server, FrameResource frames)
+    /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
+    private static void AddResource(McpServerOptions server, McpServerResource resource)
     {
         server.ResourceCollection ??= [];
-        server.ResourceCollection.Add(frames);
+        server.ResourceCollection.Add(resource);
     }
 
     /// <summary>Puts a part's tools in the list the MCP server offers, beside any other part's.</summary>
     private static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
     {
-        server.ToolCollection ??= new McpServerPrimitiveCollection<McpServerTool>();
+        server.ToolCollection ??= [];
         foreach (var tool in tools)
             server.ToolCollection.Add(tool);
     }

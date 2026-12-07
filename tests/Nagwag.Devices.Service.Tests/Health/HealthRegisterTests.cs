@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
@@ -355,7 +356,7 @@ public class HealthRegisterTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(register.HeldWork, Is.EqualTo(new HealthRegister.HeldWorkReport(
+            Assert.That(register.HeldWork, Is.EqualTo(new HeldWork(
                 OperatingState.Watching, "InvalidOperationException: the sweep lost its place")));
             Assert.That(answered, Is.EqualTo(new HealthRegister.ReadinessReport(Readiness.Ready, 1)));
             Assert.That(heard, Is.Empty);

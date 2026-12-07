@@ -10,5 +10,8 @@ namespace Nagwag.Devices.Contract.Tools;
 public enum DeviceResource
 {
     /// <summary>A picture the camera took, read back by its link.</summary>
-    [WireName("camera_frame")] CameraFrame
+    [WireName("camera_frame")] CameraFrame,
+
+    /// <summary>How the device is doing, as its health register and its state stand now.</summary>
+    [WireName("health")] Health
 }

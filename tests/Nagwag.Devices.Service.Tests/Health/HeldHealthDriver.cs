@@ -11,6 +11,16 @@ internal sealed class HeldHealthDriver : IReportsHealth
     private readonly Lock _gate = new();
     private readonly List<TaskCompletionSource<IReadOnlyList<PartHealth>>> _checks = [];
 
+    /// <summary>How many checks the driver has been asked for so far.</summary>
+    public int Asked
+    {
+        get
+        {
+            lock (_gate)
+                return _checks.Count;
+        }
+    }
+
     /// <summary>A check that waits for the test's answer, or ends when its caller gives up.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken)
     {

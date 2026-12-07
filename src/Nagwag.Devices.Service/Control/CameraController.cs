@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;

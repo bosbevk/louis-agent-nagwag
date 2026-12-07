@@ -41,6 +41,11 @@ public class ReadGateTests
     public void ACameraFrame_IsReadable_InEveryState([Values] OperatingState state) =>
         Assert.That(ReadGate.Allows(DeviceResource.CameraFrame, state), Is.True);
 
+    /// <summary>The device's health may be read whatever state the camera is in, Fault above all.</summary>
+    [Test]
+    public void TheHealth_IsReadable_InEveryState([Values] OperatingState state) =>
+        Assert.That(ReadGate.Allows(DeviceResource.Health, state), Is.True);
+
     /// <summary>
     /// An address nothing serves goes on to the SDK, which answers it exactly as it does with no gate, and nothing is
     /// logged.

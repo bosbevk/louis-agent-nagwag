@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Control;

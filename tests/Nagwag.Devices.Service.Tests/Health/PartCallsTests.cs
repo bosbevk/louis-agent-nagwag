@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
@@ -43,9 +44,13 @@ public class PartCallsTests
     {
         var answer = await _calls.RunAsync(Capture, _ => Task.FromResult(42), CancellationToken.None);
 
-        Assert.That(answer, Is.EqualTo(42));
-        Assert.That(ConditionOf(DevicePart.CameraModule), Is.EqualTo(PartCondition.Unavailable));
-        Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Is.EqualTo(42));
+            Assert.That(ConditionOf(DevicePart.CameraModule), Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(ReasonOf(DevicePart.CameraModule),
+                Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
+        });
     }
 
     /// <summary>
@@ -59,9 +64,12 @@ public class PartCallsTests
         var thrown = Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
 
-        Assert.That(thrown, Is.SameAs(fault));
-        Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo("no frame for two seconds"));
-        Assert.That(_register.Readiness, Is.EqualTo(Readiness.Lost));
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.SameAs(fault));
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo("no frame for two seconds"));
+            Assert.That(_register.Readiness, Is.EqualTo(Readiness.Lost));
+        });
     }
 
     /// <summary>A cancellation, and an argument the driver refused, are no fault: nothing is marked down.</summary>
@@ -92,10 +100,15 @@ public class PartCallsTests
         Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
 
-        Assert.That(ConditionOf(DevicePart.HeadPosition), Is.EqualTo(PartCondition.Unavailable));
-        Assert.That(ReasonOf(DevicePart.HeadPosition), Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
-        Assert.That(_log.Lines,
-            Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.FailedPartNotInCall, mismatch)) }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(ConditionOf(DevicePart.HeadPosition), Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(ReasonOf(DevicePart.HeadPosition),
+                Is.EqualTo(MessageText.Template(HealthMessage.NotCheckedYet)));
+            Assert.That(_log.Lines,
+                Is.EqualTo(
+                    new[] { (LogLevel.Warning, MessageText.Format(HealthMessage.FailedPartNotInCall, mismatch)) }));
+        });
     }
 
     /// <summary>A fault from a call that answers a value marks its part down too.</summary>

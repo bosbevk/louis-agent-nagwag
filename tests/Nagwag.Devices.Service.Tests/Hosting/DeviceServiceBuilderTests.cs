@@ -139,21 +139,32 @@ public class DeviceServiceBuilderTests
         });
     }
 
-    /// <summary>A complete camera serves the five tools of its parts, and its pictures' resource.</summary>
+    /// <summary>
+    /// A complete camera serves the five tools of its parts, its pictures' address as a template, and its health as
+    /// the one resource listed.
+    /// </summary>
     [Test]
-    public async Task ACompleteCamera_ListsItsFiveTools_AndItsPictures()
+    public async Task ACompleteCamera_ListsItsFiveTools_ItsPictures_AndItsHealth()
     {
         await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
 
         var tools = await device.Client.ListToolsAsync();
+        var templates = await device.Client.ListResourceTemplatesAsync();
+        var resources = await device.Client.ListResourcesAsync();
 
-        Assert.That(tools.Select(tool => tool.Name),
-            Is.EquivalentTo(new[]
-            {
-                "camera_set_pan", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
-                "audio_speak"
-            }));
-        Assert.That(device.Client.ServerCapabilities.Resources, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tools.Select(tool => tool.Name),
+                Is.EquivalentTo(new[]
+                {
+                    "camera_set_pan", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
+                    "audio_speak"
+                }));
+            Assert.That(device.Client.ServerCapabilities.Resources, Is.Not.Null);
+            Assert.That(templates.Select(template => template.Name).ToList(), Is.EqualTo(new[] { "camera_frame" }));
+            Assert.That(resources.Select(resource => (resource.Name, resource.Uri)).ToList(),
+                Is.EqualTo(new[] { ("health", "nagwag://health") }));
+        });
     }
 
     /// <summary>

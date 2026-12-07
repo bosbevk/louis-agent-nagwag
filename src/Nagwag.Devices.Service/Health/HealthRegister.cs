@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Messages.Health;
 
@@ -26,7 +27,7 @@ public sealed class HealthRegister
     private readonly HashSet<DevicePart> _answered = [];
     private long _version;
     private long _revision;
-    private HeldWorkReport? _heldWork;
+    private HeldWork? _heldWork;
 
     /// <summary>
     /// A register for this profile, the parts the device was given, and the drivers that answer for them.
@@ -45,7 +46,7 @@ public sealed class HealthRegister
         get
         {
             lock (_gate)
-                return [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
+                return PartsNow();
         }
     }
 
@@ -53,7 +54,7 @@ public sealed class HealthRegister
     /// The camera's own work its controller has stopped trying, if any. It stands apart from the parts: a software
     /// failure is no part's fault, so it never touches readiness.
     /// </summary>
-    internal HeldWorkReport? HeldWork
+    internal HeldWork? HeldWork
     {
         get
         {
@@ -101,6 +102,16 @@ public sealed class HealthRegister
     }
 
     /// <summary>
+    /// How the device is doing in this state, read in one go: its readiness, every part and the held work, as they
+    /// stand together. Nothing is asked of a driver.
+    /// </summary>
+    public HealthReply Report(OperatingState state)
+    {
+        lock (_gate)
+            return new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork);
+    }
+
+    /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
     /// with why.
     /// </summary>
@@ -119,7 +130,7 @@ public sealed class HealthRegister
     /// <summary>Keeps the work the controller stopped trying in this state, with a short word of why.</summary>
     internal void MarkWorkHeld(OperatingState state, string error)
     {
-        var held = new HeldWorkReport(state, error);
+        var held = new HeldWork(state, error);
         lock (_gate)
             _heldWork = held;
     }
@@ -178,6 +189,9 @@ public sealed class HealthRegister
             ReadinessChanged?.Invoke(changed);
     }
 
+    /// <summary>Every part as it stands, in the inventory's order.</summary>
+    private IReadOnlyList<PartHealth> PartsNow() => [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
+
     /// <summary>News asked for at this version is newer than the part's last write.</summary>
     private bool IsNewer(DevicePart part, long asked) => asked > _written.GetValueOrDefault(part);
 
@@ -219,9 +233,4 @@ public sealed class HealthRegister
 
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
     public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
-
-    /// <summary>
-    /// The camera's own work its controller stopped trying, in the state it was held in, and a short word of why.
-    /// </summary>
-    internal sealed record HeldWorkReport(OperatingState State, string Error);
 }

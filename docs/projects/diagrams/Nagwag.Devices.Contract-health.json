@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason. A driver throws PartFailedException, naming the part and why, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth and any HeldWork.",
   "classes": {
     "types": [
       {
@@ -85,6 +85,37 @@
           "  a reason never blank",
           "  a hardware fault, and nothing else"
         ]
+      },
+      {
+        "id": "reply",
+        "name": "HealthReply",
+        "kind": "record",
+        "members": [
+          "+State: OperatingState",
+          "+Readiness, Parts",
+          "+HeldWork?",
+          "  one snapshot of the whole device"
+        ]
+      },
+      {
+        "id": "readiness",
+        "name": "Readiness",
+        "kind": "enum",
+        "members": [
+          "Waiting = waiting",
+          "Ready = ready",
+          "Lost = lost"
+        ]
+      },
+      {
+        "id": "held",
+        "name": "HeldWork",
+        "kind": "record",
+        "members": [
+          "+State: OperatingState",
+          "+Error",
+          "  software, no part's fault"
+        ]
       }
     ],
     "relations": [
@@ -95,7 +126,10 @@
       { "from": "reports", "to": "health", "kind": "creates" },
       { "from": "health", "to": "part", "kind": "holds" },
       { "from": "health", "to": "condition", "kind": "holds" },
-      { "from": "failed", "to": "part", "kind": "holds" }
+      { "from": "failed", "to": "part", "kind": "holds" },
+      { "from": "reply", "to": "readiness", "kind": "holds" },
+      { "from": "reply", "to": "health", "kind": "holds" },
+      { "from": "reply", "to": "held", "kind": "holds" }
     ]
   }
 }

@@ -85,17 +85,18 @@
         "name": "HealthRegister",
         "kind": "class",
         "members": [
-          "+HeldWork: HeldWorkReport?",
+          "+HeldWork: HeldWork?",
           "+MarkWorkHeld(state, error)",
           "+ClearHeldWork()"
         ]
       },
       {
         "id": "held",
-        "name": "HeldWorkReport",
+        "name": "HeldWork",
         "kind": "record",
         "members": [
-          "+State, Error"
+          "+State, Error",
+          "  the contract's, at most 200 letters"
         ]
       }
     ],

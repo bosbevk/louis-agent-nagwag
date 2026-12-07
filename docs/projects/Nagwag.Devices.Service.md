@@ -230,7 +230,8 @@ takes no input.
 
 The server also says it serves resources. Asked with `resources/templates/list`, it lists one template, the pictures'
 address with the capture's id left open, `nagwag://camera/{deviceId}/frames/{captureId}` with the device's id written
-in, of type `image/jpeg`. Asked with `resources/list`, it lists nothing, since no picture is there until one is taken.
+in, of type `image/jpeg`. Asked with `resources/list`, it lists one resource, the device's health at
+`nagwag://health`, as part 12 tells. No picture is listed, since none is there until one is taken.
 
 The service serves MCP stateless, so each request stands alone.
 
@@ -413,7 +414,7 @@ is the watcher's identity's to hold, in part 3.
 
 ### 12. How each part is doing: the health register
 
-![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it](diagrams/Nagwag.Devices.Service-health.svg)
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health](diagrams/Nagwag.Devices.Service-health.svg)
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
@@ -425,7 +426,8 @@ Only a part's driver can say the part is ok. `RefreshAsync` asks each driver the
 store, which answers its own part ok for as long as the service runs. The register keeps what each driver answers
 for a part that was given and that the profile monitors, and leaves out any other answer.
 
-From those answers the register works out whether the device is ready, its `Readiness`. The device is lost once a
+From those answers the register works out whether the device is ready, its readiness, one of the contract's
+`Readiness` values: waiting, ready or lost. The device is lost once a
 required part has answered anything but ok, a degraded one too, or once every part of a capability has failed or
 wasn't given. It's ready once every required part and at least one part of each capability have answered ok. Until
 then it waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
@@ -461,10 +463,19 @@ refused at the gate, as part 18 tells; a caller's cancellation marks nothing dow
 while the service runs.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
-failed too often to try again. `HeldWork` is that report, a `HeldWorkReport` of the state the work belonged to and a
-short word of why. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it, under the register's own lock. Neither
-moves the readiness or its revision, and neither raises `ReadinessChanged`, so held work never takes the camera to
-Fault. Part 17 tells when it is kept and when it is forgotten.
+failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
+belonged to and a short word of why, at most 200 letters. `MarkWorkHeld` keeps it and `ClearHeldWork` forgets it,
+under the register's own lock. Neither moves the readiness or its revision, and neither raises `ReadinessChanged`, so
+held work never takes the camera to Fault. Part 17 tells when it is kept and when it is forgotten.
+
+Anyone outside reads all of this at one address, `nagwag://health`, through MCP's `resources/read`. `HealthResource`
+serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it. A read asks the
+register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order and
+the held work, if any, all taken in one go under the register's lock. That's the contract's `HealthReply`, and the
+resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state, part
+and condition is written by its wire name, such as `camera_module` and `not_fitted`. A read only reports what the
+register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
+every state, Fault above all, as part 18 tells.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -784,7 +795,9 @@ go on, and the SDK answers it exactly as it would with no gate there, and nothin
 Otherwise the gate reads the matched resource's name as one of the contract's `DeviceResource` names and asks that
 resource's rule, by the camera's state now. A picture, `camera_frame`, is read in every state, Boot and Fault too:
 its capture was let in, and the state since doesn't take its link back. So a picture taken in Recovery is read
-there, read the same once the camera is back in Watching, and its stamp still says Recovery.
+there, read the same once the camera is back in Watching, and its stamp still says Recovery. The device's health,
+`health`, is read in every state too: Fault is where it matters most, since it says which part took the camera
+there and why.
 
 A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
 not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
@@ -806,7 +819,7 @@ This is the place to look things up.
 |---|---|
 | `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, and the part calls |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
 | `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
@@ -833,7 +846,7 @@ This is the place to look things up.
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
 | `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
-| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its name is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its name is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, answers the ticket or the refusal that names the tool |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
@@ -870,8 +883,8 @@ This is the place to look things up.
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, a `HeldWorkReport` of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
-| `Health/Readiness.cs` | Whether the device is ready: waiting, ready or lost |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and why, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part and the held work, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
@@ -937,7 +950,8 @@ Then the pretend device and the real one refuse alike.
 
 A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
 resource takes its name from there. It also needs its own rule in `ReadGate.Allows`, saying in which states it may
-be read. Until it has one, the read gate answers every read of it as not found and logs why.
+be read. Until it has one, the read gate answers every read of it as not found and logs why. `FittedParts` puts it in
+the server's list through `AddResource`, as it does the pictures and the health.
 
 A new part is a new `With` method on the builder, taking the part's interface from the contract and handing it to a
 new `Fit` on `FittedParts`. Its tools are registered in `FittedParts.Register` only when it's given, as the camera's,
@@ -1028,17 +1042,17 @@ Every hosting and guard test builds a complete camera through `CompleteCamera`, 
 leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder given nothing, refused for its
 camera module, a camera with no speaker, refused naming it, and one with nothing that senses presence, refused
 naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It holds that the
-register starts with each part as the builder was given it, and that a complete camera lists its five tools and
-declares its pictures' resource. It holds that the range is read as an option, that one leaving out 0 is refused
-beside two ending at 0 that start, and that a narrower range is the one the tool keeps. It holds that the device's id is
-read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
-name, beside four plain ones that start. It holds that the area is read as an option, that a camera with none is
-refused naming the setting, and that six areas that aren't plain names are refused by name, beside three plain ones
-that start. It holds that a camera given no event flow is refused, saying so, and that an interaction distance past
-the radar's reach stops the start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts
-first among the arguments, so a test that sets an area of its own wins, and `CompleteCamera` gives it the pretend
-event flow. `CameraOptionsValidatorTests` holds that the range is checked against the
-camera's own reach, even beside another part that pans further, registered after the camera.
+register starts with each part as the builder was given it, and that a complete camera lists its five tools, its
+pictures' address as its one template and its health as its one resource. It holds that the range is read as an
+option, that one leaving out 0 is refused beside two ending at 0 that start, and that a narrower range is the one the
+tool keeps. It holds that the device's id is read as an option, that the default starts the service, and that seven
+ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
+as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
+refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,
+and that an interaction distance past the radar's reach stops the start, naming both. Every test's camera watches
+`front-yard`, which `CompleteCamera` puts first among the arguments, so a test that sets an area of its own wins, and
+`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that the range is checked
+against the camera's own reach, even beside another part that pans further, registered after the camera.
 The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
 each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
 with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
@@ -1060,6 +1074,13 @@ own reason, and a need never met by a part degraded, not checked yet, not fitted
 holds that a call that works answers what the driver answered, that a fault for the call's part marks it down and
 reaches the caller as the same exception, that a cancellation or a refused argument marks nothing, and that a fault
 for another part marks nothing and is logged, through `RecordingLogger`.
+`HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in memory.
+The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
+readiness, and every part in the inventory's order by its wire name, an ok camera module, a thermal sensor not fitted
+and microphones not monitored with their reason among them, and no held work. Held work is read with its state and its
+word of why. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not
+checked yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the
+camera module unavailable with the reason it was marked down with.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
@@ -1137,7 +1158,8 @@ words, naming the tool and the state, and seven that their state allows reaching
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
 tool refused. It holds the thermal reading refused with its sensor marked down, naming the part, how it is and why,
 presence still answered with either sensor down, and refused in Fault with both down, naming each with its reason.
-`ReadGateTests` holds the read gate. A picture is readable in each of the nine states. An address nothing serves
+`ReadGateTests` holds the read gate. A picture and the health are each readable in all nine states. An address
+nothing serves
 gets exactly the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read:
 its reader hears the SDK's not-found and the service logs one warning naming its address, both behind the gate alone
 and in the whole service through `CameraScenario`. And a picture taken in Recovery is read there, read the same back

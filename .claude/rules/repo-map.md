@@ -15,14 +15,17 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool, and a camera
-                               # picture's resource name in DeviceResource; in Aim/, a mount
+                               # today five tools' names in DeviceTool, and the resources'
+                               # names, a camera's picture and a device's health, in
+                               # DeviceResource; in Aim/, a mount
                                # that turns, IPanMount, with its own Reach as PanLimits;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
-                               # that isn't finite; Health/, each part's health;
+                               # that isn't finite; Health/, each part's health, and in
+                               # Health/Reporting/ the device's whole HealthReply, with its
+                               # Readiness and its HeldWork;
                                # State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix
@@ -56,7 +59,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # put together by DeviceServiceBuilder from the parts a
                                # device has, each registered by Hosting/FittedParts,
                                # refusing one its Health/DeviceProfile needs,
-                               # each part's health kept in Health/HealthRegister and a
+                               # each part's health kept in Health/HealthRegister, read at
+                               # nagwag://health through Health/Reporting/HealthResource, and a
                                # driver's fault marked down by Health/PartCalls; on the loopback
                                # address only, with Kestrel given no settings to read
                                # and Guards/LoopbackGuard refusing an address setting,

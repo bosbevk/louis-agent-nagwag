@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.State;

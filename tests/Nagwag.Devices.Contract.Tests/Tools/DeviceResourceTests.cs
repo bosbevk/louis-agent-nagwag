@@ -32,6 +32,11 @@ public class DeviceResourceTests
     public void CameraFrame_TravelsAsCameraFrame() =>
         Assert.That(WireNameOf(DeviceResource.CameraFrame), Is.EqualTo("camera_frame"));
 
+    /// <summary>A device's health travels as health.</summary>
+    [Test]
+    public void Health_TravelsAsHealth() =>
+        Assert.That(WireNameOf(DeviceResource.Health), Is.EqualTo("health"));
+
     /// <summary>Reads the name a resource is marked with, or nothing when it isn't marked.</summary>
     private static string? WireNameOf(DeviceResource resource) =>
         typeof(DeviceResource).GetField(resource.ToString())!.GetCustomAttribute<WireNameAttribute>()?.Name;

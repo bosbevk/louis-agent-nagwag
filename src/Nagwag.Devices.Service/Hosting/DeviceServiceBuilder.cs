@@ -153,7 +153,7 @@ public sealed class DeviceServiceBuilder
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
         // part's token. The camera's state is one for the whole device, on the system's clock unless a test gives its
         // own first, and the camera's and the speaker's turns are taken under its gate. Each part given adds its own
-        // tools, and the camera its pictures' resource.
+        // tools, the camera its pictures' resource, and every device its health's.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();

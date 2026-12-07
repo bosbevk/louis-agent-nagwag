@@ -1,7 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.State;
@@ -51,7 +51,7 @@ public class OngoingWorkTests
             Assert.That(third, Is.InRange(TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(4.5)));
             Assert.That(fourth, Is.InRange(TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6.5)));
             Assert.That(camera.Asked, Is.EqualTo(4));
-            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HealthRegister.HeldWorkReport(Watching, Why)));
+            Assert.That(rig.Register.HeldWork, Is.EqualTo(new HeldWork(Watching, Why)));
             Assert.That(rig.States.Current, Is.EqualTo(Watching));
             Assert.That(after, Is.EqualTo(before));
             Assert.That(rig.Register.Parts.Select(health => health.Condition),

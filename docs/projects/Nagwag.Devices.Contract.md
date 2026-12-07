@@ -39,9 +39,9 @@ tests hold every member of `DeviceTool` to the strictest of them, the framework'
 underscores or hyphens. So a tool added later is checked the moment it's named.
 
 A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
-`DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`. The device
-registers the resource under that name, and its read gate knows the resource by it, so the two can't drift apart.
-The tests hold every resource's name to the same rule as a tool's.
+`DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`, and a device's
+health, `Health`, as `health`. The device registers the resource under that name, and its read gate knows the
+resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
 ### 2. A range of angles that answers for itself
 
@@ -139,7 +139,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart and a PartCondition, and PartFailedException names a DevicePart; HealthReply holds the device's Readiness, every PartHealth and any HeldWork](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -157,6 +157,14 @@ When a driver's call meets a hardware fault, the driver throws `PartFailedExcept
 as "no frame for two seconds". The reason becomes the part's health, so a blank one is refused, naming `reason`. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
+
+How the whole device is doing travels as one record, `HealthReply`, in `Health/Reporting/`. It holds the camera's
+operating state, its readiness, every part's `PartHealth` and the work its controller stopped trying, if any. The
+readiness is a `Readiness`: waiting, while something needed hasn't answered yet; ready, once every needed part has
+answered ok; or lost, once a needed part has answered that it isn't. Each travels by its own name, `waiting`, `ready`
+or `lost`. The held work is a `HeldWork`, the state the work belonged to and a short word of why; it is software, no
+part's fault, so it never moves the readiness. The device service answers this record when its health is read, and
+the same shape is the one a device's health takes wherever it goes.
 
 ### 9. The camera's nine states
 
@@ -207,7 +215,7 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
-| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` |
+| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
 | `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
 | `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
@@ -227,6 +235,9 @@ This is the place to look things up.
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts` and its `HeldWork`, if any |
+| `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
+| `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, a short word of why |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
@@ -253,9 +264,9 @@ real driver keep the same one. Nothing here may reference another project of Nag
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
 its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
-resource, and that a camera's picture is listed as `camera_frame`. `PanLimitsTests`, in `Aim/`, works on the camera
-eye's range, -35 to 35. It holds that both ends and straight ahead are allowed, and that one degree past either end
-is refused. And it holds that a backwards range can't be made.
+resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
+`PanLimitsTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and straight ahead
+are allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
@@ -269,8 +280,9 @@ are refused, naming `Metres`.
 thirteen. It holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, and that
 each is refused with an empty or blank reason, naming `Reason`. It holds that every part and every condition has a
 wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
-and the speaker, and refuses an empty or blank reason. `OperatingStateTests`, in `State/`, holds that the states are
-Rev L's nine, in its order, each with the name written on it.
+and the speaker, and refuses an empty or blank reason. `ReadinessTests`, in `Health/Reporting/`, holds that a
+readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `OperatingStateTests`, in
+`State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
 
 `EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
 one isn't valid, that an id equals its copy and finds its entry as a dictionary's key, and that its text is a Guid's.

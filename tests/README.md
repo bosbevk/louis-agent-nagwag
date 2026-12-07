@@ -4,14 +4,14 @@ One test project for each project in `src/`, named for it with `.Tests` at the e
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
-name that keeps the same rule, a camera's picture as `camera_frame`. It also holds the contract's records to
-their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
-grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. And it
-holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds the event flow's
-two ids, an event's and an alert request's, which are never default, never equal another new one and never stand in
-for each other or for a Guid, and its two inputs, which refuse a default id or a blank area. Its tests run offline, on
-NUnit, with
-`dotnet test tests/Nagwag.Devices.Contract.Tests`.
+name that keeps the same rule, a camera's picture as `camera_frame` and its health as `health`. A device's
+readiness travels as `waiting`, `ready` or `lost`, and those three are all there are. It also holds the contract's
+records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
+32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
+endless. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
+the event flow's two ids, an event's and an alert request's, which are never default, never equal another new one and
+never stand in for each other or for a Guid, and its two inputs, which refuse a default id or a blank area. Its tests
+run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
 through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
@@ -111,6 +111,11 @@ a part degraded, not checked yet, not fitted or not monitored never meets a need
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
+`Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
+joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
+and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
+among them. Held work is read with its state and why, a read over a driver that never answers asks it nothing, and
+the whole service answers its health in Fault, naming the part that took it there and why.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
@@ -144,11 +149,11 @@ that isn't one of the device's tools is refused too. With the thermal sensor mar
 naming the part, how it is and why. Presence still answers with either sensor down, and with both down, in Fault,
 it is refused, naming each sensor with its own reason.
 
-`ReadGateTests` holds the read gate in front of every resource read. A picture is readable in each of the nine
-states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource served under a
-name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service logs one warning
-naming the address, with the gate alone and in the whole service. A picture taken in Recovery is read there, read the
-same back in Watching, and its stamp says Recovery with the generation it was taken under.
+`ReadGateTests` holds the read gate in front of every resource read. A picture and the health are each readable in
+all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
+served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service
+logs one warning naming the address, with the gate alone and in the whole service. A picture taken in Recovery is
+read there, read the same back in Watching, and its stamp says Recovery with the generation it was taken under.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
 that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a
@@ -213,12 +218,13 @@ complete camera through `CompleteCamera` unless it is about a part left out. `De
 the builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given
 nothing, the speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor
 is built, and its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete
-camera lists its five tools and declares its pictures' resource, and the web host change is internal, for the tests
-alone. It refuses an address setting before anything is built, even one a web host change adds. The camera's range
-is read as an option, one set the wrong way round, leaving out 0 or wider than the camera turns is refused before the
-service serves, one ending at 0 starts, and a narrower one is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
-that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the
-camera watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
+camera lists its five tools, its pictures' address as its one template and its health as its one resource, and the
+web host change is internal, for the tests alone. It refuses an address setting before anything is built, even one a
+web host change adds. The camera's range is read as an option, one set the wrong way round, leaving out 0 or wider
+than the camera turns is refused before the service serves, one ending at 0 starts, and a narrower one is the range
+the tool keeps. The device's id is read as an option too: the default starts the service, and an id that isn't a
+plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera
+watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
 `front yard`, stops it naming the area. A camera given no event flow is refused, and an interaction distance past the
 radar's reach stops the start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the program's arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend
