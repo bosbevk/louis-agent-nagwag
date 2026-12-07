@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- A test's own program: the device service put together as its real program puts it, on the pretend devices,
-       but given a board's flow that fails, so a test can start it as a process and read how it ends. It ships
-       nowhere, and only the service's integration tests start it. -->
+  <!-- A test's own program: the service's own CameraComposition, built and run as its real program does, but handed
+       a board's flow that fails, so a test can start it as a process and read how it ends. It ships nowhere, and
+       only the service's integration tests start it. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Devices.Service.FailingHost</RootNamespace>

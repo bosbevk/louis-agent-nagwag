@@ -63,7 +63,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # the speaker's audio_speak, SpeechTools, within
                                # Speech/SpeechLimits, one utterance at a time by
                                # Speech/SpeechTurn;
-                               # put together by DeviceServiceBuilder from the parts a
+                               # put together once, in Hosting/CameraComposition, which
+                               # the program and the failing host hand only their flow,
+                               # by DeviceServiceBuilder from the parts a
                                # device has, each registered by Hosting/FittedParts,
                                # which pairs each driver with its parts, once,
                                # refusing one its Health/DeviceProfile needs,

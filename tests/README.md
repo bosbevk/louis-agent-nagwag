@@ -339,6 +339,8 @@ event flow.
 In `Settings/`, `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach
 even when another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `WaitLimitsTests` holds the waits allowed to .NET's own delay and timer on the device's clock, both ends included.
+`CameraCompositionTests` builds the service from the camera's composition, as both programs do, and holds that every
+device tool is served, so every part is given, and that the controller opens the board's flow it was handed.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
 plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
 picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
@@ -355,8 +357,8 @@ the same machine makes those two fail, and `ReloadTests` too. Run them with
 The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
 `Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after
 the unit tests, so it is proved on Linux too. `ProcessExitTests` starts a real program and reads how
-it ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which ships nowhere: it puts the device
-service together line for line as the service's real program does, on the pretend devices, but gives it
+it ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which ships nowhere: it builds and runs
+the service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its
 own with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another
 start's refusal, such as a port already taken. It binds port 5100 on loopback like the service, so a running copy of
