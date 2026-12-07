@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
@@ -38,6 +39,10 @@ public sealed class ToolGate(
     /// <summary>What stands between two parts named in one refusal.</summary>
     private const string PartSeparator = "; ";
 
+    /// <summary>The device's tools by the exact names they are served under, the only names a call may use.</summary>
+    private static readonly FrozenDictionary<string, DeviceTool> ToolsByName =
+        Enum.GetValues<DeviceTool>().ToFrozenDictionary(tool => tool.Wire(), StringComparer.Ordinal);
+
     /// <summary>The call filter the service's MCP server runs every tool call through.</summary>
     public McpRequestHandler<CallToolRequestParams, CallToolResult> Guard(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
@@ -73,15 +78,18 @@ public sealed class ToolGate(
     {
         ticket = null;
 
-        // A name that isn't one of the device's tools is refused here, so no tool is reached without the table.
+        // A name that isn't exactly one of the device's tools is refused here, so no tool is reached without the
+        // table, and no other spelling is let in under a tool's permission.
         var name = call.Params.Name;
-        if (!SettingChoice.TryParse(name, out tool) || tool is not { } known)
+        if (!ToolsByName.TryGetValue(name, out var known))
         {
+            tool = null;
             var notATool = new NotAToolHoles(name);
             refused = Refusal(MessageText.Format(GateMessage.NotATool, notATool));
             return false;
         }
 
+        tool = known;
         var now = states.Ticket;
         refused = RefusalFor(known, now.State);
         if (refused is not null)

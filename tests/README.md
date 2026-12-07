@@ -179,12 +179,14 @@ tools, allowed exactly when decision record 0017's table says so; that the camer
 starts empty; and that a tool put on that list is let in in every state. `ToolNeedsTests` holds that every tool has
 its needs, each exactly its own parts as the test writes them out, and that none names a part the camera's profile
 doesn't monitor. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
-yet: on the always-allowed list it is let in all the same, and off it it is refused. `ToolGateTests` drives the whole
-service through `CameraScenario`. Four calls their state doesn't allow, such as a pan in Watching or the speaker in
-Detection, are refused in the gate's words, naming the tool and the state, and seven their state allows reach their
-tool. A caller's pan while the controller sweeps is refused, and the head stays where the sweep turned it. A name
-that isn't one of the device's tools is refused too. With the thermal sensor marked down, its reading is refused,
-naming the part, how it is and why. Presence still answers with either sensor down, and with both down, in Fault,
+yet: on the always-allowed list it is let in all the same, and off it it is refused, and a name only like its own,
+in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it.
+`ToolGateTests` drives the whole service through `CameraScenario`. Four calls their state doesn't allow, such as a
+pan in Watching or the speaker in Detection, are refused in the gate's words, naming the tool and the state, and
+seven their state allows reach their tool. A caller's pan while the controller sweeps is refused, and the head stays
+where the sweep turned it. A name that isn't exactly one of the device's tools is refused too, `CameraSetPan` and
+`CAMERA_SET_PAN` among them. With the thermal sensor marked down, its reading is refused, naming the part, how it is
+and why. Presence still answers with either sensor down, and with both down, in Fault,
 it is refused, naming each sensor with its own reason.
 
 Its `Gate/Failures/` tests hold what leaves the device when a call the gate let in throws. `RecordingLogs` keeps

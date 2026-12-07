@@ -893,8 +893,10 @@ take pictures for anyone. So every tool call meets the gate before it reaches it
 call filter the builder hands the service's MCP server, so it runs in front of every tool there is, and a tool added
 later can't skip it.
 
-The gate first reads the call's name as one of the device's tools, the contract's `DeviceTool`. A name that isn't one
-is refused there and then: "camera_fly isn't a tool of this device, so nothing was asked." Then it reads the camera's
+The gate first reads the call's name as one of the device's tools, the contract's `DeviceTool`, by the exact name the
+tool is served under, letter for letter. A name that isn't one is refused there and then: "camera_fly isn't a tool of
+this device, so nothing was asked." So is a name only like a tool's, such as `CameraSetPan`, `CAMERA_SET_PAN` or the
+name with spaces around it, so no other spelling can get a tool's permission. Then it reads the camera's
 ticket, once. Part 14 tells how a ticket is made: it holds the state's generation, its lease and, since the gate needs
 it, the state itself, all copied together under `CameraStates`' lock. So the state the gate checks and the ticket the
 tool carries can't come from two different moments.
@@ -1027,7 +1029,7 @@ This is the place to look things up.
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by every half that counts, each once in a state; the zone by the radar, or with it left out, nobody by a quiet heat sensor; with no half that counts nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
-| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't one of the device's tools refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
 | `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
@@ -1465,11 +1467,16 @@ tools, allowed exactly when record 0017's table says so, the camera's always-all
 that list let in in every state. `ToolNeedsTests` holds that every tool has its needs, that each tool needs exactly
 its own parts, written out in the test, and that no need names a part the camera's profile doesn't monitor.
 `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and
-holds that the tool on the always-allowed list is let in all the same, and refused off it. `ToolGateTests` drives
+holds that the tool on the always-allowed list is let in all the same, and refused off it. A name only like the
+probe's, in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it,
+though the probe is always allowed. Over this in-memory transport no `Mcp-Name` header stands in front, so the gate
+is the first to read the name; over HTTP the SDK refuses a name with spaces around it before the gate, since the
+header it mirrors the name into can't keep them. `ToolGateTests` drives
 the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
 words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
-tool refused. It holds the thermal reading refused with its sensor marked down, naming the part, how it is and why,
+tool refused, `CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the
+thermal reading refused with its sensor marked down, naming the part, how it is and why,
 presence still answered with either sensor down, and refused in Fault with both down, naming each with its reason.
 `Gate/Failures/` holds what leaves when a call let in throws, with every log line kept by `RecordingLogs`, the MCP
 SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held until the test lets it go, with a filter

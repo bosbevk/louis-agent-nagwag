@@ -85,19 +85,26 @@ public class ToolGateTests
         });
     }
 
-    /// <summary>A name that isn't one of the device's tools is refused by the gate, saying so.</summary>
-    [Test]
-    public async Task ANameThatIsNotATool_IsRefused()
+    /// <summary>
+    /// A name that isn't exactly one of the device's tools is refused by the gate, saying so, and nothing is asked: a
+    /// tool's name in another case, or as its member's name, is no tool.
+    /// </summary>
+    [TestCase("camera_fly")]
+    [TestCase("CameraSetPan")]
+    [TestCase("CAMERA_SET_PAN")]
+    public async Task ANameThatIsNotExactlyATool_IsRefused_AndNothingIsAsked(string name)
     {
         await _scenario.StartInDetectionAsync();
-        var notATool = new NotAToolHoles("camera_fly");
+        var notATool = new NotAToolHoles(name);
+        var pan = new Dictionary<string, object?> { ["degrees"] = 20 };
 
-        var result = await _scenario.Client.CallToolAsync("camera_fly").AsTask().WaitAsync(CameraScenario.Patience);
+        var result = await _scenario.Client.CallToolAsync(name, pan).AsTask().WaitAsync(CameraScenario.Patience);
 
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
+            Assert.That(_scenario.Camera.Degrees, Is.Zero);
         });
     }
 
