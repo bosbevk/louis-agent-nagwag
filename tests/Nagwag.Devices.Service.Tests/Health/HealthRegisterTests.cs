@@ -161,6 +161,70 @@ public class HealthRegisterTests
         Assert.That(HealthOf(register, DevicePart.ThermalSensor).Condition, Is.EqualTo(PartCondition.NotFitted));
     }
 
+    /// <summary>
+    /// A refresh that makes the camera ready announces it once, with the first revision, and answers the same.
+    /// </summary>
+    [Test]
+    public async Task ARefreshThatMakesTheCameraReady_AnnouncesItOnce_AndAnswersIt()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        var heard = Listen(register);
+
+        var answered = await register.RefreshAsync(CancellationToken.None);
+
+        var ready = new HealthRegister.ReadinessReport(Readiness.Ready, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Is.EqualTo(new[] { ready }));
+            Assert.That(answered, Is.EqualTo(ready));
+        });
+    }
+
+    /// <summary>A required part marked down announces the camera lost at once, with the next revision.</summary>
+    [Test]
+    public async Task ARequiredPartMarkedDown_AnnouncesLost_WithTheNextRevision()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+        var heard = Listen(register);
+
+        register.MarkDown(DevicePart.Speaker, "the amplifier stopped");
+
+        Assert.That(heard, Is.EqualTo(new[] { new HealthRegister.ReadinessReport(Readiness.Lost, 2) }));
+    }
+
+    /// <summary>A refresh that finds the camera as it was announces nothing, and answers the revision it has.</summary>
+    [Test]
+    public async Task ARefreshThatChangesNothing_AnnouncesNothing()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+        var heard = Listen(register);
+
+        var answered = await register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Is.Empty);
+            Assert.That(answered, Is.EqualTo(new HealthRegister.ReadinessReport(Readiness.Ready, 1)));
+        });
+    }
+
+    /// <summary>
+    /// A lost radar while the heat sensor holds presence leaves the camera ready, so nothing is announced.
+    /// </summary>
+    [Test]
+    public async Task ARadarLostWhileTheHeatSensorHolds_AnnouncesNothing()
+    {
+        var register = RegisterWithoutTheThermalSensor();
+        await register.RefreshAsync(CancellationToken.None);
+        var heard = Listen(register);
+
+        register.MarkDown(DevicePart.Radar, "no answer on its serial line");
+
+        Assert.That(heard, Is.Empty);
+    }
+
     /// <summary>The parts a camera with no thermal sensor is given.</summary>
     private static readonly HashSet<DevicePart> CameraWithoutTheThermalSensor =
     [
@@ -177,6 +241,14 @@ public class HealthRegisterTests
     /// <summary>A register for the camera's profile, given every part but the thermal sensor.</summary>
     private HealthRegister RegisterWithoutTheThermalSensor() =>
         new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_camera, _frames, _presence, _speaker]);
+
+    /// <summary>Every readiness the register announces from now on, in the order it announces them.</summary>
+    private static List<HealthRegister.ReadinessReport> Listen(HealthRegister register)
+    {
+        List<HealthRegister.ReadinessReport> heard = [];
+        register.ReadinessChanged += heard.Add;
+        return heard;
+    }
 
     /// <summary>One part's health as the register holds it now.</summary>
     private static PartHealth HealthOf(HealthRegister register, DevicePart part) =>

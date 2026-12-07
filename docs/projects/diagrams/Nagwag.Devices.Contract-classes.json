@@ -59,6 +59,7 @@
         "name": "IPresenceSensor",
         "kind": "interface",
         "members": [
+          "+RadarReachMetres",
           "+ReadAsync(token): PresenceReading"
         ]
       },

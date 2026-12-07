@@ -15,7 +15,8 @@ NUnit, with
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
 through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
 the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
-nothing and answer what a test set, and the pretend event flow hands the camera what a test sends, in its order. It
+nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still
+read. The pretend event flow hands the camera what a test sends, in its order. It
 also holds that every one of the camera's night pictures has its entry in
 `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
 terms' link), and every entry its picture. Run them with
@@ -81,7 +82,10 @@ what a camera with no speaker or nothing that senses presence is missing, in the
 `HealthRegisterTests` holds a register on the pretend camera, presence sensor and speaker and a frame store: it waits
 with each part as given, every driver ok makes the camera ready, a failed radar beside a working heat sensor leaves
 it ready, and both presence parts failed, a required part degraded or one marked down before any check lose it. A part
-nobody answers for is never marked down, and an answer for a part not given is left out. `PartCallsTests` holds that a
+nobody answers for is never marked down, and an answer for a part not given is left out. It holds the register's
+announcements too: a refresh that makes the camera ready says so once and answers the same revision, a required part
+marked down says lost with the next revision, and a refresh that changes nothing, or a radar lost while the heat
+sensor holds, says nothing. `PartCallsTests` holds that a
 fault for the call's part marks it down at once and still reaches the caller, that a cancellation or a refused
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`.
@@ -90,16 +94,32 @@ Its `State/` tests hold what changes the camera's state. `TransitionTableTests` 
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
 its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs no row
 takes from their state, such as presence in Boot or in Fault, a fault cleared in Watching, or `AlertStanding`
-anywhere but Watching. `CameraStatesTests`
-holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts the next
-generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps its
-generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, and fifty
-asking to leave Boot at once make one change.
+anywhere but Watching. `CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and
+a change moves it, counts the next generation and ends the old lease, while an input with no row changes nothing. A
+row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
+cancels what it is joined to, fifty asking to leave Boot at once make one change, and a ticket says when its state
+began. `CameraStartTests` drives the camera as its builder puts it together, through `CameraScenario`, served in
+memory with the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is
+checked while the address check is held, that Boot's check brings Watching once it passes, that nothing is checked
+or moved when it fails, and that the controller then ends cleanly.
+
+Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
+that each of the seven numbers at zero is refused naming it, that a negative duration is refused as written, that a
+sample period as long as the window and an observe time as long as the clear period are refused, that a sweep step
+wider than the range is refused beside one as wide that passes, that an interaction distance past the radar's reach
+is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
+`Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three
+metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from the last
+sighting or the state's start. `CameraControllerTests` drives the controller through `ControllerRig`, which puts it
+together by hand over the pretend parts and flow, on a clock the test moves. It holds nothing checked before the
+start signal, Boot's check bringing Watching, a clean end while waiting, a visit walking the states on their real
+inputs, an input from a state already left dropped, an input with no row logged, Boot's own announcement heard once,
+and a danger in Fault kept until the parts are back.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the
 clears, a ledger made again over the same closed-request store among them, which proves ledger recreation, not a
-restart. `EventPromotionTests` holds how a pending event earns its turn and takes it, oldest first and once, with its
+restart, and whether the driving event was accepted. `EventPromotionTests` holds how a pending event earns its turn and takes it, oldest first and once, with its
 outcomes fed again in order. `AlertCausesTests` holds the focus and the three roles kept apart, and
 `AlertThroughFaultTests` the causes kept through Fault and Boot and Alert restored on the way back.
 
@@ -113,7 +133,10 @@ is never bound: the service still lists the two loopback addresses, and 127.0.0.
 and that a foreign `Host`, none and an empty one are answered 400, even with `AllowedHosts` set to `*`. A request
 with no `Origin`, or one of the service's own three written exactly, is served. Every other `Origin` is answered
 403: `null`, two values, one with a trailing slash or capitals, one that isn't an origin or carries more than a
-scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera. `StartupGateTests` hold the service's start with `HeldStart`, work
+scheme, a host and a port, and one that only looks like this machine. A refused pan never moves the camera.
+
+The start's two tests sit together in `Guards/Startup/`, a test folder of their own, while their two classes stay in
+the source's `Guards/`. `StartupGateTests` hold the service's start with `HeldStart`, work
 in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
 same pan is served once the check passes; and that when the check refuses an address, the service is refused as
@@ -131,8 +154,10 @@ is read as an option, one set the wrong way round, leaving out 0 or wider than t
 service serves, one ending at 0 starts, and a narrower one is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
 that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the
 camera watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
-`front yard`, stops it naming the area. Every test's camera watches `front-yard`, which `CompleteCamera` puts first
-among the program's arguments, so a test that sets its own area wins.
+`front yard`, stops it naming the area. A camera given no event flow is refused, and an interaction distance past the
+radar's reach stops the start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts
+first among the program's arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend
+event flow.
 In `Settings/`, `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach
 even when another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in

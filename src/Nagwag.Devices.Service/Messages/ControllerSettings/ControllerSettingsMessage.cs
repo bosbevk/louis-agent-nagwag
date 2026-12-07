@@ -1,0 +1,49 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+
+namespace Nagwag.Devices.Service.Messages.ControllerSettings;
+
+/// <summary>
+/// Why a number the camera's controller runs by was refused as the service started, read by whoever runs it.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum ControllerSettingsMessage
+{
+    [Description("""
+        The controller's setting Controller:{Setting} is {Value}, and it must be more than zero, so the device
+        service did not start. A duration is written as hours, minutes and seconds, such as "00:00:10".
+        """)]
+    [Holes(typeof(SettingNotPositiveHoles))]
+    SettingNotPositive,
+
+    [Description("""
+        The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, which isn't shorter than
+        the corroboration window, Controller:CorroborationWindow {CorroborationWindow}. So the device service did not
+        start.
+        """)]
+    [Holes(typeof(SamplePeriodNotShorterHoles))]
+    SamplePeriodNotShorter,
+
+    [Description("""
+        Recovery holds its view for {ObserveTime}, Controller:RecoveryObserveTime, which isn't shorter than its clear
+        period, Controller:ClearPeriod {ClearPeriod}, so the camera would never turn back to straight ahead. So the
+        device service did not start.
+        """)]
+    [Holes(typeof(ObserveTimeNotShorterHoles))]
+    ObserveTimeNotShorter,
+
+    [Description("""
+        Watching's sweep step, Controller:SweepStepDegrees {SweepStepDegrees}, is wider than the camera's range,
+        {MinDegrees} to {MaxDegrees} degrees. So the device service did not start.
+        """)]
+    [Holes(typeof(SweepStepWiderThanRangeHoles))]
+    SweepStepWiderThanRange,
+
+    [Description("""
+        The interaction distance, Controller:InteractionDistanceMetres {InteractionDistanceMetres} metres, is past
+        what the radar can sense, {RadarReachMetres} metres. So the device service did not start.
+        """)]
+    [Holes(typeof(InteractionPastRadarReachHoles))]
+    InteractionPastRadarReach
+}

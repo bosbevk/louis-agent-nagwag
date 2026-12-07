@@ -60,6 +60,27 @@ public class EventLedgerTests
     }
 
     /// <summary>An outcome that came already is ignored, and written once.</summary>
+    /// <summary>
+    /// The ledger says whether the driving event was accepted: not while nobody drives, not before its acceptance, and
+    /// once it came.
+    /// </summary>
+    [Test]
+    public void TheLedger_SaysWhetherTheDrivingEventWasAccepted()
+    {
+        var beforeAWake = _drive.Ledger.DrivingAccepted;
+        var woken = _drive.Wake();
+        var beforeItsAcceptance = _drive.Ledger.DrivingAccepted;
+
+        _drive.Outcome(woken, OutcomeKind.Accepted);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(beforeAWake, Is.False);
+            Assert.That(beforeItsAcceptance, Is.False);
+            Assert.That(_drive.Ledger.DrivingAccepted, Is.True);
+        });
+    }
+
     [Test]
     public void ADuplicate_IsIgnored()
     {

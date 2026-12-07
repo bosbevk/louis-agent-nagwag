@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1483 759" width="1483" height="759" role="img" aria-label="Nagwag.Devices.Service: a generation and a lease" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1504 759" width="1504" height="759" role="img" aria-label="Nagwag.Devices.Service: a generation and a lease" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Service: a generation and a lease</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -201,12 +201,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1483" height="759" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1504" height="759" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a741.5 190 0 1 0 1483 0a741.5 190 0 1 0 -1483 0Z" />
+    <path class="mrq-light" d="M-24 74a752 190 0 1 0 1504 0a752 190 0 1 0 -1504 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Service: a generation and a lease</text>
-    <text class="pic-group" x="1419" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1435" height="1" rx="0" />
+    <text class="pic-group" x="1440" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1456" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
       <path class="cls-line uses" d="M738 246L834 246" marker-end="url(#open)" />
       <path class="cls-line uses" d="M1142 76L1184 76Q1208 76 1208 100L1208 216Q1208 228 1220 228L1232 228" marker-end="url(#open)" />
@@ -276,19 +276,20 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="886" y="242" text-anchor="start">static</text>
       <path class="cls-divide" d="M848 262H1128" />
       <text class="cls-member" x="848" y="280" text-anchor="start">TryFind(state, input, out transition)</text>
-      <rect class="cls-cover" x="1232" y="191" width="203" height="110" rx="14" />
-      <rect class="mrq-glass" x="1232" y="191" width="203" height="110" rx="14" />
-      <rect class="mrq-edge" x="1256" y="190.5" width="155" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1246" y="209" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1260" y="227.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1284" y="219" text-anchor="start">StateTicket</text>
-      <text class="pic-note" x="1284" y="235" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1246 255H1421" />
-      <text class="cls-member" x="1246" y="273" text-anchor="start">Generation</text>
-      <text class="cls-member" x="1246" y="287" text-anchor="start">Lease: CancellationToken</text>
+      <rect class="cls-cover" x="1232" y="184" width="224" height="124" rx="14" />
+      <rect class="mrq-glass" x="1232" y="184" width="224" height="124" rx="14" />
+      <rect class="mrq-edge" x="1256" y="183.5" width="176" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1246" y="202" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1260" y="220.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1284" y="212" text-anchor="start">StateTicket</text>
+      <text class="pic-note" x="1284" y="228" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1246 248H1442" />
+      <text class="cls-member" x="1246" y="266" text-anchor="start">Generation</text>
+      <text class="cls-member" x="1246" y="280" text-anchor="start">Since: when the state began</text>
+      <text class="cls-member" x="1246" y="294" text-anchor="start">Lease: CancellationToken</text>
     </g>
     <g class="cls-legend" transform="translate(0 562)">
-      <rect class="mrq-rule" x="0" y="0" width="1435" height="1" rx="0" />
+      <rect class="mrq-rule" x="0" y="0" width="1456" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -311,23 +312,23 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="958.4" y="52.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1419" y="584" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1440" y="584" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="640" width="1435" height="71" rx="8" />
+  <rect class="notebar" x="0" y="640" width="1456" height="71" rx="8" />
   <g class="note-icon" transform="translate(12 650) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="662">
-    <tspan class="note-head">CameraStates holds the camera's state, its generation and its lease, and changes all three at once by the TransitionTable, cancelling the lease of the state that ended. Its gate is reached</tspan>
+    <tspan class="note-head">CameraStates holds the camera's state, its generation and its lease, and changes all three at once by the TransitionTable, cancelling the lease of the state that ended. Its gate is reached only</tspan>
   </text>
   <text class="notes" x="38" y="679">
-    <tspan class="note-head">only through Hold(), a guard that alone asks whether a StateTicket is still current. CameraWork and SpeechTurn take their turn under that gate:</tspan>
-    <tspan class="note-rest">with a ticket, a turn is refused when the state</tspan>
+    <tspan class="note-head">through Hold(), a guard that alone asks whether a StateTicket is still current. CameraWork and SpeechTurn take their turn under that gate:</tspan>
+    <tspan class="note-rest">with a ticket, a turn is refused when the state has</tspan>
   </text>
   <text class="notes" x="38" y="696">
-    <tspan class="note-rest">has changed since, and hands back the call's token joined to the ticket's lease; without one, as the tools still take it, no ticket is checked.</tspan>
+    <tspan class="note-rest">changed since, and hands back the call's token joined to the ticket's lease; without one, as the tools still take it, no ticket is checked.</tspan>
   </text>
 </svg>

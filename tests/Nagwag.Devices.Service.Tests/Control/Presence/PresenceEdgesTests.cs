@@ -1,0 +1,157 @@
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.State;
+using static Nagwag.Devices.Service.Control.Presence.PresenceChange;
+
+namespace Nagwag.Devices.Service.Tests.Control.Presence;
+
+/// <summary>
+/// Someone sensed, or close enough to speak to, is said once in a state, at its first reading that shows it; gone and
+/// left are said once, only after the 10 second window has passed with no sighting, counted from the later of the last
+/// sighting and the state's start.
+/// </summary>
+public class PresenceEdgesTests
+{
+    /// <summary>When the first state in each test began.</summary>
+    private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
+
+    private static readonly StateTicket First = new(2, Start, CancellationToken.None);
+
+    private PresenceEdges _edges = null!;
+
+    [SetUp]
+    public void SetUp() => _edges = new PresenceEdges(new ControllerOptions());
+
+    /// <summary>Someone sensed is said at the first reading, and never again in the same state.</summary>
+    [Test]
+    public void SomeoneSensed_IsSaidOnce_InAState()
+    {
+        var first = _edges.Observe(First, At(0.5), Radar(4));
+        var again = _edges.Observe(First, At(1), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(again, Is.Empty);
+        });
+    }
+
+    /// <summary>Someone still there when a new state starts is said again, at that state's first reading.</summary>
+    [Test]
+    public void SomeoneStillThere_IsSaidAgain_InANewState()
+    {
+        _edges.Observe(First, At(0.5), Radar(4));
+        var next = new StateTicket(3, At(1), CancellationToken.None);
+
+        var inTheNext = _edges.Observe(next, At(1.5), Radar(4));
+
+        Assert.That(inTheNext, Is.EqualTo(new[] { Sensed }));
+    }
+
+    /// <summary>
+    /// The radar within 3 metres, the edge too, is someone in the zone; past it, only someone sensed.
+    /// </summary>
+    [TestCase(2.0, true)]
+    [TestCase(3.0, true)]
+    [TestCase(3.5, false)]
+    public void TheRadarWithinThreeMetres_IsSomeoneInTheZone(double metres, bool inZone)
+    {
+        var said = _edges.Observe(First, At(0.5), Radar(metres));
+
+        Assert.That(said, Is.EqualTo(inZone ? new[] { Sensed, InZone } : new[] { Sensed }));
+    }
+
+    /// <summary>Warmth alone is someone sensed, but never someone in the zone, since only the radar measures.</summary>
+    [Test]
+    public void WarmthAlone_IsSomeoneSensed_NeverInTheZone() =>
+        Assert.That(_edges.Observe(First, At(0.5), Warmth()), Is.EqualTo(new[] { Sensed }));
+
+    /// <summary>
+    /// Gone is said once the window has passed since the last sighting, not a moment before, and only once.
+    /// </summary>
+    [Test]
+    public void Gone_IsSaidOnce_TheWindowAfterTheLastSighting()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var early = _edges.Observe(First, At(10.5), Nobody());
+        var onTime = _edges.Observe(First, At(11), Nobody());
+        var later = _edges.Observe(First, At(20), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(later, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// With nobody seen in a state, the window counts from when the state began, not from its first reading.
+    /// </summary>
+    [Test]
+    public void WithNobodySeen_TheWindowCountsFromTheStatesStart()
+    {
+        var early = _edges.Observe(First, At(9.5), Nobody());
+        var onTime = _edges.Observe(First, At(10), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>A sighting inside the window starts it again.</summary>
+    [Test]
+    public void ASightingInsideTheWindow_StartsItAgain()
+    {
+        _edges.Observe(First, At(1), Radar(4));
+        _edges.Observe(First, At(5), Nobody());
+        _edges.Observe(First, At(8), Warmth());
+
+        var notYet = _edges.Observe(First, At(17.5), Nobody());
+        var onTime = _edges.Observe(First, At(18), Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notYet, Is.EqualTo(new[] { Left }));
+            Assert.That(onTime, Is.EqualTo(new[] { Gone }));
+        });
+    }
+
+    /// <summary>
+    /// A visitor who steps back past 3 metres has left once the window passes with no reading inside it, and a single
+    /// reading past it changes nothing before then; they are still sensed, so not gone.
+    /// </summary>
+    [Test]
+    public void AVisitorWhoStepsBack_HasLeft_OnlyAfterTheWindow()
+    {
+        _edges.Observe(First, At(1), Radar(2));
+
+        var oneReadingPast = _edges.Observe(First, At(1.5), Radar(4));
+        var notYet = _edges.Observe(First, At(10.5), Radar(4));
+        var onTime = _edges.Observe(First, At(11), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(oneReadingPast, Is.Empty);
+            Assert.That(notYet, Is.Empty);
+            Assert.That(onTime, Is.EqualTo(new[] { Left }));
+        });
+    }
+
+    /// <summary>The time this many seconds after the first state began.</summary>
+    private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
+
+    /// <summary>The radar sees someone this far away, and nothing warm.</summary>
+    private static PresenceReading Radar(double metres) =>
+        new(new RadarReading(true, metres), new HeatReading(false));
+
+    /// <summary>The heat sensor feels someone, and the radar sees nothing.</summary>
+    private static PresenceReading Warmth() => new(new RadarReading(false, 0), new HeatReading(true));
+
+    /// <summary>Neither sensor senses anyone.</summary>
+    private static PresenceReading Nobody() => new(new RadarReading(false, 0), new HeatReading(false));
+}

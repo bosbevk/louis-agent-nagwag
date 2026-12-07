@@ -13,12 +13,13 @@ namespace Nagwag.Devices.Service.State;
 /// earlier state from one of this state even when both hold a ticket.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
-public sealed class CameraStates : IDisposable
+public sealed class CameraStates(TimeProvider clock) : IDisposable
 {
     private readonly Lock _gate = new();
     private OperatingState _current = OperatingState.Boot;
     private long _generation = 1;
     private CancellationTokenSource _lease = new();
+    private DateTimeOffset _since = clock.GetUtcNow();
 
     /// <summary>The state the camera is in now.</summary>
     public OperatingState Current
@@ -30,13 +31,13 @@ public sealed class CameraStates : IDisposable
         }
     }
 
-    /// <summary>The ticket of the state now: its generation and its lease.</summary>
+    /// <summary>The ticket of the state now: its generation, its lease and when it began.</summary>
     public StateTicket Ticket
     {
         get
         {
             lock (_gate)
-                return new StateTicket(_generation, _lease.Token);
+                return new StateTicket(_generation, _since, _lease.Token);
         }
     }
 
@@ -57,6 +58,7 @@ public sealed class CameraStates : IDisposable
             _current = transition.To;
             _generation++;
             _lease = new CancellationTokenSource();
+            _since = clock.GetUtcNow();
         }
 
         // The ended lease is cancelled once the gate is let go, since cancelling runs whatever was registered on it.

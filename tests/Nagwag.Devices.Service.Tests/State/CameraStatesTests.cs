@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.State;
 
@@ -9,10 +10,15 @@ namespace Nagwag.Devices.Service.Tests.State;
 /// </summary>
 public class CameraStatesTests
 {
+    private FakeTimeProvider _clock = null!;
     private CameraStates _states = null!;
 
     [SetUp]
-    public void SetUp() => _states = new CameraStates();
+    public void SetUp()
+    {
+        _clock = new FakeTimeProvider();
+        _states = new CameraStates(_clock);
+    }
 
     [TearDown]
     public void TearDown() => _states.Dispose();
@@ -42,6 +48,29 @@ public class CameraStatesTests
         Assert.That(_states.Ticket.Generation, Is.EqualTo(2));
         Assert.That(before.Lease.IsCancellationRequested, Is.True);
         Assert.That(_states.Ticket.Lease.IsCancellationRequested, Is.False);
+    }
+
+    /// <summary>
+    /// A ticket says when its state began: Boot when the camera started, a new state when the change was made, and a
+    /// row that keeps the state keeps its start.
+    /// </summary>
+    [Test]
+    public void ATicket_SaysWhenItsStateBegan()
+    {
+        var started = _clock.GetUtcNow();
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        var inBoot = _states.Ticket;
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var changedAt = _clock.GetUtcNow();
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        _states.TryChange(StateInput.WorkFailed(isCurrentGeneration: true), out _);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inBoot.Since, Is.EqualTo(started));
+            Assert.That(_states.Ticket.Since, Is.EqualTo(changedAt));
+        });
     }
 
     /// <summary>An input with no row leaves the state, its generation and its lease as they were.</summary>

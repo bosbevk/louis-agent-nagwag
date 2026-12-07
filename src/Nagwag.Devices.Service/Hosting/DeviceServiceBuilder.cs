@@ -1,8 +1,10 @@
 using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
@@ -85,6 +87,16 @@ public sealed class DeviceServiceBuilder
     }
 
     /// <summary>
+    /// The flow a camera reads its events' outcomes and the alert's controls from: the pretend one, or later the
+    /// siren's board's.
+    /// </summary>
+    public DeviceServiceBuilder WithEventFlow(IEventFlow flow)
+    {
+        _parts.FitEventFlow(flow);
+        return this;
+    }
+
+    /// <summary>
     /// Changes the web host before the service is built, such as to serve it in memory for a test. Only this project
     /// and its tests can call it, so a program using the builder can't add a listener of its own.
     /// </summary>
@@ -103,6 +115,10 @@ public sealed class DeviceServiceBuilder
         // never whether it works: only its driver can say that, once the service runs.
         if (_profile.TryFindMissing(_parts.Parts, out var missing))
             throw new InvalidOperationException(missing);
+
+        // A camera runs its states on its events' outcomes too, so one with no flow to read them from is refused.
+        if (_parts.CameraLacksEventFlow)
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.EventFlowMissing));
 
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
@@ -133,9 +149,11 @@ public sealed class DeviceServiceBuilder
         _web.Services.AddOptions<DeviceOptions>().BindConfiguration(DeviceOptions.Section).ValidateOnStart();
 
         // Each request stands alone, so a call cancelled by its caller is its request aborted, which reaches the
-        // part's token. The camera's state is one for the whole device, and the camera's and the speaker's turns are
-        // taken under its gate. Each part given adds its own tools, and the camera its pictures' resource.
+        // part's token. The camera's state is one for the whole device, on the system's clock unless a test gives its
+        // own first, and the camera's and the speaker's turns are taken under its gate. Each part given adds its own
+        // tools, and the camera its pictures' resource.
         _web.Services.AddMcpServer().WithHttpTransport(http => http.Stateless = true);
+        _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
         _parts.Register(_web.Services, _profile);
 
@@ -150,6 +168,7 @@ public sealed class DeviceServiceBuilder
         // Nothing gets in until the service has checked where it really listens, so the gate is the first middleware,
         // closed from the start. Then a page in a browser reaches /mcp only from the service's own origin; a native
         // client sends none.
+        _web.Services.AddSingleton<StartupSignal>();
         _web.Services.AddSingleton<StartupGate>();
         var app = _web.Build();
         app.UseMiddleware<StartupGate>();

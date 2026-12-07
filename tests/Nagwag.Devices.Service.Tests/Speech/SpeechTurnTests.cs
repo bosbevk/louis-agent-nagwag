@@ -24,7 +24,7 @@ public class SpeechTurnTests
     public void SetUp()
     {
         _clock = new FakeTimeProvider();
-        _states = new CameraStates();
+        _states = new CameraStates(_clock);
         _turn = new SpeechTurn(SpeechLimits.Default, _clock, _states);
     }
 

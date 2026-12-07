@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits. Once its addresses are checked, its controller runs the camera's states on the sensors, the event flow and each part's health.",
   "cards": {
     "rows": [
       {
@@ -73,7 +73,7 @@
             "id": "settings",
             "icon": "file",
             "title": "Its settings",
-            "text": "The log levels, a camera range that may only narrow, the device's id and its area."
+            "text": "The log levels, a camera range that may only narrow, the device's id and area, the controller's numbers."
           },
           {
             "id": "states",
@@ -86,6 +86,12 @@
             "icon": "book",
             "title": "Its events",
             "text": "The driving event, the pending ones and the alert's causes, which outlive a fault."
+          },
+          {
+            "id": "controller",
+            "icon": "stack",
+            "title": "Its controller",
+            "text": "Once the addresses are checked: Boot's check, then one queue read one change at a time."
           }
         ]
       }

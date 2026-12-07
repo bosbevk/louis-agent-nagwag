@@ -40,7 +40,7 @@ public class CaptureFrameTests
     {
         _clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 21, 30, 5, TimeSpan.Zero));
         _store = new FrameStore(FrameLimits.Default, _clock);
-        _states = new CameraStates();
+        _states = new CameraStates(_clock);
     }
 
     /// <summary>The store's timer and the state's lease go with them.</summary>

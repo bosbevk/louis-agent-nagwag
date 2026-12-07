@@ -1,0 +1,92 @@
+using System.Globalization;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Messages.ControllerSettings;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Settings;
+
+namespace Nagwag.Devices.Service.Control;
+
+/// <summary>
+/// Checks the controller's numbers as the service starts: each is more than zero, the sensors are read faster than
+/// the window that judges them, Recovery turns back before its clear period ends, the sweep step fits the camera's
+/// range, and the interaction distance is within the radar's own reach.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
+public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, IPresenceSensor presence)
+    : IValidateOptions<ControllerOptions>
+{
+    /// <summary>Passes numbers that keep every rule, and names each rule any of them breaks.</summary>
+    public ValidateOptionsResult Validate(string? name, ControllerOptions options)
+    {
+        List<string> refusals = [.. NotPositive(options), .. BrokenRelations(options)];
+        return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
+    }
+
+    /// <summary>A refusal for each of the seven numbers that is zero or less, in the settings' order.</summary>
+    private static IEnumerable<string> NotPositive(ControllerOptions options)
+    {
+        (string Setting, bool Positive, string Value)[] numbers =
+        [
+            (nameof(options.CorroborationWindow), options.CorroborationWindow > TimeSpan.Zero,
+                Written(options.CorroborationWindow)),
+            (nameof(options.ClearPeriod), options.ClearPeriod > TimeSpan.Zero, Written(options.ClearPeriod)),
+            (nameof(options.InteractionDistanceMetres), options.InteractionDistanceMetres > 0,
+                Written(options.InteractionDistanceMetres)),
+            (nameof(options.PresenceSamplePeriod), options.PresenceSamplePeriod > TimeSpan.Zero,
+                Written(options.PresenceSamplePeriod)),
+            (nameof(options.SweepStepDegrees), options.SweepStepDegrees > 0, Written(options.SweepStepDegrees)),
+            (nameof(options.SweepDwell), options.SweepDwell > TimeSpan.Zero, Written(options.SweepDwell)),
+            (nameof(options.RecoveryObserveTime), options.RecoveryObserveTime > TimeSpan.Zero,
+                Written(options.RecoveryObserveTime))
+        ];
+
+        foreach (var number in numbers.Where(number => !number.Positive))
+        {
+            var notPositive = new SettingNotPositiveHoles(number.Setting, number.Value);
+            yield return MessageText.Format(ControllerSettingsMessage.SettingNotPositive, notPositive);
+        }
+    }
+
+    /// <summary>
+    /// A refusal for each relation broken between the numbers, the camera's range and the radar's reach.
+    /// </summary>
+    private IEnumerable<string> BrokenRelations(ControllerOptions options)
+    {
+        if (options.PresenceSamplePeriod >= options.CorroborationWindow)
+        {
+            var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, options.CorroborationWindow);
+            yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter);
+        }
+
+        // Recovery turns back to straight ahead once it has observed, so that must come before its clear period ends.
+        if (options.RecoveryObserveTime >= options.ClearPeriod)
+        {
+            var notShorter = new ObserveTimeNotShorterHoles(options.RecoveryObserveTime, options.ClearPeriod);
+            yield return MessageText.Format(ControllerSettingsMessage.ObserveTimeNotShorter, notShorter);
+        }
+
+        var range = camera.Value;
+        if (options.SweepStepDegrees > range.MaxDegrees - range.MinDegrees)
+        {
+            var wider = new SweepStepWiderThanRangeHoles(options.SweepStepDegrees, range.MinDegrees, range.MaxDegrees);
+            yield return MessageText.Format(ControllerSettingsMessage.SweepStepWiderThanRange, wider);
+        }
+
+        // How far the radar can sense is its driver's own, so no setting can ask it to judge further.
+        if (options.InteractionDistanceMetres > presence.RadarReachMetres)
+        {
+            var past = new InteractionPastRadarReachHoles(
+                Written(options.InteractionDistanceMetres), Written(presence.RadarReachMetres));
+            yield return MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
+        }
+    }
+
+    /// <summary>A duration as the settings write it, such as 00:00:10.</summary>
+    private static string Written(TimeSpan duration) => duration.ToString("c", CultureInfo.InvariantCulture);
+
+    /// <summary>A number as the settings write it, with a point, in every culture.</summary>
+    private static string Written(double number) => number.ToString(CultureInfo.InvariantCulture);
+}

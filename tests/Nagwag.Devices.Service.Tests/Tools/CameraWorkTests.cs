@@ -22,7 +22,7 @@ public class CameraWorkTests
     [SetUp]
     public void SetUp()
     {
-        _states = new CameraStates();
+        _states = new CameraStates(TimeProvider.System);
         _work = new CameraWork(_states);
     }
 

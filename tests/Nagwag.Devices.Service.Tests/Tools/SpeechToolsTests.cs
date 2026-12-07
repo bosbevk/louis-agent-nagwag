@@ -34,7 +34,7 @@ public class SpeechToolsTests
     public void SetUp()
     {
         _clock = new FakeTimeProvider();
-        _states = new CameraStates();
+        _states = new CameraStates(_clock);
     }
 
     /// <summary>The state's lease goes with it.</summary>

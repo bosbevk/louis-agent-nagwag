@@ -247,15 +247,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="308" text-anchor="start">Show(fileName)</text>
       <text class="cls-member" x="14" y="322" text-anchor="start">PanToAsync(degrees, token)</text>
       <text class="cls-member" x="14" y="336" text-anchor="start">CaptureAsync(token)</text>
-      <rect class="cls-cover" x="0" y="396" width="301" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="396" width="301" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="414" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="432.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="424" text-anchor="start">PretendPresenceSensor</text>
-      <text class="pic-note" x="52" y="440" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 460H287" />
-      <text class="cls-member" x="14" y="478" text-anchor="start">Sense(reading)</text>
-      <text class="cls-member" x="14" y="492" text-anchor="start">ReadAsync(token)</text>
+      <rect class="cls-cover" x="0" y="389" width="301" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="389" width="301" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="407" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="425.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="417" text-anchor="start">PretendPresenceSensor</text>
+      <text class="pic-note" x="52" y="433" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 453H287" />
+      <text class="cls-member" x="14" y="471" text-anchor="start">RadarReachMetres: 5</text>
+      <text class="cls-member" x="14" y="485" text-anchor="start">Sense(reading)</text>
+      <text class="cls-member" x="14" y="499" text-anchor="start">ReadAsync(token)</text>
       <rect class="cls-cover" x="0" y="580" width="301" height="110" rx="14" />
       <rect class="mrq-glass" x="0" y="580" width="301" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="598" width="28" height="28" rx="9" />

@@ -267,15 +267,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 339H301" />
       <text class="cls-member" x="14" y="357" text-anchor="start">CaptureAsync(token): CameraFrame</text>
       <text class="cls-member" x="14" y="371" text-anchor="start">completes once the picture is taken</text>
-      <rect class="cls-cover" x="0" y="508" width="315" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="508" width="315" height="96" rx="14" />
-      <rect class="mrq-edge" x="24" y="507.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="526" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="544.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="536" text-anchor="start">IPresenceSensor</text>
-      <text class="pic-note" x="52" y="552" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 572H301" />
-      <text class="cls-member" x="14" y="590" text-anchor="start">ReadAsync(token): PresenceReading</text>
+      <rect class="cls-cover" x="0" y="501" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="501" width="315" height="110" rx="14" />
+      <rect class="mrq-edge" x="24" y="500.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="519" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="537.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="529" text-anchor="start">IPresenceSensor</text>
+      <text class="pic-note" x="52" y="545" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 565H301" />
+      <text class="cls-member" x="14" y="583" text-anchor="start">RadarReachMetres</text>
+      <text class="cls-member" x="14" y="597" text-anchor="start">ReadAsync(token): PresenceReading</text>
       <rect class="cls-cover" x="0" y="734" width="315" height="96" rx="14" />
       <rect class="mrq-glass" x="0" y="734" width="315" height="96" rx="14" />
       <rect class="mrq-edge" x="24" y="733.5" width="267" height="1.6" rx="0" />

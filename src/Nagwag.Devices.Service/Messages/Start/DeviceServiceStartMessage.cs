@@ -23,6 +23,12 @@ public enum DeviceServiceStartMessage
     RequiredCapabilityMissing,
 
     [Description("""
+        The device service was given a camera but no event flow, which the camera reads its events' outcomes and the
+        alert's controls from, so it did not start. Give the flow before Build.
+        """)]
+    EventFlowMissing,
+
+    [Description("""
         The setting {Key} would give the device service an address of its own. It listens on the loopback address
         only, written in its code, until N2.4 brings the token check, so it did not start.
         """)]

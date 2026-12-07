@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
@@ -14,6 +15,8 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Messages.Start;
@@ -73,6 +76,20 @@ public class DeviceServiceBuilderTests
 
         Assert.That(refused.Message,
             Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.RequiredPartMissing, speaker)));
+    }
+
+    /// <summary>A camera given every part but no event flow is refused, saying the flow is missing.</summary>
+    [Test]
+    public void ACameraWithNoEventFlow_IsRefused()
+    {
+        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+            .WithCamera(new PretendCamera())
+            .WithPresenceSensor(new PretendPresenceSensor())
+            .WithSpeaker(new PretendSpeaker());
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.That(refused.Message, Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.EventFlowMissing)));
     }
 
     /// <summary>A camera given nothing that senses presence is refused, naming the radar or the heat sensor.</summary>
@@ -345,12 +362,27 @@ public class DeviceServiceBuilderTests
     public async Task AnAreaThatIsAPlainName_Starts(string area) =>
         Assert.That(await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera()), Is.Null);
 
+    /// <summary>
+    /// A controller setting past the radar's reach stops the start, and the refusal names the distance and the reach.
+    /// </summary>
+    [Test]
+    public async Task AnInteractionDistancePastTheRadar_IsRefused()
+    {
+        var past = new InteractionPastRadarReachHoles("6", "5");
+        var refusal = MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
+
+        var failures = await RefusalsAsync(["--Controller:InteractionDistanceMetres=6"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
     /// <summary>A camera given every part but the thermal sensor, served in memory.</summary>
     private static DeviceServiceBuilder CameraWithoutTheThermalSensor() =>
         DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments([]))
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithSpeaker(new PretendSpeaker())
+            .WithEventFlow(new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer());
 
     /// <summary>The service on this camera with these arguments, built to serve in memory but not started.</summary>

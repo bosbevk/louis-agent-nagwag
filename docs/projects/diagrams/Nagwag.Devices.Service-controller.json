@@ -1,0 +1,141 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: the camera's controller",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end. The event flow, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period, and PresenceEdges turns the readings into the changes the table hears. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts.",
+  "classes": {
+    "types": [
+      {
+        "id": "controller",
+        "name": "CameraController",
+        "kind": "class",
+        "members": [
+          "ExecuteAsync: the signal, Boot, then",
+          "  the sampler, the flow and the queue",
+          "  side by side until the service stops",
+          "  an old state's own input dropped"
+        ]
+      },
+      {
+        "id": "signal",
+        "name": "StartupSignal",
+        "kind": "class",
+        "members": [
+          "+IsOpen",
+          "Open(), internal, by DeviceService",
+          "+WaitUntilOpenAsync(token)"
+        ]
+      },
+      {
+        "id": "queue",
+        "name": "ControlQueue",
+        "kind": "class",
+        "members": [
+          "+Write(input)",
+          "+ReadAllAsync(token): one reader"
+        ]
+      },
+      {
+        "id": "input",
+        "name": "ControlInput",
+        "kind": "abstract",
+        "members": [
+          "Made(input, ticket)",
+          "Sensed(change, ticket)",
+          "FromFlow(input)",
+          "HealthChanged(report)"
+        ]
+      },
+      {
+        "id": "actions",
+        "name": "ControllerActions",
+        "kind": "class",
+        "members": [
+          "+CheckedRevision",
+          "+EnterAsync(state, ticket, token)",
+          "  Boot checks every part",
+          "  Recovery starts its clear period"
+        ]
+      },
+      {
+        "id": "sampler",
+        "name": "PresenceSampler",
+        "kind": "class",
+        "members": [
+          "+RunAsync(token): every sample period"
+        ]
+      },
+      {
+        "id": "edges",
+        "name": "PresenceEdges",
+        "kind": "class",
+        "members": [
+          "+Observe(ticket, now, reading)",
+          "  each change once in a state"
+        ]
+      },
+      {
+        "id": "change",
+        "name": "PresenceChange",
+        "kind": "enum",
+        "members": [
+          "Sensed, Gone, InZone, Left"
+        ]
+      },
+      {
+        "id": "ticket",
+        "name": "StateTicket",
+        "kind": "record",
+        "members": [
+          "+Generation, Lease, Since"
+        ]
+      },
+      {
+        "id": "options",
+        "name": "ControllerOptions",
+        "kind": "record",
+        "members": [
+          "+CorroborationWindow, ClearPeriod",
+          "+InteractionDistanceMetres",
+          "+PresenceSamplePeriod",
+          "+SweepStepDegrees, SweepDwell",
+          "+RecoveryObserveTime"
+        ]
+      },
+      {
+        "id": "validator",
+        "name": "ControllerOptionsValidator",
+        "kind": "class",
+        "members": [
+          "+Validate(name, options)",
+          "  every number more than zero",
+          "  and their relations"
+        ]
+      },
+      {
+        "id": "said",
+        "name": "ControllerMessage",
+        "kind": "enum",
+        "members": [
+          "InputRefused, StaleInputDropped"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "controller", "to": "signal", "kind": "uses" },
+      { "from": "controller", "to": "queue", "kind": "holds" },
+      { "from": "controller", "to": "actions", "kind": "holds" },
+      { "from": "controller", "to": "sampler", "kind": "holds" },
+      { "from": "controller", "to": "said", "kind": "uses" },
+      { "from": "queue", "to": "input", "kind": "holds" },
+      { "from": "input", "to": "ticket", "kind": "holds" },
+      { "from": "input", "to": "change", "kind": "holds" },
+      { "from": "actions", "to": "queue", "kind": "uses" },
+      { "from": "actions", "to": "options", "kind": "uses" },
+      { "from": "sampler", "to": "queue", "kind": "uses" },
+      { "from": "sampler", "to": "edges", "kind": "creates" },
+      { "from": "sampler", "to": "options", "kind": "uses" },
+      { "from": "edges", "to": "change", "kind": "creates" },
+      { "from": "validator", "to": "options", "kind": "uses" }
+    ]
+  }
+}

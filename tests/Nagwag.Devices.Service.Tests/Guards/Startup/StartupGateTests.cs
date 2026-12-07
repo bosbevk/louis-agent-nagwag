@@ -12,7 +12,7 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
 
-namespace Nagwag.Devices.Service.Tests.Guards;
+namespace Nagwag.Devices.Service.Tests.Guards.Startup;
 
 /// <summary>
 /// Nothing the service does is reached before it has checked where it really listens. While its start is held
@@ -31,11 +31,11 @@ public class StartupGateTests
     private const string ThisMachine = "127.0.0.1:5100";
 
     /// <summary>
-    /// Only the service opens its gate: a program using it can name neither the gate nor the container it lives in,
-    /// so it can't open the gate before the check.
+    /// Only the service opens its gate: a program using it can name neither the gate, its start signal nor the
+    /// container they live in, so it can't open them before the check.
     /// </summary>
     [Test]
-    public void TheGateAndTheContainer_AreNotPartOfThePublicApi()
+    public void TheGateTheSignalAndTheContainer_AreNotPartOfThePublicApi()
     {
         var services = typeof(DeviceService).GetProperty(
             nameof(DeviceService.Services), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -43,6 +43,7 @@ public class StartupGateTests
         Assert.Multiple(() =>
         {
             Assert.That(typeof(StartupGate).IsPublic, Is.False);
+            Assert.That(typeof(StartupSignal).IsPublic, Is.False);
             Assert.That(services?.GetMethod?.IsAssembly, Is.True);
         });
     }

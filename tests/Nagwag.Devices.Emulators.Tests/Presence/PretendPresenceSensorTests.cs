@@ -31,6 +31,24 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(someone));
     }
 
+    /// <summary>Its radar reaches 5 metres, the LD2410C manual's maximum.</summary>
+    [Test]
+    public void ItsRadar_ReachesFiveMetres() =>
+        Assert.That(new PretendPresenceSensor().RadarReachMetres, Is.EqualTo(5.0));
+
+    /// <summary>A reading further than the radar's reach is still kept as data, never refused.</summary>
+    [Test]
+    public async Task AReadingPastTheReach_IsStillRead()
+    {
+        var sensor = new PretendPresenceSensor();
+        var far = new PresenceReading(new RadarReading(true, 6.25), new HeatReading(false));
+
+        sensor.Sense(far);
+        var reading = await sensor.ReadAsync(CancellationToken.None);
+
+        Assert.That(reading, Is.EqualTo(far));
+    }
+
     /// <summary>A read whose caller has already given up answers nothing.</summary>
     [Test]
     public void AReadAlreadyCancelled_Throws() =>

@@ -58,7 +58,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # answering only this machine's names and, by
                                # Guards/OriginGuard, no page's Origin but its own,
                                # started by DeviceService, which opens
-                               # Guards/StartupGate once its addresses are checked,
+                               # Guards/StartupSignal once its addresses are checked,
+                               # the signal Guards/StartupGate reads (Guards/ holds the
+                               # service's fail-closed startup and request guards),
                                # with the camera's range an option from its settings
                                # (Settings/CameraOptions, checked by CameraOptionsValidator)
                                # and the device's id and its area another
@@ -69,7 +71,12 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # and lease, under whose gate CameraWork and SpeechTurn
                                # take their turn; and Control/Events/EventLedger, what the
                                # camera knows of its events and the alert's causes, with
-                               # its records, AlertCauses and the ClosedRequests store
+                               # its records, AlertCauses and the ClosedRequests store;
+                               # and Control/CameraController, which FittedParts registers
+                               # for a camera given its event flow: once the signal opens,
+                               # Boot's check, then one ControlQueue read one change at a
+                               # time, fed by Control/Presence's sampler and edges, the
+                               # flow and the register, by its own ControllerOptions
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -78,7 +85,8 @@ tests/                         # one test project per project in src/; today the
                                # device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
-                               # guards, hosting over MCP, health, state table and ledger
+                               # guards, hosting over MCP, health, state table, ledger
+                               # and controller
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

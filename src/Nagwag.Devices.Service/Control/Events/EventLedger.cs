@@ -30,6 +30,9 @@ public sealed class EventLedger(string area, ClosedRequests closed, ILogger<Even
     /// <summary>The event that drives the camera now, if one does.</summary>
     public DeviceEventId? Driving { get; private set; }
 
+    /// <summary>Whether the event that drives the camera now was already accepted for a closer look.</summary>
+    public bool DrivingAccepted => Driving is { } id && _records[id].Has(OutcomeKind.Accepted);
+
     /// <summary>The open reasons to be in Alert.</summary>
     public AlertCauses Causes { get; } = new();
 

@@ -8,6 +8,12 @@ namespace Nagwag.Devices.Contract.Presence;
 /// </summary>
 public interface IPresenceSensor : IReportsHealth
 {
+    /// <summary>
+    /// How far its radar can sense at all, in metres, as its maker declares it: no setting may ask it to judge further
+    /// than this. It is a maximum, never a promise that every target is seen that far.
+    /// </summary>
+    double RadarReachMetres { get; }
+
     /// <summary>Reads both sensors as they are now.</summary>
     Task<PresenceReading> ReadAsync(CancellationToken cancellationToken);
 }

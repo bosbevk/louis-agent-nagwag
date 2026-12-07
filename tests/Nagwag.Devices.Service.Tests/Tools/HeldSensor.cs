@@ -19,6 +19,9 @@ internal sealed class HeldSensor : IPresenceSensor, IThermalSensor
     /// <summary>Done once a reading's token was cancelled and the sensor stopped.</summary>
     public Task Cancelled => _cancelled.Task;
 
+    /// <summary>Its radar reaches as far as the pretend one's.</summary>
+    public double RadarReachMetres => 5.0;
+
     /// <summary>All three of its parts are ok; a held sensor is only ever slow.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PartHealth>>(

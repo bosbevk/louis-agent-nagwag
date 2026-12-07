@@ -15,6 +15,7 @@ public sealed class HealthRegister
     private readonly IReadOnlyList<IReportsHealth> _drivers;
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
     private readonly HashSet<DevicePart> _answered = [];
+    private long _revision;
 
     /// <summary>
     /// A register for this profile, the parts the device was given, and the drivers that answer for them.
@@ -48,12 +49,26 @@ public sealed class HealthRegister
     }
 
     /// <summary>
-    /// Asks every driver how its parts are doing, and keeps what each answers for a part it was given.
+    /// Announces the device's readiness each time it changes, with a revision that tells a later change from an
+    /// earlier one, whatever order they are heard in.
     /// </summary>
-    public async Task RefreshAsync(CancellationToken cancellationToken)
+    /// <remarks>
+    /// Observer: the register says what changed and never what it means, so health depends on nothing that listens,
+    /// and whoever runs the camera's states decides what a change does to them.
+    /// </remarks>
+    public event Action<ReadinessReport>? ReadinessChanged;
+
+    /// <summary>
+    /// Asks every driver how its parts are doing, keeps what each answers for a part it was given, and answers the
+    /// readiness that leaves, with its revision.
+    /// </summary>
+    public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
         foreach (var driver in _drivers)
             Keep(await driver.CheckHealthAsync(cancellationToken));
+
+        lock (_gate)
+            return new ReadinessReport(ReadinessNow(), _revision);
     }
 
     /// <summary>Marks a part given to the device unavailable at once, with why, as a driver's fault says.</summary>
@@ -78,14 +93,24 @@ public sealed class HealthRegister
     /// </summary>
     private void Keep(IEnumerable<PartHealth> answers)
     {
+        ReadinessReport? changed = null;
         lock (_gate)
         {
+            var before = ReadinessNow();
             foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part)))
             {
                 _parts[answer.Part] = answer;
                 _answered.Add(answer.Part);
             }
+
+            var after = ReadinessNow();
+            if (after != before)
+                changed = new ReadinessReport(after, ++_revision);
         }
+
+        // Whoever listens hears of the change once the gate is let go, so it can ask the register anything.
+        if (changed is not null)
+            ReadinessChanged?.Invoke(changed);
     }
 
     /// <summary>A part is answered for by a driver when it was given and its profile monitors it.</summary>
@@ -120,4 +145,7 @@ public sealed class HealthRegister
     /// <summary>A health that isn't ok, with the register's own reason for it.</summary>
     private static PartHealth Reasoned(DevicePart part, PartCondition condition, HealthMessage reason) =>
         new(part, condition, MessageText.Template(reason));
+
+    /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
+    public sealed record ReadinessReport(Readiness Readiness, long Revision);
 }

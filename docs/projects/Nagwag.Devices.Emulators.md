@@ -84,7 +84,8 @@ device service included, so a camera given no folder finds its own wherever it r
 
 `PretendPresenceSensor` keeps the contract's `IPresenceSensor`. At first it senses nothing: the radar sees nothing, at
 0 metres, and nothing is warm. A test calls `Sense` with a `PresenceReading`, and from then on `ReadAsync` answers
-just that reading.
+just that reading. Its radar reaches 5 metres, the most the LD2410C's manual declares for the real one, and a reading
+a test sets further off is still answered as it was set.
 
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
@@ -134,7 +135,7 @@ This is the place to look things up.
 |---|---|
 | `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
-| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
+| `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)` |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)` |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -177,7 +178,8 @@ For health, `PretendCameraTests` holds that a new camera answers its camera modu
 failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
 refused naming `health`, and that a check already cancelled throws. `PretendPresenceSensorTests` holds that the radar
 and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the speaker's health is
-refused. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set.
+refused. It also holds that the radar reaches 5 metres, and that a reading past the reach is still read as it was
+set. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set.
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader

@@ -15,7 +15,7 @@ internal sealed class LedgerDrive : IDisposable
     /// <summary>The area every event of this camera is made in.</summary>
     public const string Area = "front-yard";
 
-    private readonly CameraStates _states = new();
+    private readonly CameraStates _states = new(TimeProvider.System);
 
     /// <summary>A camera in Boot with an empty ledger, over this store of closed requests or a new one.</summary>
     public LedgerDrive(ClosedRequests? closed = null) =>

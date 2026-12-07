@@ -38,7 +38,7 @@ public class CameraToolsTests
     public void SetUp()
     {
         _store = new FrameStore(FrameLimits.Default, TimeProvider.System);
-        _states = new CameraStates();
+        _states = new CameraStates(TimeProvider.System);
     }
 
     /// <summary>The store's timer and the state's lease go with them.</summary>

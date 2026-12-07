@@ -1,12 +1,15 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
@@ -27,9 +30,15 @@ internal sealed class FittedParts
     private IPresenceSensor? _presence;
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
+    private IEventFlow? _flow;
 
     /// <summary>Every part fitted so far.</summary>
     public IReadOnlySet<DevicePart> Parts => _fitted;
+
+    /// <summary>
+    /// A camera runs its states on its events' outcomes, so it can't go without the flow that brings them.
+    /// </summary>
+    public bool CameraLacksEventFlow => _camera is not null && _flow is null;
 
     /// <summary>Fits the camera.</summary>
     public void FitCamera(ICamera camera)
@@ -60,6 +69,9 @@ internal sealed class FittedParts
         _fitted.Add(DevicePart.Speaker);
     }
 
+    /// <summary>Fits the flow the camera reads its events' outcomes and the alert's controls from.</summary>
+    public void FitEventFlow(IEventFlow flow) => _flow = flow;
+
     /// <summary>
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
     /// this device's profile.
@@ -68,6 +80,8 @@ internal sealed class FittedParts
     {
         if (_camera is { } camera)
             AddCamera(services, camera);
+        if (_camera is not null && _flow is { } flow)
+            AddController(services, flow);
         if (_presence is not null || _thermal is not null)
             AddSensors(services);
         if (_speaker is { } speaker)
@@ -88,9 +102,13 @@ internal sealed class FittedParts
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
 
-        // The pictures are kept in one store on the system's clock, which a test may give its own first, and each is
-        // read back at an address that carries the device's id.
-        services.TryAddSingleton(TimeProvider.System);
+        // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
+        // range and the radar's own reach. A camera's profile always brings the presence sensor.
+        services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
+        services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
+
+        // The pictures are kept in one store on the device's clock, and each is read back at an address that carries
+        // the device's id.
         services.AddSingleton(CreateFrameStore);
         services.AddSingleton(CreateFrameAddress);
         services.AddSingleton<FrameResource>();
@@ -101,20 +119,38 @@ internal sealed class FittedParts
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddFrameResource);
     }
 
+    /// <summary>
+    /// Runs the camera's states: the flow it reads, what it knows of its events, its one queue of inputs, the actions
+    /// each state takes, the presence it samples, and the controller that reads them all once the service has started.
+    /// </summary>
+    private static void AddController(IServiceCollection services, IEventFlow flow)
+    {
+        services.AddSingleton(flow);
+        services.AddSingleton<ClosedRequests>();
+        services.AddSingleton(CreateEventLedger);
+        services.AddSingleton<ControlQueue>();
+        services.AddSingleton<ControllerActions>();
+        services.AddSingleton<PresenceSampler>();
+        services.AddHostedService<CameraController>();
+    }
+
     /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>
     private void AddSensors(IServiceCollection services)
     {
+        // The presence sensor is held for whoever else reads it: the controller's numbers are checked against its
+        // reach, and its sampler reads it.
+        if (_presence is { } presence)
+            services.AddSingleton(presence);
+
         var sensorTools = new SensorTools(_presence, _thermal);
         services.AddOptions<McpServerOptions>().Configure(server => AddTools(server, sensorTools.ServerTools));
     }
 
     /// <summary>
-    /// Serves the speaker: its limits held in code, one turn for it, on the system's clock unless a test gives its own
-    /// first, and its tool.
+    /// Serves the speaker: its limits held in code, one turn for it on the device's clock, and its tool.
     /// </summary>
     private static void AddSpeaker(IServiceCollection services, ISpeaker speaker)
     {
-        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(speaker);
         services.AddSingleton(SpeechLimits.Default);
         services.AddSingleton<SpeechTurn>();
@@ -163,6 +199,15 @@ internal sealed class FittedParts
     /// <summary>Where this device's pictures are read, under its id from its checked settings.</summary>
     private static FrameAddress CreateFrameAddress(IServiceProvider services) =>
         new(services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id);
+
+    /// <summary>What the camera knows of its events, for the area its checked settings say it watches.</summary>
+    private static EventLedger CreateEventLedger(IServiceProvider services)
+    {
+        var area = services.GetRequiredService<IOptions<DeviceOptions>>().Value.Area;
+        var closed = services.GetRequiredService<ClosedRequests>();
+        var logger = services.GetRequiredService<ILogger<EventLedger>>();
+        return new EventLedger(area, closed, logger);
+    }
 
     /// <summary>Puts the pictures' resource in the list the MCP server offers.</summary>
     private static void AddFrameResource(McpServerOptions server, FrameResource frames)

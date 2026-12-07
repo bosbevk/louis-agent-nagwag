@@ -91,6 +91,11 @@ refuses one that isn't a number or is endless, then a negative one, naming `Metr
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
 
+The sensor also says how far its radar can sense at all, `RadarReachMetres`, as its maker declares it, the way a pan
+mount states its own `Reach`. It's a maximum, never a promise that everyone that far off is seen. So no setting may
+ask the radar to judge further than that, and the device service refuses an interaction distance past it. A reading
+further off than the reach is still a reading: the contract keeps it as data and refuses nothing.
+
 ### 6. Warm places on a grid
 
 `IThermalSensor` finds warm places with `FindHotspotsAsync`, and answers a list of `Hotspot`s, empty when nothing is
@@ -196,7 +201,7 @@ This is the place to look things up.
 | `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
-| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
+| `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
 | `Presence/HeatReading.cs` | `Detected` |

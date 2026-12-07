@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
@@ -29,11 +30,14 @@ internal static class CompleteCamera
     /// </summary>
     public static string[] Arguments(string[] args) => [AreaArgument, .. args];
 
-    /// <summary>Gives a builder this camera and a pretend presence sensor, thermal sensor and speaker.</summary>
+    /// <summary>
+    /// Gives a builder this camera, a pretend presence sensor, thermal sensor and speaker, and a pretend event flow.
+    /// </summary>
     public static DeviceServiceBuilder Give(DeviceServiceBuilder builder, ICamera camera) =>
         builder
             .WithCamera(camera)
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor())
-            .WithSpeaker(new PretendSpeaker());
+            .WithSpeaker(new PretendSpeaker())
+            .WithEventFlow(new PretendEventFlow());
 }
