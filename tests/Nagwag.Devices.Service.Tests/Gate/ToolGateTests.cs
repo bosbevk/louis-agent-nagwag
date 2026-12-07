@@ -21,9 +21,11 @@ public class ToolGateTests
 {
     private CameraScenario _scenario = null!;
 
+    /// <summary>A complete camera around the pretend parts, not yet started.</summary>
     [SetUp]
     public void SetUp() => _scenario = new CameraScenario();
 
+    /// <summary>Stops the camera and lets its parts go.</summary>
     [TearDown]
     public async Task TearDown() => await _scenario.DisposeAsync();
 

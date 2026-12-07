@@ -14,9 +14,11 @@ public class UnseenPresenceTests
 {
     private ControllerRig _rig = null!;
 
+    /// <summary>A test's own controller, fresh each time.</summary>
     [SetUp]
     public void SetUp() => _rig = new ControllerRig();
 
+    /// <summary>Stops the controller and lets its parts go.</summary>
     [TearDown]
     public async Task TearDown() => await _rig.DisposeAsync();
 

@@ -30,6 +30,7 @@ public class PresenceEdgesTests
 
     private PresenceEdges _edges = null!;
 
+    /// <summary>Fresh edges for each test, on the controller's default numbers.</summary>
     [SetUp]
     public void SetUp() => _edges = new PresenceEdges(new ControllerOptions());
 

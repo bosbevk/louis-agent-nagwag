@@ -13,6 +13,7 @@ public class CameraStatesTests
     private FakeTimeProvider _clock = null!;
     private CameraStates _states = null!;
 
+    /// <summary>A fresh camera state, on a clock that moves only when a test moves it.</summary>
     [SetUp]
     public void SetUp()
     {
@@ -20,6 +21,7 @@ public class CameraStatesTests
         _states = new CameraStates(_clock);
     }
 
+    /// <summary>Lets the state and its lease go.</summary>
     [TearDown]
     public void TearDown() => _states.Dispose();
 

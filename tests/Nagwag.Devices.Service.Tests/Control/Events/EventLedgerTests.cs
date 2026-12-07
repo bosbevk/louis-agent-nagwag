@@ -81,6 +81,7 @@ public class EventLedgerTests
         });
     }
 
+    /// <summary>An outcome heard twice for the same event is kept once.</summary>
     [Test]
     public void ADuplicate_IsIgnored()
     {

@@ -21,10 +21,10 @@ public class PresenceEvidenceTests
     private HealthRegister _register = null!;
     private PresenceEvidence _evidence = null!;
 
+    /// <summary>The pretend sensors answer both ok, and their first check is done.</summary>
     [SetUp]
     public async Task SetUp()
     {
-        // The pretend sensors answer both ok, and their first check is done.
         HealthRegister.Source[] sensors = [new(new PretendPresenceSensor(), [Radar, HeatSensor])];
         _register = new HealthRegister(DeviceProfile.Camera, sensors, NullLogger<HealthRegister>.Instance);
         await _register.RefreshAsync(CancellationToken.None);
