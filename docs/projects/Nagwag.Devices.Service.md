@@ -807,10 +807,17 @@ there". When its sensor answers ok again, its check sees it, and it stays truste
 again.
 
 `PresenceEdges` then turns what is left into the four changes the table hears. Someone is sensed when a half that
-counts detects them, and nobody is there when every half that counts says so. Someone is in the zone when the radar
-sees them within `InteractionDistanceMetres`, 3 metres by default, since the radar alone knows how far someone is.
-With the radar left out, a heat sensor that feels nobody says nobody is in the zone either, while warmth says nothing
-of the zone at all. With no half that counts, nothing is said, neither someone nor nobody: unknown is not absence.
+counts detects them. Nobody is there only when the radar counts and says so, with the heat sensor agreeing whenever
+it counts too. The heat sensor is a PIR, which feels a change as warmth moves across it, so someone standing still
+feels like nobody: on its own, its movement still says someone is there, but its quiet is unknown. Someone is in the
+zone when the radar sees them within `InteractionDistanceMetres`, 3 metres by default, since the radar alone knows
+how far someone is, and with the radar left out nothing is said of the zone at all. With no half that counts, or
+only the heat sensor feeling nobody, nothing is said, neither someone nor nobody: unknown is not absence.
+
+So with the radar out, a visit the camera is in can't end by presence. Detection still moves on through the board's
+outcomes, but Tracking and Interaction stay until the radar counts again, the board's outcome arrives or another row
+applies. That is accepted, as decision record 0017 says, over ending a security visit because someone stood still;
+how such a visit is shown and bounded in operation is not decided yet.
 
 Sensed and in the zone are said at the first reading that shows them. Gone and left are said once
 `CorroborationWindow`, 10 seconds by default, has passed with nobody there. The window counts from the latest of the
@@ -822,9 +829,8 @@ whether the driving event was accepted, which the ledger knows, so Detection wit
 row 6, only while the board hasn't accepted its event.
 
 What presence says only moves the camera's own states. It never finishes an event or ends the alert: an event is
-finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So a
-visitor the heat sensor alone has felt leave ends Interaction in Recovery, while their event stays open until the
-board says.
+finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So
+a visitor the radar sees leave ends Interaction in Recovery, while their event stays open until the board says.
 
 The numbers they run by are `ControllerOptions`, from the `Controller` settings, and `ControllerOptionsValidator`
 checks them as the service starts. Each of the five waits must be one the device's clock can make, from 1 millisecond
@@ -1058,7 +1064,7 @@ This is the place to look things up.
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, the sample period shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` holds as ok, and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by every half that counts, each once in a state; the zone by the radar, or with it left out, nobody by a quiet heat sensor; with no half that counts nothing said, and the window started again |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
@@ -1447,19 +1453,20 @@ again in a new one, the radar within three metres in the zone and at 3.5 not, wa
 zone, gone said once a window after the last sighting, a window counted
 from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who steps back
 left only after the window. With no half that counts, nothing is said however long it lasts, and such a stretch
-starts the window again. With the radar left out, the heat sensor alone says someone is there, gone and left, and
-never in the zone. `PresenceSamplerTests`, beside them, drives the whole controller through `ControllerRig` with the
-radar marked down while the pretend radar still reads someone. That radar's word wakes nothing and opens no event,
-and can't hold a visit: the heat sensor feeling nobody ends Detection in Recovery a window later, and back in
-Watching nothing wakes again. A warm body the heat sensor feels keeps Detection and Interaction, while the heat
-sensor feeling nobody ends Interaction a window later with its event still unfinished. Once the radar answers ok
-again, its word counts. In Alert, presence finishes no event and releases no cause. `SamplingFailureTests`, beside
-it, makes the readings fail through `FailingPresence`, the pretend sensors whose reading a test can make throw. Failed
-samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then nobody, end the
-visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
-line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
-sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
-ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
+starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the
+zone, and feeling nobody for a minute says nobody gone or left; once the radar counts again and sees nobody, gone
+and left come a whole window later. `PresenceSamplerTests`, beside them, drives the whole controller through
+`ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
+nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps
+Detection and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and
+Interaction. Once the radar answers ok again, its word counts. In Alert, presence finishes no event and releases no
+cause. `SamplingFailureTests`, beside it, makes the readings fail through `FailingPresence`, the pretend sensors
+whose reading a test can make throw. Failed samples wake nothing while the controller runs on, and fifteen seconds
+of them in Detection, then nobody, end the visit only a whole window after the readings came back. A streak is
+logged once as it starts, its words a path, a line break and a forged line cleaned onto one line, and once as it
+ends. A driver's own cancellation is a failed sample too. Three failures in a row report presence sampling failing
+for the radar and the heat sensor, which stay ok, and the next reading clears it. A part's own fault marks that part
+down and logs and reports nothing of sampling.
 `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
 Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty seconds on, though the
 sensors' last health is ok; sensors whose check fails and answers again during each read, reading nobody, keep it

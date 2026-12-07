@@ -320,11 +320,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="783" y="262" text-anchor="start">Seen, or</text>
       <text class="crd-name" x="783" y="283" text-anchor="start">unknown</text>
-      <text class="pic-text" x="783" y="311" text-anchor="start">A sensor its</text>
-      <text class="pic-text" x="783" y="329" text-anchor="start">health check</text>
-      <text class="pic-text" x="783" y="347" text-anchor="start">can't see is no</text>
-      <text class="pic-text" x="783" y="365" text-anchor="start">evidence either</text>
-      <text class="pic-text" x="783" y="383" text-anchor="start">way.</text>
+      <text class="pic-text" x="783" y="311" text-anchor="start">An unseen</text>
+      <text class="pic-text" x="783" y="329" text-anchor="start">sensor, or the</text>
+      <text class="pic-text" x="783" y="347" text-anchor="start">heat sensor's</text>
+      <text class="pic-text" x="783" y="365" text-anchor="start">quiet alone, is</text>
+      <text class="pic-text" x="783" y="383" text-anchor="start">not absence.</text>
     </g>
     <rect class="mrq-rule" x="0" y="470" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -347,6 +347,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">armed state stamped on it. A presence sensor counts as evidence only while it is healthy and its health check can see</tspan>
   </text>
   <text class="notes" x="38" y="593">
-    <tspan class="note-rest">it.</tspan>
+    <tspan class="note-rest">it, and the heat sensor's quiet alone never says nobody is there.</tspan>
   </text>
 </svg>

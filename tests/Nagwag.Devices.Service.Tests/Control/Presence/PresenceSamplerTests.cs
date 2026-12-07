@@ -8,8 +8,8 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
 /// The sampler reads only the halves of presence the register holds as ok. A half that is down is no evidence either
-/// way: what it still says can't wake the camera or keep a visit going, while the other half, healthy, still can, and
-/// what presence says never finishes an event or ends the alert.
+/// way: what it still says can't wake the camera or keep a visit going, while the other half, healthy, still can. The
+/// heat sensor alone never ends a visit, and what presence says never finishes an event or ends the alert.
 /// </summary>
 public class PresenceSamplerTests
 {
@@ -45,26 +45,48 @@ public class PresenceSamplerTests
     }
 
     /// <summary>
-    /// A visit the radar began ends once the heat sensor has felt nobody for the window, though the radar, now down,
-    /// still says someone is there; and back in Watching after Recovery, its word opens no new event.
+    /// With the radar down, a warm body the heat sensor feels wakes the camera: a movement it feels is someone there.
     /// </summary>
     [Test]
-    public async Task ARadarDown_CannotHoldAVisit_NorWakeTheCameraAgain()
+    public async Task AWarmBodyFelt_WakesTheCamera_WhileTheRadarIsDown()
+    {
+        await _rig.StartWatchingAsync();
+        _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
+
+        _rig.Presence.Sense(Warmth());
+        await _rig.PassTimeUntilAsync(Detection, TimeSpan.FromSeconds(3));
+
+        Assert.That(_rig.Ledger.Driving, Is.Not.Null);
+    }
+
+    /// <summary>
+    /// With the radar down, the heat sensor feeling nobody for a minute never ends the visit the radar began: it feels
+    /// only movement, so someone standing still would feel like nobody.
+    /// </summary>
+    [Test]
+    public async Task TheHeatSensorAlone_FeelingNobody_NeverEndsDetection()
     {
         await _rig.StartWatchingAsync();
         await _rig.SenseUntilAsync(Radar(4), Detection);
 
         _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
-        var gone = await _rig.PassTimeUntilAsync(Recovery, TimeSpan.FromSeconds(20));
-        await _rig.PassTimeUntilAsync(Watching, TimeSpan.FromSeconds(60));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(3));
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(60));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(gone, Is.InRange(TimeSpan.FromSeconds(9.5), TimeSpan.FromSeconds(11)));
-            Assert.That(_rig.States.Current, Is.EqualTo(Watching));
-            Assert.That(_rig.Ledger.Driving, Is.Null);
-        });
+        Assert.That(_rig.States.Current, Is.EqualTo(Detection));
+    }
+
+    /// <summary>With the radar down, the heat sensor feeling nobody for a minute never ends Tracking.</summary>
+    [Test]
+    public async Task TheHeatSensorAlone_FeelingNobody_NeverEndsTracking()
+    {
+        await ReachTrackingAsync();
+
+        _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(60));
+
+        Assert.That(_rig.States.Current, Is.EqualTo(Tracking));
     }
 
     /// <summary>With the radar down, a warm body the heat sensor still feels keeps the visit: nobody is gone.</summary>
@@ -82,23 +104,19 @@ public class PresenceSamplerTests
     }
 
     /// <summary>
-    /// With the radar down, a heat sensor that feels nobody for the window lets the visitor leave the zone, though the
-    /// radar still says they stand two metres away: Interaction ends in Recovery, and the event stays unfinished, for
-    /// only the board finishes one.
+    /// With the radar down, the heat sensor feeling nobody for a minute never lets the visitor leave the zone: only
+    /// the radar knows how far someone is, and a still visitor feels like nobody.
     /// </summary>
     [Test]
-    public async Task TheHeatSensorAlone_FeelingNobody_EndsInteraction_AfterTheWindow()
+    public async Task TheHeatSensorAlone_FeelingNobody_NeverEndsInteraction()
     {
-        var visit = await ReachInteractionAsync();
+        await ReachInteractionAsync();
 
         _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
-        var left = await _rig.PassTimeUntilAsync(Recovery, TimeSpan.FromSeconds(20));
+        _rig.Presence.Sense(Nobody());
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(60));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(left, Is.InRange(TimeSpan.FromSeconds(9.5), TimeSpan.FromSeconds(11)));
-            Assert.That(_rig.Ledger.Find(visit)!.IsFinished, Is.False);
-        });
+        Assert.That(_rig.States.Current, Is.EqualTo(Interaction));
     }
 
     /// <summary>
@@ -158,8 +176,8 @@ public class PresenceSamplerTests
         });
     }
 
-    /// <summary>A visit the board accepted and confirmed, and its visitor close enough to speak to.</summary>
-    private async Task<DeviceEventId> ReachInteractionAsync()
+    /// <summary>A visit the board accepted and confirmed, its visitor still a few metres away.</summary>
+    private async Task ReachTrackingAsync()
     {
         await _rig.StartWatchingAsync();
         await _rig.SenseUntilAsync(Radar(4), Detection);
@@ -169,8 +187,13 @@ public class PresenceSamplerTests
         await _rig.UntilAsync(Verification);
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Confirmed));
         await _rig.UntilAsync(Tracking);
+    }
+
+    /// <summary>The same visit, its visitor now close enough to speak to.</summary>
+    private async Task ReachInteractionAsync()
+    {
+        await ReachTrackingAsync();
         await _rig.SenseUntilAsync(Radar(2), Interaction);
-        return visit;
     }
 
     /// <summary>The heat sensor feels a body's warmth, and the radar sees nothing.</summary>

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0017 at a glance",
-  "caption": "The camera runs its own nine operating states and the siren's board keeps the farm's safety state. A caller asks through one policy the controller's own actions never widen, and the fail-safe alarm is decided per event from the armed state stamped on it. A presence sensor counts as evidence only while it is healthy and its health check can see it.",
+  "caption": "The camera runs its own nine operating states and the siren's board keeps the farm's safety state. A caller asks through one policy the controller's own actions never widen, and the fail-safe alarm is decided per event from the armed state stamped on it. A presence sensor counts as evidence only while it is healthy and its health check can see it, and the heat sensor's quiet alone never says nobody is there.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "The camera's state apart from the farm's", "look": "highlight", "text": "Accepted, 7 December 2026." } ] },
@@ -11,7 +11,7 @@
         { "id": "c2", "icon": "tag", "title": "An event's own stamp", "text": "Board Fault is assumed armed; the stamp never changes." },
         { "id": "c3", "icon": "clock", "title": "The alarm's causes", "text": "One final word releases only its own event." },
         { "id": "c4", "icon": "home", "title": "The siren's board keeps", "text": "Armed state, events, verdict checks, the house siren." },
-        { "id": "c5", "icon": "search", "title": "Seen, or unknown", "text": "A sensor its health check can't see is no evidence either way." }
+        { "id": "c5", "icon": "search", "title": "Seen, or unknown", "text": "An unseen sensor, or the heat sensor's quiet alone, is not absence." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c5" } ]

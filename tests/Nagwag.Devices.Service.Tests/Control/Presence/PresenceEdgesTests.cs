@@ -189,11 +189,12 @@ public class PresenceEdgesTests
     }
 
     /// <summary>
-    /// With the radar down, the heat sensor feeling nobody for the window says the visitor is gone and has left the
-    /// zone; feeling someone, it says someone is there, and nothing of the zone, either way.
+    /// With the radar down, the heat sensor feeling someone says someone is there, and nothing of the zone; feeling
+    /// nobody for a minute, it says nobody is gone or has left, for it feels only movement. Once the radar counts
+    /// again and sees nobody, gone and left come a whole window later.
     /// </summary>
     [Test]
-    public void TheHeatSensorAlone_SaysGoneAndLeft_OrSomeoneButNothingOfTheZone()
+    public void TheHeatSensorAlone_SaysSomeone_ButNeverGoneOrLeft()
     {
         _edges.Observe(First, At(0.5), Radar(2));
         var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None);
@@ -202,13 +203,19 @@ public class PresenceEdgesTests
             .ToList();
 
         var warmInANewState = _edges.Observe(nextState, At(23), HeatAlone(true));
-        var coldOnTime = _edges.Observe(nextState, At(33), HeatAlone(false));
+        var coldForAMinute = Enumerable.Range(24, 60)
+            .SelectMany(second => _edges.Observe(nextState, At(second), HeatAlone(false)))
+            .ToList();
+        var radarBackSoon = _edges.Observe(nextState, At(84), Nobody());
+        var aWindowLater = _edges.Observe(nextState, At(93), Nobody());
 
         Assert.Multiple(() =>
         {
             Assert.That(felt, Is.Empty);
             Assert.That(warmInANewState, Is.EqualTo(new[] { Sensed }));
-            Assert.That(coldOnTime, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(coldForAMinute, Is.Empty);
+            Assert.That(radarBackSoon, Is.Empty);
+            Assert.That(aWindowLater, Is.EqualTo(new[] { Gone, Left }));
         });
     }
 

@@ -236,10 +236,11 @@ is refused beside one at it that passes, and that `"30"` is read as thirty days.
 metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from the last
 sighting or the state's start. It holds a half left out as no evidence too: with no half that counts nothing is
 said, and such a stretch starts the window again, while the heat sensor alone, the radar left out, says someone,
-gone and left, never in the zone. `PresenceSamplerTests` holds the same through the whole controller, with the radar
-marked down while the pretend radar still reads someone: its word wakes nothing and can't hold a visit or the zone,
-a warm body felt keeps Detection and Interaction, a radar back ok counts again, and in Alert presence finishes no
-event and releases no cause. `SamplingFailureTests`, over `FailingPresence`, holds that readings failing with no part
+never in the zone, and its quiet never says gone or left. `PresenceSamplerTests` holds the same through the whole
+controller, with the radar marked down while the pretend radar still reads someone: its word wakes nothing, a warm
+body felt wakes the camera and keeps Detection and Interaction, the heat sensor feeling nobody for a minute ends none
+of Detection, Tracking and Interaction, a radar back ok counts again, and in Alert presence finishes no event and
+releases no cause. `SamplingFailureTests`, over `FailingPresence`, holds that readings failing with no part
 at fault wake nothing, end no visit before a whole window after they come back, and leave the controller running; a
 streak is logged once, cleaned, as it starts and once as it ends, and three in a row report presence sampling
 failing until a reading clears it, while a part's own fault is the part's alone. `UnseenPresenceTests`, over

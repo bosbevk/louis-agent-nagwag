@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <summary>
 /// Turns the presence sensors' readings, only the halves whose sensor is ok, into the changes the camera's states
 /// hear. Someone sensed, or in the zone, is said once in a state, at its first reading that shows it; gone and left
-/// are said once, when the corroboration window has passed with nobody there by every half that counts.
+/// are said once, when the corroboration window has passed with nobody there by the radar and every half that counts.
 /// </summary>
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
@@ -47,25 +47,24 @@ public sealed class PresenceEdges(ControllerOptions options)
     }
 
     /// <summary>
-    /// Someone sensed by either half that counts, nobody by every half that counts, and unknown when no half counts.
+    /// Someone sensed by either half that counts, and nobody only by a radar that counts, with every half that counts
+    /// agreeing. The heat sensor feels only movement, so on its own its nobody is unknown: someone may stand still.
     /// </summary>
     private static Evidence Sensed(PresenceReply reading) => (reading.Radar, reading.Heat) switch
     {
-        (null, null) => Evidence.Unknown,
         ({ Detected: true }, _) or (_, { Detected: true }) => Evidence.Seen,
+        (null, _) => Evidence.Unknown,
         _ => Evidence.NotSeen
     };
 
     /// <summary>
-    /// The zone by the radar, which alone knows how far someone is. With the radar left out, a heat sensor that feels
-    /// nobody says nobody is in it, and warmth, or nothing that counts, says nothing of it.
+    /// The zone by the radar, which alone knows how far someone is; with the radar left out, nothing is said of it.
     /// </summary>
-    private Evidence InZone(PresenceReply reading) => (reading.Radar, reading.Heat) switch
+    private Evidence InZone(PresenceReply reading) => reading.Radar switch
     {
-        ({ Detected: true } radar, _) when radar.Metres <= options.InteractionDistanceMetres => Evidence.Seen,
-        (not null, _) => Evidence.NotSeen,
-        (null, { Detected: false }) => Evidence.NotSeen,
-        _ => Evidence.Unknown
+        { Detected: true } radar when radar.Metres <= options.InteractionDistanceMetres => Evidence.Seen,
+        not null => Evidence.NotSeen,
+        null => Evidence.Unknown
     };
 
     /// <summary>What the halves that count say of a condition.</summary>
