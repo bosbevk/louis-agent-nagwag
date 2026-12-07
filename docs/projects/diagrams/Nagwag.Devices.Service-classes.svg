@@ -450,16 +450,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M1275 495H1646" />
       <text class="cls-member" x="1275" y="513" text-anchor="start">MinDegrees = -35</text>
       <text class="cls-member" x="1275" y="527" text-anchor="start">MaxDegrees = 35</text>
-      <rect class="cls-cover" x="1261" y="629" width="399" height="110" rx="14" />
-      <rect class="mrq-glass" x="1261" y="629" width="399" height="110" rx="14" />
-      <rect class="mrq-edge" x="1285" y="628.5" width="351" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1275" y="647" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1289" y="665.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1313" y="657" text-anchor="start">SettingsMessage</text>
-      <text class="pic-note" x="1313" y="673" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1275 693H1646" />
-      <text class="cls-member" x="1275" y="711" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutStraightAhead</text>
-      <text class="cls-member" x="1275" y="725" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
+      <rect class="cls-cover" x="1261" y="622" width="399" height="124" rx="14" />
+      <rect class="mrq-glass" x="1261" y="622" width="399" height="124" rx="14" />
+      <rect class="mrq-edge" x="1285" y="621.5" width="351" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1275" y="640" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1289" y="658.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1313" y="650" text-anchor="start">SettingsMessage</text>
+      <text class="pic-note" x="1313" y="666" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1275 686H1646" />
+      <text class="cls-member" x="1275" y="704" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutStraightAhead</text>
+      <text class="cls-member" x="1275" y="718" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
+      <text class="cls-member" x="1275" y="732" text-anchor="start">AreaMissing, AreaNotPlain</text>
       <rect class="cls-cover" x="1261" y="834" width="399" height="96" rx="14" />
       <rect class="mrq-glass" x="1261" y="834" width="399" height="96" rx="14" />
       <rect class="mrq-edge" x="1285" y="833.5" width="351" height="1.6" rx="0" />
@@ -508,15 +509,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M1275 1683H1646" />
       <text class="cls-member" x="1275" y="1701" text-anchor="start">extends IPanMount: Degrees, Reach, PanToAsync</text>
       <text class="cls-member" x="1275" y="1715" text-anchor="start">CaptureAsync(token)</text>
-      <rect class="cls-cover" x="1261" y="1824" width="399" height="96" rx="14" />
-      <rect class="mrq-glass" x="1261" y="1824" width="399" height="96" rx="14" />
-      <rect class="mrq-edge" x="1285" y="1823.5" width="351" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1275" y="1842" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1289" y="1860.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1313" y="1852" text-anchor="start">DeviceOptions</text>
-      <text class="pic-note" x="1313" y="1868" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1275 1888H1646" />
-      <text class="cls-member" x="1275" y="1906" text-anchor="start">Id = "camera"</text>
+      <rect class="cls-cover" x="1261" y="1817" width="399" height="110" rx="14" />
+      <rect class="mrq-glass" x="1261" y="1817" width="399" height="110" rx="14" />
+      <rect class="mrq-edge" x="1285" y="1816.5" width="351" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1275" y="1835" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1289" y="1853.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1313" y="1845" text-anchor="start">DeviceOptions</text>
+      <text class="pic-note" x="1313" y="1861" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1275 1881H1646" />
+      <text class="cls-member" x="1275" y="1899" text-anchor="start">Id = "camera"</text>
+      <text class="cls-member" x="1275" y="1913" text-anchor="start">Area, no default</text>
       <rect class="cls-cover" x="1261" y="2022" width="399" height="96" rx="14" />
       <rect class="mrq-glass" x="1261" y="2022" width="399" height="96" rx="14" />
       <rect class="mrq-edge" x="1285" y="2021.5" width="351" height="1.6" rx="0" />
@@ -669,10 +671,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="4112">
-    <tspan class="note-rest">The program asks the builder for the service, with the camera's profile and the parts it has. The builder refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, keeps each part's health in a register the health picture shows, registers the device's id as DeviceOptions checked by</tspan>
+    <tspan class="note-rest">The program asks the builder for the service, with the camera's profile and the parts it has. The builder refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, keeps each part's health in a register the health picture shows, registers the device's id and its area as DeviceOptions checked</tspan>
   </text>
   <text class="notes" x="38" y="4129">
-    <tspan class="note-rest">DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and</tspan>
+    <tspan class="note-rest">by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and</tspan>
   </text>
   <text class="notes" x="38" y="4146">
     <tspan class="note-rest">OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's</tspan>

@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, and holds the one table that changes the camera's nine states](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, and keeps a ledger of the camera's events and the alert's causes](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -38,7 +38,8 @@ The story below follows one run. The service starts, a request is checked for wh
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
 Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last come the
-record the service keeps of each part's health, and the table of what changes the camera's state. The types and the
+record the service keeps of each part's health, the table of what changes the camera's state, the generation and
+lease that keep work inside its state, and the ledger of what the camera knows of its events. The types and the
 settings come after it, to look things up.
 
 ## How it works
@@ -138,6 +139,12 @@ The device's own name comes the same way: `DeviceOptions`, bound from the `Devic
 it as the service starts. It must be a plain name: one to 63 lowercase letters, digits and hyphens, neither starting
 nor ending with a hyphen, as a host name's label is in RFC 1123. Such a name sits in an address or a log line as it
 is, with nothing to escape. Any other stops the program, naming the id it was given.
+
+The same section names the area the camera watches, `Device:Area`. It is the siren's board's own id for that area,
+never a display name, since one camera watches one area and the board keeps the armed state area by area. It has no
+default: `appsettings.json` writes it empty, and a camera whose settings leave it empty doesn't start, with a refusal
+that names the setting. An area must be a plain name too, by the same rule as the id, and any other stops the program,
+naming the area. When both the id and the area are wrong, the refusal names both.
 
 The builder also makes the one store the pictures are kept in, `FrameStore`, on the system's clock. It registers
 that clock only when none is registered yet, so a test can give the service a clock of its own first. Beside the
@@ -398,29 +405,35 @@ runs.
 ![The camera's nine states and the transitions between them, each arrow named with its input: Boot to Watching or Fault, Watching to Detection, Detection to Verification or Recovery, Verification to Tracking or Recovery, Tracking to Interaction or Recovery, Alert from every state but Boot and Fault on danger or an alert request, Alert to Recovery, Recovery to Watching or Detection, every state but Boot and Fault to Fault, and Fault to Boot; the rows that keep the state are named in its caption](diagrams/Nagwag.Devices.Service-states.svg)
 
 The camera is always in one of the contract's nine states, and one table says what moves it from one to another,
-`TransitionTable`. It has twenty-two rows. Each names the states it leaves, one kind of input, a guard on that input,
+`TransitionTable`. It has twenty-four rows. Each names the states it leaves, one kind of input, a guard on that input,
 and the state it enters, with Rev L's words beside it in the code. So "a candidate confirmed in Verification" is row
 7: `Confirmed`, for the event that drives the camera, enters Tracking.
 
-An input is a `StateInput`: what happened, one of seventeen kinds of `InputKind`, and the one fact its row's guard
+An input is a `StateInput`: what happened, one of eighteen kinds of `InputKind`, and the one fact its row's guard
 reads. Each kind is made by its own method, so an input can't be sent without its fact: `Accepted` says whether it's
 for the driving event, `AlertCleared` whether it clears the last cause, `WorkFailed` whether the work belongs to the
 state the camera is in now. Whoever sends the input knows the fact; the table only reads it. A promoted event's
 recorded outcome is sent again as the same kind it was, so it takes the same row.
 
 `TryFind` looks up the row an input takes from a state, and answers it as a `Transition`: the row's number, the
-state left and the state entered. Four rows keep the state on purpose. In Alert, a new danger or request joins the
+state left and the state entered. Five rows keep the state on purpose. In Alert, a new danger or request joins the
 others, and a cleared cause that leaves another keeps the alert. In Watching and Recovery, a failure or a retry of the
-state's own work leaves the state as it is. An input with no row for the state, or one whose guard isn't met, finds
-nothing, and the state stays where it is: the table never picks a destination of its own.
+state's own work leaves the state as it is. In Boot and Fault, a danger, a request or a clear changes the alert's
+causes and never the state. An input with no row for the state, or one whose guard isn't met, finds nothing, and the
+state stays where it is: the table never picks a destination of its own.
 
 Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
 hasn't answered yet during Boot is never read as a failure. Every other state but Fault goes to Fault the moment a
 required part is lost, and Fault goes back to Boot only once every required part is ok again.
 
+A fault overrides the state while the hardware is unhealthy, but never the alert's causes. They outlive Fault and
+Boot, and a danger or a request that comes then is kept. So when the camera is back in Watching with a cause still
+open, `AlertStanding` takes it straight back to Alert, by row 23, before a pending event can take it to Detection.
+
 ![The table that changes the camera's state: TransitionTable reads a StateInput, which holds its InputKind, and answers a Transition, which holds the OperatingState it leaves and the one it enters](diagrams/Nagwag.Devices.Service-transitions.svg)
 
-Nothing reads the table yet: the controller that will feed it its inputs and act on its answers comes later.
+`CameraStates` changes the state by the table, and the event ledger answers with the inputs to feed it next, but no
+controller feeds it yet: the one that reads the sensors and the flow and acts on each change comes later.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -468,6 +481,53 @@ makes, rather than each making their own, so one camera has one turn.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
+### 15. What the camera knows of its events: the ledger
+
+![The event ledger: EventLedger holds an EventRecord for each event it opened, the AlertCauses with their focus, and is handed the ClosedRequests store; it reads a FlowInput and follows a Transition, and answers the StateInputs the table is fed next](diagrams/Nagwag.Devices.Service-ledger.svg)
+
+The siren's board answers about the events the camera makes, and can ask for Alert and clear it, all on one flow.
+`EventLedger` is where the camera keeps what it knows of all that. It never changes the state itself. It reads each
+input the flow brings with the state the camera is in, and follows each change the table makes, and every time it
+answers with the inputs to feed the table next. So the table stays the only thing that moves the camera.
+
+An event is opened before anything can refer to it. When someone is sensed and the camera wakes into Detection, the
+ledger opens an `EventRecord` with a new id and the camera's area, and that event drives the camera. Every outcome the
+board sends later finds its record, and each is written there in the order it came. An outcome for an event the camera
+never made, or one naming another area than its event's, is logged as a correlation problem and changes nothing. A
+duplicate is ignored, an outcome late for a finished event changes nothing, and a `Confirmed` with no `Accepted`
+before it is an invalid sequence, logged and never written.
+
+One event drives at a time, and only while the camera is in Detection, Verification, Tracking or Interaction. The
+moment it leaves them, Recovery and Alert included, nothing drives, and a wake there opens a new event. The others wait
+as pending events. One earns a turn when an `Accepted` is written for it, or a `Confirmed` after one, while it isn't
+driving; a `NotConfirmed` alone never does, and `Finished` takes any turn away. On every entry into Watching the oldest
+event that earned a turn, by the order its record was opened, is offered, and at once if one earns it while the camera
+waits there. Taking the turn uses it up. Then the ledger feeds the event's written outcomes through the table again,
+in their order, each as the kind it was. That's the idea of Event Sourcing: an event accepted and confirmed while
+another drove goes on to Tracking, instead of waiting in Detection for outcomes that already came.
+
+The alert's causes are in `AlertCauses`: one for each event whose danger was confirmed, and one for each authorised
+request. A danger goes straight to Alert from any state that can, and adds its cause beside any other, never replacing
+one. The first danger is the alert's focus, and when its cause ends the oldest danger left takes it; a request is a
+cause but never the focus, since it names no event to look at. Only an event's own `Finished` ends its danger, and
+only a clear naming a request ends that request. The last cause ended takes the camera through Recovery, and one
+ended while another is left keeps it in Alert. Being a cause, being the focus and being the driving event are three
+roles, kept apart: an event can be the focus without ever having driven, and a finished event that still drives keeps
+driving until the camera's own states let it go.
+
+A clear closes its request for good, in `ClosedRequests`, a store of its own the ledger is handed, before the
+request's cause is removed. So a request that arrives after its own clear is ignored, a repeated clear changes
+nothing, and a clear of a request the camera never heard of is logged and still closes it. The store lives in memory
+today: a ledger made again over the same store keeps its markers, but a restart of the process doesn't.
+
+A fault overrides the state, never the causes. In Fault and Boot a danger or a request still adds its cause, and a
+`Finished` or a clear still ends its own, while the state stays. Back in Watching, a cause still open goes first:
+the ledger answers `AlertStanding`, which takes the camera back to Alert, and only with none open is a pending event
+offered.
+
+*Decided in:* [decision record 0009](../adr/0009-an-event-is-written-down-before-it-is-answered.md) and
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
+
 ## Structure
 
 This is the place to look things up.
@@ -481,16 +541,22 @@ This is the place to look things up.
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Hosting/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default |
 | `Hosting/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
-| `Hosting/DeviceOptions.cs` | The device's id from the `Device` settings, an option, `camera` by default |
-| `Hosting/DeviceOptionsValidator.cs` | Checks the id as an option: a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end |
+| `Hosting/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
+| `Hosting/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: closed from the start, answering 503 with no body, and opened only once the addresses are checked |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from a call filter to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none. No filter or tool uses it yet |
-| `State/TransitionTable.cs` | The twenty-two rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
+| `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
-| `State/InputKind.cs` | The seventeen kinds of input, from the health register, the sensors, the clock, the events and the camera's own work |
+| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event on a wake, reads each outcome and control the flow brings, follows each change of state, and answers the inputs the table is fed next; `Driving`, `Causes` and `Find(id)` |
+| `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
+| `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
+| `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
+| `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
+| `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
+| `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, and its lease, a token cancelled when that state ends |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot, with its generation and lease as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, the pan's refusal past the range, a picture kept and answered as a link and a line, and a picture too large refused |
@@ -514,8 +580,8 @@ This is the place to look things up.
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down when the driver throws `PartFailedException` for it, and logging a fault named for another part |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
-| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, and an id that isn't a plain name |
-| `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles` and `DeviceIdNotPlainHoles` |
+| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
+| `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, when and where one was taken, and not found |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
@@ -532,8 +598,10 @@ contract with it.
 `appsettings.json` holds three things. `Logging:LogLevel` sets `Default` to `Information` and `Microsoft.AspNetCore`
 to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's range, -35 and 35, read as
 `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that runs backwards, leaves out
-0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that
-isn't a plain name stops the program. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`;
+an id that isn't a plain name stops the program. `Device:Area` is the area the camera watches, written empty because
+it has no default, so a camera started with no area stops at once. `appsettings.Development.json` holds only the
+area a run from Rider uses, `front-yard`. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -610,7 +678,10 @@ register starts with each part as the builder was given it, and that a complete 
 declares its pictures' resource. It holds that the range is read as an option, that one leaving out 0 is refused
 beside two ending at 0 that start, and that a narrower range is the one the tool keeps. It holds that the device's id is
 read as an option, that the default starts the service, and that seven ids that aren't plain names are refused by
-name, beside four plain ones that start. `CameraOptionsValidatorTests` holds that the range is checked against the
+name, beside four plain ones that start. It holds that the area is read as an option, that a camera with none is
+refused naming the setting, and that six areas that aren't plain names are refused by name, beside three plain ones
+that start. Every test's camera watches `front-yard`, which `CompleteCamera` puts first among the arguments, so a test
+that sets an area of its own wins. `CameraOptionsValidatorTests` holds that the range is checked against the
 camera's own reach, even beside another part that pans further, registered after the camera.
 The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
 each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
@@ -621,15 +692,30 @@ marked down before any check losing it. A part nobody answers for is never marke
 given is left out. `PartCallsTests` holds that a call that works answers what the driver answered, that a fault for
 the call's part marks it down and reaches the caller as the same exception, that a cancellation or a refused argument
 marks nothing, and that a fault for another part marks nothing and is logged, through `RecordingLogger`.
-`TransitionTableTests`, in `State/`, holds each of the twenty-two rows with its guard met, entering the state the
+`TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
-unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs that have no row
-in their state, such as presence in Boot or in Fault.
+unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
+in their state, such as presence in Boot or in Fault, or `AlertStanding` anywhere but Watching.
 `CameraStatesTests`, beside it, holds `CameraStates`. A new one is in Boot at generation 1 with a live lease, and a
 change moves the state, counts the next generation and ends the old lease. An input with no row changes nothing, and
 a row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
 cancels what it is joined to. A ticket is current until the state changes, and fifty asking to leave Boot at once
 make one change.
+The `Control/Events/` tests drive `CameraStates` and the ledger together, through `LedgerDrive`, as the controller
+will: an input that moves the state is followed by the ledger, and whatever it answers is fed next, in order.
+`EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives, the driving event's
+outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event and another
+area change nothing, the last two logged. It holds the causes: a danger goes to Alert from Watching too, a second
+adds its cause beside the first, `Finished` releases only its own, and the last cause ended leaves through Recovery.
+It holds the clears: one ends only its request, one before its request keeps the late request out, repeats change
+nothing, no clear ends a danger, and a ledger made again over the same closed-request store still ignores the late
+request, which proves the ledger keeps no marker of its own, not that one survives a restart. `EventPromotionTests`
+holds the turns: a wake in Recovery opens a new event, an `Accepted` earns a turn in Recovery or at once in Watching,
+an event accepted and confirmed while another drove reaches Tracking, a `NotConfirmed` is fed again in order, the
+oldest goes first, a turn is taken once, and a `NotConfirmed` alone, an invalid `Confirmed` or `Finished` earn none.
+`AlertCausesTests` holds the focus and the three roles apart, and `AlertThroughFaultTests` the causes across Fault: a
+danger in Fault and a request in Boot are kept and restore Alert, a closed request stays out, one of two causes ended
+leaves the other to restore Alert, the only cause ended leaves Watching, and an open cause beats an eligible event.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, then on Kestrel's real loopback sockets at port
 5100. So a copy of the service already running on the same machine makes those two Kestrel tests fail, and

@@ -28,6 +28,11 @@ public static class TransitionTable
     /// <summary>The states whose ongoing work is retried after it fails.</summary>
     private static readonly OperatingState[] Retrying = [Watching, Recovery];
 
+    /// <summary>
+    /// The states that keep the alert's causes without acting on them, while the hardware isn't ready.
+    /// </summary>
+    private static readonly OperatingState[] Unready = [Boot, Fault];
+
     /// <summary>The rows, numbered as the plan numbers them, each with Rev L's words beside it.</summary>
     private static readonly Row[] Rows =
     [
@@ -75,7 +80,13 @@ public static class TransitionTable
         // the state's failed work waits its pause, and the state stays
         new(21, Retrying, InputKind.WorkFailed, input => input.IsCurrentGeneration, null),
         // the state's failed work starts again, and the state stays
-        new(22, Retrying, InputKind.RetryWork, input => input.IsCurrentGeneration, null)
+        new(22, Retrying, InputKind.RetryWork, input => input.IsCurrentGeneration, null),
+        // back in Watching with a cause still open: "A defined rule is met, or an authorised user requests alert mode"
+        new(23, [Watching], InputKind.AlertStanding, input => input.HasOpenCause, Alert),
+        // in Boot and Fault a cause is added or ended and the state stays: "otherwise stay in Fault"
+        new(24, Unready, InputKind.DangerConfirmed, input => input.ForOpenEvent, null),
+        new(24, Unready, InputKind.AlertRequested, input => input.IsNewRequest, null),
+        new(24, Unready, InputKind.AlertCleared, Always, null)
     ];
 
     /// <summary>Finds the row this input takes from this state, if there is one.</summary>

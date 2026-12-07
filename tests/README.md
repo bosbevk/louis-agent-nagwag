@@ -6,14 +6,17 @@ The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool tr
 every model provider accept, so a tool is checked the moment it is named. It also holds the contract's records to
 their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the 32 by 24
 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or endless. And it
-holds that the camera's states are Rev L's nine, in its order, each with its own wire name. Its tests run offline, on
+holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds the event flow's
+two ids, an event's and an alert request's, which are never default, never equal another new one and never stand in
+for each other or for a Guid, and its two inputs, which refuse a default id or a blank area. Its tests run offline, on
 NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
 through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
 the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
-nothing and answer what a test set. It also holds that every one of the camera's night pictures has its entry in
+nothing and answer what a test set, and the pretend event flow hands the camera what a test sends, in its order. It
+also holds that every one of the camera's night pictures has its entry in
 `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own
 terms' link), and every entry its picture. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
@@ -83,14 +86,22 @@ fault for the call's part marks it down at once and still reaches the caller, th
 argument marks nothing, and that a fault named for another part marks nothing and is logged as a warning, through
 `RecordingLogger`.
 
-Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-two
+Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-four
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
-its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs no row
-takes from their state, such as presence in Boot or in Fault, or a fault cleared in Watching. `CameraStatesTests`
+its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs no row
+takes from their state, such as presence in Boot or in Fault, a fault cleared in Watching, or `AlertStanding`
+anywhere but Watching. `CameraStatesTests`
 holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts the next
 generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps its
 generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, and fifty
 asking to leave Boot at once make one change.
+
+Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
+input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the
+clears, a ledger made again over the same closed-request store among them, which proves ledger recreation, not a
+restart. `EventPromotionTests` holds how a pending event earns its turn and takes it, oldest first and once, with its
+outcomes fed again in order. `AlertCausesTests` holds the focus and the three roles kept apart, and
+`AlertThroughFaultTests` the causes kept through Fault and Boot and Alert restored on the way back.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
@@ -118,7 +129,10 @@ camera lists its five tools and declares its pictures' resource, and the web hos
 alone. It refuses an address setting before anything is built, even one a web host change adds. The camera's range
 is read as an option, one set the wrong way round, leaving out 0 or wider than the camera turns is refused before the
 service serves, one ending at 0 starts, and a narrower one is the range the tool keeps. The device's id is read as an option too: the default starts the service, and an id
-that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id.
+that isn't a plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the
+camera watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
+`front yard`, stops it naming the area. Every test's camera watches `front-yard`, which `CompleteCamera` puts first
+among the program's arguments, so a test that sets its own area wins.
 `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach even when
 another part that pans, standing in for a spotlight, is registered after it with a wider reach.
 `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in

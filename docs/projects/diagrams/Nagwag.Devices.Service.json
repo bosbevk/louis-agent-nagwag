@@ -73,13 +73,19 @@
             "id": "settings",
             "icon": "file",
             "title": "Its settings",
-            "text": "The log levels, a camera range that may only narrow, and the device's id."
+            "text": "The log levels, a camera range that may only narrow, the device's id and its area."
           },
           {
             "id": "states",
             "icon": "branch",
             "title": "Its states",
-            "text": "Nine, changed only by the twenty-two rows of one table, which nothing feeds yet."
+            "text": "Nine, changed only by the twenty-four rows of one table, with a generation and a lease."
+          },
+          {
+            "id": "ledger",
+            "icon": "book",
+            "title": "Its events",
+            "text": "The driving event, the pending ones and the alert's causes, which outlive a fault."
           }
         ]
       }

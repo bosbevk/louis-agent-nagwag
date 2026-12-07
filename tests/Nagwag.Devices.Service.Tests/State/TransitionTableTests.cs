@@ -5,11 +5,14 @@ using static Nagwag.Devices.Contract.State.OperatingState;
 namespace Nagwag.Devices.Service.Tests.State;
 
 /// <summary>
-/// The camera's twenty-two rows, each with its guard: an input its row allows enters the state the row names, and the
+/// The camera's twenty-four rows, each with its guard: an input its row allows enters the state the row names, and the
 /// same input with its guard unmet, or an input with no row for the state, finds nothing.
 /// </summary>
 public class TransitionTableTests
 {
+    /// <summary>The states that keep the alert's causes without acting on them: Boot and Fault.</summary>
+    private static readonly OperatingState[] Unready = [Boot, Fault];
+
     /// <summary>The states a danger or an alert request takes to Alert: every one but Boot, Alert and Fault.</summary>
     private static readonly OperatingState[] Alertable =
         [Watching, Detection, Verification, Tracking, Interaction, Recovery];
@@ -49,6 +52,13 @@ public class TransitionTableTests
         yield return Row(21, Recovery, StateInput.WorkFailed(isCurrentGeneration: true), Recovery);
         yield return Row(22, Watching, StateInput.RetryWork(isCurrentGeneration: true), Watching);
         yield return Row(22, Recovery, StateInput.RetryWork(isCurrentGeneration: true), Recovery);
+        yield return Row(23, Watching, StateInput.AlertStanding(hasOpenCause: true), Alert);
+        foreach (var state in Unready)
+        {
+            yield return Row(24, state, StateInput.DangerConfirmed(forOpenEvent: true), state);
+            yield return Row(24, state, StateInput.AlertRequested(isNewRequest: true), state);
+            yield return Row(24, state, StateInput.AlertCleared(clearsLastCause: true), state);
+        }
     }
 
     /// <summary>A row's own input with its guard unmet: the row is not taken, and no other is.</summary>
@@ -78,17 +88,24 @@ public class TransitionTableTests
             "21, failed work of an older generation", Watching, StateInput.WorkFailed(isCurrentGeneration: false));
         yield return Refused(
             "22, a retry of an older generation", Recovery, StateInput.RetryWork(isCurrentGeneration: false));
+        yield return Refused("23, no alert cause open", Watching, StateInput.AlertStanding(hasOpenCause: false));
+        yield return Refused(
+            "24, danger in Fault for no open event", Fault, StateInput.DangerConfirmed(forOpenEvent: false));
+        yield return Refused(
+            "24, a request in Boot seen before", Boot, StateInput.AlertRequested(isNewRequest: false));
     }
 
     /// <summary>An input no row takes from the state, its guard's fact met where it has one.</summary>
     private static IEnumerable<TestCaseData> NoRow()
     {
         yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed());
-        yield return Refused("a danger in Boot", Boot, StateInput.DangerConfirmed(forOpenEvent: true));
         yield return Refused("presence in Fault", Fault, StateInput.PresenceSensed());
-        yield return Refused("a danger in Fault", Fault, StateInput.DangerConfirmed(forOpenEvent: true));
-        yield return Refused("an alert request in Fault", Fault, StateInput.AlertRequested(isNewRequest: true));
         yield return Refused("a part lost in Fault", Fault, StateInput.RequiredLost(afterFirstCheck: true));
+        yield return Refused("an alert standing in Boot", Boot, StateInput.AlertStanding(hasOpenCause: true));
+        yield return Refused(
+            "an alert standing in Recovery", Recovery, StateInput.AlertStanding(hasOpenCause: true));
+        yield return Refused("an alert standing in Alert", Alert, StateInput.AlertStanding(hasOpenCause: true));
+        yield return Refused("a clear in Watching", Watching, StateInput.AlertCleared(clearsLastCause: true));
         yield return Refused("parts ready in Watching", Watching, StateInput.PartsReady(afterFirstCheck: true));
         yield return Refused("accepted in Watching", Watching, StateInput.Accepted(forDrivingEvent: true));
         yield return Refused("a fault cleared in Watching", Watching, StateInput.FaultCleared());

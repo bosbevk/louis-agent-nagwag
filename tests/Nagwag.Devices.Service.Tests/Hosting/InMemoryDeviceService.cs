@@ -46,7 +46,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     public static async Task<InMemoryDeviceService> StartAsync(
         Func<DeviceServiceBuilder, DeviceServiceBuilder> giveParts, params string[] args)
     {
-        var service = giveParts(DeviceServiceBuilder.Create(DeviceProfile.Camera, args))
+        var service = giveParts(DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments(args)))
             .WithWebHost(web => web.UseTestServer())
             .Build();
         var server = TellAddresses(service, LoopbackAddresses);

@@ -230,7 +230,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="52" y="42" text-anchor="start">TransitionTable</text>
       <text class="pic-note" x="52" y="58" text-anchor="start">static</text>
       <path class="cls-divide" d="M14 78H280" />
-      <text class="cls-member" x="14" y="96" text-anchor="start">-Rows: twenty-two, with Rev L's words</text>
+      <text class="cls-member" x="14" y="96" text-anchor="start">-Rows: twenty-four, with Rev L's words</text>
       <text class="cls-member" x="14" y="110" text-anchor="start">TryFind(state, input, out transition)</text>
       <text class="cls-member" x="14" y="124" text-anchor="start">nothing when no row's guard is met</text>
       <rect class="cls-cover" x="390" y="14" width="413" height="124" rx="14" />
@@ -312,12 +312,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="492">
-    <tspan class="note-rest">TransitionTable holds twenty-two rows, each the states it leaves, one InputKind, a guard on the input and the state it enters. TryFind reads a StateInput, which carries its</tspan>
+    <tspan class="note-rest">TransitionTable holds twenty-four rows, each the states it leaves, one InputKind, a guard on the input and the state it enters. TryFind reads a StateInput, which carries its</tspan>
   </text>
   <text class="notes" x="38" y="509">
     <tspan class="note-rest">kind and the one fact its guard reads, made by one method per kind, and answers the row it takes as a Transition between two of the contract's OperatingStates, or nothing.</tspan>
   </text>
   <text class="notes" x="38" y="526">
-    <tspan class="note-rest">Nothing reads the table yet.</tspan>
+    <tspan class="note-rest">CameraStates changes the state by it; no controller feeds it yet.</tspan>
   </text>
 </svg>

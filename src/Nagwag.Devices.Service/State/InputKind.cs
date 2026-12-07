@@ -58,5 +58,8 @@ public enum InputKind
     AlertRequested,
 
     /// <summary>One cause of the alert was cleared.</summary>
-    AlertCleared
+    AlertCleared,
+
+    /// <summary>The camera came back to Watching with an alert cause still open.</summary>
+    AlertStanding
 }

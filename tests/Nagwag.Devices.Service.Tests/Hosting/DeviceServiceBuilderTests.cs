@@ -298,9 +298,55 @@ public class DeviceServiceBuilderTests
     public async Task ADeviceIdThatIsAPlainName_Starts(string id) =>
         Assert.That(await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera()), Is.Null);
 
+    /// <summary>The area the camera watches is read as an option from the settings.</summary>
+    [Test]
+    public async Task TheArea_IsAnOptionFromTheSettings()
+    {
+        await using var service = ServedInMemory(["--Device:Area=back-yard"], new PretendCamera());
+
+        var options = service.Services.GetRequiredService<IOptions<DeviceOptions>>().Value;
+
+        Assert.That(options.Area, Is.EqualTo("back-yard"));
+    }
+
+    /// <summary>A camera whose settings name no area doesn't start, and the refusal names the setting.</summary>
+    [Test]
+    public async Task NoArea_IsRefused()
+    {
+        var refusal = MessageText.Template(SettingsMessage.AreaMissing);
+
+        var failures = await RefusalsAsync(["--Device:Area="], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>An area that isn't a plain name stops the start, and the refusal names the area.</summary>
+    [TestCase("Front-Yard")]
+    [TestCase("front yard")]
+    [TestCase("front_yard")]
+    [TestCase("-yard")]
+    [TestCase("yard-")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task AnAreaThatIsNotAPlainName_IsRefused(string area)
+    {
+        var notPlain = new AreaNotPlainHoles(area);
+        var refusal = MessageText.Format(SettingsMessage.AreaNotPlain, notPlain);
+
+        var failures = await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>Beside the refusals: plain names, one letter long to 63, start the service.</summary>
+    [TestCase("a")]
+    [TestCase("front-yard")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task AnAreaThatIsAPlainName_Starts(string area) =>
+        Assert.That(await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera()), Is.Null);
+
     /// <summary>A camera given every part but the thermal sensor, served in memory.</summary>
     private static DeviceServiceBuilder CameraWithoutTheThermalSensor() =>
-        DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+        DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments([]))
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithSpeaker(new PretendSpeaker())

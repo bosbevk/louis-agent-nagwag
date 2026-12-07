@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health and the camera's nine states, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -17,8 +17,9 @@ C#, so nobody answers them twice and gets them different.
 
 Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range a pan mount keeps and the mount itself, then the camera, which sits on one and
-takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, and last each part's health. The
-table after it is the place to look things up.
+takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
+nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
+look things up.
 
 ## How it works
 
@@ -158,6 +159,30 @@ reads it too. The farm's armed state is another thing altogether, kept by the si
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
+### 10. What the siren's board tells the camera: one flow, two ids
+
+The camera makes an event when it wakes, and the siren's board answers about it later: accepted for a closer look,
+confirmed real, not confirmed, a danger confirmed, or finished, its final word. Beside those, the board can send an
+authorised request for Alert, and later clear it. The contract carries both on one stream, `IEventFlow`, which the
+camera only reads, in the order the inputs came. Each input is a `FlowInput`, and there are exactly two kinds. An
+`EventOutcome` names the event, the area it was made in and its `OutcomeKind`. An `AlertControl` names its request
+and its `AlertControlKind`, a request or a clear. `FlowInput` is a closed set: an abstract record no one outside can
+extend, with its two cases sealed inside it, so whoever reads the stream handles exactly these two.
+
+An event's id and a request's id are both a random Guid inside, but they are two types, `DeviceEventId` and
+`AlertRequestId`. Neither converts to the other or to a Guid, so the compiler refuses a request's id where an event's
+is wanted. C# can always make a default one of a value type, so each id answers `IsValid`, and a default id is never
+valid. Both inputs refuse a default id, naming `EventId` or `RequestId`, and an outcome refuses a blank area, naming
+`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. Turning an id or an input
+into the bytes of a message comes with the board's side, so nothing here reads one from text yet.
+
+![The event flow: IEventFlow hands out FlowInput, a closed set of two sealed cases, an EventOutcome holding a DeviceEventId and an OutcomeKind, and an AlertControl holding an AlertRequestId and an AlertControlKind; neither id converts to the other or to a Guid](diagrams/Nagwag.Devices.Contract-events.svg)
+
+*Decided in:* [decision record 0002](../adr/0002-tools-over-mcp-events-over-mqtt.md),
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md),
+[the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
+and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
+
 ## Structure
 
 This is the place to look things up.
@@ -186,6 +211,12 @@ This is the place to look things up.
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part` and its `Reason`, never blank, and of nothing else |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
+| `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `ReadAllAsync(cancellationToken)`, in the order they came |
+| `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
+| `Events/OutcomeKind.cs` | `Accepted`, `Confirmed`, `NotConfirmed`, `DangerConfirmed` and `Finished`, each with the name it travels by |
+| `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
+| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
 
 ## Configuration
 
@@ -221,6 +252,13 @@ each is refused with an empty or blank reason, naming `Reason`. It holds that ev
 wire name of its own, and that `PartFailedException` names the part and the reason it was given, the camera module
 and the speaker, and refuses an empty or blank reason. `OperatingStateTests`, in `State/`, holds that the states are
 Rev L's nine, in its order, each with the name written on it.
+
+`EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
+one isn't valid, that an id equals its copy and finds its entry as a dictionary's key, and that its text is a Guid's.
+It holds, for each kind, that there is no conversion and no public constructor from a Guid, and that neither kind can
+stand in for the other. `FlowInputTests` holds that an outcome and a control keep what they were given, that a default
+id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
+It holds that the outcomes are five and the controls two, each with the name written on it.
 
 ## Limits and plans
 

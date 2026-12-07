@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "state-machine",
   "title": "Nagwag.Devices.Service: the camera's nine states and what changes them",
-  "caption": "Every arrow is a row of the transition table that changes the state, named with its input. Four rows keep the state, so the picture draws no arrow for them: rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; and rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work is retried. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's Replayed outcomes take the same arrows, and an input with no row moves nothing.",
+  "caption": "Every arrow is a row of the transition table that changes the state, named with its input. Five rows keep the state, so the picture draws no arrow for them: rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work is retried; and row 24 in Boot and Fault, DangerConfirmed, AlertRequested and AlertCleared, which change the alert's causes and never the state. AlertStanding takes Watching back to Alert while a cause is still open, such as one that outlived Fault. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's outcomes, fed again as the kinds they were, take the same arrows, and an input with no row moves nothing.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -106,7 +106,7 @@
       {
         "from": "watching",
         "to": "alert",
-        "word": "DangerConfirmed, AlertRequested"
+        "word": "DangerConfirmed, AlertRequested, AlertStanding"
       },
       {
         "from": "detection",

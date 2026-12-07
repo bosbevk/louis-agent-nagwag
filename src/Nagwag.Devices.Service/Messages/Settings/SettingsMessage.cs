@@ -35,5 +35,18 @@ public enum SettingsMessage
         hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
         """)]
     [Holes(typeof(DeviceIdNotPlainHoles))]
-    DeviceIdNotPlain
+    DeviceIdNotPlain,
+
+    [Description("""
+        The settings name no area for the camera, Device:Area. It is the siren's board's own id for the area the
+        camera watches, and it has no default, so the device service did not start.
+        """)]
+    AreaMissing,
+
+    [Description("""
+        The camera's area in the settings, Device:Area "{Area}", must be a plain name: lowercase letters, digits and
+        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        """)]
+    [Holes(typeof(AreaNotPlainHoles))]
+    AreaNotPlain
 }

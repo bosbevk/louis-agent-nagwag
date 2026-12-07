@@ -12,4 +12,10 @@ public sealed record DeviceOptions
 
     /// <summary>The device's own name, unique among the devices of one place.</summary>
     public string Id { get; init; } = "camera";
+
+    /// <summary>
+    /// The siren's board's own id for the area this camera watches, never a display name. It has no default: a camera
+    /// whose settings name none doesn't start.
+    /// </summary>
+    public string Area { get; init; } = string.Empty;
 }

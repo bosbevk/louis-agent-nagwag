@@ -1,0 +1,91 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Contract: the event flow",
+  "caption": "The camera reads one stream, IEventFlow, of FlowInput: a closed set of two, an EventOutcome for an event it made, or an AlertControl from the siren's board. An event's id and a request's id are two types that never convert to each other or to a Guid, and every input refuses a default id.",
+  "classes": {
+    "types": [
+      {
+        "id": "flow",
+        "name": "IEventFlow",
+        "kind": "interface",
+        "members": [
+          "+ReadAllAsync(token): FlowInput stream",
+          "  in the order the inputs came; read only"
+        ]
+      },
+      {
+        "id": "input",
+        "name": "FlowInput",
+        "kind": "abstract",
+        "members": [
+          "  a closed set: its constructor is private",
+          "  and its two cases are sealed inside it"
+        ]
+      },
+      {
+        "id": "outcome",
+        "name": "FlowInput.EventOutcome",
+        "kind": "record",
+        "members": [
+          "+EventId, Area, Kind",
+          "  a default id or a blank area refused"
+        ]
+      },
+      {
+        "id": "control",
+        "name": "FlowInput.AlertControl",
+        "kind": "record",
+        "members": [
+          "+RequestId, Kind",
+          "  a default id refused"
+        ]
+      },
+      {
+        "id": "eventid",
+        "name": "DeviceEventId",
+        "kind": "record",
+        "members": [
+          "  a readonly record struct",
+          "+New(), IsValid, ToString()",
+          "  made by the camera; no conversion"
+        ]
+      },
+      {
+        "id": "requestid",
+        "name": "AlertRequestId",
+        "kind": "record",
+        "members": [
+          "  a readonly record struct",
+          "+New(), IsValid, ToString()",
+          "  made by the board; no conversion"
+        ]
+      },
+      {
+        "id": "outcomekind",
+        "name": "OutcomeKind",
+        "kind": "enum",
+        "members": [
+          "Accepted, Confirmed, NotConfirmed",
+          "DangerConfirmed, Finished"
+        ]
+      },
+      {
+        "id": "controlkind",
+        "name": "AlertControlKind",
+        "kind": "enum",
+        "members": [
+          "Request, Clear"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "flow", "to": "input", "kind": "uses" },
+      { "from": "outcome", "to": "input", "kind": "inherits" },
+      { "from": "control", "to": "input", "kind": "inherits" },
+      { "from": "outcome", "to": "eventid", "kind": "holds" },
+      { "from": "outcome", "to": "outcomekind", "kind": "holds" },
+      { "from": "control", "to": "requestid", "kind": "holds" },
+      { "from": "control", "to": "controlkind", "kind": "holds" }
+    ]
+  }
+}

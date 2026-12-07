@@ -9,15 +9,25 @@ namespace Nagwag.Devices.Service.Tests;
 
 /// <summary>
 /// A camera with every part its profile has a driver for: the test's camera, and a pretend presence sensor, thermal
-/// sensor and speaker. Only a test of a missing part builds one with less.
+/// sensor and speaker, in an area its settings name. Only a test of a missing part builds one with less.
 /// </summary>
 internal static class CompleteCamera
 {
     /// <summary>
+    /// The area every test's camera watches, since the settings' own is empty and a camera needs one.
+    /// </summary>
+    private const string AreaArgument = "--Device:Area=front-yard";
+
+    /// <summary>
     /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
     /// </summary>
     public static DeviceServiceBuilder Create(ICamera camera, params string[] args) =>
-        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, args), camera);
+        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
+
+    /// <summary>
+    /// The program's arguments with the test's area first, so an argument of the test's own that sets the area wins.
+    /// </summary>
+    public static string[] Arguments(string[] args) => [AreaArgument, .. args];
 
     /// <summary>Gives a builder this camera and a pretend presence sensor, thermal sensor and speaker.</summary>
     public static DeviceServiceBuilder Give(DeviceServiceBuilder builder, ICamera camera) =>

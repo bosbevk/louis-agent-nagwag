@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, keeps each part's health in a register the health picture shows, registers the device's id as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. AdmittedCall carries the StateTicket a call was admitted under, from a call filter to its tool, in the call's own request context; no filter or tool uses it yet.",
+  "caption": "The program asks the builder for the service, with the camera's profile and the parts it has. The builder refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, keeps each part's health in a register the health picture shows, registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator, and for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors it makes SensorTools, one tool per sensor given; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn. It puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens the gate. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. AdmittedCall carries the StateTicket a call was admitted under, from a call filter to its tool, in the call's own request context; no filter or tool uses it yet.",
   "classes": {
     "types": [
       {
@@ -88,7 +88,8 @@
         "name": "DeviceOptions",
         "kind": "record",
         "members": [
-          "+Id = \"camera\""
+          "+Id = \"camera\"",
+          "+Area, no default"
         ]
       },
       {
@@ -280,7 +281,8 @@
         "kind": "enum",
         "members": [
           "CameraRangeBackwards, CameraRangeWithoutStraightAhead",
-          "CameraRangeBeyondReach, DeviceIdNotPlain"
+          "CameraRangeBeyondReach, DeviceIdNotPlain",
+          "AreaMissing, AreaNotPlain"
         ]
       },
       {

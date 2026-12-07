@@ -41,6 +41,9 @@ public sealed record StateInput
     /// <summary>The work belongs to the state the camera is in now.</summary>
     public bool IsCurrentGeneration { get; private init; }
 
+    /// <summary>At least one cause of the alert is still open.</summary>
+    public bool HasOpenCause { get; private init; }
+
     /// <summary>Every required part and capability answered ok.</summary>
     public static StateInput PartsReady(bool afterFirstCheck) =>
         new(InputKind.PartsReady) { AfterFirstCheck = afterFirstCheck };
@@ -103,4 +106,8 @@ public sealed record StateInput
     /// <summary>One cause of the alert was cleared.</summary>
     public static StateInput AlertCleared(bool clearsLastCause) =>
         new(InputKind.AlertCleared) { ClearsLastCause = clearsLastCause };
+
+    /// <summary>The camera came back to Watching, and the alert's causes were looked at first.</summary>
+    public static StateInput AlertStanding(bool hasOpenCause) =>
+        new(InputKind.AlertStanding) { HasOpenCause = hasOpenCause };
 }

@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order.",
   "classes": {
     "types": [
       {
@@ -87,6 +87,23 @@
         ]
       },
       {
+        "id": "pflow",
+        "name": "PretendEventFlow",
+        "kind": "class",
+        "members": [
+          "+Send(input): only a test calls it",
+          "  read in the order sent, none dropped"
+        ]
+      },
+      {
+        "id": "flow",
+        "name": "IEventFlow",
+        "kind": "interface",
+        "members": [
+          "+ReadAllAsync(token)"
+        ]
+      },
+      {
         "id": "phealth",
         "name": "PretendHealth",
         "kind": "class",
@@ -105,7 +122,8 @@
       { "from": "pcamera", "to": "phealth", "kind": "holds" },
       { "from": "ppresence", "to": "phealth", "kind": "holds" },
       { "from": "pthermal", "to": "phealth", "kind": "holds" },
-      { "from": "pspeaker", "to": "phealth", "kind": "holds" }
+      { "from": "pspeaker", "to": "phealth", "kind": "holds" },
+      { "from": "pflow", "to": "flow", "kind": "implements" }
     ]
   }
 }

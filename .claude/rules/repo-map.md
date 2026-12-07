@@ -21,14 +21,17 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
-                               # that isn't finite; Health/, each part's health; and
-                               # State/, the camera's nine OperatingStates
+                               # that isn't finite; Health/, each part's health;
+                               # State/, the camera's nine OperatingStates; and Events/,
+                               # the board's event flow, IEventFlow, of FlowInput, on two
+                               # ids, DeviceEventId and AlertRequestId, that never mix
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which turns at once,
                                # refuses past its reach of -35 to 35, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest; and the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders
+                               # their manifest; the pretend presence sensor, thermal
+                               # sensor and speaker, in their own folders; and
+                               # Events/PretendEventFlow, the board's word as a test sends it
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -57,21 +60,24 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Guards/StartupGate once its addresses are checked,
                                # with the camera's range an option from its settings
                                # (CameraOptions, checked by CameraOptionsValidator) and the
-                               # device's id another (DeviceOptions, DeviceOptionsValidator);
+                               # device's id and its area another (DeviceOptions,
+                               # DeviceOptionsValidator);
                                # and State/TransitionTable, the rows that change the
                                # camera's state, each read from a StateInput, and
                                # State/CameraStates, the state now with its generation
                                # and lease, under whose gate CameraWork and SpeechTurn
-                               # take their turn
+                               # take their turn; and Control/Events/EventLedger, what the
+                               # camera knows of its events and the alert's causes, with
+                               # its records, AlertCauses and the ClosedRequests store
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names, range and
-                               # readings, the pretend devices and the pictures' manifest, and
-                               # the service's tools, guards, hosting over MCP, health and
-                               # state table
+                               # device projects' .Tests: the contract's names, range,
+                               # readings and event ids, the pretend devices, their event
+                               # flow and the pictures' manifest, and the service's tools,
+                               # guards, hosting over MCP, health, state table and ledger
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in

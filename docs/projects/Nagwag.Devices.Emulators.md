@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor and a pretend speaker, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker and a pretend event flow, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references only the contract, and the device service references it.
 
@@ -15,9 +15,10 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, and last the
-health each one answers. The table after it is the place to look things up.
+Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, and a
+pretend event flow for the siren's board's word. The story below follows one pan of the camera, then a picture it
+takes, then the three others, each set by a test, the health each one answers, and last the flow. The table after it
+is the place to look things up.
 
 ## How it works
 
@@ -114,6 +115,15 @@ Each pretend part keeps its answers in a `PretendHealth` of its own, given the p
 them. It keeps them behind a plain lock, as the readings are kept. `Answer`, like `Sense`, belongs to the pretend
 classes, so the device service can't reach it.
 
+### 8. The siren's board's word, sent by a test
+
+The camera hears what the siren's board decided about its events, and its alert requests and clears, on one flow.
+Until the board's side is built, `PretendEventFlow` stands in for it. A test calls `Send` with an outcome or a
+control, and whoever reads the flow gets each one in the order it was sent, none dropped. A reader with nothing to
+read waits for the next input, and stops waiting when it cancels. Inside, it's a .NET channel with no limit and one
+reader, the camera's. `Send`, like `Sense`, belongs to the pretend class, so the device service, which holds only the
+contract's `IEventFlow`, can't reach it.
+
 ## Structure
 
 This is the place to look things up.
@@ -129,6 +139,7 @@ This is the place to look things up.
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)` |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused |
+| `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then `ReadAllAsync` answers each input in the order sent, until the reader cancels |
 
 ## Configuration
 
@@ -167,6 +178,10 @@ failure set for the head is answered while the camera module stays ok, that the 
 refused naming `health`, and that a check already cancelled throws. `PretendPresenceSensorTests` holds that the radar
 and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the speaker's health is
 refused. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set.
+
+`PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
+order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
+that cancels stops waiting.
 
 ## Limits and plans
 

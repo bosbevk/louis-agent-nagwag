@@ -64,6 +64,12 @@
             "text": "The camera's nine states, Boot to Fault, as they travel."
           },
           {
+            "id": "events",
+            "icon": "message",
+            "title": "IEventFlow",
+            "text": "The board's outcomes and alert controls, on two ids that never mix."
+          },
+          {
             "id": "choices",
             "icon": "stack",
             "title": "LouisAgent.Choices 0.2.0",
