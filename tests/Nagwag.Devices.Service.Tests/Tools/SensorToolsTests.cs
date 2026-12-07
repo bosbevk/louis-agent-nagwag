@@ -272,7 +272,7 @@ public class SensorToolsTests
     /// it.
     /// </summary>
     private static SensorTools ToolsOver(IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
-        new(presence, thermal, new PresenceEvidence(register), new PartCalls(register, NullLogger<PartCalls>.Instance));
+        new(presence, thermal, new PresenceEvidence(register), new PartCalls(register));
 
     /// <summary>
     /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served
@@ -290,13 +290,12 @@ public class SensorToolsTests
     /// <summary>A register of a device given these two sensors, after their first check.</summary>
     private static async Task<HealthRegister> CheckedRegisterAsync(IPresenceSensor presence, IThermalSensor thermal)
     {
-        var sensors = new HashSet<DevicePart>
-        {
-            DevicePart.Radar,
-            DevicePart.HeatSensor,
-            DevicePart.ThermalSensor
-        };
-        var register = new HealthRegister(DeviceProfile.Camera, sensors, [presence, thermal]);
+        HealthRegister.Source[] sensors =
+        [
+            new(presence, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(thermal, [DevicePart.ThermalSensor])
+        ];
+        var register = new HealthRegister(DeviceProfile.Camera, sensors, NullLogger<HealthRegister>.Instance);
         await register.RefreshAsync(CancellationToken.None);
         return register;
     }

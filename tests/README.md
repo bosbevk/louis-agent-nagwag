@@ -116,9 +116,15 @@ a part degraded, not checked yet, not fitted or not monitored never meets a need
 changed the part. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
 cancellation or a refused argument marks nothing, and that a fault named for another part marks nothing and is
-logged as a warning, through `RecordingLogger`. `LonePartCalls` gives a tool's own test a way to the drivers over a
-register nothing else reads. These three test doubles live in `Health/Fakes/`, as the tools' doubles live in
-`Tools/Fakes/`.
+logged as a warning, through `RecordingLogger` as the register's own log, since the register logs what it marks
+down. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
+`HealthRefreshTests` holds that each driver is asked on its own, over `FailingHealthDriver`, a driver whose check the
+test makes throw: one that throws keeps its parts as they stood and shows them unseen by the health check while the
+others are still asked, two failing stand apart, one failing its very first check still names its parts, and a part's
+fault from a check marks it down and counts as an answer. A failure is logged once as it starts and once as it ends,
+its words cleaned; the caller's cancellation goes back to it, while a driver's own is its failure; and sources that
+don't fit the device are refused, naming why. These four test doubles, with `UncheckableCamera`, the pretend camera
+whose health check a test can make throw, live in `Health/Fakes/`, as the tools' doubles live in `Tools/Fakes/`.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
@@ -126,11 +132,13 @@ among them. Held work is read with its state and its code, a failing way of watc
 a read over a driver that never answers asks it nothing,
 and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
 fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
-none of that text anywhere in the health. `HealthRefresherTests`, beside it, holds that no driver is asked before
-the start signal opens, that the first refresh comes one period after it and each further period brings one more,
-and that a stop ends the wait and the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made,
-over `CountingHealthDriver`. `RegisterHealthCheckTests` holds the readiness read as .NET's health and that a read
-asks no driver, and `HealthOptionsValidatorTests` holds the refresh period within the clock's range.
+none of that text anywhere in the health, and a camera whose health check throws is read still watching, its parts as
+they stood, with only its two parts under `health_check_failed`. `HealthRefresherTests`, beside it, holds that no
+driver is asked before the start signal opens, that the first refresh comes one period after it and each further
+period brings one more, and that a stop ends the wait and the timer cleanly, on `WatchedClock`, a test clock that
+says when a timer is made, over `CountingHealthDriver`. `RegisterHealthCheckTests` holds the readiness read as .NET's
+health and that a read asks no driver, and `HealthOptionsValidatorTests` holds the refresh period within the clock's
+range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the

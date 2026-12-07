@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts registers one HealthRegister, holding every part as it was given and the drivers that answer for them, the frame store among them, and PartCalls, which marks a part down at once when its driver throws PartFailedException for it. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register works out whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts says each driver's parts once, in one list, and from it registers one HealthRegister, given each driver paired with its parts as a Source, the frame store among them, and PartCalls, which hands the register a PartFailedException its driver throws, so the part is marked down at once. A refresh asks each driver on its own: one whose check throws leaves its parts as they stood, unseen by the health check, and the register logs the failure once as it starts and once as it ends, through HealthLines. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. HealthResource serves nagwag://health, the register's Report in the camera's state now, the contract's HealthReply, read in one go and asking no driver. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
   "classes": {
     "types": [
       {
@@ -19,8 +19,10 @@
         "name": "FittedParts",
         "kind": "class",
         "members": [
-          "+Parts",
-          "+Register(services, profile)"
+          "+Parts: read from Fittings",
+          "+Register(services, profile)",
+          "-Fittings(): each driver given, with its",
+          "  parts, said once"
         ]
       },
       {
@@ -31,7 +33,10 @@
           "+Camera",
           "+Capabilities",
           "+PolicyOf(part)",
-          "+TryFindMissing(fitted, out refusal)"
+          "+TryFindMissing(fitted, out refusal)",
+          "+Fits(parts by driver): none twice,",
+          "  none empty, only parts it watches",
+          "+ReadinessOf(parts, answered)"
         ]
       },
       {
@@ -56,9 +61,12 @@
         "kind": "class",
         "members": [
           "+Parts: all thirteen, in order",
-          "+Readiness",
+          "+Readiness: as its profile says",
           "+RefreshAsync(token): ReadinessReport",
-          "  each check versioned before it asks",
+          "  each Source asked on its own, each",
+          "  check versioned before it asks; one",
+          "  that throws leaves its parts, unseen",
+          "+MarkDown(parts, failed): a call's fault",
           "+ReadinessChanged: raised outside its lock",
           "+MarkDown(part, code): a newer version,",
           "  answering whether it changed the part",
@@ -133,9 +141,18 @@
         "kind": "class",
         "members": [
           "+RunAsync(parts, call, token)",
-          "  a PartFailedException for its part",
-          "  marks it down, and the caller gets it",
-          "  a change logged once, words cleaned"
+          "  a PartFailedException handed to the",
+          "  register, and the caller gets it"
+        ]
+      },
+      {
+        "id": "lines",
+        "name": "HealthLines",
+        "kind": "static",
+        "members": [
+          "+MarkedDown, NotInCall",
+          "+CheckFailed, CheckAnswers",
+          "  a driver's words cleaned"
         ]
       },
       {
@@ -170,7 +187,8 @@
         "kind": "enum",
         "members": [
           "PartMarkedDown, PartMarkedDownSaying",
-          "FailedPartNotInCall"
+          "FailedPartNotInCall",
+          "HealthCheckFailed, HealthCheckAnswers"
         ]
       }
     ],
@@ -197,7 +215,9 @@
       { "from": "store", "to": "reports", "kind": "implements" },
       { "from": "calls", "to": "register", "kind": "holds" },
       { "from": "calls", "to": "failed", "kind": "uses" },
-      { "from": "calls", "to": "said", "kind": "uses" }
+      { "from": "register", "to": "failed", "kind": "uses" },
+      { "from": "register", "to": "lines", "kind": "uses" },
+      { "from": "lines", "to": "said", "kind": "uses" }
     ]
   }
 }

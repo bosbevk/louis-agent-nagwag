@@ -27,49 +27,33 @@ namespace Nagwag.Devices.Service.Hosting;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
 internal sealed class FittedParts
 {
-    private readonly HashSet<DevicePart> _fitted = [];
     private ICamera? _camera;
     private IPresenceSensor? _presence;
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
     private IEventFlow? _flow;
 
-    /// <summary>Every part fitted so far.</summary>
-    public IReadOnlySet<DevicePart> Parts => _fitted;
+    /// <summary>Every part fitted so far: the parts of every driver given.</summary>
+    public IReadOnlySet<DevicePart> Parts => Fittings().SelectMany(fitting => fitting.Parts).ToHashSet();
 
     /// <summary>
     /// A camera runs its states on its events' outcomes, so it can't go without the flow that brings them.
     /// </summary>
     public bool CameraLacksEventFlow => _camera is not null && _flow is null;
 
-    /// <summary>Fits the camera.</summary>
-    public void FitCamera(ICamera camera)
-    {
-        // A camera brings its module and its head, and the service keeps its pictures in a store of its own.
-        _camera = camera;
-        _fitted.UnionWith([DevicePart.CameraModule, DevicePart.HeadPosition, DevicePart.FrameStore]);
-    }
+    /// <summary>
+    /// Fits the camera, with its module and its head, and the store the service keeps its pictures in.
+    /// </summary>
+    public void FitCamera(ICamera camera) => _camera = camera;
 
     /// <summary>Fits the radar and the heat sensor.</summary>
-    public void FitPresenceSensor(IPresenceSensor presence)
-    {
-        _presence = presence;
-        _fitted.UnionWith([DevicePart.Radar, DevicePart.HeatSensor]);
-    }
+    public void FitPresenceSensor(IPresenceSensor presence) => _presence = presence;
 
     /// <summary>Fits the thermal sensor.</summary>
-    public void FitThermalSensor(IThermalSensor thermal)
-    {
-        _thermal = thermal;
-        _fitted.Add(DevicePart.ThermalSensor);
-    }
+    public void FitThermalSensor(IThermalSensor thermal) => _thermal = thermal;
 
     /// <summary>Fits the speaker.</summary>
-    public void FitSpeaker(ISpeaker speaker)
-    {
-        _speaker = speaker;
-        _fitted.Add(DevicePart.Speaker);
-    }
+    public void FitSpeaker(ISpeaker speaker) => _speaker = speaker;
 
     /// <summary>Fits the flow the camera reads its events' outcomes and the alert's controls from.</summary>
     public void FitEventFlow(IEventFlow flow) => _flow = flow;
@@ -178,8 +162,8 @@ internal sealed class FittedParts
     /// </summary>
     private void AddHealth(IServiceCollection services, DeviceProfile profile)
     {
-        var fitted = _fitted.ToHashSet();
-        services.AddSingleton(provider => new HealthRegister(profile, fitted, DriversOf(provider)));
+        services.AddSingleton(provider =>
+            new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
         services.AddSingleton<PartCalls>();
         services.AddSingleton<HealthResource>();
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
@@ -192,14 +176,25 @@ internal sealed class FittedParts
         services.AddHealthChecks().AddCheck<RegisterHealthCheck>(RegisterHealthCheck.Name);
     }
 
-    /// <summary>Every part given that answers its health, the camera's frame store with the camera.</summary>
-    private IReadOnlyList<IReportsHealth> DriversOf(IServiceProvider services)
+    /// <summary>Every driver given, each with the parts it answers for, for the device's health.</summary>
+    private IReadOnlyList<HealthRegister.Source> SourcesOf(IServiceProvider services) =>
+        [.. Fittings().Select(fitting => new HealthRegister.Source(fitting.DriverIn(services), fitting.Parts))];
+
+    /// <summary>
+    /// Each driver given, with the parts it answers for, said once: the parts fitted and the health's sources are
+    /// both read from here, so they can't drift apart. The camera's frame store comes with the camera.
+    /// </summary>
+    private IEnumerable<Fitting> Fittings()
     {
-        IReportsHealth?[] given =
+        Fitting[] all =
         [
-            _camera, _camera is null ? null : services.GetRequiredService<FrameStore>(), _presence, _thermal, _speaker
+            new(_camera is not null, _ => _camera!, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
+            new(_presence is not null, _ => _presence!, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
+            new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker])
         ];
-        return [.. given.OfType<IReportsHealth>()];
+        return all.Where(fitting => fitting.IsGiven);
     }
 
     /// <summary>The camera's tools, within the range its checked settings give.</summary>
@@ -245,4 +240,10 @@ internal sealed class FittedParts
         foreach (var tool in tools)
             server.ToolCollection.Add(tool);
     }
+
+    /// <summary>A driver, whether it was given, where it is found once the services are built, and its parts.</summary>
+    private sealed record Fitting(
+        bool IsGiven,
+        Func<IServiceProvider, IReportsHealth> DriverIn,
+        IReadOnlyList<DevicePart> Parts);
 }

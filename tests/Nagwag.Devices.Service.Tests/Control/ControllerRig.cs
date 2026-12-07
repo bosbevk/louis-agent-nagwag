@@ -43,13 +43,6 @@ internal sealed class ControllerRig : IAsyncDisposable
     /// <summary>How far the clock moves at a time when a test lets time pass: one sample period.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>The parts a camera with no thermal sensor is given.</summary>
-    private static readonly HashSet<DevicePart> Fitted =
-    [
-        DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
-        DevicePart.HeatSensor, DevicePart.Speaker
-    ];
-
     private readonly FrameStore _frames;
     private readonly CameraController _controller;
 
@@ -79,12 +72,20 @@ internal sealed class ControllerRig : IAsyncDisposable
         States = new CameraStates(Clock);
         Work = new CameraWork(States);
         _frames = new FrameStore(FrameLimits.Default, Clock);
-        Register = new HealthRegister(DeviceProfile.Camera, Fitted, [camera, _frames, Presence, new PretendSpeaker()]);
+        // A camera with no thermal sensor, each driver answering for its own parts.
+        HealthRegister.Source[] sources =
+        [
+            new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_frames, [DevicePart.FrameStore]),
+            new(Presence, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(new PretendSpeaker(), [DevicePart.Speaker])
+        ];
+        Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
         Ledger = new EventLedger(Area, new ClosedRequests(), NullLogger<EventLedger>.Instance);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
-        var calls = new PartCalls(Register, NullLogger<PartCalls>.Instance);
+        var calls = new PartCalls(Register);
         var head = new HeadTurns(camera, Work, calls);
         var sweep = new Sweep(head, Options.Create(new CameraOptions()), options, Clock);
         var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);

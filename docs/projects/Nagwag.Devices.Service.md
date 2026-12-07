@@ -418,7 +418,7 @@ is the watcher's identity's to hold, in part 3.
 
 ### 12. How each part is doing: the health register
 
-![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, which holds every part as it was given and the drivers that answer for them, the frame store among them, and the part calls, which mark a part down when its driver throws PartFailedException for it; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
@@ -427,12 +427,34 @@ part that wasn't given is not fitted, with the reason `not_fitted`. A part the p
 monitored, with the reason `no_driver`, given or not, so it is never shown as healthy when no driver has said so.
 Every reason is one of the contract's `PartReason` codes, so no driver's own words are ever kept in the register.
 
-Only a part's driver can say the part is ok. `RefreshAsync` asks each driver the device was given, and the frame
-store, which answers its own part ok for as long as the service runs. The register keeps what each driver answers
-for a part that was given and that the profile monitors, and leaves out any other answer.
+Only a part's driver can say the part is ok. The register is given each driver paired with the parts it answers
+for, as a `HealthRegister.Source`: the camera with its module and its head's position, the frame store with itself,
+the presence sensor with the radar and the heat sensor, and the thermal sensor and the speaker each with its own.
+`FittedParts` says each driver's parts once, in one list, and both the parts fitted and these sources are read from
+it, so the two can't drift apart. The register refuses sources that don't fit, with the words of
+`SourcesDontMatch`: a source with no driver, a part with two drivers, a driver with no part, or a part the profile
+doesn't watch. The parts the sources name are the parts fitted.
 
-From those answers the register works out whether the device is ready, its readiness, one of the contract's
-`Readiness` values: waiting, ready or lost. The device is lost once a
+`RefreshAsync` asks each driver in turn, and the frame store answers its own part ok for as long as the service runs.
+The register keeps what each driver answers for a part that was given and that the profile monitors, and leaves out
+any other answer. Each driver is asked on its own. One whose check throws leaves its parts as they last stood, since
+an error that names no part says nothing of the hardware. Its parts are shown as unseen, in the reply's `Monitoring`
+list as `health_check_failed`, and the next driver is still asked. Because the register knows each driver's parts,
+even a driver that fails its very first check, before it ever answered, still names them. When it answers again,
+only its own parts are seen again, so another driver still failing stays shown. A `PartFailedException` from a
+check is the driver's answer for that part: the part is marked down with its code, as a call's fault is, and the
+driver counts as seen. A driver's own cancellation, such as its timeout, is a failure like any other. Only the
+caller's own cancellation goes back to the caller, and leaves nothing unseen.
+
+The register logs these changes itself, and only once each, after it has let go of its lock. A driver's check that
+starts to fail is logged as a warning naming its parts, with what it threw cleaned onto one line by `DiagnosticText`,
+never the exception itself. Checks that go on failing log nothing more, and the first that answers again is logged
+once, as information. So a camera whose check fails every 30 seconds for an hour and then answers leaves two lines,
+not 121. The lines come from `HealthLines`, the one place the health log's words are put together.
+
+From those answers the profile works out whether the device is ready, its readiness, one of the contract's
+`Readiness` values: waiting, ready or lost. The register holds the parts and which of them have answered, and asks
+`DeviceProfile.ReadinessOf`, since what the device needs is the profile's to know. The device is lost once a
 required part has answered anything but ok, a degraded one too, or once every part of a capability has failed or
 wasn't given. It's ready once every required part and at least one part of each capability have answered ok. Until
 then it waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
@@ -440,12 +462,12 @@ then it waits. So a radar that fails beside a heat sensor that works leaves the 
 The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
 the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
 unavailable at once, with the reason code the exception carries, and the caller still gets the same exception. The
-register answers whether that changed the part, and only a change is logged, once, as a warning naming the part and
-the code, with the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by
-`DiagnosticText`. So a radar that fails at every sample is logged once, not twice a second. A
-cancellation, an argument the driver refused, or any other error marks nothing down, since none of them says the
-hardware failed. A fault named for a part the call doesn't concern is the driver's own mistake: it marks nothing down,
-and is logged as a warning naming both the part and the call's parts.
+register logs the mark-down, and only when it changed the part, once, as a warning naming the part and the code, with
+the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by `DiagnosticText`. So a
+mark-down reads the same in the log whether a call or a health check found it. So a radar that fails at every
+sample is logged once, not twice a second. A cancellation, an argument the driver refused, or any other error marks
+nothing down, since none of them says the hardware failed. A fault named for a part the call doesn't concern is the
+driver's own mistake: it marks nothing down, and is logged as a warning naming both the part and the call's parts.
 
 A driver answers in its own time, and the register holds no lock while it waits, so news can arrive late. A check
 that began before a part was marked down could answer ok after it, and that old ok mustn't bring the part back. So
@@ -930,7 +952,7 @@ This is the place to look things up.
 |---|---|
 | `Program.cs` | Makes the pretend camera, presence sensor, thermal sensor, speaker and event flow, builds the service for the camera's profile with `DeviceServiceBuilder`, and runs it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, each `Fit` noting the parts it brings, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with the drivers given and the frame store, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
 | `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
 | `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
@@ -996,17 +1018,18 @@ This is the place to look things up.
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
-| `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, and the first thing it needs that the parts given don't give; `Camera` is the camera's |
+| `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, beside the parts' health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` marking its part down as the driver's answer, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part; each mark-down that changed a part, each check that starts to fail and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; and `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
-| `Health/PartCalls.cs` | Runs a driver's call for its parts, marking one down with its code when the driver throws `PartFailedException` for it, logging each mark-down that changed the part once, the driver's words cleaned by `DiagnosticText`, and logging a fault named for another part |
-| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, an address setting, an address that isn't loopback, and no address to check |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws, which marks its part down and logs it |
+| `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, and a check that answers again |
+| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
@@ -1014,8 +1037,8 @@ This is the place to look things up.
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
-| `Messages/Health/HealthMessage.cs` | What the log says of a part's fault: a part marked down with its code, with or without its driver's words, and the warning for a fault named for another part |
-| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles` and `FailedPartNotInCallHoles`, the three lines' holes |
+| `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down with its code, with or without its driver's words, the warning for a fault named for another part, a driver's check that fails, and one that answers again |
+| `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles`, `FailedPartNotInCallHoles`, `HealthCheckFailedHoles` and `HealthCheckAnswersHoles`, the five lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
 | `Messages/Gate/GateMessage.cs` | What a caller hears when the gate doesn't let a call in: not let in by the gate, not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
@@ -1214,7 +1237,20 @@ answered and logs nothing, that a fault for the call's part marks it down with i
 same exception, and that the mark-down is logged once, the same fault again logging nothing, with the driver's words,
 a path, a line break and a forged line among them, on one line `DiagnosticText` cleaned. A fault with no words is
 logged with its code alone. A cancellation or a refused argument marks nothing and logs nothing, and a fault for
-another part marks nothing and is logged, through `RecordingLogger`.
+another part marks nothing and is logged, through `RecordingLogger` as the register's own log, since the register logs
+what it marks down.
+`HealthRefreshTests` holds a refresh over `FailingHealthDriver`, a driver that answers its parts ok until the test
+makes its check throw. A camera whose check throws, its words holding a path and a forged line, keeps both its parts
+ok, shows them unseen by `HealthCheck`, and the speaker is still asked, so the camera stays ready. Two drivers that
+fail are both unseen, and once the camera answers again only the speaker is. A camera that fails its very first check
+still names both its parts, which wait not checked yet, so the camera waits too. A `PartFailedException` from the
+check marks the head down with its code, keeps the module ok, clears the camera from the unseen and lets the speaker
+be asked, and the log reads the failure, the mark-down and the answer again, in that order. A failure logs one
+warning, its words on one clean line, however many checks it lasts, and its end one line of information, while
+checks that answer as before log nothing. The caller's own cancellation goes back to it and leaves nothing unseen or
+logged, while a driver's own cancellation is its failure. And sources with a part twice, a driver with no part, a
+part the profile doesn't watch or no driver at all are refused with the words of `SourcesDontMatch`, beside the
+camera's own, which are taken.
 `HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in memory.
 The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
 readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
@@ -1229,15 +1265,18 @@ throws `PartFailedException` with words holding a path, a host's name and a forg
 `position_lost` alone, with none of the words in the text. And a head whose
 driver fails with a message holding a file's path, a host's name, line breaks and a forged log line is held, and read
 as `watching` and `camera_operation_failed` alone: neither the path, the host, the forged line nor either exception's
-name is anywhere in the text. `HealthRefresherTests`, beside it, holds the refresher over a counting driver,
-`CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal
-opens, no timer is made and no driver asked, however far the clock moves; once it opens, nothing is asked at once or
-a tick before the period ends, exactly one refresh comes when it does, and each further period brings one more. A
-stop before the signal ends the wait, and a stop while the timer runs ends it, both with no failure, and nothing is
-asked after. `RegisterHealthCheckTests` holds waiting read as degraded, ready as healthy and lost as unhealthy, and
-that reading the check again and again asks no driver and leaves every part as it was. `HealthOptionsValidatorTests`
-holds the default and both ends of the clock passing, and a period of nothing, below nothing, half a millisecond or
-a millisecond past the longest refused, naming `Health:RefreshPeriod` and the range.
+name is anywhere in the text. A camera whose health check throws once it watches, `UncheckableCamera`, the pretend
+camera with a `FailingHealthDriver` for its health, is read a refresh period later still `watching`, its module `ok`,
+and `health_check_failed` with only `camera_module` and `head_position`. `HealthRefresherTests`, beside it, holds
+the refresher over a counting driver, `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a
+timer is made on it. Before the signal opens, no timer is made and no driver asked, however far the clock moves; once
+it opens, nothing is asked at once or a tick before the period ends, exactly one refresh comes when it does, and each
+further period brings one more. A stop before the signal ends the wait, and a stop while the timer runs ends it, both
+with no failure, and nothing is asked after. `RegisterHealthCheckTests` holds waiting read as degraded, ready as
+healthy and lost as unhealthy, and that reading the check again and again asks no driver and leaves every part as it
+was. `HealthOptionsValidatorTests` holds the default and both ends of the clock passing, and a period of nothing,
+below nothing, half a millisecond or a millisecond past the longest refused, naming `Health:RefreshPeriod` and the
+range.
 `TransitionTableTests`, in `State/`, holds each of the twenty-four rows with its guard met, entering the state the
 row names, written out in the test rather than read from the table. Beside them, each guarded row with its guard
 unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs that have no row
@@ -1385,13 +1424,13 @@ checks no token and speaks no HTTPS, so it keeps to the loopback address and its
 memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
 how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
 client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
-with only its speaker, can't be built until its own profile is written. A driver's check that throws during a
-periodic refresh, rather than answering, ends the refresher, which then refreshes no more. Nothing outside runs the
-health check yet, since the service has no health endpoint, and nothing reads its held work yet. Held work stays
-held until the state changes, and the controller's take isn't first in line, as part 17 tells. A picture's stamp
-keeps the state and the generation it was taken under, but not yet which event it belongs to: N2.5 reads that from
-the generation. The tests hold a second camera job while one is held mid-turn or mid-picture, but not two that arrive
-at almost the same instant.
+with only its speaker, can't be built until its own profile is written. A driver that answers for a part that is
+fitted but is another driver's still has its answer kept, since the register checks a part was given, not whose it
+is. Nothing outside runs the health check yet, since the service has no health endpoint, and nothing reads its held
+work yet. Held work stays held until the state changes, and the controller's take isn't first in line, as part 17
+tells. A picture's stamp keeps the state and the generation it was taken under, but not yet which event it belongs
+to: N2.5 reads that from the generation. The tests hold a second camera job while one is held mid-turn or
+mid-picture, but not two that arrive at almost the same instant.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs

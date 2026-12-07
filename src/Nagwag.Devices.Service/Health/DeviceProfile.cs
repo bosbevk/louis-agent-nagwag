@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -60,6 +61,40 @@ public sealed class DeviceProfile
 
     /// <summary>What the profile says of this part.</summary>
     public PartPolicy PolicyOf(DevicePart part) => _policies[part];
+
+    /// <summary>
+    /// Whether these part lists, one for each driver, fit the profile: no part in two lists, no list empty, and only
+    /// parts it watches.
+    /// </summary>
+    public bool Fits(IReadOnlyList<IReadOnlyList<DevicePart>> partsByDriver)
+    {
+        var owned = partsByDriver.SelectMany(parts => parts).ToList();
+        return owned.Distinct().Count() == owned.Count && partsByDriver.All(parts => parts.Count > 0) &&
+               owned.All(part => PolicyOf(part) != PartPolicy.NotMonitored);
+    }
+
+    /// <summary>
+    /// Lost once a required part, or every part of a capability, has failed; ready once all of them are ok; else
+    /// waiting. A part has failed once it answered, or was marked down, and isn't ok.
+    /// </summary>
+    public Readiness ReadinessOf(
+        IReadOnlyDictionary<DevicePart, PartHealth> parts, IReadOnlySet<DevicePart> answered)
+    {
+        var required = Enum.GetValues<DevicePart>().Where(part => PolicyOf(part) == PartPolicy.Required).ToList();
+        if (required.Any(HasFailed) || Capabilities.Any(rule => rule.AnyOf.All(HasFailedOrIsMissing)))
+            return Readiness.Lost;
+
+        var allOk = required.All(IsOk) && Capabilities.All(rule => rule.AnyOf.Any(IsOk));
+        return allOk ? Readiness.Ready : Readiness.Waiting;
+
+        bool IsOk(DevicePart part) => parts[part].Condition == PartCondition.Ok;
+
+        bool HasFailed(DevicePart part) => answered.Contains(part) && !IsOk(part);
+
+        // A part the device wasn't given can't hold a capability either.
+        bool HasFailedOrIsMissing(DevicePart part) =>
+            HasFailed(part) || parts[part].Condition == PartCondition.NotFitted;
+    }
 
     /// <summary>Finds the first thing the device needs that these parts don't give, and says what it is.</summary>
     public bool TryFindMissing(IReadOnlySet<DevicePart> fitted, [NotNullWhen(true)] out string? refusal)

@@ -2,12 +2,14 @@ using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Failures;
@@ -76,8 +78,8 @@ public class ToolFailureTests
             Probe,
             Unserved
         });
-        var register =
-            new HealthRegister(DeviceProfile.Camera, new HashSet<DevicePart> { DevicePart.ThermalSensor }, []);
+        HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
+        var register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
         var gate = new ToolGate(_states, permissions, register, _factory.CreateLogger<ToolGate>());
         _mcp = await InMemoryMcp.StartAsync([ProbeTool()], [], filters: filters =>
         {

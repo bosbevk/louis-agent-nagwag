@@ -60,8 +60,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Speech/SpeechTurn;
                                # put together by DeviceServiceBuilder from the parts a
                                # device has, each registered by Hosting/FittedParts,
+                               # which pairs each driver with its parts, once,
                                # refusing one its Health/DeviceProfile needs,
-                               # each part's health kept in Health/HealthRegister, read at
+                               # each part's health kept in Health/HealthRegister, each
+                               # driver asked on its own and logged by Health/HealthLines, read at
                                # nagwag://health through Health/Reporting/HealthResource,
                                # refreshed each Health:RefreshPeriod by HealthRefresher and
                                # read by .NET's health checks as RegisterHealthCheck, and a

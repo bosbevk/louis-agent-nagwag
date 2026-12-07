@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.State;
@@ -28,7 +29,8 @@ public class AlwaysAllowedTests
     public void SetUp()
     {
         _states = new CameraStates(TimeProvider.System);
-        _register = new HealthRegister(DeviceProfile.Camera, new HashSet<DevicePart> { DevicePart.ThermalSensor }, []);
+        HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
+        _register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
         _reached = false;
     }
 

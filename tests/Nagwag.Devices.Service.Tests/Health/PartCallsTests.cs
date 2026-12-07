@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Health.Reporting;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 
@@ -26,22 +27,29 @@ public class PartCallsTests
 
     private PretendCamera _camera = null!;
     private HealthRegister _register = null!;
-    private RecordingLogger<PartCalls> _log = null!;
+    private RecordingLogger<HealthRegister> _log = null!;
     private PartCalls _calls = null!;
 
-    /// <summary>A register for a complete camera, every part unchecked, and its calls.</summary>
+    /// <summary>
+    /// A register for a complete camera, every part unchecked, its log kept, since the register logs what it marks
+    /// down, and its calls.
+    /// </summary>
     [SetUp]
     public void SetUp()
     {
         _camera = new PretendCamera();
-        HashSet<DevicePart> complete =
+        DevicePart[] others =
         [
-            DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
-            DevicePart.HeatSensor, DevicePart.ThermalSensor, DevicePart.Speaker
+            DevicePart.FrameStore, DevicePart.Radar, DevicePart.HeatSensor, DevicePart.ThermalSensor, DevicePart.Speaker
         ];
-        _register = new HealthRegister(DeviceProfile.Camera, complete, [_camera]);
-        _log = new RecordingLogger<PartCalls>();
-        _calls = new PartCalls(_register, _log);
+        HealthRegister.Source[] complete =
+        [
+            new(_camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(new CountingHealthDriver(others), others)
+        ];
+        _log = new RecordingLogger<HealthRegister>();
+        _register = new HealthRegister(DeviceProfile.Camera, complete, _log);
+        _calls = new PartCalls(_register);
     }
 
     /// <summary>A call that works gives back what the driver answered, and leaves the part as it was.</summary>

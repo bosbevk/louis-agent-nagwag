@@ -1,0 +1,275 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Messages.Health;
+using Nagwag.Devices.Service.Messages.Health.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
+
+namespace Nagwag.Devices.Service.Tests.Health;
+
+/// <summary>
+/// A refresh asks each driver on its own: one whose check throws leaves its own parts as they last stood, shown as
+/// unseen by the health check, and every other driver is still asked. Its failure is logged once as it starts and
+/// once as it ends, and the drivers the register is given must each answer for parts of their own.
+/// </summary>
+public class HealthRefreshTests
+{
+    /// <summary>A driver's words that would name a path and forge a line of the log.</summary>
+    private const string Leaky = "lost /dev/video0 on camera-07\r\nfail: forged line\e[2J";
+
+    /// <summary>The camera's two parts, which its driver answers for.</summary>
+    private static readonly DevicePart[] CameraParts = [DevicePart.CameraModule, DevicePart.HeadPosition];
+
+    private FailingHealthDriver _camera = null!;
+    private FailingHealthDriver _speaker = null!;
+    private RecordingLogger<HealthRegister> _log = null!;
+    private HealthRegister _register = null!;
+
+    /// <summary>
+    /// A register for a camera with every part but its thermal sensor, each driver answering ok, and its log kept.
+    /// </summary>
+    [SetUp]
+    public void SetUp()
+    {
+        _camera = new FailingHealthDriver(CameraParts);
+        _speaker = new FailingHealthDriver(DevicePart.Speaker);
+        _log = new RecordingLogger<HealthRegister>();
+        _register = new HealthRegister(DeviceProfile.Camera, SourcesOf(_camera, _speaker), _log);
+    }
+
+    /// <summary>
+    /// A driver whose check throws leaves its parts' last health as it stood, shows them unseen by the health check,
+    /// and the other drivers are still asked, so the camera stays ready.
+    /// </summary>
+    [Test]
+    public async Task ADriverThatThrows_LeavesItsPartsAsTheyStood_UnseenByTheCheck()
+    {
+        await _register.RefreshAsync(CancellationToken.None);
+
+        _camera.FailWith(new InvalidOperationException(Leaky));
+        var answered = await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(DevicePart.CameraModule), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(HealthOf(DevicePart.HeadPosition), Is.EqualTo(PartHealth.Ok(DevicePart.HeadPosition)));
+            Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+            Assert.That(_speaker.Asked, Is.EqualTo(2));
+            Assert.That(answered.Readiness, Is.EqualTo(Readiness.Ready));
+        });
+    }
+
+    /// <summary>
+    /// Each driver's failure stands on its own: two that fail are both unseen, and once one answers again, only the
+    /// other is.
+    /// </summary>
+    [Test]
+    public async Task EachDriversFailure_StandsOnItsOwn()
+    {
+        await _register.RefreshAsync(CancellationToken.None);
+        _camera.FailWith(new InvalidOperationException(Leaky));
+        _speaker.FailWith(new IOException(Leaky));
+
+        await _register.RefreshAsync(CancellationToken.None);
+        var both = Unseen();
+        _camera.Answer();
+        await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(both, Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition, Speaker"]));
+            Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: Speaker"]));
+        });
+    }
+
+    /// <summary>
+    /// A driver that fails the very first check still shows its parts as unseen, while they wait, not checked yet,
+    /// so the camera waits too.
+    /// </summary>
+    [Test]
+    public async Task AFailureOnTheFirstCheck_StillNamesItsParts()
+    {
+        _camera.FailWith(new InvalidOperationException(Leaky));
+
+        var answered = await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(DevicePart.CameraModule).Reason, Is.EqualTo(PartReason.NotCheckedYet));
+            Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+            Assert.That(answered.Readiness, Is.EqualTo(Readiness.Waiting));
+        });
+    }
+
+    /// <summary>
+    /// A check that reports a part's own fault marks that part down with its code, logged once, and counts as an
+    /// answer: the driver is seen again, its other part keeps its health, and the others are still asked.
+    /// </summary>
+    [Test]
+    public async Task APartsFaultFromTheCheck_MarksItDown_AndCountsAsAnAnswer()
+    {
+        await _register.RefreshAsync(CancellationToken.None);
+        var unreachable = new InvalidOperationException(Leaky);
+        _camera.FailWith(unreachable);
+        await _register.RefreshAsync(CancellationToken.None);
+
+        _camera.FailWith(new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost));
+        await _register.RefreshAsync(CancellationToken.None);
+
+        var down = new PartMarkedDownHoles("head_position", "position_lost");
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(DevicePart.HeadPosition),
+                Is.EqualTo(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
+                    PartReason.PositionLost)));
+            Assert.That(HealthOf(DevicePart.CameraModule), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(Unseen(), Is.Empty);
+            Assert.That(_speaker.Asked, Is.EqualTo(3));
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[]
+                {
+                    (LogLevel.Warning, CheckFailed(unreachable)),
+                    (LogLevel.Warning, MessageText.Format(HealthMessage.PartMarkedDown, down)),
+                    (LogLevel.Information, CheckAnswers())
+                }));
+        });
+    }
+
+    /// <summary>
+    /// A failure is logged once, as a warning with the driver's words on one clean line, however many checks it lasts,
+    /// and its end once; a check that answers as it did before logs nothing.
+    /// </summary>
+    [Test]
+    public async Task AFailure_IsLoggedOnceAsItStarts_AndOnceAsItEnds()
+    {
+        await _register.RefreshAsync(CancellationToken.None);
+        await _register.RefreshAsync(CancellationToken.None);
+        var quiet = _log.Lines;
+        var unreachable = new InvalidOperationException(Leaky);
+
+        _camera.FailWith(unreachable);
+        for (var check = 0; check < 3; check++)
+            await _register.RefreshAsync(CancellationToken.None);
+        _camera.Answer();
+        for (var check = 0; check < 2; check++)
+            await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quiet, Is.Empty);
+            Assert.That(_log.Lines,
+                Is.EqualTo(new[]
+                {
+                    (LogLevel.Warning, CheckFailed(unreachable)), (LogLevel.Information, CheckAnswers())
+                }));
+            Assert.That(_log.Lines[0].Text, Does.Not.Contain("\r").And.Not.Contain("\n"));
+        });
+    }
+
+    /// <summary>
+    /// The caller's own cancellation goes back to the caller, and marks nothing unseen and logs nothing.
+    /// </summary>
+    [Test]
+    public void TheCallersCancellation_GoesBackToIt_AndMarksNothing()
+    {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(async () => await _register.RefreshAsync(cancelled.Token),
+                Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(Unseen(), Is.Empty);
+            Assert.That(_log.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A driver's own cancellation, a timeout of its own while its caller still waits, is its failure, like any other.
+    /// </summary>
+    [Test]
+    public async Task ADriversOwnCancellation_IsItsFailure()
+    {
+        await _register.RefreshAsync(CancellationToken.None);
+        _camera.FailWith(new OperationCanceledException(new CancellationToken(true)));
+
+        await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: CameraModule, HeadPosition"]));
+    }
+
+    /// <summary>
+    /// The drivers the device is given are refused, with why, when a part has two, a driver has none, a part is one
+    /// the profile doesn't watch, or a part has no driver at all; the drivers as a camera is given them are taken.
+    /// </summary>
+    [Test]
+    public void DriversThatDontMatchTheParts_AreRefused_WithWhy()
+    {
+        var why = MessageText.Template(DeviceServiceStartMessage.SourcesDontMatch);
+        var twice = new FailingHealthDriver(DevicePart.Speaker);
+        var none = new FailingHealthDriver();
+        var sonar = new FailingHealthDriver(DevicePart.Sonar);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                () => Built(SourcesOf(_camera, _speaker, new HealthRegister.Source(twice, [DevicePart.Speaker]))),
+                Throws.ArgumentException.With.Message.StartsWith(why));
+            Assert.That(() => Built(SourcesOf(_camera, _speaker, new HealthRegister.Source(none, []))),
+                Throws.ArgumentException.With.Message.StartsWith(why));
+            Assert.That(() => Built(SourcesOf(_camera, _speaker, new HealthRegister.Source(sonar, [DevicePart.Sonar]))),
+                Throws.ArgumentException.With.Message.StartsWith(why));
+            Assert.That(() => Built(SourcesOf(_camera, null!)), Throws.ArgumentException.With.Message.StartsWith(why));
+            Assert.That(() => Built(SourcesOf(_camera, _speaker)), Throws.Nothing);
+        });
+    }
+
+    /// <summary>
+    /// Every part but the thermal sensor, the camera's two and the speaker answered by the test's drivers, the frame
+    /// store and the presence sensor's two by drivers that always answer, then any more given.
+    /// </summary>
+    private static HealthRegister.Source[] SourcesOf(
+        IReportsHealth camera, IReportsHealth speaker, params HealthRegister.Source[] more) =>
+    [
+        new(camera, CameraParts),
+        new(new FailingHealthDriver(DevicePart.FrameStore), [DevicePart.FrameStore]),
+        new(new FailingHealthDriver(DevicePart.Radar, DevicePart.HeatSensor),
+            [DevicePart.Radar, DevicePart.HeatSensor]),
+        new(speaker, [DevicePart.Speaker]),
+        .. more
+    ];
+
+    /// <summary>A register for the camera's profile over these drivers, logging nowhere.</summary>
+    private static HealthRegister Built(HealthRegister.Source[] sources) =>
+        new(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
+
+    /// <summary>The log's line for the camera's check failing with this, its words cleaned.</summary>
+    private static string CheckFailed(Exception failure)
+    {
+        var failed = new HealthCheckFailedHoles("camera_module, head_position", DiagnosticText.From(failure));
+        return MessageText.Format(HealthMessage.HealthCheckFailed, failed);
+    }
+
+    /// <summary>The log's line for the camera's check answering again.</summary>
+    private static string CheckAnswers()
+    {
+        var answers = new HealthCheckAnswersHoles("camera_module, head_position");
+        return MessageText.Format(HealthMessage.HealthCheckAnswers, answers);
+    }
+
+    /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
+    private string[] Unseen() =>
+    [
+        .. _register.Report(OperatingState.Watching).Monitoring
+            .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
+    ];
+
+    /// <summary>How this part stands in the register now.</summary>
+    private PartHealth HealthOf(DevicePart part) => _register.Parts.Single(health => health.Part == part);
+}

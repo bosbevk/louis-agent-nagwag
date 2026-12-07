@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
@@ -24,7 +25,8 @@ public class RegisterHealthCheckTests
             DevicePart.HeatSensor, DevicePart.Speaker
         ];
         _driver = new CountingHealthDriver([.. given]);
-        _register = new HealthRegister(DeviceProfile.Camera, given, [_driver]);
+        HealthRegister.Source source = new(_driver, [.. given]);
+        _register = new HealthRegister(DeviceProfile.Camera, [source], NullLogger<HealthRegister>.Instance);
     }
 
     /// <summary>A register nothing has answered yet is waiting, which reads as degraded.</summary>

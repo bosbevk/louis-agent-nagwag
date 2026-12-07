@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Guards;
@@ -37,7 +38,8 @@ public class HealthRefresherTests
         _clock = new WatchedClock();
         _signal = new StartupSignal();
 
-        var register = new HealthRegister(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_driver]);
+        HealthRegister.Source source = new(_driver, [.. CameraWithoutTheThermalSensor]);
+        var register = new HealthRegister(DeviceProfile.Camera, [source], NullLogger<HealthRegister>.Instance);
         _refresher = new HealthRefresher(_signal, register, Options.Create(new HealthOptions()), _clock);
     }
 

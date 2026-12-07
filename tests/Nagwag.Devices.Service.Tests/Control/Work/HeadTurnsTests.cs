@@ -107,7 +107,7 @@ public class HeadTurnsTests
     /// </summary>
     private static async Task<Exception?> TurnFailureAsync(ControllerRig rig, CancellationToken stoppingToken)
     {
-        var calls = new PartCalls(rig.Register, NullLogger<PartCalls>.Instance);
+        var calls = new PartCalls(rig.Register);
         var head = new HeadTurns(rig.Camera, rig.Work, calls);
 
         // A turn that never ends times out here, and that is no answer the test asked about, so it isn't caught.

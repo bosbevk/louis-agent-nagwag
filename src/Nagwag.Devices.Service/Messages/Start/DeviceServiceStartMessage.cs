@@ -29,6 +29,12 @@ public enum DeviceServiceStartMessage
     EventFlowMissing,
 
     [Description("""
+        The device's health was given drivers that don't match its parts: each driver is there and answers for parts
+        of its own, none of them answered for by two, and only parts its profile watches. So it did not start.
+        """)]
+    SourcesDontMatch,
+
+    [Description("""
         The setting {Key} would give the device service an address of its own. It listens on the loopback address
         only, written in its code, until N2.4 brings the token check, so it did not start.
         """)]

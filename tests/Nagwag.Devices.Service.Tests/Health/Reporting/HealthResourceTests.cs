@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text.Json;
 using LouisAgent.Choices;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
@@ -32,13 +34,6 @@ public class HealthResourceTests
 
     /// <summary>How long a test waits for the server to answer.</summary>
     private static readonly TimeSpan Patience = CameraScenario.Patience;
-
-    /// <summary>Every part of the camera but its thermal sensor.</summary>
-    private static readonly HashSet<DevicePart> CameraWithoutTheThermalSensor =
-    [
-        DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
-        DevicePart.HeatSensor, DevicePart.Speaker
-    ];
 
     private PretendCamera _camera = null!;
     private PretendPresenceSensor _presence = null!;
@@ -169,9 +164,7 @@ public class HealthResourceTests
     public async Task AReading_AsksNoDriver()
     {
         var held = new HeldHealthDriver();
-        var register =
-            new HealthRegister(DeviceProfile.Camera, CameraWithoutTheThermalSensor,
-                [held, _frames, _presence, _speaker]);
+        var register = Register(held);
         await using var mcp = await ServedAsync(register);
 
         var json = await ReadJsonAsync(mcp.Client);
@@ -206,6 +199,34 @@ public class HealthResourceTests
             Assert.That(json.GetProperty("readiness").GetString(), Is.EqualTo("lost"));
             Assert.That(ConditionOf(parts, "camera_module"), Is.EqualTo("unavailable"));
             Assert.That(ReasonOf(parts, "camera_module"), Is.EqualTo("no_response"));
+        });
+    }
+
+    /// <summary>
+    /// In the whole service, a camera whose health check throws leaves its two parts as they stood and shows them, and
+    /// only them, unseen by the health check, while the camera goes on watching.
+    /// </summary>
+    [Test]
+    public async Task TheService_ShowsACameraWhoseCheckThrows_AsUnseen_ItsPartsAsTheyStood()
+    {
+        var camera = new UncheckableCamera();
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartWatchingAsync();
+
+        camera.Health.FailWith(new InvalidOperationException(Leaky));
+        await scenario.PassTimeAsync(new HealthOptions().RefreshPeriod);
+        var json = await UntilUnseenAsync(scenario.Client);
+
+        var parts = json.GetProperty("parts").EnumerateArray().ToList();
+        var unseen = json.GetProperty("monitoring").EnumerateArray().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(json.GetProperty("state").GetString(), Is.EqualTo("watching"));
+            Assert.That(ConditionOf(parts, "camera_module"), Is.EqualTo("ok"));
+            Assert.That(unseen.Select(fault => fault.GetProperty("monitor").GetString()),
+                Is.EqualTo((string[])["health_check_failed"]));
+            Assert.That(unseen.SelectMany(fault => fault.GetProperty("parts").EnumerateArray())
+                .Select(part => part.GetString()), Is.EqualTo((string[])["camera_module", "head_position"]));
         });
     }
 
@@ -281,8 +302,20 @@ public class HealthResourceTests
     /// <summary>
     /// A register for the camera's profile, given every part but the thermal sensor, each answered for.
     /// </summary>
-    private HealthRegister Register() =>
-        new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_camera, _frames, _presence, _speaker]);
+    private HealthRegister Register() => Register(_camera);
+
+    /// <summary>The same register, its camera's two parts answered for by this driver.</summary>
+    private HealthRegister Register(IReportsHealth camera)
+    {
+        HealthRegister.Source[] sources =
+        [
+            new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_frames, [DevicePart.FrameStore]),
+            new(_presence, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(_speaker, [DevicePart.Speaker])
+        ];
+        return new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
+    }
 
     /// <summary>A server with the health resource over this register and the camera's states, and its client.</summary>
     private Task<InMemoryMcp> ServedAsync(HealthRegister register) =>
@@ -300,6 +333,23 @@ public class HealthResourceTests
     /// <summary>Reads the health, and parses its text as JSON.</summary>
     private static async Task<JsonElement> ReadJsonAsync(McpClient client) =>
         JsonElement.Parse((await ReadTextAsync(client)).Text);
+
+    /// <summary>
+    /// The health, read again until a way of watching fails, or as it stands once the test's patience runs out, so a
+    /// refresh that never shows one fails on the test's own assertion.
+    /// </summary>
+    private static async Task<JsonElement> UntilUnseenAsync(McpClient client)
+    {
+        var patience = Stopwatch.StartNew();
+        var json = await ReadJsonAsync(client);
+        while (json.GetProperty("monitoring").GetArrayLength() == 0 && patience.Elapsed < Patience)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+            json = await ReadJsonAsync(client);
+        }
+
+        return json;
+    }
 
     /// <summary>A part's wire name, as the reply writes it.</summary>
     private static string? NameOf(JsonElement part) => part.GetProperty("part").GetString();

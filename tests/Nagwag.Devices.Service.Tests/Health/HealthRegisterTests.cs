@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
@@ -8,6 +9,7 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Health.Reporting;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 
@@ -160,9 +162,9 @@ public class HealthRegisterTests
     [Test]
     public async Task OnePartDown_LosesTheCamera_ExactlyWhenItIsRequired([Values] DevicePart part)
     {
-        HashSet<DevicePart> everyPart = [.. CameraWithoutTheThermalSensor, DevicePart.ThermalSensor];
-        var register = new HealthRegister(DeviceProfile.Camera, everyPart,
-            [_camera, _frames, _presence, new PretendThermalSensor(), _speaker]);
+        HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
+        var register =
+            new HealthRegister(DeviceProfile.Camera, SourcesOf(_camera, thermal), NullLogger<HealthRegister>.Instance);
         await register.RefreshAsync(CancellationToken.None);
 
         register.MarkDown(part, PartReason.HardwareFault);
@@ -194,9 +196,10 @@ public class HealthRegisterTests
     [Test]
     public async Task AnAnswerForAPartNotGiven_IsLeftOut()
     {
-        var thermal = new PretendThermalSensor();
-        var register = new HealthRegister(DeviceProfile.Camera, CameraWithoutTheThermalSensor,
-            [_camera, _frames, _presence, _speaker, thermal]);
+        // The camera's driver answers for the thermal sensor too, which the device wasn't given.
+        var camera =
+            new CountingHealthDriver(DevicePart.CameraModule, DevicePart.HeadPosition, DevicePart.ThermalSensor);
+        var register = new HealthRegister(DeviceProfile.Camera, SourcesOf(camera), NullLogger<HealthRegister>.Instance);
 
         await register.RefreshAsync(CancellationToken.None);
 
@@ -492,24 +495,30 @@ public class HealthRegisterTests
     /// <summary>Presence, which the radar or the heat sensor gives.</summary>
     private static readonly CapabilityRule Presence = new([DevicePart.Radar, DevicePart.HeatSensor]);
 
-    /// <summary>The parts a camera with no thermal sensor is given.</summary>
-    private static readonly HashSet<DevicePart> CameraWithoutTheThermalSensor =
-    [
-        DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Radar,
-        DevicePart.HeatSensor, DevicePart.Speaker
-    ];
-
     /// <summary>The parts a camera can't work without, written out here rather than read from its profile.</summary>
     private static readonly HashSet<DevicePart> RequiredByTheCamera =
         [DevicePart.CameraModule, DevicePart.FrameStore, DevicePart.HeadPosition, DevicePart.Speaker];
 
     /// <summary>A register for the camera's profile, given every part but the thermal sensor.</summary>
     private HealthRegister RegisterWithoutTheThermalSensor() =>
-        new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [_camera, _frames, _presence, _speaker]);
+        new(DeviceProfile.Camera, SourcesOf(_camera), NullLogger<HealthRegister>.Instance);
 
     /// <summary>The same register, its camera's two parts answered by a held driver, asked first.</summary>
     private HealthRegister RegisterWithAHeldCamera(HeldHealthDriver held) =>
-        new(DeviceProfile.Camera, CameraWithoutTheThermalSensor, [held, _frames, _presence, _speaker]);
+        new(DeviceProfile.Camera, SourcesOf(held), NullLogger<HealthRegister>.Instance);
+
+    /// <summary>
+    /// Every part but the thermal sensor, each with its own driver, the camera's two parts this one's, asked first,
+    /// then any more given.
+    /// </summary>
+    private HealthRegister.Source[] SourcesOf(IReportsHealth camera, params HealthRegister.Source[] more) =>
+    [
+        new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+        new(_frames, [DevicePart.FrameStore]),
+        new(_presence, [DevicePart.Radar, DevicePart.HeatSensor]),
+        new(_speaker, [DevicePart.Speaker]),
+        .. more
+    ];
 
     /// <summary>
     /// A way of watching that fails is reported with the parts it can't see, beside their last health, which stays as
