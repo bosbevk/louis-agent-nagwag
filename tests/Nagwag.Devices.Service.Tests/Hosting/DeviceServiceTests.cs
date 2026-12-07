@@ -84,6 +84,26 @@ public class DeviceServiceTests
         Assert.That(device.Lifetime.ApplicationStopping.IsCancellationRequested, Is.True);
     }
 
+    /// <summary>
+    /// The run itself then fails with the controller's own failure, rather than ending as if all went well, so a
+    /// program that awaits it ends with an error, never as a clean stop.
+    /// </summary>
+    [Test]
+    public async Task AControllerThatFails_MakesTheRunFailWithItsFailure()
+    {
+        var failure = new InvalidOperationException("the board's own bug");
+        var flow = new FlowReaderTests.ScriptedFlow(onRead: failure);
+        await using var service = CompleteCamera.Create(new PretendCamera(), new PretendPresenceSensor(),
+                new PretendThermalSensor(), new PretendSpeaker(), flow)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        var thrown = await CaughtAsync(service.RunAsync().WaitAsync(Patience));
+
+        Assert.That(thrown, Is.SameAs(failure));
+    }
+
     /// <summary>A server that tells no address proves nothing, so the service stops rather than run unseen.</summary>
     [Test]
     public async Task AServerWithNoAddressToCheck_IsStopped()

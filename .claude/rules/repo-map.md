@@ -12,7 +12,7 @@ project exists is in [the way of working](../../docs/plans/nagwag-way-of-working
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
-Nagwag.slnx                    # the solution: the eleven projects, the docs and Claude's files, one tree
+Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
                                # today five tools' names in DeviceTool, and the resources'
@@ -138,7 +138,9 @@ tests/                         # one test project per project in src/; today the
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
-                               # controller and its own work, and the gate
+                               # controller and its own work, and the gate; and the service's
+                               # .IntegrationTests, which start FailingHost, a test's own
+                               # program, and read its exit code when its controller fails
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/ and learning/ keep their pictures in
