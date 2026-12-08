@@ -1,26 +1,26 @@
 {
   "kind": "sequence",
   "title": "N2.2.1.2.2: one Replace, stage by stage",
-  "caption": "A caller hands over its whole content as bytes. The writer makes a temporary file in the target's own folder, writes it, and syncs it through its handle, checking the answer before the handle is closed. Any failure up to here throws, naming its stage, with the target untouched and the temporary file removed. Then the rename replaces the target in one step, the folder is synced and checked, and only then does Replace return. A failed folder sync throws too, but the target is already the new file or still the old one, whole either way, and the exception says the durable state is uncertain.",
+  "caption": "A caller hands over its whole content. The writer opens the target's folder once and does everything else on that handle: it reads the file system and refuses one that doesn't keep its syncs, makes the temporary file without following a link, locks it, cuts it, writes it and syncs it. A failure so far is Write or FileSync, with the target untouched. renameat then replaces the target in one step while the file is still held, the file closes, the folder is synced, and only then does Replace return. A failed rename is never turned into a copy, and a failed folder sync leaves the target whole, old or new, said as uncertain.",
   "sequence": {
     "participants": [
       { "id": "C", "icon": "box", "tone": "green", "label": "A caller" },
       { "id": "W", "icon": "file", "tone": "green", "label": "DurableWriter" },
-      { "id": "P", "icon": "settings", "tone": "green", "label": "LinuxPlatform" },
+      { "id": "F", "icon": "settings", "tone": "green", "label": "LinuxFolder" },
       { "id": "K", "icon": "database", "tone": "amber", "label": "Linux" }
     ],
     "steps": [
       { "step": "message", "from": "C", "to": "W", "text": "Replace(target, content)" },
-      { "step": "message", "from": "W", "to": "P", "text": "Create(temporary file beside the target)" },
-      { "step": "message", "from": "W", "to": "P", "text": "Write(handle, content)" },
-      { "step": "message", "from": "W", "to": "P", "text": "SyncFile(handle)" },
-      { "step": "message", "from": "P", "to": "K", "text": "fsync(fd): any nonzero answer fails" },
-      { "step": "note", "over": [ "W" ], "text": "a failure so far: the target untouched, the temporary file removed; Write or FileSync" },
-      { "step": "message", "from": "W", "to": "P", "text": "Rename(temporary, target)" },
-      { "step": "message", "from": "P", "to": "K", "text": "rename(2): replaces the target in one step" },
-      { "step": "message", "from": "W", "to": "P", "text": "SyncFolder(the target's folder)" },
-      { "step": "message", "from": "P", "to": "K", "text": "open, fsync, close" },
-      { "step": "note", "over": [ "W" ], "text": "a failed folder sync: the target whole, old or new unknown; FolderSync, uncertain" },
+      { "step": "message", "from": "W", "to": "F", "text": "OpenFolder: openat(AT_FDCWD, folder)" },
+      { "step": "message", "from": "F", "to": "K", "text": "fstatfs(dirfd): ext4, xfs or btrfs, else refused" },
+      { "step": "message", "from": "W", "to": "F", "text": "CreateTemporary(name.saving)" },
+      { "step": "message", "from": "F", "to": "K", "text": "openat(dirfd, O_NOFOLLOW), flock, ftruncate" },
+      { "step": "message", "from": "W", "to": "F", "text": "Write, then SyncFile: fsync(fd)" },
+      { "step": "note", "over": [ "W" ], "text": "a failure so far: Write or FileSync, the target untouched, ours removed" },
+      { "step": "message", "from": "W", "to": "F", "text": "Rename(name.saving, name)" },
+      { "step": "message", "from": "F", "to": "K", "text": "renameat(dirfd, from, dirfd, to), the file still held" },
+      { "step": "message", "from": "W", "to": "F", "text": "close the file, then Sync: fsync(dirfd)" },
+      { "step": "note", "over": [ "W" ], "text": "a failed folder sync: the target whole, old or new; FolderSync, uncertain" },
       { "step": "reply", "from": "W", "to": "C", "text": "returns: saved and synced" }
     ]
   }

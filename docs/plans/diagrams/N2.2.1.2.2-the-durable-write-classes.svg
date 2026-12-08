@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1604 1049" width="1604" height="1049" role="img" aria-label="N2.2.1.2.2: Nagwag.Storage's types" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1654 1550" width="1654" height="1550" role="img" aria-label="N2.2.1.2.2: Nagwag.Storage's types" xmlns="http://www.w3.org/2000/svg">
   <title>N2.2.1.2.2: Nagwag.Storage's types</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -204,136 +204,151 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1604" height="1049" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1654" height="1550" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a802 190 0 1 0 1604 0a802 190 0 1 0 -1604 0Z" />
+    <path class="mrq-light" d="M-24 74a827 190 0 1 0 1654 0a827 190 0 1 0 -1654 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">N2.2.1.2.2: Nagwag.Storage's types</text>
-    <text class="pic-group" x="1540" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1556" height="1" rx="0" />
+    <text class="pic-group" x="1590" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1606" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M762.4 491L942.4 491" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M308 291L356 291Q380 291 380 267L380 115Q380 91 404 91L476 91" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M762.4 491L828.4 491Q852.4 491 852.4 515L852.4 667Q852.4 691 876.4 691L942.4 691" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M762.4 491L828.4 491Q852.4 491 852.4 467L852.4 324Q852.4 300 876.4 300L942.4 300" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M762.4 491L828.4 491Q852.4 491 852.4 467L852.4 324Q852.4 300 876.4 300L942.4 300" />
-      <path class="cls-line creates" d="M762.4 91L942.4 91" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M762.4 91L942.4 91" />
-      <path class="cls-line creates" d="M308 491L476 491" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M308 491L476 491" />
-      <path class="cls-line implements" d="M308 291L476 291L762.4 291L846.4 291Q870.4 291 870.4 315L870.4 449Q870.4 473 894.4 473L942.4 473" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M308 491L356 491Q380 491 380 515L380 548Q380 572 404 572L476 572L762.4 572L810.4 572Q834.4 572 834.4 548L834.4 533Q834.4 509 858.4 509L942.4 509" marker-end="url(#triangle-violet)" />
-      <path class="cls-line holds" d="M1250.4 291L1330.4 291" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1250.4 291L1330.4 291" />
-      <rect class="pic-pill cls-chip uses" x="888.4" y="482" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="906.4" y="494" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="877.9" y="291" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="906.4" y="303" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="1268.4" y="282" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1289.9" y="294" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="389" y="282" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="428" y="294" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip uses" x="410" y="82" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="428" y="94" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="769.9" y="82" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="798.4" y="94" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="315.5" y="482" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="344" y="494" text-anchor="middle">creates</text>
-      <rect class="cls-cover" x="0" y="234" width="308" height="114" rx="14" />
-      <rect class="mrq-glass" x="0" y="234" width="308" height="114" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="254" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="272.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="265" text-anchor="start">LinuxPlatform (steps 1 and 2,</text>
-      <text class="pic-name" x="52" y="281" text-anchor="start">internal)</text>
-      <path class="cls-divide" d="M14 302H294" />
-      <text class="cls-member" x="14" y="320" text-anchor="start">SyncFile: libc fsync, any nonzero fails</text>
-      <text class="cls-member" x="14" y="334" text-anchor="start">SyncFolder: open, fsync, close</text>
-      <rect class="cls-cover" x="0" y="427" width="308" height="128" rx="14" />
-      <rect class="mrq-glass" x="0" y="427" width="308" height="128" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="447" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="465.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="458" text-anchor="start">FailingPlatform (step 2,</text>
-      <text class="pic-name" x="52" y="474" text-anchor="start">Nagwag.Storage.Testing)</text>
-      <path class="cls-divide" d="M14 495H294" />
-      <text class="cls-member" x="14" y="513" text-anchor="start">FailAt(stage)</text>
-      <text class="cls-member" x="14" y="527" text-anchor="start">Writer(): DurableWriter</text>
-      <text class="cls-member" x="14" y="541" text-anchor="start">real files, no fsync</text>
-      <rect class="cls-cover" x="476" y="35" width="286.4" height="112" rx="14" />
-      <rect class="mrq-glass" x="476" y="35" width="286.4" height="112" rx="14" />
-      <rect class="cls-badge tone-green" x="490" y="47" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="504" y="65.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="528" y="66" text-anchor="start">LibC (step 1, internal)</text>
-      <path class="cls-divide" d="M490 87H748.4" />
-      <text class="cls-member" x="490" y="105" text-anchor="start">Sync(SafeFileHandle)</text>
-      <text class="cls-member" x="490" y="119" text-anchor="start">Sync(FolderHandle)</text>
-      <text class="cls-member" x="490" y="133" text-anchor="start">OpenFolder(path): FolderHandle</text>
-      <rect class="cls-cover" x="476" y="428" width="286.4" height="126" rx="14" />
-      <rect class="mrq-glass" x="476" y="428" width="286.4" height="126" rx="14" />
-      <rect class="cls-badge tone-green" x="490" y="440" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="504" y="458.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="528" y="459" text-anchor="start">DurableWriter (steps 2 and 3)</text>
-      <path class="cls-divide" d="M490 480H748.4" />
-      <text class="cls-member" x="490" y="498" text-anchor="start">Create(): Linux, else refused</text>
-      <text class="cls-member" x="490" y="512" text-anchor="start">Replace(target, content)</text>
-      <text class="cls-member" x="490" y="526" text-anchor="start">synchronous, like the fsync under it</text>
-      <text class="cls-member" x="490" y="540" text-anchor="start">~DurableWriter(platform): tests only</text>
-      <rect class="cls-cover" x="942.4" y="41" width="308" height="100" rx="14" />
-      <rect class="mrq-glass" x="942.4" y="41" width="308" height="100" rx="14" />
-      <rect class="cls-badge tone-green" x="956.4" y="61" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="970.4" y="79.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="994.4" y="72" text-anchor="start">FolderHandle (step 1,</text>
-      <text class="pic-name" x="994.4" y="88" text-anchor="start">internal)</text>
-      <path class="cls-divide" d="M956.4 109H1236.4" />
-      <text class="cls-member" x="956.4" y="127" text-anchor="start">a SafeHandle libc's close lets go</text>
-      <rect class="cls-cover" x="942.4" y="220" width="308" height="142" rx="14" />
-      <rect class="mrq-glass" x="942.4" y="220" width="308" height="142" rx="14" />
-      <rect class="cls-badge tone-green" x="956.4" y="240" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="970.4" y="258.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="994.4" y="251" text-anchor="start">ReplaceFailedException (step</text>
-      <text class="pic-name" x="994.4" y="267" text-anchor="start">2)</text>
-      <path class="cls-divide" d="M956.4 288H1236.4" />
-      <text class="cls-member" x="956.4" y="306" text-anchor="start">Target</text>
-      <text class="cls-member" x="956.4" y="320" text-anchor="start">Stage: ReplaceStage</text>
-      <text class="cls-member" x="956.4" y="334" text-anchor="start">IsDurableStateUncertain</text>
-      <text class="cls-member" x="956.4" y="348" text-anchor="start">the OS's failure inside, no text of ours</text>
-      <rect class="cls-cover" x="942.4" y="400" width="308" height="182" rx="14" />
-      <rect class="mrq-glass" x="942.4" y="400" width="308" height="182" rx="14" />
-      <rect class="mrq-edge" x="966.4" y="399.5" width="260" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="956.4" y="426" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="970.4" y="444.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="994.4" y="428" text-anchor="start">IStoragePlatform (step 2,</text>
-      <text class="pic-name" x="994.4" y="444" text-anchor="start">internal)</text>
-      <text class="pic-note" x="994.4" y="460" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M956.4 480H1236.4" />
-      <text class="cls-member" x="956.4" y="498" text-anchor="start">Create(path): SafeFileHandle</text>
-      <text class="cls-member" x="956.4" y="512" text-anchor="start">Write(handle, content)</text>
-      <text class="cls-member" x="956.4" y="526" text-anchor="start">SyncFile(handle)</text>
-      <text class="cls-member" x="956.4" y="540" text-anchor="start">Rename(from, to)</text>
-      <text class="cls-member" x="956.4" y="554" text-anchor="start">SyncFolder(folder)</text>
-      <text class="cls-member" x="956.4" y="568" text-anchor="start">Delete(path)</text>
-      <rect class="cls-cover" x="942.4" y="635" width="308" height="112" rx="14" />
-      <rect class="mrq-glass" x="942.4" y="635" width="308" height="112" rx="14" />
-      <rect class="cls-badge tone-green" x="956.4" y="647" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="970.4" y="665.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="994.4" y="666" text-anchor="start">The temporary file (step 2)</text>
-      <path class="cls-divide" d="M956.4 687H1236.4" />
-      <text class="cls-member" x="956.4" y="705" text-anchor="start">&lt;target&gt;, a constant suffix</text>
-      <text class="cls-member" x="956.4" y="719" text-anchor="start">create-or-truncate, never create-only</text>
-      <text class="cls-member" x="956.4" y="733" text-anchor="start">the next Replace heals a stray</text>
-      <rect class="cls-cover" x="1330.4" y="222" width="225.6" height="138" rx="14" />
-      <rect class="mrq-glass" x="1330.4" y="222" width="225.6" height="138" rx="14" />
-      <rect class="mrq-edge" x="1354.4" y="221.5" width="177.6" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1344.4" y="240" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1358.4" y="258.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1382.4" y="250" text-anchor="start">ReplaceStage (step 2)</text>
-      <text class="pic-note" x="1382.4" y="266" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1344.4 286H1542" />
-      <text class="cls-member" x="1344.4" y="304" text-anchor="start">Write</text>
-      <text class="cls-member" x="1344.4" y="318" text-anchor="start">FileSync</text>
-      <text class="cls-member" x="1344.4" y="332" text-anchor="start">Rename</text>
-      <text class="cls-member" x="1344.4" y="346" text-anchor="start">FolderSync</text>
+      <path class="cls-line uses" d="M812 1168L824 1168Q836 1168 836 1156L836 782Q836 758 860 758L908 758" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M812 1168L908 1168" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M294 526L342 526Q366 526 366 502L366 122Q366 98 390 98L462 98" marker-end="url(#open)" />
+      <path class="cls-line creates" d="M812 1168L824 1168Q836 1168 836 1156L836 978Q836 954 860 954L908 954" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M812 1168L824 1168Q836 1168 836 1156L836 978Q836 954 860 954L908 954" />
+      <path class="cls-line creates" d="M1216 740L1264 740Q1288 740 1288 716L1288 556Q1288 544 1300 544L1312 544" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1216 740L1264 740Q1288 740 1288 716L1288 556Q1288 544 1300 544L1312 544" />
+      <path class="cls-line creates" d="M294 954L342 954Q366 954 366 978L366 1144Q366 1168 390 1168L462 1168" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M294 954L342 954Q366 954 366 978L366 1144Q366 1168 390 1168L462 1168" />
+      <path class="cls-line implements" d="M294 526L342 526Q366 526 366 550L366 698Q366 722 390 722L462 722L812 722L908 722" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M294 526L342 526Q366 526 366 502L366 482Q366 458 390 458L462 458L812 458L908 458L1216 458L1264 458Q1288 458 1288 482L1288 514Q1288 526 1300 526L1312 526" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M294 954L342 954Q366 954 366 930L366 764Q366 740 390 740L462 740L812 740L908 740" marker-end="url(#triangle-violet)" />
+      <path class="cls-line holds" d="M1216 954L1312 954" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1216 954L1312 954" />
+      <path class="cls-line holds" d="M294 526L462 526" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M294 526L462 526" />
+      <rect class="pic-pill cls-chip uses" x="854" y="749" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="872" y="761" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="843.5" y="945" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="872" y="957" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="1234" y="945" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1255.5" y="957" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="1223.5" y="731" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1252" y="743" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip implements" x="375" y="713" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="414" y="725" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip uses" x="396" y="89" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="414" y="101" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="392.5" y="517" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="414" y="529" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="301.5" y="945" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="330" y="957" text-anchor="middle">creates</text>
+      <rect class="cls-cover" x="0" y="462" width="294" height="128" rx="14" />
+      <rect class="mrq-glass" x="0" y="462" width="294" height="128" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="482" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="500.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="493" text-anchor="start">LinuxPlatform, LinuxFolder</text>
+      <text class="pic-name" x="52" y="509" text-anchor="start">(step 2, internal)</text>
+      <path class="cls-divide" d="M14 530H280" />
+      <text class="cls-member" x="14" y="548" text-anchor="start">openat, flock, ftruncate on the folder</text>
+      <text class="cls-member" x="14" y="562" text-anchor="start">renameat(dirfd, from, dirfd, to)</text>
+      <text class="cls-member" x="14" y="576" text-anchor="start">fsync, fstatfs, unlinkat</text>
+      <rect class="cls-cover" x="0" y="890" width="294" height="128" rx="14" />
+      <rect class="mrq-glass" x="0" y="890" width="294" height="128" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="910" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="928.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="921" text-anchor="start">FolderPlatform (step 3,</text>
+      <text class="pic-name" x="52" y="937" text-anchor="start">Nagwag.Storage.Testing)</text>
+      <path class="cls-divide" d="M14 958H280" />
+      <text class="cls-member" x="14" y="976" text-anchor="start">FailAt(call)</text>
+      <text class="cls-member" x="14" y="990" text-anchor="start">CreateWriter(): DurableWriter</text>
+      <text class="cls-member" x="14" y="1004" text-anchor="start">real files, no syncs, ext4 unless told</text>
+      <rect class="cls-cover" x="462" y="49" width="350" height="98" rx="14" />
+      <rect class="mrq-glass" x="462" y="49" width="350" height="98" rx="14" />
+      <rect class="cls-badge tone-green" x="476" y="61" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="490" y="79.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="514" y="80" text-anchor="start">LibC (steps 1 and 2, internal)</text>
+      <path class="cls-divide" d="M476 101H798" />
+      <text class="cls-member" x="476" y="119" text-anchor="start">eight LibraryImports</text>
+      <text class="cls-member" x="476" y="133" text-anchor="start">NoFollow: per machine</text>
+      <rect class="cls-cover" x="462" y="476" width="350" height="100" rx="14" />
+      <rect class="mrq-glass" x="462" y="476" width="350" height="100" rx="14" />
+      <rect class="cls-badge tone-green" x="476" y="496" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="490" y="514.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="514" y="507" text-anchor="start">FolderHandle (step 1,</text>
+      <text class="pic-name" x="514" y="523" text-anchor="start">internal)</text>
+      <path class="cls-divide" d="M476 544H798" />
+      <text class="cls-member" x="476" y="562" text-anchor="start">a SafeHandle libc's close lets go</text>
+      <rect class="cls-cover" x="462" y="1105" width="350" height="126" rx="14" />
+      <rect class="mrq-glass" x="462" y="1105" width="350" height="126" rx="14" />
+      <rect class="cls-badge tone-green" x="476" y="1117" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="490" y="1135.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="514" y="1136" text-anchor="start">DurableWriter (steps 3 to 5)</text>
+      <path class="cls-divide" d="M476 1157H798" />
+      <text class="cls-member" x="476" y="1175" text-anchor="start">Create(): Linux on x64 or arm64, else refused</text>
+      <text class="cls-member" x="476" y="1189" text-anchor="start">Replace(target, content: ReadOnlySpan&lt;byte&gt;)</text>
+      <text class="cls-member" x="476" y="1203" text-anchor="start">TemporarySuffix = ".saving"</text>
+      <text class="cls-member" x="476" y="1217" text-anchor="start">~DurableWriter(platform): the friends only</text>
+      <rect class="cls-cover" x="908" y="684" width="308" height="112" rx="14" />
+      <rect class="mrq-glass" x="908" y="684" width="308" height="112" rx="14" />
+      <rect class="mrq-edge" x="932" y="683.5" width="260" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="922" y="710" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="936" y="728.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="960" y="712" text-anchor="start">IStoragePlatform (step 2,</text>
+      <text class="pic-name" x="960" y="728" text-anchor="start">internal)</text>
+      <text class="pic-note" x="960" y="744" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M922 764H1202" />
+      <text class="cls-member" x="922" y="782" text-anchor="start">OpenFolder(folder): IStorageFolder</text>
+      <rect class="cls-cover" x="908" y="883" width="308" height="142" rx="14" />
+      <rect class="mrq-glass" x="908" y="883" width="308" height="142" rx="14" />
+      <rect class="cls-badge tone-green" x="922" y="903" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="936" y="921.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="960" y="914" text-anchor="start">ReplaceFailedException (step</text>
+      <text class="pic-name" x="960" y="930" text-anchor="start">3)</text>
+      <path class="cls-divide" d="M922 951H1202" />
+      <text class="cls-member" x="922" y="969" text-anchor="start">Target</text>
+      <text class="cls-member" x="922" y="983" text-anchor="start">Stage: ReplaceStage</text>
+      <text class="cls-member" x="922" y="997" text-anchor="start">IsDurableStateUncertain</text>
+      <text class="cls-member" x="922" y="1011" text-anchor="start">the OS's failure inside, no text of ours</text>
+      <rect class="cls-cover" x="908" y="1118" width="308" height="100" rx="14" />
+      <rect class="mrq-glass" x="908" y="1118" width="308" height="100" rx="14" />
+      <rect class="cls-badge tone-green" x="922" y="1138" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="936" y="1156.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="960" y="1149" text-anchor="start">SupportedFileSystems (step 4,</text>
+      <text class="pic-name" x="960" y="1165" text-anchor="start">internal)</text>
+      <path class="cls-divide" d="M922 1186H1202" />
+      <text class="cls-member" x="922" y="1204" text-anchor="start">Contains(type): ext2/3/4, xfs, btrfs</text>
+      <rect class="cls-cover" x="1312" y="428" width="294" height="196" rx="14" />
+      <rect class="mrq-glass" x="1312" y="428" width="294" height="196" rx="14" />
+      <rect class="mrq-edge" x="1336" y="427.5" width="246" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1326" y="454" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1340" y="472.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1364" y="456" text-anchor="start">IStorageFolder (step 2,</text>
+      <text class="pic-name" x="1364" y="472" text-anchor="start">internal)</text>
+      <text class="pic-note" x="1364" y="488" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1326 508H1592" />
+      <text class="cls-member" x="1326" y="526" text-anchor="start">FileSystemType</text>
+      <text class="cls-member" x="1326" y="540" text-anchor="start">CreateTemporary(name): SafeFileHandle</text>
+      <text class="cls-member" x="1326" y="554" text-anchor="start">Write(handle, content)</text>
+      <text class="cls-member" x="1326" y="568" text-anchor="start">SyncFile(handle)</text>
+      <text class="cls-member" x="1326" y="582" text-anchor="start">Rename(from, to)</text>
+      <text class="cls-member" x="1326" y="596" text-anchor="start">Sync()</text>
+      <text class="cls-member" x="1326" y="610" text-anchor="start">Delete(name)</text>
+      <rect class="cls-cover" x="1312" y="885" width="294" height="138" rx="14" />
+      <rect class="mrq-glass" x="1312" y="885" width="294" height="138" rx="14" />
+      <rect class="mrq-edge" x="1336" y="884.5" width="246" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1326" y="903" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1340" y="921.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1364" y="913" text-anchor="start">ReplaceStage (step 3)</text>
+      <text class="pic-note" x="1364" y="929" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1326 949H1592" />
+      <text class="cls-member" x="1326" y="967" text-anchor="start">Write</text>
+      <text class="cls-member" x="1326" y="981" text-anchor="start">FileSync</text>
+      <text class="cls-member" x="1326" y="995" text-anchor="start">Rename</text>
+      <text class="cls-member" x="1326" y="1009" text-anchor="start">FolderSync</text>
     </g>
-    <g class="cls-legend" transform="translate(0 852)">
-      <rect class="mrq-rule" x="0" y="0" width="1556" height="1" rx="0" />
+    <g class="cls-legend" transform="translate(0 1336)">
+      <rect class="mrq-rule" x="0" y="0" width="1606" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -358,23 +373,26 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="1147.4" y="52.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1540" y="874" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1590" y="1358" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="930" width="1556" height="71" rx="8" />
-  <g class="note-icon" transform="translate(12 940) scale(0.6667)">
+  <rect class="notebar" x="0" y="1414" width="1606" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 1424) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="952">
+  <text class="notes" x="38" y="1436">
     <tspan class="note-head">DurableWriter is the one public entry:</tspan>
-    <tspan class="note-rest">Replace(target, content) runs the write over an internal platform port, and every failure is one ReplaceFailedException naming its ReplaceStage. LinuxPlatform is the only</tspan>
+    <tspan class="note-rest">Replace(target, content) opens the target's folder through the internal port, checks its file system with SupportedFileSystems, and runs the write by simple names on that</tspan>
   </text>
-  <text class="notes" x="38" y="969">
-    <tspan class="note-rest">production adapter, syncing through LibC's fsync on the file's own SafeFileHandle and on a FolderHandle, both built in step 1. Create() gives a writer over Linux and refuses anywhere else (step 3).</tspan>
+  <text class="notes" x="38" y="1453">
+    <tspan class="note-rest">folder. Every failure of I/O is one ReplaceFailedException naming its ReplaceStage. LinuxPlatform and LinuxFolder are the only production adapter, calling libc through LibC and holding the folder in a FolderHandle.</tspan>
   </text>
-  <text class="notes" x="38" y="986">
-    <tspan class="note-rest">FailingPlatform, in the test-only Nagwag.Storage.Testing, is the second adapter, reached through the internal constructor only that library may call (step 2).</tspan>
+  <text class="notes" x="38" y="1470">
+    <tspan class="note-rest">Create() gives a writer on Linux on x86-64 or arm64 and refuses anywhere else. FolderPlatform, in the test-only Nagwag.Storage.Testing, is the second adapter, over real files with no syncs, reached through the</tspan>
+  </text>
+  <text class="notes" x="38" y="1487">
+    <tspan class="note-rest">internal constructor only the two friends may call.</tspan>
   </text>
 </svg>

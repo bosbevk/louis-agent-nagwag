@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 550" width="944" height="550" role="img" aria-label="N2.2.1.2.2 at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 617" width="944" height="617" role="img" aria-label="N2.2.1.2.2 at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>N2.2.1.2.2 at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,27 +198,33 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="550" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="617" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">N2.2.1.2.2 at a glance</text>
     <text class="pic-group" x="880" y="14" text-anchor="end">Overview</text>
     <rect class="mrq-rule" x="0" y="26" width="896" height="1" rx="0" />
     <g class="crd-cards" transform="translate(0 38)">
-      <rect class="crd-rail-glow" x="58" y="150" width="780" height="8" rx="0" />
-      <rect class="crd-rail" x="58" y="153.3" width="780" height="1.5" rx="0" />
+      <rect class="crd-rail-glow" x="-3.2" y="150" width="902.4" height="8" rx="0" />
+      <rect class="crd-rail" x="-3.2" y="153.3" width="902.4" height="1.5" rx="0" />
       <path class="crd-line" d="M448 138V154" />
       <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M142 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M142 154V186" />
+      <path class="crd-line" d="M80.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M80.8 154V186" />
+      <path class="crd-line" d="M264.4 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M264.4 154V186" />
       <path class="crd-line" d="M448 154V186" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M448 154V186" />
-      <path class="crd-line" d="M754 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M754 154V186" />
+      <path class="crd-line" d="M631.6 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M631.6 154V186" />
+      <path class="crd-line" d="M815.2 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M815.2 154V186" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="142" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="80.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="264.4" cy="154" r="4.5" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="754" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="631.6" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="815.2" cy="154" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
@@ -227,61 +233,90 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">The durable write</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">Old or new after a power cut, never half of each.</text>
-      <rect class="mrq-glass" x="0" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="228" height="1.6" rx="0" />
+      <rect class="mrq-glass" x="0" y="186" width="161.6" height="181" rx="14" />
+      <rect class="mrq-edge" x="28" y="185.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
         <path d="M21 21l-6 -6" />
       </g>
-      <text class="crd-name" x="64" y="227" text-anchor="start">1. The syncs proved</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Our libc fsync fails loudly; .NET's</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">Flush(true) ignores EROFS.</text>
-      <rect class="mrq-glass" x="306" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="334" y="185.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(332 212) scale(0.75)">
+      <text class="crd-name" x="18" y="262" text-anchor="start">1. The syncs</text>
+      <text class="crd-name" x="18" y="283" text-anchor="start">proved</text>
+      <text class="pic-text" x="18" y="311" text-anchor="start">Our fsync fails</text>
+      <text class="pic-text" x="18" y="329" text-anchor="start">loudly; Flush(true)</text>
+      <text class="pic-text" x="18" y="347" text-anchor="start">ignores EROFS.</text>
+      <rect class="mrq-glass" x="183.6" y="186" width="161.6" height="181" rx="14" />
+      <rect class="mrq-edge" x="211.6" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="201.6" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(209.6 212) scale(0.75)">
+        <path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" />
+        <path d="M3 12m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" />
+        <path d="M7 8l0 .01" />
+        <path d="M7 16l0 .01" />
+      </g>
+      <text class="crd-name" x="201.6" y="262" text-anchor="start">2. The folder's</text>
+      <text class="crd-name" x="201.6" y="283" text-anchor="start">calls</text>
+      <text class="pic-text" x="201.6" y="311" text-anchor="start">openat, flock,</text>
+      <text class="pic-text" x="201.6" y="329" text-anchor="start">renameat on one</text>
+      <text class="pic-text" x="201.6" y="347" text-anchor="start">handle.</text>
+      <rect class="mrq-glass" x="367.2" y="186" width="161.6" height="181" rx="14" />
+      <rect class="mrq-edge" x="395.2" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="385.2" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(393.2 212) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="crd-name" x="370" y="227" text-anchor="start">2. The write and its fake</text>
-      <text class="pic-text" x="324" y="262" text-anchor="start">One Replace, one exception naming its</text>
-      <text class="pic-text" x="324" y="280" text-anchor="start">stage.</text>
-      <rect class="mrq-glass" x="612" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="640" y="185.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(638 212) scale(0.75)">
+      <text class="crd-name" x="385.2" y="262" text-anchor="start">3. The writer</text>
+      <text class="crd-name" x="385.2" y="283" text-anchor="start">and its fake</text>
+      <text class="pic-text" x="385.2" y="311" text-anchor="start">One Replace, one</text>
+      <text class="pic-text" x="385.2" y="329" text-anchor="start">exception naming its</text>
+      <text class="pic-text" x="385.2" y="347" text-anchor="start">stage.</text>
+      <rect class="mrq-glass" x="550.8" y="186" width="161.6" height="181" rx="14" />
+      <rect class="mrq-edge" x="578.8" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="568.8" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(576.8 212) scale(0.75)">
+        <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+      </g>
+      <text class="crd-name" x="568.8" y="262" text-anchor="start">4. Strays and</text>
+      <text class="crd-name" x="568.8" y="283" text-anchor="start">file systems</text>
+      <text class="pic-text" x="568.8" y="311" text-anchor="start">A stray healed; an</text>
+      <text class="pic-text" x="568.8" y="329" text-anchor="start">overlay refused.</text>
+      <rect class="mrq-glass" x="734.4" y="186" width="161.6" height="181" rx="14" />
+      <rect class="mrq-edge" x="762.4" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="752.4" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(760.4 212) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="crd-name" x="676" y="227" text-anchor="start">3. The walls</text>
-      <text class="pic-text" x="630" y="262" text-anchor="start">Linux only in production; the fake only</text>
-      <text class="pic-text" x="630" y="280" text-anchor="start">in tests.</text>
+      <text class="crd-name" x="752.4" y="262" text-anchor="start">5. The walls</text>
+      <text class="pic-text" x="752.4" y="290" text-anchor="start">Linux only in</text>
+      <text class="pic-text" x="752.4" y="308" text-anchor="start">production; the fake</text>
+      <text class="pic-text" x="752.4" y="326" text-anchor="start">only in tests.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="364" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="431" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="386" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="453" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="414" width="896" height="88" rx="8" />
-  <g class="note-icon" transform="translate(12 424) scale(0.6667)">
+  <rect class="notebar" x="0" y="481" width="896" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 491) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="436">
-    <tspan class="note-head">Nagwag.Storage replaces a file so a power cut leaves the old content or the new, never a mix:</tspan>
-    <tspan class="note-rest">a temporary file</tspan>
+  <text class="notes" x="38" y="503">
+    <tspan class="note-head">Nagwag.Storage replaces a file so a power cut leaves the old content or the new, never a mix. Every name is anchored</tspan>
   </text>
-  <text class="notes" x="38" y="453">
-    <tspan class="note-rest">written and synced, renamed over the target, the folder synced, each sync checked through Linux's own fsync. Three</tspan>
+  <text class="notes" x="38" y="520">
+    <tspan class="note-head">to one opened folder:</tspan>
+    <tspan class="note-rest">the temporary file is made, locked, written and synced through it, renameat replaces the target</tspan>
   </text>
-  <text class="notes" x="38" y="470">
-    <tspan class="note-rest">steps: the Linux syncs proved first, the write and its test-only fake, then the walls that keep the fake out of</tspan>
+  <text class="notes" x="38" y="537">
+    <tspan class="note-rest">on it, and the folder is synced through it, each answer checked through Linux's own calls. A folder whose file system</tspan>
   </text>
-  <text class="notes" x="38" y="487">
-    <tspan class="note-rest">production. No project uses it until the lights in N2.2.1.2.3.</tspan>
+  <text class="notes" x="38" y="554">
+    <tspan class="note-rest">doesn't keep its syncs is refused. Five steps, and no project uses it until the lights in N2.2.1.2.3.</tspan>
   </text>
 </svg>

@@ -1,29 +1,32 @@
 {
   "kind": "classes",
   "title": "N2.2.1.2.2: Nagwag.Storage's types",
-  "caption": "DurableWriter is the one public entry: Replace(target, content) runs the write over an internal platform port, and every failure is one ReplaceFailedException naming its ReplaceStage. LinuxPlatform is the only production adapter, syncing through LibC's fsync on the file's own SafeFileHandle and on a FolderHandle, both built in step 1. Create() gives a writer over Linux and refuses anywhere else (step 3). FailingPlatform, in the test-only Nagwag.Storage.Testing, is the second adapter, reached through the internal constructor only that library may call (step 2).",
+  "caption": "DurableWriter is the one public entry: Replace(target, content) opens the target's folder through the internal port, checks its file system with SupportedFileSystems, and runs the write by simple names on that folder. Every failure of I/O is one ReplaceFailedException naming its ReplaceStage. LinuxPlatform and LinuxFolder are the only production adapter, calling libc through LibC and holding the folder in a FolderHandle. Create() gives a writer on Linux on x86-64 or arm64 and refuses anywhere else. FolderPlatform, in the test-only Nagwag.Storage.Testing, is the second adapter, over real files with no syncs, reached through the internal constructor only the two friends may call.",
   "classes": {
     "types": [
-      { "id": "writer", "name": "DurableWriter (steps 2 and 3)", "members": [ "+Create(): Linux, else refused", "+Replace(target, content)", "  synchronous, like the fsync under it", "~DurableWriter(platform): tests only" ] },
-      { "id": "failed", "name": "ReplaceFailedException (step 2)", "members": [ "+Target", "+Stage: ReplaceStage", "+IsDurableStateUncertain", "  the OS's failure inside, no text of ours" ] },
-      { "id": "stage", "name": "ReplaceStage (step 2)", "kind": "enum", "members": [ "Write", "FileSync", "Rename", "FolderSync" ] },
-      { "id": "port", "name": "IStoragePlatform (step 2, internal)", "kind": "interface", "members": [ "+Create(path): SafeFileHandle", "+Write(handle, content)", "+SyncFile(handle)", "+Rename(from, to)", "+SyncFolder(folder)", "+Delete(path)" ] },
-      { "id": "linux", "name": "LinuxPlatform (steps 1 and 2, internal)", "members": [ "+SyncFile: libc fsync, any nonzero fails", "+SyncFolder: open, fsync, close" ] },
-      { "id": "libc", "name": "LibC (step 1, internal)", "members": [ "+Sync(SafeFileHandle)", "+Sync(FolderHandle)", "+OpenFolder(path): FolderHandle" ] },
-      { "id": "folder", "name": "FolderHandle (step 1, internal)", "members": [ "a SafeHandle libc's close lets go" ] },
-      { "id": "fake", "name": "FailingPlatform (step 2, Nagwag.Storage.Testing)", "members": [ "+FailAt(stage)", "+Writer(): DurableWriter", "  real files, no fsync" ] },
-      { "id": "draft", "name": "The temporary file (step 2)", "members": [ "<target>, a constant suffix", "create-or-truncate, never create-only", "the next Replace heals a stray" ] }
+      { "id": "writer", "name": "DurableWriter (steps 3 to 5)", "members": [ "+Create(): Linux on x64 or arm64, else refused", "+Replace(target, content: ReadOnlySpan<byte>)", "+TemporarySuffix = \".saving\"", "~DurableWriter(platform): the friends only" ] },
+      { "id": "failed", "name": "ReplaceFailedException (step 3)", "members": [ "+Target", "+Stage: ReplaceStage", "+IsDurableStateUncertain", "  the OS's failure inside, no text of ours" ] },
+      { "id": "stage", "name": "ReplaceStage (step 3)", "kind": "enum", "members": [ "Write", "FileSync", "Rename", "FolderSync" ] },
+      { "id": "fs", "name": "SupportedFileSystems (step 4, internal)", "members": [ "+Contains(type): ext2/3/4, xfs, btrfs" ] },
+      { "id": "port", "name": "IStoragePlatform (step 2, internal)", "kind": "interface", "members": [ "+OpenFolder(folder): IStorageFolder" ] },
+      { "id": "folderport", "name": "IStorageFolder (step 2, internal)", "kind": "interface", "members": [ "+FileSystemType", "+CreateTemporary(name): SafeFileHandle", "+Write(handle, content)", "+SyncFile(handle)", "+Rename(from, to)", "+Sync()", "+Delete(name)" ] },
+      { "id": "linux", "name": "LinuxPlatform, LinuxFolder (step 2, internal)", "members": [ "openat, flock, ftruncate on the folder", "renameat(dirfd, from, dirfd, to)", "fsync, fstatfs, unlinkat" ] },
+      { "id": "libc", "name": "LibC (steps 1 and 2, internal)", "members": [ "eight LibraryImports", "+NoFollow: per machine" ] },
+      { "id": "handle", "name": "FolderHandle (step 1, internal)", "members": [ "a SafeHandle libc's close lets go" ] },
+      { "id": "fake", "name": "FolderPlatform (step 3, Nagwag.Storage.Testing)", "members": [ "+FailAt(call)", "+CreateWriter(): DurableWriter", "  real files, no syncs, ext4 unless told" ] }
     ],
     "relations": [
       { "from": "writer", "to": "port", "kind": "uses" },
+      { "from": "writer", "to": "fs", "kind": "uses" },
       { "from": "writer", "to": "failed", "kind": "creates" },
       { "from": "failed", "to": "stage", "kind": "holds" },
+      { "from": "port", "to": "folderport", "kind": "creates" },
       { "from": "linux", "to": "port", "kind": "implements" },
+      { "from": "linux", "to": "folderport", "kind": "implements" },
       { "from": "fake", "to": "port", "kind": "implements" },
       { "from": "linux", "to": "libc", "kind": "uses" },
-      { "from": "libc", "to": "folder", "kind": "creates" },
-      { "from": "fake", "to": "writer", "kind": "creates" },
-      { "from": "writer", "to": "draft", "kind": "uses" }
+      { "from": "linux", "to": "handle", "kind": "holds" },
+      { "from": "fake", "to": "writer", "kind": "creates" }
     ]
   }
 }
