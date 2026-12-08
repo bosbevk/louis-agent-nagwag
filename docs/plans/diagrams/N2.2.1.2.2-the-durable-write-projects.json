@@ -1,0 +1,21 @@
+{
+  "kind": "flow",
+  "type": "package",
+  "title": "N2.2.1.2.2: the two new projects, and who may reach the port",
+  "caption": "Nagwag.Storage references nothing of Nagwag's, and no project in src/ references it yet: the pretend lights take it in N2.2.1.2.3. Its platform port is internal, and its one friend is Nagwag.Storage.Testing, a library in tests/ that ships nowhere and holds the one fake. Nagwag.Storage.Tests references both; later, any test project that needs the fake references the testing library, never another test project.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "tests", "label": "Nagwag.Storage.Tests (new)\nthe stage tests, the Linux syncs, the walls", "icon": "checks", "tone": "green" },
+      { "id": "testing", "label": "Nagwag.Storage.Testing (new)\nthe fake platform; ships nowhere", "icon": "box", "tone": "amber" },
+      { "id": "storage", "label": "Nagwag.Storage (new)\nDurableWriter, the internal port, LinuxPlatform", "icon": "database", "tone": "green" },
+      { "id": "libc", "label": "libc on Linux\nopen, fsync, close", "icon": "server", "tone": "teal" }
+    ],
+    "edges": [
+      { "from": "tests", "to": "testing" },
+      { "from": "tests", "to": "storage" },
+      { "from": "testing", "to": "storage", "word": "its one friend" },
+      { "from": "storage", "to": "libc" }
+    ]
+  }
+}

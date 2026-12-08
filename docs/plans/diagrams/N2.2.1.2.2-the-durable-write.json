@@ -1,0 +1,56 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.2 at a glance",
+  "caption": "Nagwag.Storage replaces a file so a power cut leaves the old content or the new, never a mix: a temporary file written and synced, renamed over the target, the folder synced, each sync checked through Linux's own fsync. Three steps: the Linux syncs proved first, the write and its test-only fake, then the walls that keep the fake out of production. No project uses it until the lights in N2.2.1.2.3.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "database",
+            "title": "The durable write",
+            "look": "highlight",
+            "text": "Old or new after a power cut, never half of each."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "search",
+            "title": "1. The syncs proved",
+            "text": "Our libc fsync fails loudly; .NET's Flush(true) ignores EROFS."
+          },
+          {
+            "id": "c2",
+            "icon": "file",
+            "title": "2. The write and its fake",
+            "text": "One Replace, one exception naming its stage."
+          },
+          {
+            "id": "c3",
+            "icon": "shield",
+            "title": "3. The walls",
+            "text": "Linux only in production; the fake only in tests."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      }
+    ]
+  }
+}
