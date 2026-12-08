@@ -28,6 +28,9 @@ artifacts/
 # VS Code
 .vscode/
 
+# Claude Code's own worktrees for an agent that runs isolated, made and removed by the session
+.claude/worktrees/
+
 # OS files
 .DS_Store
 Thumbs.db
