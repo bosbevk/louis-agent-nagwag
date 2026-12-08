@@ -152,7 +152,7 @@ The names are Rev L's, written with an underscore where Rev L has a dot: `camera
 | Camera | `thermal_read_grid`, `thermal_get_hotspots` | A 32 by 24 temperature grid, hot regions | Reads |
 | Camera | `sonar_measure_distance` | Distance, echo quality, out of range | Reads |
 | Camera | `motion_get_presence` | Radar and heat sensor, kept as separate evidence | Reads |
-| Camera | `infrared_set_illumination` | The 940 nm lights on or dimmed | Acts |
+| Camera | `infrared_set_illumination` | The 940 nm lights on or off | Acts |
 | Camera | `audio_get_events`, `audio_get_status` | Voice activity with times, never raw sound | Reads |
 | Camera | `audio_listen`, `audio_stop_listening` | A bounded listening window, a transcript | Acts |
 | Camera | `audio_speak` | Playback state | Acts, heard by a person |

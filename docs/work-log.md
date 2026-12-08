@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 6 | 30 |
+| Parts (`N`) | 6 | 34 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (32)
+## Open (36)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -37,7 +37,11 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; eight children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
-| N2.2.1.2 | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination` | Next |
+| [N2.2.1.2](plans/N2.2.1.2-tilt-and-infrared.md) | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination`; four children, merged one after another | Now |
+| N2.2.1.2.1 | Tilt: `IAimMount`, `camera_set_tilt`, Watching at tilt 0, Recovery home on both axes | Next |
+| N2.2.1.2.2 | The durable write: `Nagwag.Storage`, a checked file and folder sync on Linux | After N2.2.1.2.1 |
+| N2.2.1.2.3 | The lights' protection: their contract and pretend twin, latches and history on file, startup qualification; nothing switches them on yet | After N2.2.1.2.2 |
+| N2.2.1.2.4 | Exposure: the action-aware gate, `infrared_set_illumination`, `nagwag://infrared`, the controller's lights | After N2.2.1.2.3 |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |
 | N2.2.1.4 | Hearing: the microphone and voice-activity contracts, `audio_get_events`, `audio_get_status`, the mute | After N2.2.1.3 |
 | N2.2.1.5 | Listening: the transcriber, `audio_listen`, `audio_stop_listening`, bounded windows | After N2.2.1.4 |

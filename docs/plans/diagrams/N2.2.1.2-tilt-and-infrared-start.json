@@ -1,0 +1,29 @@
+{
+  "kind": "sequence",
+  "title": "N2.2.1.2.3: the service's start, with the lights qualified before Boot looks",
+  "caption": "A driver's constructor only holds the light disabled. Nothing touches hardware before the address check; then every driver that qualifies does so side by side, each under its own Qualification:Deadline, and a late answer counts for nothing. Only then does the startup signal open, and Boot observes through the health check it already runs.",
+  "sequence": {
+    "participants": [
+      { "id": "C", "icon": "settings", "tone": "green", "label": "CameraComposition" },
+      { "id": "S", "icon": "server", "tone": "green", "label": "DeviceService" },
+      { "id": "L", "icon": "shield", "tone": "green", "label": "The lights' driver" },
+      { "id": "H", "icon": "database", "tone": "amber", "label": "The protection history" },
+      { "id": "G", "icon": "clock", "tone": "green", "label": "StartupSignal" },
+      { "id": "B", "icon": "checks", "tone": "green", "label": "The controller's Boot" }
+    ],
+    "steps": [
+      { "step": "message", "from": "C", "to": "L", "text": "new: output held disabled, no hardware touched" },
+      { "step": "message", "from": "C", "to": "S", "text": "Build, then StartAsync" },
+      { "step": "note", "over": ["S"], "text": "the web app starts and its addresses are checked; a refusal stops here and nothing qualifies" },
+      { "step": "message", "from": "S", "to": "L", "text": "qualify, within Qualification:Deadline" },
+      { "step": "message", "from": "L", "to": "H", "text": "read the history" },
+      { "step": "reply", "from": "H", "to": "L", "text": "latches and trips in their window; missing or corrupt is a full lockout" },
+      { "step": "note", "over": ["L"], "text": "a latch clears only on its own safe check; trips in the window are kept; the LEDs stay off" },
+      { "step": "reply", "from": "L", "to": "S", "text": "qualified, refused, thrown or timed out: the service starts either way" },
+      { "step": "message", "from": "S", "to": "G", "text": "Open" },
+      { "step": "message", "from": "G", "to": "B", "text": "the signal is open" },
+      { "step": "message", "from": "B", "to": "L", "text": "the health check, which only observes" },
+      { "step": "reply", "from": "L", "to": "B", "text": "ok, or unavailable with its reason" }
+    ]
+  }
+}
