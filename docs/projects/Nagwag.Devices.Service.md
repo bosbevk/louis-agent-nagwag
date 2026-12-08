@@ -1722,9 +1722,10 @@ The closed-request store lives in memory, so a restart forgets which requests we
 to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
 Only the pretend head moves today, and it moves at once. Whether a real head moves each axis straight to its target,
 never further out than where it started, isn't known yet: the bringing inside of an axis left outside its range rests
-on it, and part 7 measures it on the bench. Nothing yet refuses an aim to a head the register holds as down: the head
-rests in Fault only because no state's work runs there and the gate lets no move in, so a work given to Fault would
-move a failed head.
+on it, and part 7 measures it on the bench. The service itself doesn't refuse an aim to a head the register holds as
+down: the head rests in Fault because no state's work runs there and the gate lets no move in, and a move let in
+before the head was marked down reaches the driver, which the mount's contract says refuses every aim until it knows
+where the head is again. A work given to Fault would ask a failed head to move, and only its driver would refuse.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs

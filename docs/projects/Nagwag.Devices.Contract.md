@@ -86,10 +86,12 @@ However the aim ends, turned, refused, cancelled or failed, it ends only once th
 where it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver
 that reported a cancellation while its motor still moved would let two moves overlap. A driver that can't say where
 the head stopped throws the head's `PartFailedException` with the reason `PositionLost`, and its health answers
-`PositionLost` until it knows again, so no move goes ahead from a position nobody knows. A mount refuses to move past
-its own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks the camera's
-own pan range before it asks the camera. When it starts, it checks that range against the mount's pan reach, so it
-never widens what the camera can do. That a device's limits live in the device is
+`PositionLost` until it knows again. Until then it refuses every aim with that same failure, whoever asks, and
+neither axis moves, so a move the device service let in before it marked the head down can't turn a head nobody can
+place. The pretend camera's tests hold it, and part 7 runs them on the real head. A mount refuses to move past its
+own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks its own ranges
+from the settings, one for each axis, before it asks the camera. When it starts, it checks each against the mount's
+reach on that axis, so it never widens what the camera can do. That a device's limits live in the device is
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
