@@ -115,6 +115,40 @@ expect 2 'sleep 100 &'
 expect 2 '(rm x)'
 expect 2 'pdftotext a.pdf out.txt'
 expect 2 'echo "open'
+
+# Ways round it a review found, each a documented option of a program the hook allows (PR #37's second review).
+expect 2 "sed 'e touch /tmp/escaped' /dev/null"
+expect 2 "sed 's/a/touch x/e' f"
+expect 2 "sed -n '1r /etc/passwd' f"
+expect 2 'sed -f script.sed f'
+expect 2 'curl --libcurl docs/escaped.c https://example.com'
+expect 2 "curl --json '{\"title\":\"test\"}' https://example.com"
+expect 2 'curl -w "%output{docs/x}" https://example.com'
+expect 2 'curl -H "X-HTTP-Method-Override: POST" https://example.com'
+expect 2 'curl -sLo docs/x https://example.com'
+expect 2 'curl file:///etc/passwd'
+expect 2 'gh api -H "X-HTTP-Method-Override: PATCH" repos/a/b/pulls/1'
+expect 2 'gh api --method=POST repos/a/b/issues'
+expect 2 'pdftotext docs/a.pdf'
+expect 2 'sort -o docs/x a'
+expect 2 'sort --compress-program=sh a'
+expect 2 'uniq a docs/x'
+expect 2 'xxd a docs/x'
+expect 2 'rg --pre sh x'
+expect 2 "awk -f prog.awk a"
+expect 2 "awk '@load \"x\"' a"
+expect 2 'date -s 2020-01-01'
+expect 2 'rm -i SCR/x'
+
+# Their narrow, reading forms still run.
+expect 0 "sed -n '/Waiting/,/Answers/p' docs/plans/x.md"
+expect 0 "sed -n '100,200p;300p' f"
+expect 0 "sed 's/<[^>]*>//g' f"
+expect 0 "sed -e 's/a/b/gI' -e 3q f"
+expect 0 'curl -sSL -m 30 -A "Mozilla/5.0" -o SCR/a.html https://example.com/a'
+expect 0 'gh api repos/a/b/pulls/37 --jq .body --paginate'
+expect 0 'sort -u a | uniq -c'
+expect 0 'xxd a | head'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash"'
 raw 2 '{"agent_type":"investigator","tool_name":"PowerShell","tool_input":{"command":"ls"}}'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"r\u006d x"}}'

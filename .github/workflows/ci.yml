@@ -33,6 +33,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # The investigator agent's read-only hook, by its cases: the commands it must let run and the ones it must
+      # refuse. It needs only bash, so it runs first and fails by name if the boundary weakens.
+      - name: Investigator hook cases
+        run: bash .claude/hooks/test-investigator-read-only.sh
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x

@@ -147,12 +147,14 @@ check_gh() {
     local -a a=("$@")
     [ ${#a[@]} -gt 0 ] || refuse "gh with no command"
     if [ "${a[0]}" = "api" ]; then
+        # Only these options, so a call stays a GET that sends nothing: no field, no input, no header, no other method.
         local k
-        for ((k = 0; k < ${#a[@]}; k++)); do
+        for ((k = 1; k < ${#a[@]}; k++)); do
             case "${a[k]}" in
-                -f | -F | --field | --raw-field | --input | --field=* | --raw-field=* | --input=*) refuse "gh api sending data" ;;
-                -X | --method) [ "${a[k+1]^^}" = "GET" ] || refuse "gh api with a method other than GET" ;;
-                --method=*) [ "${a[k]#--method=}" = "GET" ] || refuse "gh api with a method other than GET" ;;
+                -q | --jq | -t | --template | --cache) k=$((k + 1)) ;;
+                --paginate | --slurp | -i | --include | --silent | --verbose) ;;
+                -X | --method) k=$((k + 1)); [ "${a[k]:-}" = "GET" ] || refuse "gh api with a method other than GET" ;;
+                -*) refuse "gh api's option ${a[k]}" ;;
             esac
         done
         return 0
@@ -165,18 +167,77 @@ check_gh() {
 }
 
 check_curl() {
+    # Only a plain download: these options and nothing else, each address an http or https one, and a file written
+    # only into the scratchpad. Any other option, such as --json, --libcurl or --write-out, is refused.
     local -a a=("$@")
-    local k
+    local k x
     for ((k = 0; k < ${#a[@]}; k++)); do
-        case "${a[k]}" in
-            -d | --data* | -F | --form* | -T | --upload-file* | -K | --config* | -O | --remote-name* | -J | \
-                --remote-header-name) refuse "curl ${a[k]}" ;;
-            -X | --request) [ "${a[k+1]^^}" = "GET" ] || refuse "curl with a method other than GET" ;;
-            -o | --output | -D | --dump-header | -c | --cookie-jar | --trace | --trace-ascii | --stderr)
+        x="${a[k]}"
+        case "$x" in
+            --silent | --show-error | --location | --fail | --fail-with-body | --head | --compressed) ;;
+            -m | --max-time | --connect-timeout | --max-filesize | --retry | --max-redirs)
+                k=$((k + 1)); [[ "${a[k]:-}" =~ ^[0-9]+$ ]] || refuse "curl $x without a number" ;;
+            -A | --user-agent) k=$((k + 1)) ;;
+            -o | --output)
                 k=$((k + 1))
                 [ "${a[k]:-}" = "-" ] || in_scratchpad "${a[k]:-}" || refuse "curl writing outside the scratchpad" ;;
+            -[sSLfI]*) [[ "$x" =~ ^-[sSLfI]+$ ]] || refuse "curl's option $x" ;;
+            -*) refuse "curl's option $x" ;;
+            *) [[ "$x" =~ ^https?:// ]] || refuse "curl given $x, which isn't an http or https address" ;;
         esac
     done
+}
+
+# One sed command that only reads and prints: an address or a range, then p, d, q, = or a substitution whose flags are
+# g, p, I or a number. No e, w, r, R or W, so nothing is run, written or read in.
+sed_addr='([0-9]+|\$|/([^/\\]|\\.)*/)'
+sed_cmd="^[[:space:]]*(${sed_addr}(,${sed_addr})?)?!?(p|d|q[0-9]*|=|s/([^/\\\\]|\\\\.)*/([^/\\\\]|\\\\.)*/[gpI0-9]*)[[:space:]]*(;|\$)"
+
+check_sed_script() {
+    local rest="$1"
+    [ -n "$rest" ] || refuse "sed with an empty script"
+    while [ -n "$rest" ]; do
+        [[ "$rest" =~ $sed_cmd ]] || refuse "sed's script $1, which does more than read and print"
+        [ ${#BASH_REMATCH[0]} -gt 0 ] || refuse "sed's script $1"
+        rest="${rest:${#BASH_REMATCH[0]}}"
+    done
+}
+
+check_sed() {
+    local -a a=("$@")
+    local k x scripted=false
+    local -a files=()
+    for ((k = 0; k < ${#a[@]}; k++)); do
+        x="${a[k]}"
+        case "$x" in
+            -n | -E | -r | -s | -u | -z | --quiet | --silent | --regexp-extended | --posix | --separate) ;;
+            -e | --expression) k=$((k + 1)); check_sed_script "${a[k]:-}"; scripted=true ;;
+            --expression=*) check_sed_script "${x#--expression=}"; scripted=true ;;
+            -*) refuse "sed's option $x" ;;
+            *) files+=("$x") ;;
+        esac
+    done
+    if ! $scripted; then
+        [ ${#files[@]} -gt 0 ] || refuse "sed with no script"
+        check_sed_script "${files[0]}"
+    fi
+}
+
+check_awk() {
+    # The program only: no -f program file, no extension loaded, and nothing in it that writes, pipes or runs.
+    local -a a=("$@")
+    local k x program=""
+    for ((k = 0; k < ${#a[@]}; k++)); do
+        x="${a[k]}"
+        case "$x" in
+            -F?*) ;;
+            -F | -v) k=$((k + 1)) ;;
+            -*) refuse "awk's option $x" ;;
+            *) program="$x"; break ;;
+        esac
+    done
+    [ -n "$program" ] || refuse "awk with no program"
+    if [[ "$program" =~ \>|\||system|getline|@|close|fflush ]]; then refuse "awk writing, piping or running a command"; fi
 }
 
 check_segment() {
@@ -191,52 +252,63 @@ check_segment() {
     p="${p,,}"
     p="${p%.exe}"
     local -a a=("${w[@]:1}")
-    local x files
+    local x k
+    local -a files=()
+    for x in "${a[@]}"; do [[ "$x" == -* ]] || files+=("$x"); done
     case "$p" in
-        cat | head | tail | grep | egrep | fgrep | rg | ls | wc | sort | uniq | cut | tr | nl | column | diff | cmp | \
-            comm | file | stat | basename | dirname | realpath | pwd | echo | printf | date | true | false | test | '[' | \
-            which | type | fold | sha256sum | md5sum | od | xxd | strings | cd | jq) return 0 ;;
-        sed)
+        # Programs with no option that writes a file or runs another program.
+        cat | head | tail | grep | egrep | fgrep | ls | wc | cut | tr | nl | column | diff | cmp | comm | stat | \
+            basename | dirname | realpath | pwd | echo | printf | true | false | test | '[' | which | type | fold | \
+            sha256sum | md5sum | od | strings | cd | jq) return 0 ;;
+        sort)
             for x in "${a[@]}"; do
-                case "$x" in -i* | --in-place*) refuse "sed -i" ;; esac
-                if [[ "$x" != -* && "$x" =~ (^|[\;\}[:space:]/])[wWeR][[:space:]]*[^[:space:]] ]]; then
-                    refuse "sed writing a file or running a command"
-                fi
-            done
-            return 0 ;;
-        awk)
+                case "$x" in -o* | --output* | --compress-program* | -T* | --temporary-directory*) refuse "sort $x" ;; esac
+            done ;;
+        uniq | xxd) [ ${#files[@]} -le 1 ] || refuse "$p given an output file" ;;
+        rg)
             for x in "${a[@]}"; do
-                if [[ "$x" =~ \>|\||system|getline ]]; then refuse "awk writing, piping or running a command"; fi
-            done
-            return 0 ;;
+                case "$x" in --pre* | -z | --search-zip) refuse "rg $x, which runs another program" ;; esac
+            done ;;
+        file)
+            for x in "${a[@]}"; do case "$x" in -C | --compile) refuse "file $x" ;; esac; done ;;
+        date)
+            for x in "${a[@]}"; do case "$x" in -s* | --set*) refuse "date $x" ;; esac; done ;;
+        sed) check_sed "${a[@]}" ;;
+        awk) check_awk "${a[@]}" ;;
         find)
             for x in "${a[@]}"; do
                 case "$x" in -delete | -exec | -execdir | -ok | -okdir | -fprint | -fprint0 | -fprintf | -fls)
                     refuse "find that deletes, writes or runs a command" ;;
                 esac
-            done
-            return 0 ;;
+            done ;;
         git) check_git "${a[@]}" ;;
         gh) check_gh "${a[@]}" ;;
         curl) check_curl "${a[@]}" ;;
         pdftotext)
+            # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or the scratchpad.
             files=()
-            for x in "${a[@]}"; do [[ "$x" == -* ]] || files+=("$x"); done
-            if [ ${#files[@]} -ge 2 ] && [ "${files[1]}" != "-" ]; then
-                in_scratchpad "${files[1]}" || refuse "pdftotext writing outside the scratchpad"
-            fi
-            return 0 ;;
+            for ((k = 0; k < ${#a[@]}; k++)); do
+                case "${a[k]}" in
+                    -layout | -raw | -nopgbrk | -q) ;;
+                    -f | -l | -enc) k=$((k + 1)) ;;
+                    -?*) refuse "pdftotext's option ${a[k]}" ;;
+                    *) files+=("${a[k]}") ;;
+                esac
+            done
+            [ ${#files[@]} -eq 2 ] || refuse "pdftotext without its output named as - or a file in the scratchpad"
+            [ "${files[1]}" = "-" ] || in_scratchpad "${files[1]}" || refuse "pdftotext writing outside the scratchpad" ;;
         mkdir | rm)
-            files=()
-            for x in "${a[@]}"; do [[ "$x" == -* ]] || files+=("$x"); done
+            for x in "${a[@]}"; do
+                case "$x" in -p | -r | -f | -rf | -fr | -R) ;; -*) refuse "$p $x" ;; esac
+            done
             [ ${#files[@]} -gt 0 ] || refuse "$p with nothing named"
-            for x in "${files[@]}"; do in_scratchpad "$x" || refuse "$p outside the scratchpad"; done
-            return 0 ;;
+            for x in "${files[@]}"; do in_scratchpad "$x" || refuse "$p outside the scratchpad"; done ;;
         dotnet)
             case "${a[0]:-}" in --info | --version | --list-sdks | --list-runtimes) return 0 ;; esac
             refuse "dotnet ${a[0]:-}" ;;
         *) refuse "the program $p" ;;
     esac
+    return 0
 }
 
 segment=()
