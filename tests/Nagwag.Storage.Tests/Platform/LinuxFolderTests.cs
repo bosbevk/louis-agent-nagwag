@@ -16,6 +16,7 @@ public sealed class LinuxFolderTests
 {
     private const int NoSuchFile = 2;
     private const int WouldBlock = 11;
+    private const int NotAFolder = 20;
     private const long ProcFileSystem = 0x9fa0;
     private const string Target = "state.json";
     private const string Temporary = "state.json.saving";
@@ -79,6 +80,30 @@ public sealed class LinuxFolderTests
 
         Assert.That(finished, Is.True, "The create waited on the planted pipe.");
         Assert.That(File.ReadAllText(temporary), Is.EqualTo("new"));
+    }
+
+    /// <summary>
+    /// A named pipe where the target's folder should be is refused at once with ENOTDIR, never opened as a pipe whose
+    /// open waits for a writer.
+    /// </summary>
+    [Test]
+    public void ANamedPipeAsTheFolder_IsRefusedAtOnce()
+    {
+        var pipe = Path.Combine(_folder, "pipe");
+        PlantedFiles.NamedPipe(pipe);
+
+        // Waited on without Wait, which would throw the open's own failure instead of saying it finished.
+        var open = Task.Run(() => _platform.OpenFolder(pipe).Dispose());
+        var finished = Task.WhenAny(open, Task.Delay(PipeWait)).GetAwaiter().GetResult() == open;
+        if (!finished)
+        {
+            // The open is stuck waiting for a writer; one writer lets it through, so the run can end.
+            File.OpenWrite(pipe).Dispose();
+        }
+
+        Assert.That(finished, Is.True, "The folder's open waited on the pipe.");
+        var failure = (Win32Exception)open.Exception!.InnerException!;
+        Assert.That(failure.NativeErrorCode, Is.EqualTo(NotAFolder));
     }
 
     /// <summary>A stray with modes of its own is replaced by a new file, so its modes never carry over.</summary>

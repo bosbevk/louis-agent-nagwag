@@ -394,7 +394,8 @@ kernel's own answers, and skip on Windows saying why. They hold that a file sync
 `/proc` each throw the kernel's `EINVAL`, errno 22, that .NET's own `Flush(true)` on that same `/dev/null` returns as
 if it had synced, which is why the library makes its own syncs, that a folder that isn't there throws `ENOENT`,
 errno 2, when it is opened, and that a real file and a real folder sync without a word. Its `LinuxFolderTests`,
-Linux-only too, hold the folder's own calls: a symbolic link, a hard link or a named pipe at the temporary name
+Linux-only too, hold the folder's own calls: a named pipe where the folder should be refused at once with
+`ENOTDIR`, a symbolic link, a hard link or a named pipe at the temporary name
 removed and a new plain file made in its place, what a link points to untouched and the create never waiting on the
 pipe, a stray's own modes never carried over, a second writer refused with `EWOULDBLOCK` until the first closes the
 folder, a longer stray leaving only the new content, a rename that

@@ -79,8 +79,8 @@
         "id": "linux",
         "name": "LinuxPlatform, LinuxFolder (internal)",
         "members": [
-          "openat and flock on the folder, for the whole call",
-          "unlinkat, then openat(dirfd, O_EXCL | O_NOFOLLOW)",
+          "openat(O_DIRECTORY) and flock on the folder, for the whole call",
+          "unlinkat, then openat(dirfd, O_CREAT | O_EXCL)",
           "renameat(dirfd, from, dirfd, to)",
           "fsync, fstatfs, statx and /sys's journal_task, unlinkat"
         ]
@@ -91,7 +91,7 @@
         "members": [
           "eight Linux calls, each checked",
           "  a failure thrown with its errno",
-          "O_NOFOLLOW by the machine"
+          "O_DIRECTORY by the machine"
         ]
       },
       {

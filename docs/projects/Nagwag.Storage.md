@@ -63,7 +63,11 @@ folder's own handle, and syncs the folder itself. Disposing it closes the folder
 port: the one place the library meets the operating system, kept internal. `LinuxPlatform` and its `LinuxFolder` are
 the Linux side of it, and a test-only one stands beside them (section 8).
 
-On Linux the folder is opened with `openat` from the current folder, and locked at once with
+On Linux the folder is opened with `openat` from the current folder, with `O_DIRECTORY`, so a path whose folder part
+is anything but a folder is refused at once with `ENOTDIR` (errno 20). Without it a named pipe there would be opened
+as a pipe, and its open would wait for a writer that might never come, with nothing to cancel it. That flag's number
+differs between the two machines Nagwag runs on, `0x10000` on x86-64 and `0x4000` on arm64, and `LibC` picks it by
+the process's architecture. The folder is locked at once with
 `flock(LOCK_EX | LOCK_NB)`. The lock is on the folder, not on the temporary file, because `flock` ties a lock to the
 open file and not its name: after a rename the temporary name is free again, and a lock on the old file would no
 longer stop a second writer making a new one there. The folder stays the same file for the whole replace, so a
@@ -75,10 +79,9 @@ there is no failure. Then the file is made with `openat` relative to the folder,
 (`O_CREAT | O_EXCL`), so it is always a new plain file of the writer's own. Nothing planted at the name is ever
 opened: a link of either kind is removed, never written through, so what it points to is untouched, and a named pipe
 is removed before its open could wait for a reader that never comes. A folder planted there can't be removed this
-way, so the replace fails at `Write` until someone takes it away. The open carries `O_NOFOLLOW` too, though with
-`O_EXCL` no link is ever followed anyway. That flag's number differs between the two machines Nagwag runs on,
-`0x20000` on x86-64 and `0x8000` on arm64, and `LibC` picks it by the process's architecture, while `O_EXCL` is
-`0x80` on both. Its mode is 0666 before the service's umask, as .NET's own files are, and since the file is always
+way, so the replace fails at `Write` until someone takes it away. `O_EXCL`, `0x80` on both machines, also holds the
+moment between the removal and the create: a link planted there makes the create fail with `EEXIST`, never followed.
+Its mode is 0666 before the service's umask, as .NET's own files are, and since the file is always
 new, no stray's owner or mode ever carries over to the target. `renameat` with the folder's handle on both sides
 puts one name over the other in a single step, and
 `unlinkat` removes a name.
@@ -214,7 +217,8 @@ throws errno 2 when it is opened, and that a real file and a real folder sync wi
 
 `Platform/LinuxFolderTests` runs on Linux only too. It holds that a symbolic link or a hard link at the temporary
 name is removed, what it points to untouched and the temporary file a new plain file; that a named pipe there is
-removed without the create waiting on it; that a stray with modes of its own is replaced by a new file; that a second
+removed without the create waiting on it; that a named pipe where the folder should be is refused at once with
+errno 20, which pins `O_DIRECTORY`'s number; that a stray with modes of its own is replaced by a new file; that a second
 open of a held folder is refused with errno 11, still after the first one's rename, until the first closes; that a
 longer stray leaves only the new content; that a rename replaces its target and one whose source is missing fails
 with errno 2; that a removal
@@ -256,7 +260,7 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 ## Limits and plans
 
 It runs on Linux on x86-64 and arm64 only. Nothing in `src/` uses it yet: its first user is the pretend lights'
-history, in the part after it, which also settles how the device service reaches it. The arm64 numbers, `O_NOFOLLOW`
+history, in the part after it, which also settles how the device service reaches it. The arm64 numbers, `O_DIRECTORY`
 above all, are proved by the same Linux tests when part 7 brings the Raspberry Pi to the bench. The tests here prove
 each stage's failure and what it leaves, but not what a real power cut leaves on a real card: that is part 7's
 power-cut gate, which cuts the camera's power during and just after a replace, again and again, and holds that the

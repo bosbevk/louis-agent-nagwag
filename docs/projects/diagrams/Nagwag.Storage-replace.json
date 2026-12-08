@@ -40,7 +40,7 @@
         "step": "message",
         "from": "W",
         "to": "F",
-        "text": "OpenFolder: openat(AT_FDCWD, folder)"
+        "text": "OpenFolder: openat(AT_FDCWD, folder, O_DIRECTORY)"
       },
       {
         "step": "message",
@@ -64,7 +64,7 @@
         "step": "message",
         "from": "F",
         "to": "K",
-        "text": "unlinkat(dirfd, name.saving), then openat(dirfd, O_CREAT | O_EXCL | O_NOFOLLOW)"
+        "text": "unlinkat(dirfd, name.saving), then openat(dirfd, O_CREAT | O_EXCL)"
       },
       {
         "step": "message",

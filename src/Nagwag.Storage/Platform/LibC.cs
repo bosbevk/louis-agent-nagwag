@@ -20,8 +20,8 @@ internal static unsafe partial class LibC
     private const int Create = 0x40;
     private const int MustBeNew = 0x80;
     private const int CloseOnExec = 0x80000;
-    private const int NoFollowOnX64 = 0x20000;
-    private const int NoFollowOnArm64 = 0x8000;
+    private const int FolderOnlyOnX64 = 0x10000;
+    private const int FolderOnlyOnArm64 = 0x4000;
     private const uint ReadAndWriteForAll = 0x1B6;
     private const int Exclusive = 2;
     private const int NonBlocking = 4;
@@ -33,18 +33,23 @@ internal static unsafe partial class LibC
     private const int StatxDeviceMajor = 136;
     private const int StatxDeviceMinor = 140;
 
-    /// <summary>O_NOFOLLOW, the one open flag whose number differs between the two machines Nagwag runs on.</summary>
-    private static int NoFollow =>
-        RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? NoFollowOnArm64 : NoFollowOnX64;
+    /// <summary>O_DIRECTORY, the one flag we use whose number differs between Nagwag's two machines.</summary>
+    private static int FolderOnly =>
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? FolderOnlyOnArm64 : FolderOnlyOnX64;
 
-    /// <summary>Opens a folder by its path, for syncing it and for working inside it.</summary>
+    /// <summary>
+    /// Opens a folder by its path, for syncing it and for working inside it, refused at once with ENOTDIR if it isn't
+    /// one, so a named pipe there is never opened as a pipe.
+    /// </summary>
     public static FolderHandle OpenFolder(string path) =>
-        RequireValid(OpenFolderAt(CurrentFolder, path, ReadOnly | CloseOnExec, 0));
+        RequireValid(OpenFolderAt(CurrentFolder, path, ReadOnly | FolderOnly | CloseOnExec, 0));
 
-    /// <summary>Makes a new file inside the folder to write, refused if anything at all already has its name.</summary>
+    /// <summary>
+    /// Makes a new file inside the folder to write, refused if anything at all already has its name, a link included,
+    /// which is never followed.
+    /// </summary>
     public static SafeFileHandle CreateNewFileIn(FolderHandle folder, string name) =>
-        RequireValid(OpenFileAt(folder, name, WriteOnly | Create | MustBeNew | CloseOnExec | NoFollow,
-            ReadAndWriteForAll));
+        RequireValid(OpenFileAt(folder, name, WriteOnly | Create | MustBeNew | CloseOnExec, ReadAndWriteForAll));
 
     /// <summary>Locks the folder for this writer alone, refusing at once if another holds it.</summary>
     public static void Lock(FolderHandle folder) => Check(FileLock(folder, Exclusive | NonBlocking));

@@ -207,41 +207,41 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="seq-tip" d="M244.6 133H252.6" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="37.6" cy="133" r="4.5" />
       <text class="seq-call-words" x="145.1" y="124" text-anchor="middle">Replace(target, content)</text>
-      <rect class="seq-beam seq-beam-glow" x="252.6" y="180" width="306" height="8" rx="0" />
-      <rect class="seq-beam" x="252.6" y="183" width="298" height="2" rx="0" />
-      <path class="pic-march" d="M252.6 184H550.6" />
-      <path class="seq-tip" d="M550.6 184H558.6" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="252.6" cy="184" r="4.5" />
-      <text class="seq-call-words" x="405.6" y="175" text-anchor="middle">OpenFolder: openat(AT_FDCWD, folder)</text>
-      <rect class="seq-beam seq-beam-glow" x="558.6" y="246" width="320" height="8" rx="0" />
-      <rect class="seq-beam" x="558.6" y="249" width="312" height="2" rx="0" />
-      <path class="pic-march" d="M558.6 250H870.6" />
-      <path class="seq-tip" d="M870.6 250H878.6" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="558.6" cy="250" r="4.5" />
-      <text class="seq-call-words" x="718.6" y="226" text-anchor="middle">flock(dirfd, LOCK_EX | LOCK_NB): held to</text>
-      <text class="seq-call-words" x="718.6" y="241" text-anchor="middle">the end</text>
-      <rect class="seq-beam seq-beam-glow" x="558.6" y="327" width="320" height="8" rx="0" />
-      <rect class="seq-beam" x="558.6" y="330" width="312" height="2" rx="0" />
-      <path class="pic-march" d="M558.6 331H870.6" />
-      <path class="seq-tip" d="M870.6 331H878.6" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="558.6" cy="331" r="4.5" />
-      <text class="seq-call-words" x="718.6" y="292" text-anchor="middle">fstatfs(dirfd), and for ext its journal:</text>
-      <text class="seq-call-words" x="718.6" y="307" text-anchor="middle">xfs, btrfs or journaled ext, else</text>
-      <text class="seq-call-words" x="718.6" y="322" text-anchor="middle">refused</text>
-      <rect class="seq-beam seq-beam-glow" x="252.6" y="378" width="306" height="8" rx="0" />
-      <rect class="seq-beam" x="252.6" y="381" width="298" height="2" rx="0" />
-      <path class="pic-march" d="M252.6 382H550.6" />
-      <path class="seq-tip" d="M550.6 382H558.6" marker-end="url(#arrow-blue)" />
-      <circle class="mrq-node" cx="252.6" cy="382" r="4.5" />
-      <text class="seq-call-words" x="405.6" y="373" text-anchor="middle">CreateTemporary(name.saving)</text>
+      <rect class="seq-beam seq-beam-glow" x="252.6" y="195" width="306" height="8" rx="0" />
+      <rect class="seq-beam" x="252.6" y="198" width="298" height="2" rx="0" />
+      <path class="pic-march" d="M252.6 199H550.6" />
+      <path class="seq-tip" d="M550.6 199H558.6" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="252.6" cy="199" r="4.5" />
+      <text class="seq-call-words" x="405.6" y="175" text-anchor="middle">OpenFolder: openat(AT_FDCWD, folder,</text>
+      <text class="seq-call-words" x="405.6" y="190" text-anchor="middle">O_DIRECTORY)</text>
+      <rect class="seq-beam seq-beam-glow" x="558.6" y="261" width="320" height="8" rx="0" />
+      <rect class="seq-beam" x="558.6" y="264" width="312" height="2" rx="0" />
+      <path class="pic-march" d="M558.6 265H870.6" />
+      <path class="seq-tip" d="M870.6 265H878.6" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="558.6" cy="265" r="4.5" />
+      <text class="seq-call-words" x="718.6" y="241" text-anchor="middle">flock(dirfd, LOCK_EX | LOCK_NB): held to</text>
+      <text class="seq-call-words" x="718.6" y="256" text-anchor="middle">the end</text>
+      <rect class="seq-beam seq-beam-glow" x="558.6" y="342" width="320" height="8" rx="0" />
+      <rect class="seq-beam" x="558.6" y="345" width="312" height="2" rx="0" />
+      <path class="pic-march" d="M558.6 346H870.6" />
+      <path class="seq-tip" d="M870.6 346H878.6" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="558.6" cy="346" r="4.5" />
+      <text class="seq-call-words" x="718.6" y="307" text-anchor="middle">fstatfs(dirfd), and for ext its journal:</text>
+      <text class="seq-call-words" x="718.6" y="322" text-anchor="middle">xfs, btrfs or journaled ext, else</text>
+      <text class="seq-call-words" x="718.6" y="337" text-anchor="middle">refused</text>
+      <rect class="seq-beam seq-beam-glow" x="252.6" y="393" width="306" height="8" rx="0" />
+      <rect class="seq-beam" x="252.6" y="396" width="298" height="2" rx="0" />
+      <path class="pic-march" d="M252.6 397H550.6" />
+      <path class="seq-tip" d="M550.6 397H558.6" marker-end="url(#arrow-blue)" />
+      <circle class="mrq-node" cx="252.6" cy="397" r="4.5" />
+      <text class="seq-call-words" x="405.6" y="388" text-anchor="middle">CreateTemporary(name.saving)</text>
       <rect class="seq-beam seq-beam-glow" x="558.6" y="459" width="320" height="8" rx="0" />
       <rect class="seq-beam" x="558.6" y="462" width="312" height="2" rx="0" />
       <path class="pic-march" d="M558.6 463H870.6" />
       <path class="seq-tip" d="M870.6 463H878.6" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="558.6" cy="463" r="4.5" />
-      <text class="seq-call-words" x="718.6" y="424" text-anchor="middle">unlinkat(dirfd, name.saving), then</text>
-      <text class="seq-call-words" x="718.6" y="439" text-anchor="middle">openat(dirfd, O_CREAT | O_EXCL |</text>
-      <text class="seq-call-words" x="718.6" y="454" text-anchor="middle">O_NOFOLLOW)</text>
+      <text class="seq-call-words" x="718.6" y="439" text-anchor="middle">unlinkat(dirfd, name.saving), then</text>
+      <text class="seq-call-words" x="718.6" y="454" text-anchor="middle">openat(dirfd, O_CREAT | O_EXCL)</text>
       <rect class="seq-beam seq-beam-glow" x="252.6" y="525" width="306" height="8" rx="0" />
       <rect class="seq-beam" x="252.6" y="528" width="298" height="2" rx="0" />
       <path class="pic-march" d="M252.6 529H550.6" />
