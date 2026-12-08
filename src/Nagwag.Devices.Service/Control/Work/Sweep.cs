@@ -19,7 +19,7 @@ public sealed class Sweep(
     /// <summary>Sweeps for the state the ticket names, until the token ends it.</summary>
     public async Task RunAsync(StateTicket ticket, CancellationToken cancellationToken)
     {
-        var range = camera.Value.Range;
+        var range = camera.Value.Pan.Range;
         var step = options.Value.SweepStepDegrees;
         var direction = 1;
         while (!cancellationToken.IsCancellationRequested)
@@ -41,6 +41,5 @@ public sealed class Sweep(
     }
 
     /// <summary>One step on from where the head faces, kept within the range.</summary>
-    private static int NextStop(int degrees, int step, AngleRange range) =>
-        Math.Clamp(degrees + step, range.MinDegrees, range.MaxDegrees);
+    private static int NextStop(int degrees, int step, AngleRange range) => range.Nearest(degrees + step);
 }

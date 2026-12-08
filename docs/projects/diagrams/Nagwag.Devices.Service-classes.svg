@@ -703,17 +703,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="2037" y="3297" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
       <text class="cls-member" x="2037" y="3311" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
       <text class="cls-member" x="2037" y="3325" text-anchor="start">Free()</text>
-      <rect class="cls-cover" x="2023" y="3427" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="3427" width="434" height="124" rx="14" />
-      <rect class="mrq-edge" x="2047" y="3426.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="3445" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3463.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="3455" text-anchor="start">CameraOptions</text>
-      <text class="pic-note" x="2075" y="3471" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 3491H2443" />
-      <text class="cls-member" x="2037" y="3509" text-anchor="start">MinDegrees = -35</text>
-      <text class="cls-member" x="2037" y="3523" text-anchor="start">MaxDegrees = 35</text>
-      <text class="cls-member" x="2037" y="3537" text-anchor="start">Range: AngleRange</text>
+      <rect class="cls-cover" x="2023" y="3420" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="2023" y="3420" width="434" height="138" rx="14" />
+      <rect class="mrq-edge" x="2047" y="3419.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2037" y="3438" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2051" y="3456.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2075" y="3448" text-anchor="start">CameraOptions</text>
+      <text class="pic-note" x="2075" y="3464" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2037 3484H2443" />
+      <text class="cls-member" x="2037" y="3502" text-anchor="start">Pan: AngleRangeOptions</text>
+      <text class="cls-member" x="2037" y="3516" text-anchor="start">Tilt: AngleRangeOptions</text>
+      <text class="cls-member" x="2037" y="3530" text-anchor="start">Ranges: AimReach</text>
+      <text class="cls-member" x="2037" y="3544" text-anchor="start">MinKeyOf(axis), MaxKeyOf(axis)</text>
       <rect class="cls-cover" x="2023" y="3653" width="434" height="96" rx="14" />
       <rect class="mrq-glass" x="2023" y="3653" width="434" height="96" rx="14" />
       <rect class="cls-badge tone-green" x="2037" y="3671" width="28" height="28" rx="9" />
@@ -740,7 +741,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="2075" y="4091" text-anchor="start">SettingsMessage</text>
       <text class="pic-note" x="2075" y="4107" text-anchor="start">enum</text>
       <path class="cls-divide" d="M2037 4127H2443" />
-      <text class="cls-member" x="2037" y="4145" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutStraightAhead</text>
+      <text class="cls-member" x="2037" y="4145" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutHome</text>
       <text class="cls-member" x="2037" y="4159" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
       <text class="cls-member" x="2037" y="4173" text-anchor="start">AreaMissing, AreaNotPlain</text>
       <rect class="cls-cover" x="2023" y="4692" width="434" height="138" rx="14" />

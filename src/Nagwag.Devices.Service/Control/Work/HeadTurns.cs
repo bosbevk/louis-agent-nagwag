@@ -11,7 +11,7 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Control.Work;
 
 /// <summary>
-/// The controller's one way to aim the head, both axes in one call, within the camera's range: it takes the camera as
+/// The controller's one way to aim the head, both axes in one call, within the camera's ranges: it takes the camera as
 /// a caller's job does, once that job has ended, under its state's ticket, and a fault the head reports marks the
 /// head down.
 /// </summary>
@@ -30,9 +30,9 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     /// </summary>
     public async Task AimAtAsync(AimAngles aim, StateTicket ticket, CancellationToken stoppingToken)
     {
-        // The device holds its range whoever asks, its own controller too: past it the camera is neither taken nor
-        // asked, and the turn fails as the controller's own work.
-        if (!options.Value.Range.Allows(aim.PanDegrees))
+        // The device holds its ranges on both axes whoever asks, its own controller too: past either the camera is
+        // neither taken nor asked, and the turn fails as the controller's own work.
+        if (!options.Value.Ranges.Allows(aim))
             throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
 
         using var joined = await work.TakeWhenFreeAsync(CameraJob.TurnTo(aim.PanDegrees), ticket, stoppingToken);

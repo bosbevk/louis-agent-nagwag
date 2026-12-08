@@ -238,7 +238,8 @@ that each of the five waits outside the clock's range is refused naming it and t
 refused as written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a
 sample period of half the window or more is refused beside one just under half that passes, that an observe time as
 long as the clear period is refused, that a sweep step
-wider than the range is refused beside one as wide that passes, that an interaction distance past the radar's reach
+wider than the range is refused beside one as wide that passes, held to the pan's range alone, so a tilt range
+narrower than the step passes, that an interaction distance past the radar's reach
 is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
 `Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three
 metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from the last
@@ -278,7 +279,7 @@ caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into 
 is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
 as the head's turn failing with the driver's inside, while a part's fault and a turn the stop or the state's end cuts
 off come out as they are, and a turn one degree past the range is refused with the head never asked, while one to
-its edge goes through. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its
+its edge goes through; a tilt past a narrowed tilt range is refused too, the camera neither taken nor asked. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its
 state and its code and logged as an error, the state, readiness and parts unmoved; each failure logged as a warning
 with its code and why; a change during a rest cancelling the retry; held work forgotten at the next change; a turn
 that fails as its state ends dropped as stale, neither retried nor held; and a failure whose message breaks lines
@@ -327,17 +328,22 @@ nothing, the speaker, and the radar or the heat sensor when nothing senses prese
 is built, and its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete
 camera lists its five tools, its pictures' address as its one template and its health as its one resource, and the
 web host change is internal, for the tests alone. It refuses an address setting before anything is built, even one a
-web host change adds. The camera's range is read as an option, one set the wrong way round, leaving out 0 or wider
-than the camera turns is refused before the service serves, one ending at 0 starts, and a narrower one is the range
-the tool keeps. The device's id is read as an option too: the default starts the service, and an id that isn't a
+web host change adds. The camera's ranges are read as an option, each axis under its own keys; a pan range set the
+wrong way round, leaving out 0 or wider than the camera turns is refused before the service serves, naming the
+pan's keys, one ending at 0 starts, and a narrower one is the range the tool keeps. A key under `Camera` that no
+setting has, the old `Camera:MinDegrees` or a misspelt `Camera:Tilt:Bogus`, stops the start, naming the key. The device's id is read as an option too: the default starts the service, and an id that isn't a
 plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera
 watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
 `front yard`, stops it naming the area. A camera given no event flow is refused, and an interaction distance past the
 radar's reach stops the start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the program's arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend
 event flow.
-In `Settings/`, `CameraOptionsValidatorTests` holds that the camera's range is checked against the camera's own reach
-even when another part that pans, standing in for a spotlight, is registered after it with a wider reach.
+In `Settings/`, `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the
+camera's own reach on that axis, even when another part that turns, standing in for a spotlight, is registered after
+it with a wider reach: each axis refused backwards, without 0 and past the reach, each refusal naming its axis and
+that axis's two keys, a tilt's never the pan's, and a lopsided tilt such as -10 to 30 passing. `CameraOptionsTests`
+holds that an axis given one key keeps its default for the other, and the axis given none keeps both, where no
+`appsettings.json` is read, and that each axis's keys are spelt from the settings' own names.
 `WaitLimitsTests` holds the waits allowed to .NET's own delay and timer on the device's clock, both ends included.
 `CameraCompositionTests` builds the service from the camera's composition, as both programs do, and holds that every
 device tool is served, so every part is given, and that the controller opens the board's flow it was handed.

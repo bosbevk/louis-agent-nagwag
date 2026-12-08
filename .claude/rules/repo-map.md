@@ -89,8 +89,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Guards/StartupSignal once its addresses are checked,
                                # the signal Guards/StartupGate reads (Guards/ holds the
                                # service's fail-closed startup and request guards),
-                               # with the camera's range an option from its settings
-                               # (Settings/CameraOptions, checked by CameraOptionsValidator)
+                               # with the camera's pan and tilt ranges an option from its
+                               # settings, bound strictly (Settings/CameraOptions, each
+                               # axis an AngleRangeOptions, checked by CameraOptionsValidator)
                                # and the device's id and its area another
                                # (Settings/DeviceOptions, DeviceOptionsValidator), every
                                # wait a setting names within Settings/WaitLimits;

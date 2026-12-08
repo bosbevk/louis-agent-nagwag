@@ -35,11 +35,18 @@ namespace Nagwag.Devices.Service.Tests.Hosting;
 /// <summary>
 /// The builder serves the tools of the parts it is given, refuses a camera missing a part its profile needs, hands the
 /// register what it was given, and before anything is built refuses a setting that would give the service an address.
-/// The camera's range is an option, refused when it runs backwards, leaves out straight ahead or is wider than the
-/// camera turns; a narrower one is the one the tool keeps.
+/// The camera's ranges are an option, an axis refused when it runs backwards, leaves out its home or is wider than the
+/// camera turns, and a key under Camera: that no setting has stops the start; a narrower range is the one the tool
+/// keeps.
 /// </summary>
 public class DeviceServiceBuilderTests
 {
+    /// <summary>The key that sets the pan's lowest angle, as a board's settings spell it.</summary>
+    private const string PanMinKey = "Camera:Pan:MinDegrees";
+
+    /// <summary>The key that sets the pan's highest angle.</summary>
+    private const string PanMaxKey = "Camera:Pan:MaxDegrees";
+
     /// <summary>
     /// An address supplied on purpose, as an endpoint (the key Kestrel__Endpoints__External__Url sets) or as urls
     /// (the key ASPNETCORE_URLS and --urls set), is refused, naming the key.
@@ -200,28 +207,49 @@ public class DeviceServiceBuilderTests
     }
 
     /// <summary>
-    /// The camera's range is read as an option from the settings, as any part of the service would ask.
+    /// The camera's ranges are read as an option from the settings, each axis under its own keys, as any part of the
+    /// service would ask.
     /// </summary>
     [Test]
-    public async Task TheCameraRange_IsAnOptionFromTheSettings()
+    public async Task TheCameraRanges_AreAnOptionFromTheSettings()
     {
-        await using var service = ServedInMemory(RangeArguments(-10, 10), new PretendCamera());
+        string[] arguments = [.. RangeArguments(-10, 10), "--Camera:Tilt:MinDegrees=-5", "--Camera:Tilt:MaxDegrees=20"];
+        await using var service = ServedInMemory(arguments, new PretendCamera());
 
         var options = service.Services.GetRequiredService<IOptions<CameraOptions>>().Value;
 
         Assert.Multiple(() =>
         {
-            Assert.That(options.MinDegrees, Is.EqualTo(-10));
-            Assert.That(options.MaxDegrees, Is.EqualTo(10));
+            Assert.That(options.Pan.Range, Is.EqualTo(new AngleRange(-10, 10)));
+            Assert.That(options.Tilt.Range, Is.EqualTo(new AngleRange(-5, 20)));
         });
     }
 
-    /// <summary>A range whose left end isn't left of its right end is refused, the same angle twice too.</summary>
+    /// <summary>
+    /// A key under Camera: that no setting has stops the start, an old key that once set the range and a misspelt one
+    /// on an axis alike, so a narrowed range can't silently widen back to the camera's reach. The refusal is .NET's
+    /// own, naming the key.
+    /// </summary>
+    [TestCase("--Camera:MinDegrees=-20", "'MinDegrees'")]
+    [TestCase("--Camera:Tilt:Bogus=1", "'Bogus'")]
+    public void AKeyUnderCameraThatNoSettingHas_StopsTheStart(string argument, string named)
+    {
+        var refusal = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await using var service = ServedInMemory([argument], new PretendCamera());
+            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            await service.StartAsync();
+        });
+
+        Assert.That(refusal?.Message, Does.Contain(named));
+    }
+
+    /// <summary>A range whose lower end isn't below its higher end is refused, the same angle twice too.</summary>
     [TestCase(20, -20)]
     [TestCase(10, 10)]
     public async Task ACameraRangeTheWrongWayRound_IsRefused(int min, int max)
     {
-        var backwards = new CameraRangeBackwardsHoles(min, max);
+        var backwards = new CameraRangeBackwardsHoles("pan", PanMinKey, min, PanMaxKey, max);
         var refusal = MessageText.Format(SettingsMessage.CameraRangeBackwards, backwards);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), new PretendCamera());
@@ -230,15 +258,14 @@ public class DeviceServiceBuilderTests
     }
 
     /// <summary>
-    /// A range that leaves out 0, the calibrated straight ahead the camera returns to, is refused, however near it
-    /// ends.
+    /// A range that leaves out 0, the calibrated home the camera returns to, is refused, however near it ends.
     /// </summary>
     [TestCase(5, 30)]
     [TestCase(-30, -1)]
-    public async Task ACameraRangeWithoutStraightAhead_IsRefused(int min, int max)
+    public async Task ACameraRangeWithoutHome_IsRefused(int min, int max)
     {
-        var withoutZero = new CameraRangeWithoutStraightAheadHoles(min, max);
-        var refusal = MessageText.Format(SettingsMessage.CameraRangeWithoutStraightAhead, withoutZero);
+        var withoutZero = new CameraRangeWithoutHomeHoles("pan", PanMinKey, min, PanMaxKey, max);
+        var refusal = MessageText.Format(SettingsMessage.CameraRangeWithoutHome, withoutZero);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), new PretendCamera());
 
@@ -248,7 +275,7 @@ public class DeviceServiceBuilderTests
     /// <summary>Beside the refusal: a range that ends at 0, on either side, starts the service.</summary>
     [TestCase(0, 10)]
     [TestCase(-10, 0)]
-    public async Task ACameraRangeEndingAtStraightAhead_Starts(int min, int max) =>
+    public async Task ACameraRangeEndingAtHome_Starts(int min, int max) =>
         Assert.That(await RefusalsAsync(RangeArguments(min, max), new PretendCamera()), Is.Null);
 
     /// <summary>A range wider than the camera turns is refused: settings may narrow its reach, not widen it.</summary>
@@ -257,8 +284,9 @@ public class DeviceServiceBuilderTests
     public async Task ACameraRangePastTheCamerasReach_IsRefused(int min, int max)
     {
         var camera = new PretendCamera();
-        var beyond =
-            new CameraRangeBeyondReachHoles(min, max, camera.Reach.Pan.MinDegrees, camera.Reach.Pan.MaxDegrees);
+        var reach = camera.Reach.Pan;
+        var beyond = new CameraRangeBeyondReachHoles("pan", PanMinKey, min, PanMaxKey, max, reach.MinDegrees,
+            reach.MaxDegrees);
         var refusal = MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), camera);
@@ -457,9 +485,9 @@ public class DeviceServiceBuilderTests
         }
     }
 
-    /// <summary>The program's arguments that set the camera's range.</summary>
+    /// <summary>The program's arguments that set the camera's pan range.</summary>
     private static string[] RangeArguments(int min, int max) =>
-        [$"--Camera:MinDegrees={min}", $"--Camera:MaxDegrees={max}"];
+        [$"--{PanMinKey}={min}", $"--{PanMaxKey}={max}"];
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

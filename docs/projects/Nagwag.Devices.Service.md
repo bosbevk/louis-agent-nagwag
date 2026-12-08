@@ -140,14 +140,22 @@ caller who gives up can't cut the stop short or swap the refusal for a cancellat
 still bounds it. If stopping fails, the caller still gets the refusal, with the failure to stop as its inner
 exception.
 
-The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
-`Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
-service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
-then, and the tools need the range. The range must run from a lower angle to a higher one. It must keep 0, the
-straight ahead the camera was calibrated to and returns to, so 5 to 30 is refused while 0 to 10 starts. And it must
-sit inside the camera's own reach, which the camera states in code. So the settings can narrow how far the camera
-turns, never widen it. A range that breaks any of these rules stops the program with an
-`OptionsValidationException`, naming the numbers.
+The camera's ranges come from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
+`Camera` section, holds one `AngleRangeOptions` for the pan and one for the tilt, each -35 to 35 unless set.
+`CameraOptionsValidator` checks them, with `ValidateOnStart`, so a bad range is caught before the service serves a
+call. In practice it's caught as the service is put together, since the MCP server reads its tools then, and the
+tools need the range. Each axis is checked on its own, the pan first, by the same three rules. Its range must run
+from a lower angle to a higher one. It must keep 0, the home angle the camera was calibrated to and returns to, so
+5 to 30 is refused while 0 to 10 starts. And it must sit inside the camera's own reach on that axis, which the
+camera states in code. So the settings can narrow how far the camera moves, never widen it. A range that breaks any
+of these rules stops the program with an `OptionsValidationException` naming the axis, its two keys, such as
+`Camera:Tilt:MinDegrees`, and the numbers, so the reader knows which line of the settings to fix.
+
+The section is bound strictly, with .NET's `ErrorOnUnknownConfiguration`. A key under `Camera` that no setting has
+stops the start with an `InvalidOperationException` naming it, an old key such as `Camera:MinDegrees` as much as a
+misspelt one. A loose binding would drop such a key without a word, and a range someone narrowed would quietly
+widen back to the default. The defaults themselves sit on the two records, so an axis a board's settings leave out,
+or a test where no `appsettings.json` is read, still gets -35 to 35.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
 `camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
@@ -859,7 +867,8 @@ bare `"30"` still reads as thirty days, which is within the clock's range, so on
 against it. Two sample periods must be shorter than the corroboration window, since a reading more than two periods
 after the last starts the window again, and a longer gap would let one late reading of nobody end a visit; the
 options say it once, as `LongestReadingGap`, which the edges ask too. Recovery's observe time must be shorter than its
-clear period, and the sweep step no wider than the camera's checked range. The interaction distance must be within
+clear period, and the sweep step no wider than the camera's checked pan range, since the sweep turns on the pan
+alone. The interaction distance must be within
 what the radar can sense, which the presence sensor states for itself as `RadarReachMetres`, 5 metres for the pretend
 one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
 the program, naming the setting and its value, and *Configuration* below says how to write each.
@@ -1078,8 +1087,9 @@ This is the place to look things up.
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `AngleRange` |
-| `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
+| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `Range`, the two as one `AngleRange` |
+| `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `Ranges`, the two as one `AimReach`, `For(axis)`, and `MinKeyOf` and `MaxKeyOf`, the keys that set an axis |
+| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
@@ -1159,7 +1169,7 @@ This is the place to look things up.
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
-| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
+| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
@@ -1185,9 +1195,10 @@ contract with it.
 ## Configuration
 
 `appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
-`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's
-range, -35 and 35, read as `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that
-runs backwards, leaves out 0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read
+`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
+camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
+as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
+leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. `Device:Id` is the device's name, `camera`, read
 as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
 watches, written empty because it has no default, so a camera started with no area stops at once.
 `appsettings.Development.json` holds only the
@@ -1207,7 +1218,7 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
 | `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
 | `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read; two of them shorter than the window |
-| `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
+| `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's pan range |
 | `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
 | `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
 
@@ -1347,9 +1358,10 @@ leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a build
 camera module, a camera with no speaker, refused naming it, and one with nothing that senses presence, refused
 naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It holds that the
 register starts with each part as the builder was given it, and that a complete camera lists its five tools, its
-pictures' address as its one template and its health as its one resource. It holds that the range is read as an
-option, that one leaving out 0 is refused beside two ending at 0 that start, and that a narrower range is the one the
-tool keeps. It holds that the device's id is read as an option, that the default starts the service, and that seven
+pictures' address as its one template and its health as its one resource. It holds that the ranges are read as an
+option, each axis under its own keys, that a pan range leaving out 0 is refused naming the pan's keys beside two
+ending at 0 that start, that a narrower range is the one the tool keeps, and that a key under `Camera` no setting has,
+the old `Camera:MinDegrees` or a misspelt `Camera:Tilt:Bogus`, stops the start naming it. It holds that the device's id is read as an option, that the default starts the service, and that seven
 ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
 as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
 refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,
@@ -1357,8 +1369,10 @@ and that an interaction distance past the radar's reach stops the start, naming 
 refreshes its register through one `HealthRefresher` and offers the register as its one health check, named
 `register`, and that a refresh period of nothing stops the start, naming it and the range. Every test's camera watches
 `front-yard`, which `CompleteCamera` puts first among the arguments, so a test that sets an area of its own wins, and
-`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that the range is checked
-against the camera's own reach, even beside another part that pans further, registered after the camera.
+`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that each axis's range is
+checked on its own against the camera's own reach on that axis, even beside another part that turns further,
+registered after the camera, and that each refusal names its axis and that axis's keys, a tilt's never the pan's.
+`CameraOptionsTests` holds that an axis given one key keeps its default for the other, and the other axis both.
 The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
 each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
 with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
@@ -1488,7 +1502,8 @@ of the five waits at nothing, at half a millisecond and a millisecond past the l
 range; that a negative wait is refused as it was written, and every wait at the clock's either end passes; that each
 of the two plain numbers at zero is refused naming it; a sample period of half the window, more than half, or the
 whole window refused beside one just under half that passes, an observe time as long as the clear period refused,
-a sweep step wider than the range refused beside one as wide that passes, and an
+a sweep step wider than the range refused beside one as wide that passes, held to the pan's range alone so a tilt
+range narrower than the step passes, and an
 interaction distance past the radar's reach refused beside one at it that passes; and that a duration written as a
 bare number, `"30"`, is read as thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and every wait
 outside refused, and the ends held to the platform: .NET's delay takes the longest wait on the device's clock and
@@ -1550,7 +1565,8 @@ the head back at 0 three seconds into Recovery, and staying where it was when so
 makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
 itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.
 A turn one degree past the range is refused, naming the angle, with the head never asked, while one to the range's
-edge goes through. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
+edge goes through. A tilt past a tilt range narrowed in the settings is refused the same way, though the camera
+itself could tilt that far, and the camera is left free for the next job. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
 work held on the register with its state and `CameraOperationFailed`, logged as an error, the state, readiness and
 parts unmoved; each failure logged as a warning with its code and the driver's own word of why; a change during a
 rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as

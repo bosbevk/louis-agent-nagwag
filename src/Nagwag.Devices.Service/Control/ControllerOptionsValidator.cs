@@ -82,7 +82,8 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
             yield return MessageText.Format(ControllerSettingsMessage.ObserveTimeNotShorter, notShorter);
         }
 
-        var range = camera.Value;
+        // The sweep turns on the pan alone, so its step is held to the pan's range.
+        var range = camera.Value.Pan;
         if (options.SweepStepDegrees > range.MaxDegrees - range.MinDegrees)
         {
             var wider = new SweepStepWiderThanRangeHoles(options.SweepStepDegrees, range.MinDegrees, range.MaxDegrees);

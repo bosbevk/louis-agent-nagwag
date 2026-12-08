@@ -104,9 +104,10 @@
         "name": "CameraOptions",
         "kind": "record",
         "members": [
-          "+MinDegrees = -35",
-          "+MaxDegrees = 35",
-          "+Range: AngleRange"
+          "+Pan: AngleRangeOptions",
+          "+Tilt: AngleRangeOptions",
+          "+Ranges: AimReach",
+          "+MinKeyOf(axis), MaxKeyOf(axis)"
         ]
       },
       {
@@ -344,7 +345,7 @@
         "name": "SettingsMessage",
         "kind": "enum",
         "members": [
-          "CameraRangeBackwards, CameraRangeWithoutStraightAhead",
+          "CameraRangeBackwards, CameraRangeWithoutHome",
           "CameraRangeBeyondReach, DeviceIdNotPlain",
           "AreaMissing, AreaNotPlain"
         ]

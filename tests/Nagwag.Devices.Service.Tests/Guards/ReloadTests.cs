@@ -22,13 +22,13 @@ public class ReloadTests
     private static readonly IPEndPoint Sneaky = new(IPAddress.Parse("127.0.0.2"), 5102);
 
     /// <summary>The settings file the service starts with: the camera's range, and no Kestrel section.</summary>
-    private const string Settings = """{ "Camera": { "MinDegrees": -35, "MaxDegrees": 35 } }""";
+    private const string Settings = """{ "Camera": { "Pan": { "MinDegrees": -35, "MaxDegrees": 35 } } }""";
 
     /// <summary>The same file with an endpoint of Kestrel's own added.</summary>
     private const string SettingsWithAnEndpoint =
         """
         {
-          "Camera": { "MinDegrees": -35, "MaxDegrees": 35 },
+          "Camera": { "Pan": { "MinDegrees": -35, "MaxDegrees": 35 } },
           "Kestrel": { "Endpoints": { "Sneaky": { "Url": "http://127.0.0.2:5102" } } }
         }
         """;
