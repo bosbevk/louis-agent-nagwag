@@ -3,12 +3,11 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` and the three device projects,
-`Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled
-by the part of
-[the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
-with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
-project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams`, `Nagwag.Storage` and the three
+device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty
+today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
+tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
+[the work log](../../docs/work-log.md), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
@@ -137,9 +136,27 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
+src/Nagwag.Storage             # durable state storage, a library that references nothing of
+                               # ours (N2.2.1.2.2); today the internal port in Platform/,
+                               # IStoragePlatform opening an IStorageFolder, locked, and its
+                               # Linux side, LinuxPlatform and LinuxFolder, every name relative
+                               # to the folder's handle, over Platform/LibC, the checked Linux
+                               # calls, each failure thrown with its errno, and
+                               # Platform/FolderHandle; and FolderFileSystem, the folder's
+                               # file system with its journal read from journal_task; and
+                               # DurableWriter.Replace, given by DurableWriter.Create on
+                               # Linux on x64 or arm64 alone, over the port, each failure a
+                               # Failures/ReplaceFailedException naming its ReplaceStage,
+                               # refusing a folder SupportedFileSystems doesn't allow (xfs,
+                               # btrfs, ext with a journal) and a target that isn't a full
+                               # path or ends in TemporarySuffix, ".saving"
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names, range,
+tests/                         # one test project per project in src/; today the storage's
+                               # .Tests, its Linux calls and folder against the kernel's own
+                               # answers and the journal_task table, and each replace stage
+                               # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
+                               # library that holds no tests,
+                               # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,

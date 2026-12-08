@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Durable file replacement for application state: a power cut leaves what was there before the call or the new
+       content, never half of each. It references nothing of Nagwag's. Unsafe code is on here alone, because the
+       generated calls into Linux's libc need it, and no native handle leaves this project. Its port is internal:
+       its tests and the test-only Nagwag.Storage.Testing are its only friends. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Storage</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Storage.Tests" />
+    <InternalsVisibleTo Include="Nagwag.Storage.Testing" />
+  </ItemGroup>
+
+</Project>

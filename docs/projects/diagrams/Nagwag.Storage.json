@@ -1,0 +1,90 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Storage at a glance",
+  "caption": "Durable state storage: DurableWriter replaces a file through the port, on Linux or on the test-only fake.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "folder",
+            "title": "Nagwag.Storage",
+            "look": "highlight",
+            "text": "A library for durable state storage. It references nothing of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "writer",
+            "icon": "file",
+            "title": "DurableWriter",
+            "text": "Replace(target, content): temporary file, sync, rename, folder sync, each failure a ReplaceFailedException naming its stage."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "port",
+            "icon": "exchange",
+            "title": "The port",
+            "text": "IStoragePlatform opens a folder, locked; IStorageFolder works in it by simple names."
+          },
+          {
+            "id": "linux",
+            "icon": "folder",
+            "title": "LinuxFolder",
+            "text": "openat, flock, renameat, unlinkat, fsync, all on the folder's own handle."
+          },
+          {
+            "id": "fs",
+            "icon": "checks",
+            "title": "FolderFileSystem",
+            "text": "The folder's file system, and for ext whether it has a journal."
+          },
+          {
+            "id": "libc",
+            "icon": "code",
+            "title": "LibC",
+            "text": "Every Linux call, each failure thrown with its errno."
+          },
+          {
+            "id": "fake",
+            "icon": "box",
+            "title": "FolderPlatform",
+            "text": "The test-only fake in Nagwag.Storage.Testing: real files, no syncs, any call failed or held."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "writer"
+      },
+      {
+        "from": "writer",
+        "to": "port"
+      },
+      {
+        "from": "writer",
+        "to": "linux"
+      },
+      {
+        "from": "writer",
+        "to": "fs"
+      },
+      {
+        "from": "writer",
+        "to": "libc"
+      },
+      {
+        "from": "writer",
+        "to": "fake"
+      }
+    ]
+  }
+}
