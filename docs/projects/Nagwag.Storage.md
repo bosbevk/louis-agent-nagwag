@@ -61,7 +61,7 @@ once. So everything happens through one opened folder. `IStoragePlatform.OpenFol
 `IStorageFolder`, which makes, writes, syncs, renames and removes files by their simple names relative to that
 folder's own handle, and syncs the folder itself. Disposing it closes the folder. That pair of interfaces is the
 port: the one place the library meets the operating system, kept internal. `LinuxPlatform` and its `LinuxFolder` are
-the Linux side of it, and the next step adds a test-only one beside them.
+the Linux side of it, and a test-only one stands beside them (section 8).
 
 On Linux the folder is opened with `openat` from the current folder, and locked at once with
 `flock(LOCK_EX | LOCK_NB)`. The lock is on the folder, not on the temporary file, because `flock` ties a lock to the
@@ -70,12 +70,17 @@ longer stop a second writer making a new one there. The folder stays the same fi
 second writer is refused with `EWOULDBLOCK` (errno 11) from its open until the first closes the folder, rename or
 not. The lock is a backstop: each target still has one writer at a time by its caller's own rule.
 
-Inside, the temporary file is opened with `openat` relative to the folder, to write, made if it is missing and
-emptied if a stray is there (`O_CREAT | O_TRUNC`), so a longer stray left by a power cut is cut to the new content.
-It is opened with `O_NOFOLLOW` too, so a link planted at its name is refused with `ELOOP` (errno 40) and never
-followed. That flag's number differs between the two machines Nagwag runs on, `0x20000` on x86-64 and `0x8000` on
-arm64, and `LibC` picks it by the process's architecture. Its mode is 0666 before the service's umask, as .NET's own
-files are. `renameat` with the folder's handle on both sides puts one name over the other in a single step, and
+Inside, whatever already stands at the temporary file's name is removed first with `unlinkat`, and a name that isn't
+there is no failure. Then the file is made with `openat` relative to the folder, to write, as a new file only
+(`O_CREAT | O_EXCL`), so it is always a new plain file of the writer's own. Nothing planted at the name is ever
+opened: a link of either kind is removed, never written through, so what it points to is untouched, and a named pipe
+is removed before its open could wait for a reader that never comes. A folder planted there can't be removed this
+way, so the replace fails at `Write` until someone takes it away. The open carries `O_NOFOLLOW` too, though with
+`O_EXCL` no link is ever followed anyway. That flag's number differs between the two machines Nagwag runs on,
+`0x20000` on x86-64 and `0x8000` on arm64, and `LibC` picks it by the process's architecture, while `O_EXCL` is
+`0x80` on both. Its mode is 0666 before the service's umask, as .NET's own files are, and since the file is always
+new, no stray's owner or mode ever carries over to the target. `renameat` with the folder's handle on both sides
+puts one name over the other in a single step, and
 `unlinkat` removes a name.
 
 ### 5. Which file system the folder is on
@@ -116,18 +121,22 @@ and syncs the file. Then it renames the temporary file over the target, which re
 folder, so the rename itself is on the disk. Only then does it return, and the folder closes and its lock goes.
 
 A caller's own mistake is not a failure of I/O, and is refused at once with an `ArgumentException` naming `target`:
-a target that isn't a full path, which the program's own folder would complete, one with no file's name, or one
-whose name ends in `.saving`, so no target is ever another's temporary file.
+a target that isn't a full path, which the program's own folder would complete, one with no file's name, one whose
+name ends in `.saving`, so no target is ever another's temporary file, or one with a NUL character in it. Linux reads
+a name only up to a NUL, so `state.json` followed by a NUL and anything else would reach the kernel as `state.json`
+for both the temporary file and the target: the target would be written in place, and a power cut then could leave
+it half written.
 
 That name is fixed, one per target, because a power cut before the rename, or just after it, before the folder
-sync, leaves the temporary file behind. The next replace of that target simply opens the same name, emptying
-whatever stray is there, empty, partial or whole, and writes over it, so there is never more than one per target and
-nothing sweeps the folder. A stray is never read, renamed or kept. It holds because each target has one writer at a
+sync, leaves the temporary file behind. The next replace of that target removes whatever stray is at the same name,
+empty, partial or whole, and makes the file new, so there is never more than one per target and nothing sweeps the
+folder. A stray is never read, renamed or kept. It holds because each target has one writer at a
 time, by its caller's rule, and the folder's lock is the backstop.
 
 Every failure of I/O on the way throws one exception, `ReplaceFailedException`. It carries the target, the
 `ReplaceStage` it failed at, and the operating system's own failure inside it, with no text of ours. The stage says
-what is on the disk. A failure at the folder's open, the temporary file's create or its write is `Write`, and one at
+what is on the disk. A failure at the folder's open, the read of its file system, a file system the writer doesn't
+trust, or the temporary file's create or its write is `Write`, and one at
 the file's sync is `FileSync`: either way the target is untouched, and the temporary file is taken away again. A
 failed rename is `Rename`, and the target is as it was. It is never turned into a copy, because a file system that
 refuses a rename is reported, not worked around. A failed folder sync is `FolderSync`, and it is the odd one out: it
@@ -137,7 +146,9 @@ is the only stage whose `IsDurableStateUncertain` is true, so no caller has to w
 a failed replace as saved.
 
 The temporary file is removed with `unlinkat` while the folder is still locked. A removal that fails is swallowed,
-so it never hides the failure that came first, and the next replace of that target simply overwrites what it left.
+so it never hides the failure that came first, and the next replace of that target removes what it left. A failure
+before anything is made, at the file system's read or its refusal, closes the folder at once, so its lock goes and
+the next replace in it goes through.
 
 `Replace` is synchronous on purpose. Linux's `fsync` blocks until the disk answers and has no async form, so an async
 signature would only wrap the same blocking work, and offer a cancellation that can't stop a sync already started.
@@ -148,7 +159,7 @@ A started replace runs to its end, and an async caller wraps it in `Task.Run` it
 A caller asks for one with `DurableWriter.Create()`. On Linux on x86-64 or arm64, the two machines Nagwag runs on,
 it gives a writer over `LinuxPlatform`. Anywhere else it throws `PlatformNotSupportedException`, and no weaker
 writer, one that skips a sync or a check, is ever given in its place. The answer is decided by an internal
-`For(linux, architecture)`, so every combination is tested on any machine. A consumer asks for its writer when it
+`For(linux, architecture)`, so each answer it gives is tested on any machine. A consumer asks for its writer when it
 qualifies, never in its constructor, so it takes a `Func<DurableWriter>` rather than a writer.
 
 ### 8. The fake the tests run it on
@@ -160,9 +171,12 @@ journaled ext4 unless a test sets its `FileSystem` to another. It refuses a seco
 Linux's `flock` refuses it, so two writers meet the same refusal they would on the board.
 
 A test can tell it to fail any one call, each named by `FolderCall`, with `FailAt`, or to stop at one with `HoldAt`,
-wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`. Its `CreateWriter()` gives the same
-`DurableWriter` that runs on Linux, through the writer's internal constructor, so the stage tests run on Windows in
-Rider too. The writer's internals are open to two friends only: this library and the storage's own tests.
+wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`; once let go, the hold can be set
+again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done. Its
+`CreateWriter()` gives the same `DurableWriter` that runs on Linux, through the writer's internal constructor, so the
+stage tests run on Windows in Rider too. The writer's internals are open to two friends only: this library and the
+storage's own tests. The file system the fake reports is an internal type of the storage, so the fake's own
+internals are open to the storage's tests, which set it.
 
 ## Structure
 
@@ -198,32 +212,42 @@ and skips on Windows saying why. It holds that a file sync on `/dev/null` and a 
 errno 22, that `Flush(true)` on that same `/dev/null` returns as if it had synced, that a folder that isn't there
 throws errno 2 when it is opened, and that a real file and a real folder sync without a word.
 
-`Platform/LinuxFolderTests` runs on Linux only too. It holds that a link at the temporary name is refused with errno
-40 and what it points to is untouched, which pins `O_NOFOLLOW`'s number; that a second open of a held folder is
-refused with errno 11, still after the first one's rename, until the first closes; that a longer stray is cut to the
-new content; that a rename replaces its target and one whose source is missing fails with errno 2; that a removal
+`Platform/LinuxFolderTests` runs on Linux only too. It holds that a symbolic link or a hard link at the temporary
+name is removed, what it points to untouched and the temporary file a new plain file; that a named pipe there is
+removed without the create waiting on it; that a stray with modes of its own is replaced by a new file; that a second
+open of a held folder is refused with errno 11, still after the first one's rename, until the first closes; that a
+longer stray leaves only the new content; that a rename replaces its target and one whose source is missing fails
+with errno 2; that a removal
 takes the name away; that `/proc` reads `0x9fa0`; and that an ext folder reads as journaled, saying its type and
 journal either way, so each run shows what its machine had. `FolderFileSystemTests` runs everywhere and holds the
 `journal_task` table, row by row.
 
 `ReplaceTests` runs on the fake, everywhere, and fails one replace at each stage: at the folder's open, the
 temporary file's create or its write it fails at `Write`, then at `FileSync` and `Rename`, each with the target still
-"old" and no temporary file left, and at `FolderSync` it is uncertain, with the new content in place, whole. It holds
-that a failed removal never hides the write's own failure, that a replace that returns reads back as new, and that a
+"old" and no temporary file left, and at `FolderSync` it is uncertain, with the new content in place, whole. A failed
+read of the folder's file system fails at `Write` too, and lets the folder go, so the next replace goes through. It
+holds that a failed removal never hides the write's own failure, that a replace that returns reads back as new, and
+that a
 second writer in a folder the first holds between its rename and its folder sync is refused at `Write`, leaving the
 first one's content and nothing of its own, and succeeds once the first is let go. On Linux it runs one replace over
-`LinuxPlatform` too, in a real folder.
+`LinuxPlatform` too, in a real folder, and holds that a target with a NUL in it is refused there before anything is
+written.
 
 `TemporaryFileTests` holds that the suffix is `.saving`, that a stray at the temporary name, empty, partial or
-longer, is overwritten by the next replace and only the target is left, and that a target ending in the suffix, one
-that isn't a full path and one with no file's name are each refused with an `ArgumentException` naming `target`.
+longer, is replaced by the next replace and only the target is left, and that a target ending in the suffix, one
+that isn't a full path, one with no file's name and one with a NUL in it are each refused with an `ArgumentException`
+naming `target`.
 `WallsTests` holds the walls: `For` gives a writer on Linux on x86-64 and arm64 and refuses Windows, x86, 32-bit Arm
 and RISC-V; `Create` refuses on Windows and, on Linux, gives a writer that replaces a real file; nothing of the port
-is public; the friends are exactly the fake and the tests; and no project in `src/` references the fake or takes
-its name, read from each project file's `ProjectReference`s, the repository's root found by `Nagwag.slnx`.
+is public, and a caller sees only `DurableWriter`, `ReplaceStage` and `ReplaceFailedException`; the friends of the
+library are exactly the fake and the tests; and no build file under `src/`, nor the root's own
+`.props` and `.targets`, brings either friend in by a project, assembly or package reference or a `HintPath`, or
+names its assembly as one of them, each of those ways caught when planted in a test of its own, with the
+repository's root found by `Nagwag.slnx`.
 `FileSystemTests` sets the fake's file system: overlay, tmpfs, ramfs, `/proc`'s and ext with no journal are each
-refused at `Write`, with `NotSupportedException` inside and the target untouched, while journaled ext, xfs and btrfs
-let the replace through. GitHub's check runs them all on Linux.
+refused at `Write`, with `NotSupportedException` inside and the target untouched, and the next replace once the
+folder is on a trusted one goes through, while journaled ext, xfs and btrfs let the replace through. GitHub's check
+runs them all on Linux.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw

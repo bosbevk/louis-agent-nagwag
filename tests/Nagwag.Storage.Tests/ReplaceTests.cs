@@ -12,6 +12,9 @@ public sealed class ReplaceTests
 {
     private static readonly TimeSpan HoldWait = TimeSpan.FromSeconds(10);
 
+    // Long enough for an unheld replace on the fake to finish, which takes a few milliseconds.
+    private static readonly TimeSpan ShortWait = TimeSpan.FromMilliseconds(500);
+
     private string _folder = "";
     private string _target = "";
     private FolderPlatform _platform = null!;
@@ -26,9 +29,13 @@ public sealed class ReplaceTests
         _platform = new FolderPlatform();
     }
 
-    /// <summary>The folder goes, with whatever a test left in it.</summary>
+    /// <summary>The folder goes, with whatever a test left in it, and so does the fake.</summary>
     [TearDown]
-    public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
+    public void RemoveTheFolder()
+    {
+        Directory.Delete(_folder, recursive: true);
+        _platform.Dispose();
+    }
 
     /// <summary>A failure before anything is written, or in the write itself, leaves the target untouched.</summary>
     [TestCase(FolderCall.OpenFolder)]
@@ -41,6 +48,48 @@ public sealed class ReplaceTests
         var failure = ReplaceFails();
 
         AssertFailed(failure, ReplaceStage.Write, uncertain: false, left: "old");
+    }
+
+    /// <summary>A failed read of the folder's file system fails at Write, before anything is made.</summary>
+    [Test]
+    public void AFailedFileSystemRead_FailsAtWrite()
+    {
+        _platform.FailAt(FolderCall.ReadFileSystem);
+
+        var failure = ReplaceFails();
+
+        AssertFailed(failure, ReplaceStage.Write, uncertain: false, left: "old");
+    }
+
+    /// <summary>A failed read lets the folder go, so the next replace in it goes through.</summary>
+    [Test]
+    public void AfterAFailedFileSystemRead_TheNextReplaceGoesThrough()
+    {
+        _platform.FailAt(FolderCall.ReadFileSystem);
+        ReplaceFails();
+
+        _platform.CreateWriter().Replace(_target, "new"u8);
+
+        Assert.That(File.ReadAllText(_target), Is.EqualTo("new"));
+    }
+
+    /// <summary>A target with a NUL in it is refused on Linux, where the kernel would cut its name short.</summary>
+    [TestCase("state.json\0junk")]
+    [TestCase("state.json.saving\0x")]
+    [Platform("Linux", Reason = "Linux's adapter calls Linux's libc, which Windows doesn't have.")]
+    public void ATargetWithANul_IsRefusedOnLinux(string name)
+    {
+        var target = Path.Combine(_folder, name);
+
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            new DurableWriter(new LinuxPlatform()).Replace(target, "new"u8));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal!.ParamName, Is.EqualTo("target"));
+            Assert.That(File.ReadAllText(_target), Is.EqualTo("old"));
+            Assert.That(Directory.GetFiles(_folder), Is.EqualTo(new[] { _target }));
+        });
     }
 
     /// <summary>A failed file sync leaves the target untouched and the temporary file removed.</summary>
@@ -137,6 +186,33 @@ public sealed class ReplaceTests
         });
     }
 
+    /// <summary>A hold set again after the first was let go holds the next writer too, before its rename.</summary>
+    [Test]
+    public void AHoldSetAgain_HoldsTheNextWriterToo()
+    {
+        _platform.HoldAt(FolderCall.Rename);
+        var first = Task.Run(() => _platform.CreateWriter().Replace(_target, "first"u8));
+        _platform.WaitUntilHeld(HoldWait);
+        _platform.Release();
+        first.Wait(HoldWait);
+
+        _platform.HoldAt(FolderCall.Rename);
+        var second = Task.Run(() => _platform.CreateWriter().Replace(_target, "second"u8));
+        var reachedTheHold = _platform.WaitUntilHeld(HoldWait);
+        var returnedWhileHeld = second.Wait(ShortWait);
+        var whileHeld = File.ReadAllText(_target);
+        _platform.Release();
+        second.Wait(HoldWait);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reachedTheHold, Is.True);
+            Assert.That(returnedWhileHeld, Is.False, "The second writer was never held.");
+            Assert.That(whileHeld, Is.EqualTo("first"));
+            Assert.That(File.ReadAllText(_target), Is.EqualTo("second"));
+        });
+    }
+
     /// <summary>The same replace on Linux's own adapter, in a real folder, reads back as new.</summary>
     [Test]
     [Platform("Linux", Reason = "Linux's adapter calls Linux's libc, which Windows doesn't have.")]
@@ -151,9 +227,13 @@ public sealed class ReplaceTests
         });
     }
 
+    /// <summary>Replaces the target with "new" on the fake, and hands back the failure it must end in.</summary>
     private ReplaceFailedException ReplaceFails() =>
         Assert.Throws<ReplaceFailedException>(() => _platform.CreateWriter().Replace(_target, "new"u8))!;
 
+    /// <summary>
+    /// The failure names its stage and whether the disk is uncertain, and leaves the target whole and alone.
+    /// </summary>
     private void AssertFailed(ReplaceFailedException failure, ReplaceStage stage, bool uncertain, string left) =>
         Assert.Multiple(() =>
         {

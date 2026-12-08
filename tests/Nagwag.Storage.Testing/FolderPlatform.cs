@@ -11,7 +11,7 @@ namespace Nagwag.Storage.Testing;
 /// Ports and Adapters: the second adapter at the storage's port. It refuses a held folder at its open, as Linux's
 /// flock does, so a test of two writers meets the same refusal the real one would.
 /// </remarks>
-public sealed class FolderPlatform : IStoragePlatform
+public sealed class FolderPlatform : IStoragePlatform, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly HashSet<string> _openFolders = [];
@@ -21,7 +21,7 @@ public sealed class FolderPlatform : IStoragePlatform
     private FolderCall? _holding;
 
     /// <summary>The file system every folder reports: a journaled ext4 unless a test says otherwise.</summary>
-    public FolderFileSystem FileSystem { get; set; } = new(FolderFileSystem.ExtFamily, HasJournal: true);
+    internal FolderFileSystem FileSystem { get; set; } = new(FolderFileSystem.ExtFamily, HasJournal: true);
 
     /// <summary>A writer that works through this pretend operating system.</summary>
     public DurableWriter CreateWriter() => new(this);
@@ -50,6 +50,13 @@ public sealed class FolderPlatform : IStoragePlatform
     /// <summary>Lets the held writer go on.</summary>
     public void Release() => _released.Set();
 
+    /// <summary>Lets go of the two signals a hold waits on.</summary>
+    public void Dispose()
+    {
+        _held.Dispose();
+        _released.Dispose();
+    }
+
     /// <inheritdoc />
     IStorageFolder IStoragePlatform.OpenFolder(string folder)
     {
@@ -70,10 +77,13 @@ public sealed class FolderPlatform : IStoragePlatform
     /// <summary>Makes one call: held there if a test asked, then failed if a test asked.</summary>
     internal void Pass(FolderCall call)
     {
+        // Once let go, both signals are set back, so a test can hold the next writer the same way.
         if (TakeHold(call))
         {
             _held.Set();
             _released.Wait();
+            _held.Reset();
+            _released.Reset();
         }
 
         if (TakeFailure(call))
@@ -91,6 +101,7 @@ public sealed class FolderPlatform : IStoragePlatform
         }
     }
 
+    /// <summary>Takes the hold set on this call, if there is one, so it holds only once.</summary>
     private bool TakeHold(FolderCall call)
     {
         lock (_gate)
@@ -105,6 +116,7 @@ public sealed class FolderPlatform : IStoragePlatform
         }
     }
 
+    /// <summary>Takes the failure set on this call, if there is one, so it fails only once.</summary>
     private bool TakeFailure(FolderCall call)
     {
         lock (_gate)

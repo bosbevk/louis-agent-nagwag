@@ -394,19 +394,25 @@ kernel's own answers, and skip on Windows saying why. They hold that a file sync
 `/proc` each throw the kernel's `EINVAL`, errno 22, that .NET's own `Flush(true)` on that same `/dev/null` returns as
 if it had synced, which is why the library makes its own syncs, that a folder that isn't there throws `ENOENT`,
 errno 2, when it is opened, and that a real file and a real folder sync without a word. Its `LinuxFolderTests`,
-Linux-only too, hold the folder's own calls: a link at the temporary name refused with `ELOOP`, a second writer
-refused with `EWOULDBLOCK` until the first closes the folder, a longer stray cut to the new content, a rename that
+Linux-only too, hold the folder's own calls: a symbolic link, a hard link or a named pipe at the temporary name
+removed and a new plain file made in its place, what a link points to untouched and the create never waiting on the
+pipe, a stray's own modes never carried over, a second writer refused with `EWOULDBLOCK` until the first closes the
+folder, a longer stray leaving only the new content, a rename that
 replaces and one with no source that fails, `/proc` read as `0x9fa0`, and an ext folder read as journaled. Its
 `FolderFileSystemTests` run everywhere and hold the ext4 driver's `journal_task` table: a number, `0` included, is a
 journal, and `<none>` or anything else counts as none. Its `ReplaceTests` fail one replace at each stage on the fake,
 `FolderPlatform` from `Nagwag.Storage.Testing`, a library beside the tests that holds none itself: each failure names
 its stage, only a failed folder sync after the rename is uncertain, and the target is always whole, "old" before the
-rename and new after it, with no temporary file left. A second writer in a folder the first still holds is refused,
-and on Linux one replace runs on the real adapter. Its `TemporaryFileTests` hold that a stray at the temporary name
-is overwritten by the next replace, and that a target ending in `.saving`, one that isn't a full path or one with no
-file's name is refused with an `ArgumentException`; its `FileSystemTests`, that overlay, tmpfs, ramfs and ext with
-no journal are refused at `Write` with the target untouched, while journaled ext, xfs and btrfs are allowed. Run them
-with
-`dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET 11 container; GitHub's check runs them on Linux.
+rename and new after it, with no temporary file left. A failed read of the folder's file system fails at `Write`
+and lets the folder go for the next replace. A second writer in a folder the first still holds is refused, and on
+Linux one replace runs on the real adapter, and a target with a NUL in it is refused there before anything is
+written. Its `TemporaryFileTests` hold that a stray at the temporary name is replaced by the next replace, and that
+a target ending in `.saving`, one that isn't a full path, one with no file's name or one with a NUL in it is refused
+with an `ArgumentException`; its `FileSystemTests`, that overlay, tmpfs, ramfs and ext with no journal are refused at
+`Write` with the target untouched and the folder let go, while journaled ext, xfs and btrfs are allowed. Its
+`WallsTests` hold the walls around the fake: a writer is made only on Linux on x86-64 or arm64, nothing of the port
+is public, only the fake and the tests see inside, and no build file under `src/` or at the root brings either of
+them in or takes one of their names. Run them with `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET
+11 container; GitHub's check runs them on Linux.
 
 The other projects get theirs as their parts fill them.

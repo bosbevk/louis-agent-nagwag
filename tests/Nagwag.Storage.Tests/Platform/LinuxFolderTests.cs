@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.Versioning;
 using System.Text;
 using Nagwag.Storage.Platform;
 
@@ -10,14 +11,19 @@ namespace Nagwag.Storage.Tests.Platform;
 /// the folder.
 /// </summary>
 [Platform("Linux", Reason = "The folder calls Linux's libc, which Windows doesn't have.")]
+[SupportedOSPlatform("linux")]
 public sealed class LinuxFolderTests
 {
     private const int NoSuchFile = 2;
     private const int WouldBlock = 11;
-    private const int TooManyLinks = 40;
     private const long ProcFileSystem = 0x9fa0;
     private const string Target = "state.json";
     private const string Temporary = "state.json.saving";
+
+    // A mode no ordinary umask gives a new file: read for its owner, read and write for everyone else.
+    private const UnixFileMode StrayMode = UnixFileMode.UserRead | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
+
+    private static readonly TimeSpan PipeWait = TimeSpan.FromSeconds(5);
 
     private readonly LinuxPlatform _platform = new();
     private string _folder = "";
@@ -31,23 +37,62 @@ public sealed class LinuxFolderTests
     public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
 
     /// <summary>
-    /// A link planted at the temporary name is refused with ELOOP, and what it points to is untouched.
+    /// A link of either kind planted at the temporary name is removed, never written through: what it points to is
+    /// untouched, and the temporary file is a new plain file.
     /// </summary>
-    [Test]
-    public void ALinkAtTheTemporaryName_IsRefused_AndItsTargetUntouched()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ALinkAtTheTemporaryName_IsReplaced_AndWhatItPointsToUntouched(bool hard)
     {
         var elsewhere = Path.Combine(_folder, "elsewhere");
+        var temporary = Path.Combine(_folder, Temporary);
         File.WriteAllText(elsewhere, "kept");
-        File.CreateSymbolicLink(Path.Combine(_folder, Temporary), elsewhere);
+        PlantLink(elsewhere, temporary, hard);
         using var folder = _platform.OpenFolder(_folder);
 
-        var failure = Assert.Throws<Win32Exception>(() => folder.CreateTemporary(Temporary).Dispose());
+        WriteTemporary(folder, "new");
 
         Assert.Multiple(() =>
         {
-            Assert.That(failure.NativeErrorCode, Is.EqualTo(TooManyLinks));
             Assert.That(File.ReadAllText(elsewhere), Is.EqualTo("kept"));
+            Assert.That(new FileInfo(temporary).LinkTarget, Is.Null);
+            Assert.That(File.ReadAllText(temporary), Is.EqualTo("new"));
         });
+    }
+
+    /// <summary>A named pipe at the temporary name is removed, so the create never waits for a reader.</summary>
+    [Test]
+    public void ANamedPipeAtTheTemporaryName_IsReplaced_WithoutWaiting()
+    {
+        var temporary = Path.Combine(_folder, Temporary);
+        PlantedFiles.NamedPipe(temporary);
+        using var folder = _platform.OpenFolder(_folder);
+
+        var create = Task.Run(() => WriteTemporary(folder, "new"));
+        var finished = create.Wait(PipeWait);
+        if (!finished)
+        {
+            // The create is stuck in the pipe's open; one reader lets it through, so the run can end. The pipe is
+            // never read again, since a second read would wait for a writer that never comes.
+            File.ReadAllBytes(temporary);
+        }
+
+        Assert.That(finished, Is.True, "The create waited on the planted pipe.");
+        Assert.That(File.ReadAllText(temporary), Is.EqualTo("new"));
+    }
+
+    /// <summary>A stray with modes of its own is replaced by a new file, so its modes never carry over.</summary>
+    [Test]
+    public void AStrayWithItsOwnModes_IsReplacedByANewFile()
+    {
+        var temporary = Path.Combine(_folder, Temporary);
+        File.WriteAllText(temporary, "stray");
+        File.SetUnixFileMode(temporary, StrayMode);
+        using var folder = _platform.OpenFolder(_folder);
+
+        WriteTemporary(folder, "new");
+
+        Assert.That(File.GetUnixFileMode(temporary), Is.Not.EqualTo(StrayMode));
     }
 
     /// <summary>
@@ -72,18 +117,14 @@ public sealed class LinuxFolderTests
         });
     }
 
-    /// <summary>A stray left at the temporary name, longer than the new content, is cut to the new content.</summary>
+    /// <summary>A stray at the temporary name, longer than the new content, leaves nothing of itself behind.</summary>
     [Test]
-    public void ALongerStray_IsCutToTheNewContent()
+    public void ALongerStray_LeavesOnlyTheNewContent()
     {
         File.WriteAllText(Path.Combine(_folder, Temporary), "a stray much longer than what comes next");
         using var folder = _platform.OpenFolder(_folder);
 
-        using (var file = folder.CreateTemporary(Temporary))
-        {
-            folder.Write(file, "new"u8);
-            folder.SyncFile(file);
-        }
+        WriteTemporary(folder, "new");
 
         Assert.That(File.ReadAllText(Path.Combine(_folder, Temporary)), Is.EqualTo("new"));
     }
@@ -143,14 +184,30 @@ public sealed class LinuxFolderTests
         Assert.That(fileSystem.HasJournal, Is.True);
     }
 
+    /// <summary>Makes the temporary file with this content and syncs it, as a replace does before its rename.</summary>
+    private static void WriteTemporary(IStorageFolder folder, string content)
+    {
+        using var file = folder.CreateTemporary(Temporary);
+        folder.Write(file, Encoding.UTF8.GetBytes(content));
+        folder.SyncFile(file);
+    }
+
+    /// <summary>A replace's work in the folder: the temporary file written, synced and renamed.</summary>
     private static void SaveAndRename(IStorageFolder folder, string content)
     {
-        using (var file = folder.CreateTemporary(Temporary))
+        WriteTemporary(folder, content);
+        folder.Rename(Temporary, Target);
+    }
+
+    /// <summary>Plants a link to an existing file, a hard one or a symbolic one.</summary>
+    private static void PlantLink(string existing, string path, bool hard)
+    {
+        if (hard)
         {
-            folder.Write(file, Encoding.UTF8.GetBytes(content));
-            folder.SyncFile(file);
+            PlantedFiles.HardLink(existing, path);
+            return;
         }
 
-        folder.Rename(Temporary, Target);
+        File.CreateSymbolicLink(path, existing);
     }
 }

@@ -25,7 +25,13 @@ internal sealed class LinuxFolder(FolderHandle handle) : IStorageFolder
     }
 
     /// <inheritdoc />
-    public SafeFileHandle CreateTemporary(string name) => LibC.OpenFileIn(handle, name);
+    public SafeFileHandle CreateTemporary(string name)
+    {
+        // Whatever stands at the name, a stray, a link of either kind or a pipe, is removed and never opened, so the
+        // file written is always a new one of the writer's own.
+        LibC.DeleteIfPresent(handle, name);
+        return LibC.CreateNewFileIn(handle, name);
+    }
 
     /// <inheritdoc />
     public void Write(SafeFileHandle file, ReadOnlySpan<byte> content) => RandomAccess.Write(file, content, 0);
@@ -45,8 +51,10 @@ internal sealed class LinuxFolder(FolderHandle handle) : IStorageFolder
     /// <summary>Closes the folder, which lets its lock go.</summary>
     public void Dispose() => handle.Dispose();
 
-    // /sys/dev/block/<major>:<minor> links to the folder's device, and the ext4 driver keeps that device's journal
-    // thread under its name. Anything missing or unreadable on the way is no answer, which counts as no journal.
+    /// <summary>
+    /// Reads the folder's journal thread through /sys/dev/block/major:minor, which links to its device, and the ext4
+    /// driver's entry for that device. Anything missing or unreadable on the way is no answer, which counts as none.
+    /// </summary>
     private string? ReadJournalTask()
     {
         var device = new FileInfo(Path.Combine(BlockDevices, LibC.ReadDeviceNumber(handle))).LinkTarget;

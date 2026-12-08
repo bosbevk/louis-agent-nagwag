@@ -22,9 +22,13 @@ public sealed class TemporaryFileTests
         _platform = new FolderPlatform();
     }
 
-    /// <summary>The folder goes, with whatever a test left in it.</summary>
+    /// <summary>The folder goes, with whatever a test left in it, and so does the fake.</summary>
     [TearDown]
-    public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
+    public void RemoveTheFolder()
+    {
+        Directory.Delete(_folder, recursive: true);
+        _platform.Dispose();
+    }
 
     /// <summary>The temporary file's name is the target's whole name with the suffix after it.</summary>
     [Test]
@@ -72,6 +76,26 @@ public sealed class TemporaryFileTests
         var refusal = Assert.Throws<ArgumentException>(() => _platform.CreateWriter().Replace(target, "new"u8));
 
         Assert.That(refusal!.ParamName, Is.EqualTo("target"));
+    }
+
+    /// <summary>
+    /// A target with a NUL in it is refused: the kernel reads a name only up to it, so the temporary file and the
+    /// target would be one file, written in place.
+    /// </summary>
+    [TestCase("state.json\0junk")]
+    [TestCase("state.json.saving\0x")]
+    [TestCase("folder\0/state.json")]
+    public void ATargetWithANul_IsRefused(string relative)
+    {
+        var target = Path.Combine(_folder, relative);
+
+        var refusal = Assert.Throws<ArgumentException>(() => _platform.CreateWriter().Replace(target, "new"u8));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal!.ParamName, Is.EqualTo("target"));
+            Assert.That(File.ReadAllText(_target), Is.EqualTo("old"));
+        });
     }
 
     /// <summary>A full path whose folder ends it, with no file's name, is refused too.</summary>

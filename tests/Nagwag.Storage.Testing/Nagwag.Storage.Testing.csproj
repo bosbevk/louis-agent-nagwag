@@ -12,4 +12,9 @@
     <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
+  <!-- The tests set the file system the fake reports, a type the storage keeps internal. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Storage.Tests" />
+  </ItemGroup>
+
 </Project>

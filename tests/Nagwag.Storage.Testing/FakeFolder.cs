@@ -10,13 +10,24 @@ namespace Nagwag.Storage.Testing;
 internal sealed class FakeFolder(FolderPlatform platform, string folder) : IStorageFolder
 {
     /// <inheritdoc />
-    public FolderFileSystem FileSystem => platform.FileSystem;
+    public FolderFileSystem FileSystem
+    {
+        get
+        {
+            platform.Pass(FolderCall.ReadFileSystem);
+            return platform.FileSystem;
+        }
+    }
 
     /// <inheritdoc />
     public SafeFileHandle CreateTemporary(string name)
     {
         platform.Pass(FolderCall.CreateTemporary);
-        return File.OpenHandle(Path.Combine(folder, name), FileMode.Create, FileAccess.Write);
+
+        // As on Linux: whatever stands at the name is removed, then the file is made new, never opened.
+        var path = Path.Combine(folder, name);
+        File.Delete(path);
+        return File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write);
     }
 
     /// <inheritdoc />

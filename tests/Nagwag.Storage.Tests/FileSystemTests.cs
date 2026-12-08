@@ -30,9 +30,13 @@ public sealed class FileSystemTests
         _platform = new FolderPlatform();
     }
 
-    /// <summary>The folder goes, with whatever a test left in it.</summary>
+    /// <summary>The folder goes, with whatever a test left in it, and so does the fake.</summary>
     [TearDown]
-    public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
+    public void RemoveTheFolder()
+    {
+        Directory.Delete(_folder, recursive: true);
+        _platform.Dispose();
+    }
 
     /// <summary>
     /// A file system that may lose a rename or a save, such as an overlay in RAM, or ext with no journal, is refused
@@ -56,6 +60,19 @@ public sealed class FileSystemTests
             Assert.That(File.ReadAllText(_target), Is.EqualTo("old"));
             Assert.That(Directory.GetFiles(_folder), Is.EqualTo(new[] { _target }));
         });
+    }
+
+    /// <summary>A refusal lets the folder go, so a replace once the folder is on an allowed one goes through.</summary>
+    [Test]
+    public void AfterARefusal_TheNextReplaceGoesThrough()
+    {
+        _platform.FileSystem = new FolderFileSystem(Overlay, HasJournal: false);
+        Assert.Throws<ReplaceFailedException>(() => _platform.CreateWriter().Replace(_target, "new"u8));
+        _platform.FileSystem = new FolderFileSystem(FolderFileSystem.ExtFamily, HasJournal: true);
+
+        _platform.CreateWriter().Replace(_target, "new"u8);
+
+        Assert.That(File.ReadAllText(_target), Is.EqualTo("new"));
     }
 
     /// <summary>Journaled ext, xfs and btrfs are allowed, and the replace goes through.</summary>

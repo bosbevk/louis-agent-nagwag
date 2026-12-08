@@ -6,6 +6,9 @@ public enum FolderCall
     /// <summary>The folder's open, with its lock.</summary>
     OpenFolder,
 
+    /// <summary>The read of the folder's file system, before anything is made.</summary>
+    ReadFileSystem,
+
     /// <summary>The temporary file's create.</summary>
     CreateTemporary,
 

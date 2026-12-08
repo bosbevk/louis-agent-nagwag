@@ -3,7 +3,10 @@ namespace Nagwag.Storage;
 /// <summary>Where a replace failed, which says what it left on the disk.</summary>
 public enum ReplaceStage
 {
-    /// <summary>Opening the folder, or making or writing the temporary file: the target is untouched.</summary>
+    /// <summary>
+    /// Opening the folder, reading or refusing its file system, or making or writing the temporary file: the target
+    /// is untouched.
+    /// </summary>
     Write,
 
     /// <summary>Syncing the temporary file: the target is untouched.</summary>

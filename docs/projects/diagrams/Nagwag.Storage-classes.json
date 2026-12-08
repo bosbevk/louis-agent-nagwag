@@ -46,7 +46,7 @@
       },
       {
         "id": "ffs",
-        "name": "FolderFileSystem",
+        "name": "FolderFileSystem (internal)",
         "members": [
           "+Type: fstatfs's f_type",
           "+HasJournal: for 0xEF53, from /sys",
@@ -80,7 +80,7 @@
         "name": "LinuxPlatform, LinuxFolder (internal)",
         "members": [
           "openat and flock on the folder, for the whole call",
-          "openat(dirfd, O_TRUNC | O_NOFOLLOW)",
+          "unlinkat, then openat(dirfd, O_EXCL | O_NOFOLLOW)",
           "renameat(dirfd, from, dirfd, to)",
           "fsync, fstatfs, statx and /sys's journal_task, unlinkat"
         ]

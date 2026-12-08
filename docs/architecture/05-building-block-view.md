@@ -5,7 +5,8 @@
 > This page describes the design the plan approved on 5 December 2026. Five projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, and the durable state storage, `Nagwag.Storage`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
 The solution `Nagwag.slnx` holds twelve projects in `src/`, and in `tests/` a test project for each of the four
-projects there that have tests, with the device service's integration tests and the test-only program they start.
+projects there that have tests, with the device service's integration tests and the test-only program they start,
+and `Nagwag.Storage.Testing`, a test-only library holding the durable write's fake.
 The other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names.
 Their names are a proposal, settled when each part is planned.
 

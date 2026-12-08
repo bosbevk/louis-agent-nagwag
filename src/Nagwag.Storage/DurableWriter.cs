@@ -43,16 +43,17 @@ public sealed class DurableWriter
     /// </summary>
     public void Replace(string target, ReadOnlySpan<byte> content)
     {
-        // A path the program's own folder would complete, or a name that could be another target's temporary file, is
-        // the caller's mistake, not a failure of I/O.
+        // A path the program's own folder would complete, a name that could be another target's temporary file, or a
+        // NUL, where Linux would cut the name short so the temporary file and the target were one, is the caller's
+        // mistake, not a failure of I/O.
         var name = Path.GetFileName(target);
-        if (!Path.IsPathFullyQualified(target) || name.Length == 0 || IsTemporaryName(name))
+        if (!Path.IsPathFullyQualified(target) || target.Contains('\0') || name.Length == 0 || IsTemporaryName(name))
         {
             throw new ArgumentException(null, nameof(target));
         }
 
         var temporary = $"{name}{TemporarySuffix}";
-        using var folder = OpenFolder(target);
+        using var folder = OpenAllowedFolder(target);
 
         WriteTemporary(folder, target, temporary, content);
 
@@ -78,10 +79,12 @@ public sealed class DurableWriter
         }
     }
 
-    // The folder is opened and locked, and its file system read through it and checked, before anything is made.
-    private IStorageFolder OpenFolder(string target)
+    /// <summary>
+    /// Opens and locks the target's folder, and lets it go again unless its file system is one the writer trusts.
+    /// </summary>
+    private IStorageFolder OpenAllowedFolder(string target)
     {
-        var folder = Opened(target);
+        var folder = OpenTargetFolder(target);
         FolderFileSystem fileSystem;
         try
         {
@@ -102,7 +105,8 @@ public sealed class DurableWriter
         throw new ReplaceFailedException(target, ReplaceStage.Write, new NotSupportedException());
     }
 
-    private IStorageFolder Opened(string target)
+    /// <summary>Opens and locks the folder the target is in.</summary>
+    private IStorageFolder OpenTargetFolder(string target)
     {
         try
         {
@@ -114,7 +118,10 @@ public sealed class DurableWriter
         }
     }
 
-    // Everything up to the file's sync leaves the target untouched, and takes its temporary file away again.
+    /// <summary>
+    /// Writes the content into the temporary file and syncs it. A failure here leaves the target untouched and takes
+    /// the temporary file away again.
+    /// </summary>
     private static void WriteTemporary(
         IStorageFolder folder, string target, string temporary, ReadOnlySpan<byte> content)
     {
@@ -133,7 +140,10 @@ public sealed class DurableWriter
         }
     }
 
-    // A removal that fails never hides the failure that came first; the next replace overwrites what it left.
+    /// <summary>
+    /// Takes the temporary file away after a failure. A removal that fails never hides the failure that came first,
+    /// and the next replace removes what it left.
+    /// </summary>
     private static void RemoveQuietly(IStorageFolder folder, string temporary)
     {
         try
@@ -145,10 +155,13 @@ public sealed class DurableWriter
         }
     }
 
+    /// <summary>A name that ends in the suffix could be another target's temporary file.</summary>
     private static bool IsTemporaryName(string name) => name.EndsWith(TemporarySuffix, StringComparison.Ordinal);
 
-    // Linux's calls throw Win32Exception with the errno; .NET's own file calls throw IOException or, for a
-    // permission, UnauthorizedAccessException.
+    /// <summary>
+    /// A failure of the disk or the folder: Linux's calls throw Win32Exception with the errno, and .NET's own file
+    /// calls IOException or, for a permission, UnauthorizedAccessException.
+    /// </summary>
     private static bool IsFailureOfInputOutput(Exception failure) =>
         failure is IOException or Win32Exception or UnauthorizedAccessException;
 }
