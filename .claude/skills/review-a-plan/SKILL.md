@@ -19,7 +19,10 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    a worktree of its own and replies with the review file's text for the thread to save. Its brief tells it to keep
    the words commit, merge, pull and rebase out of its Bash commands' descriptions: the commit guard,
    `.claude/hooks/refuse-claude-lines.sh`, reads the whole call, so a read-only git command with one of those words
-   in its description is judged as that verb, and refused while git's hook isn't on. Where no agent can be
+   in its description is judged as that verb, and refused while git's hook isn't on. It also tells it to run git
+   as plain, separate commands, since the worktree guard refuses a loop that calls git, and in Git Bash to put
+   `MSYS_NO_PATHCONV=1` before `git show origin/main:<path>`, or the path is turned into a Windows one and the
+   read fails (the plan reviewer of N2.2.1.2.2, 2026-12-08). Where no agent can be
    started, ask Louis for a fresh thread. If he wants it reviewed here anyway, say so in the file's first paragraph,
    and run the pre-mortem twice as hard.
 4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to Louis on its own

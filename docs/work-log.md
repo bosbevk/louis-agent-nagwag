@@ -38,7 +38,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; eight children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
 | [N2.2.1.2](plans/N2.2.1.2-tilt-and-infrared.md) | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination`; four children, merged one after another | Now |
-| N2.2.1.2.2 | The durable write: `Nagwag.Storage`, a checked file and folder sync on Linux | Now |
+| [N2.2.1.2.2](plans/N2.2.1.2.2-the-durable-write.md) | The durable write: `Nagwag.Storage`, a checked file and folder sync on Linux, and its test-only fake | Now |
 | N2.2.1.2.3 | The lights' protection: their contract and pretend twin, latches and history on file, startup qualification; nothing switches them on yet | After N2.2.1.2.2 |
 | N2.2.1.2.4 | Exposure: the action-aware gate, `infrared_set_illumination`, `nagwag://infrared`, the controller's lights | After N2.2.1.2.3 |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |

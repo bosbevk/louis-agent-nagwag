@@ -1,0 +1,76 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.2 at a glance",
+  "caption": "Nagwag.Storage replaces a file so a power cut leaves what was there before the call, which may be nothing, or the new content, never a mix. Every name is anchored to one opened folder: the temporary file is made, locked, written and synced through it, renameat replaces the target on it, and the folder is synced through it, each answer checked through Linux's own calls. A folder whose file system doesn't keep its syncs, or an ext one with no journal, is refused. Five steps, and no project uses it until the lights in N2.2.1.2.3.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "database",
+            "title": "The durable write",
+            "look": "highlight",
+            "text": "As before or new after a power cut, never half of each."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c1",
+            "icon": "search",
+            "title": "1. The syncs proved",
+            "text": "Our fsync fails loudly; Flush(true) ignores EROFS."
+          },
+          {
+            "id": "c2",
+            "icon": "server",
+            "title": "2. The folder's calls",
+            "text": "openat, renameat, one lock on the folder."
+          },
+          {
+            "id": "c3",
+            "icon": "file",
+            "title": "3. The writer and its fake",
+            "text": "One Replace, one exception naming its stage."
+          },
+          {
+            "id": "c4",
+            "icon": "folder",
+            "title": "4. Strays and file systems",
+            "text": "A stray healed; an overlay or ext2 refused."
+          },
+          {
+            "id": "c5",
+            "icon": "shield",
+            "title": "5. The walls",
+            "text": "Linux only in production; the fake only in tests."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
+      },
+      {
+        "from": "top",
+        "to": "c5"
+      }
+    ]
+  }
+}

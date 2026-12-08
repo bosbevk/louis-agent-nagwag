@@ -1,0 +1,115 @@
+{
+  "kind": "sequence",
+  "title": "N2.2.1.2.2: one Replace, stage by stage",
+  "caption": "A caller hands over its whole content. The writer opens the target's folder once, locks that handle for the whole call, and does everything else on it: it reads the file system and refuses one that doesn't keep its syncs, makes the temporary file without following a link, writes it, syncs it and closes it. A failure so far is Write or FileSync, with the target untouched. renameat then replaces the target in one step, the folder is synced, and only then does Replace return and the lock go, so no second writer can enter between the rename and the folder sync. A failed rename is never turned into a copy, and a failed folder sync leaves the target whole, as before the call (perhaps absent) or new, said as uncertain.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "C",
+        "icon": "box",
+        "tone": "green",
+        "label": "A caller"
+      },
+      {
+        "id": "W",
+        "icon": "file",
+        "tone": "green",
+        "label": "DurableWriter"
+      },
+      {
+        "id": "F",
+        "icon": "settings",
+        "tone": "green",
+        "label": "LinuxFolder"
+      },
+      {
+        "id": "K",
+        "icon": "database",
+        "tone": "amber",
+        "label": "Linux"
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "C",
+        "to": "W",
+        "text": "Replace(target, content)"
+      },
+      {
+        "step": "message",
+        "from": "W",
+        "to": "F",
+        "text": "OpenFolder: openat(AT_FDCWD, folder)"
+      },
+      {
+        "step": "message",
+        "from": "F",
+        "to": "K",
+        "text": "flock(dirfd, LOCK_EX | LOCK_NB): held to the end"
+      },
+      {
+        "step": "message",
+        "from": "F",
+        "to": "K",
+        "text": "fstatfs(dirfd): ext4, xfs or btrfs, else refused"
+      },
+      {
+        "step": "message",
+        "from": "W",
+        "to": "F",
+        "text": "CreateTemporary(name.saving)"
+      },
+      {
+        "step": "message",
+        "from": "F",
+        "to": "K",
+        "text": "openat(dirfd, O_CREAT | O_TRUNC | O_NOFOLLOW)"
+      },
+      {
+        "step": "message",
+        "from": "W",
+        "to": "F",
+        "text": "Write, SyncFile: fsync(fd), then close it"
+      },
+      {
+        "step": "note",
+        "over": [
+          "W"
+        ],
+        "text": "a failure so far: Write or FileSync, the target untouched, ours removed"
+      },
+      {
+        "step": "message",
+        "from": "W",
+        "to": "F",
+        "text": "Rename(name.saving, name)"
+      },
+      {
+        "step": "message",
+        "from": "F",
+        "to": "K",
+        "text": "renameat(dirfd, from, dirfd, to)"
+      },
+      {
+        "step": "message",
+        "from": "W",
+        "to": "F",
+        "text": "Sync: fsync(dirfd), then close it, the lock let go"
+      },
+      {
+        "step": "note",
+        "over": [
+          "W"
+        ],
+        "text": "a failed folder sync: the target whole, as before or new; FolderSync, uncertain"
+      },
+      {
+        "step": "reply",
+        "from": "W",
+        "to": "C",
+        "text": "returns: saved and synced"
+      }
+    ]
+  }
+}
