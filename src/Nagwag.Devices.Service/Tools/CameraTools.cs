@@ -31,7 +31,7 @@ public sealed class CameraTools
     /// <summary>The part a picture asks.</summary>
     private static readonly DevicePart[] Module = [DevicePart.CameraModule];
 
-    private readonly PanLimits _limits;
+    private readonly AngleRange _limits;
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
@@ -42,7 +42,7 @@ public sealed class CameraTools
     /// The camera's tools, for a camera that turns within these limits, keeps its pictures here, does one job at a
     /// time by the work it is given, and is asked only through the calls that mark a failed part down.
     /// </summary>
-    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
+    public CameraTools(AngleRange limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
         PartCalls calls)
     {
         _limits = limits;

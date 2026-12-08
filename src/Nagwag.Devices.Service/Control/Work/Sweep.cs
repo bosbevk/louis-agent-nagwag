@@ -39,6 +39,6 @@ public sealed class Sweep(
     }
 
     /// <summary>One step on from where the head faces, kept within the range.</summary>
-    private static int NextStop(int degrees, int step, PanLimits range) =>
+    private static int NextStop(int degrees, int step, AngleRange range) =>
         Math.Clamp(degrees + step, range.MinDegrees, range.MaxDegrees);
 }

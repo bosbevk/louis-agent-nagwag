@@ -22,7 +22,7 @@ internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
     public int Degrees { get; private set; }
 
     /// <inheritdoc />
-    public PanLimits Reach { get; } = new(-35, 35);
+    public AngleRange Reach { get; } = new(-35, 35);
 
     /// <summary>Both its parts are ok; a held camera is only ever slow.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>

@@ -36,7 +36,7 @@ mock, set up with the calls it expects. It really works, so the device service's
 
 ### 2. It refuses past its own reach
 
-The pretend camera's reach is -35 to 35 degrees, a `PanLimits` it states as `Reach`. Asked for an angle past it, it
+The pretend camera's reach is -35 to 35 degrees, an `AngleRange` it states as `Reach`. Asked for an angle past it, it
 refuses on its own, with an `ArgumentOutOfRangeException`, and stays where it was. It doesn't matter what was checked
 before it was asked.
 

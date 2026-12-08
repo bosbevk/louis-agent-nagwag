@@ -20,5 +20,5 @@ public sealed record CameraOptions
     public int MaxDegrees { get; init; } = 35;
 
     /// <summary>The range these settings allow, from the furthest left to the furthest right.</summary>
-    public PanLimits Range => new(MinDegrees, MaxDegrees);
+    public AngleRange Range => new(MinDegrees, MaxDegrees);
 }

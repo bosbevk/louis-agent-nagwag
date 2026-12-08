@@ -17,7 +17,7 @@ internal sealed class ReusingCamera(int size) : ICamera
     public int Degrees { get; private set; }
 
     /// <inheritdoc />
-    public PanLimits Reach { get; } = new(-35, 35);
+    public AngleRange Reach { get; } = new(-35, 35);
 
     /// <summary>Both its parts are ok; only its buffer is shared.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>

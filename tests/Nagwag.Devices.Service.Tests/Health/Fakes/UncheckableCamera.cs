@@ -20,7 +20,7 @@ internal sealed class UncheckableCamera : ICamera
     public int Degrees => _camera.Degrees;
 
     /// <inheritdoc />
-    public PanLimits Reach => _camera.Reach;
+    public AngleRange Reach => _camera.Reach;
 
     /// <summary>Answers as the test's driver does.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>

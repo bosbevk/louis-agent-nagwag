@@ -34,7 +34,7 @@ public class CaptureFrameTests
     private const string CaptureFrame = "camera_capture_frame";
     private const string SetPan = "camera_set_pan";
 
-    private static readonly PanLimits EyeRange = new(-35, 35);
+    private static readonly AngleRange EyeRange = new(-35, 35);
     private static readonly FrameAddress GateCamera = new("gate-camera");
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>

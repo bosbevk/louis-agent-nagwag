@@ -28,7 +28,7 @@ public class CameraToolsTests
 {
     private const string SetPan = "camera_set_pan";
 
-    private static readonly PanLimits EyeRange = new(-35, 35);
+    private static readonly AngleRange EyeRange = new(-35, 35);
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

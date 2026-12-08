@@ -82,7 +82,7 @@ public class CameraOptionsValidatorTests
         public int Degrees => 0;
 
         /// <inheritdoc />
-        public PanLimits Reach { get; } = new(-90, 90);
+        public AngleRange Reach { get; } = new(-90, 90);
 
         /// <inheritdoc />
         public Task PanToAsync(int degrees, CancellationToken cancellationToken) =>

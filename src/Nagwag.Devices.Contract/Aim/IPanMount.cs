@@ -17,7 +17,7 @@ public interface IPanMount : IReportsHealth
     int Degrees { get; }
 
     /// <summary>How far the mount can turn at all. It refuses to turn past this itself, whoever asks.</summary>
-    PanLimits Reach { get; }
+    AngleRange Reach { get; }
 
     /// <summary>
     /// Turns the mount to face an angle, while the caller waits. However it ends, turned, refused or cancelled, it

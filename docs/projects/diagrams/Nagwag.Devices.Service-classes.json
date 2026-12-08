@@ -106,7 +106,7 @@
         "members": [
           "+MinDegrees = -35",
           "+MaxDegrees = 35",
-          "+Range: PanLimits"
+          "+Range: AngleRange"
         ]
       },
       {
@@ -323,7 +323,7 @@
       },
       {
         "id": "limits",
-        "name": "PanLimits",
+        "name": "AngleRange",
         "kind": "record",
         "members": [
           "+Allows(degrees)"

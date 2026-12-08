@@ -21,7 +21,7 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
     public int Degrees => 0;
 
     /// <summary>The pretend camera's reach.</summary>
-    public PanLimits Reach { get; } = new(-35, 35);
+    public AngleRange Reach { get; } = new(-35, 35);
 
     /// <summary>How many turns it was asked for.</summary>
     public int Asked => Volatile.Read(ref _asked);

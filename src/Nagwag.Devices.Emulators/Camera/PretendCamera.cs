@@ -40,7 +40,7 @@ public sealed class PretendCamera : ICamera
     public int Degrees { get; private set; }
 
     /// <inheritdoc />
-    public PanLimits Reach { get; } = new(-35, 35);
+    public AngleRange Reach { get; } = new(-35, 35);
 
     /// <summary>
     /// Shows this picture from the folder at the next capture. Only the exact name of one of its pictures is taken.

@@ -23,7 +23,7 @@ public class HeadTurnsTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>The camera's range by default, which the controller's turns are held to.</summary>
-    private static readonly PanLimits Range = new CameraOptions().Range;
+    private static readonly AngleRange Range = new CameraOptions().Range;
 
     /// <summary>A driver's software failure comes out as the head's turn failing, the driver's own inside it.</summary>
     [Test]

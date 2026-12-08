@@ -45,15 +45,24 @@ resource by it, so the two can't drift apart. The tests hold every resource's na
 
 ### 2. A range of angles that answers for itself
 
-A pan mount, the part that turns what it carries left and right, may face only so far either way. `PanLimits` is
-that range, in whole degrees from straight ahead, negative to the left. It holds `MinDegrees` and `MaxDegrees`, and
-you ask it `Allows(degrees)` before a mount is told to face an angle. Both ends count as allowed.
+A mount turns each of its axes only so far either way. `AngleRange` is that range for one axis, in whole degrees
+from the axis's home angle. It holds `MinDegrees` and `MaxDegrees`, the lowest and the highest, and you ask it
+`Allows(degrees)` before a mount is told to face an angle. Both ends count as allowed. You can also ask it
+`Nearest(degrees)`: an angle inside the range is its own answer, and one past an end gets that end back.
 
 A range whose lowest angle is above its highest can't be made: the constructor refuses it, naming `MinDegrees`. A
 range of one angle, the same at both ends, can.
 
-The range is a record because it's a value, and the question is asked of it rather than worked out by each caller.
-Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
+Three more values sit beside it, for a head that moves on two axes. `AimAngles` is where a head faces, a pan and a
+tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
+which isn't necessarily level, and negative is down. Its `Home` is both at 0. `AimReach` is a pan range and a tilt
+range, each checked on its own ends with no symmetry assumed. It allows an aim only when both axes are inside, and
+`For(axis)` answers one axis's range. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
+travels by, `pan` and `tilt`. Nothing in the device reads these three yet: the mount below still turns on the pan
+alone.
+
+The values are records because they're values, and the question is asked of them rather than worked out by each
+caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
 
 ### 3. A pan mount, shared by whatever turns
@@ -64,7 +73,7 @@ has a pan mount, and so may another device, without pretending to be a camera. I
 
 It tells you `Degrees`, the angle it faces. 0 is the straight ahead the mount was calibrated to, the same on every
 mount, so an angle means the same direction whichever mount answers it, and negative is left. It tells you `Reach`,
-how far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
+how far it can turn at all, as an `AngleRange`. And `PanToAsync` turns it to face an angle.
 
 `PanToAsync` takes a cancellation token, and you await it. A real mount takes time to turn, so the caller waits.
 However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
@@ -255,13 +264,16 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
-| `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
+| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
+| `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, and `Home`, both at 0 |
+| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
+| `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
@@ -317,8 +329,13 @@ real driver keep the same one. Nothing here may reference another project of Nag
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
 its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
-`PanLimitsTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and straight ahead
-are allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
+`AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
+are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
+`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.
+`AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
+other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
+refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan
+travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
