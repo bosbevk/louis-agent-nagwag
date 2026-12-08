@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "N2.2.1.2.1: from Fault back to a sweep, home first",
-  "caption": "Fault ends the state's lease, which stops any move under way where it reached, and nothing turns the head while the camera is in Fault or Boot. Only once every required part is ok again, the head's position among them, does Boot let the camera into Watching. Watching's work then aims the head home, pan 0 and tilt 0 in one call, skipped when the head is already there, and sweeps the pan at tilt 0 only after that aim succeeded. A failed aim is the work's failure, rested and tried again by the supervisor, and the sweep never starts after it.",
+  "caption": "Fault ends the state's lease, which stops any move under way where it reached, and nothing turns the head while the camera is in Fault or Boot. Only once every required part is ok again, the head's position among them, does Boot let the camera into Watching. Watching's work aims the head home, pan 0 and tilt 0 in one call, skipped when the head is already there, and sweeps the pan at tilt 0 only after that aim succeeded. A failed aim whose stop the driver knows is the work's failure, rested and tried again from home; one whose stop it doesn't know is the head's PositionLost, which marks the head down and brings Fault, with no retry. Either way the sweep never starts after a failed aim.",
   "sequence": {
     "participants": [
       { "id": "C", "icon": "settings", "tone": "green", "label": "CameraController" },
@@ -16,11 +16,12 @@
       { "step": "message", "from": "C", "to": "W", "text": "Start(Watching, ticket)" },
       { "step": "message", "from": "W", "to": "S", "text": "RunAsync(ticket, lease)" },
       { "step": "message", "from": "S", "to": "T", "text": "AimAtAsync(AimAngles.Home), unless already home" },
-      { "step": "message", "from": "T", "to": "M", "text": "AimAtAsync((0, 0)), within the settings' reach, the camera held" },
+      { "step": "message", "from": "T", "to": "M", "text": "AimAtAsync((0, 0)), within the settings' ranges, the camera held" },
       { "step": "reply", "from": "M", "to": "T", "text": "stopped at (0, 0)" },
       { "step": "reply", "from": "T", "to": "S", "text": "home" },
       { "step": "message", "from": "S", "to": "T", "text": "each dwell: AimAtAsync((pan + step, 0)), turning back at the pan range's end" },
-      { "step": "note", "over": [ "W" ], "text": "a failed aim: reported, rested, run again from home; the sweep never starts after it" }
+      { "step": "note", "over": [ "W" ], "text": "a failed aim, its stop known: reported, rested, run again from home" },
+      { "step": "note", "over": [ "M" ], "text": "its stop unknown: the head's PositionLost, the head down, Fault, no retry" }
     ]
   }
 }

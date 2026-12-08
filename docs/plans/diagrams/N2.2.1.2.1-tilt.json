@@ -4,7 +4,7 @@
   "caption": "The camera's head gains its second axis. One contract moves pan and tilt together within one reach of two ranges, the settings may narrow each range and never widen it, a caller tilts with camera_set_tilt while the pan stays, and the controller brings the head home before it sweeps, never moving a head whose position it can't trust.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "settings", "title": "N2.2.1.2.1 Tilt", "look": "highlight", "text": "One two-axis head, in seven steps." } ] },
+      { "cards": [ { "id": "top", "icon": "settings", "title": "N2.2.1.2.1 Tilt", "look": "highlight", "text": "One two-axis head, in eight steps." } ] },
       { "cards": [
         { "id": "c1", "icon": "code", "title": "The contract", "text": "IAimMount, AimAngles with Home, AimReach of two AngleRanges; the pretend camera first." },
         { "id": "c2", "icon": "file", "title": "The settings", "text": "Camera:Pan and Camera:Tilt, each checked on its own, inside the head's reach, holding 0." },
