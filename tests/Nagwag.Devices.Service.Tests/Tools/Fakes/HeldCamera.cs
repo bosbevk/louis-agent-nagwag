@@ -7,15 +7,17 @@ namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 /// <summary>
 /// A camera that stays mid-aim, or mid-picture, until the test lets it go, so a test can ask for more while the
 /// camera is busy, or cancel what is under way. Cancelled, an aim stops at the aim the test chose as the one it
-/// reached. Made deaf, it ignores a picture's token and answers only when the test lets it go.
+/// reached, and a test can fail it there too. Made deaf, it ignores a picture's token and answers only when the test
+/// lets it go.
 /// </summary>
 internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
 {
+    private readonly List<AimAngles> _aimsAsked = [];
+    private TaskCompletionSource<Exception> _failure = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _turning = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _capturing = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private AimAngles _aim = AimAngles.Home;
     private AimAngles? _aimAsked;
     private int _asked;
     private int _capturesAsked;
@@ -27,16 +29,32 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
         get
         {
             Interlocked.Increment(ref _aimReads);
-            return Volatile.Read(ref _aim);
+            return Volatile.Read(ref field);
         }
-        private set => Volatile.Write(ref _aim, value);
-    }
+        private set => Volatile.Write(ref field, value);
+    } = AimAngles.Home;
 
     /// <summary>How many times anything read where the head stopped.</summary>
     public int AimReads => Volatile.Read(ref _aimReads);
 
     /// <summary>The last aim that reached the camera, or nothing before the first.</summary>
     public AimAngles? AimAsked => Volatile.Read(ref _aimAsked);
+
+    /// <summary>Every aim that reached the camera, in the order it was asked.</summary>
+    public IReadOnlyList<AimAngles> AimsAsked
+    {
+        get
+        {
+            lock (_aimsAsked)
+                return [.. _aimsAsked];
+        }
+    }
+
+    /// <summary>
+    /// Fails the aim under way with this, once, the head stopping at the aim the test chose as the one it reached; the
+    /// aims after it are held as before.
+    /// </summary>
+    public void FailTheAim(Exception failure) => Volatile.Read(ref _failure).TrySetResult(failure);
 
     /// <summary>
     /// Puts the head at this aim as though an earlier move had left it there, past the settings' ranges too, without
@@ -73,13 +91,26 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     /// <inheritdoc />
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
+        // Recorded before it is counted, so a test that sees the count also sees the aim.
+        Record(aim);
         Volatile.Write(ref _aimAsked, aim);
         Interlocked.Increment(ref _asked);
         _turning.TrySetResult();
 
+        var failure = Volatile.Read(ref _failure);
         try
         {
-            await _letGo.Task.WaitAsync(cancellationToken);
+            // Let go, the aim is reached; failed by the test, it stops where the test chose, and the next aim is held
+            // afresh.
+            var ended = await Task.WhenAny(_letGo.Task, failure.Task).WaitAsync(cancellationToken);
+            if (ended == failure.Task)
+            {
+                Interlocked.CompareExchange(ref _failure,
+                    new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously), failure);
+                Aim = stopsAt;
+                throw await failure.Task;
+            }
+
             Aim = aim;
         }
         // A cancelled aim stops part of the way, and the camera faces the aim it reached.
@@ -89,6 +120,13 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
             _cancelled.TrySetResult();
             throw;
         }
+    }
+
+    /// <summary>Adds an aim to the record of every aim asked.</summary>
+    private void Record(AimAngles aim)
+    {
+        lock (_aimsAsked)
+            _aimsAsked.Add(aim);
     }
 
     /// <inheritdoc />

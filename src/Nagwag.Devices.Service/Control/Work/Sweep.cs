@@ -6,8 +6,8 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Control.Work;
 
 /// <summary>
-/// Watching's work: the head rests for a dwell, then pans a step at tilt 0, across the camera's range and back, until
-/// the state ends.
+/// Watching's work: a head left away from home is first aimed home in one call, then it rests for a dwell and pans a
+/// step at tilt 0, across the camera's range and back, until the state ends.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class Sweep(
@@ -22,6 +22,12 @@ public sealed class Sweep(
         var range = camera.Value.Pan.Range;
         var step = options.Value.SweepStepDegrees;
         var direction = 1;
+
+        // A caller, a stopped move or a fault may have left the head anywhere, so the sweep starts from home, both
+        // axes in one aim; a retry after a failure comes back here and aims home again before any step.
+        if (head.Aim != AimAngles.Home)
+            await head.AimAtAsync(AimAngles.Home, ticket, cancellationToken);
+
         while (!cancellationToken.IsCancellationRequested)
         {
             await Task.Delay(options.Value.SweepDwell, clock, cancellationToken);

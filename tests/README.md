@@ -282,9 +282,14 @@ Its `Control/Work/` tests hold the controller's own work, through `ControllerRig
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
 back, two seconds between turns, someone sensed and a required part lost mid-turn each stopping the turn where it
 reached with none after, the pretend head failing marking the head down and bringing Fault with nothing held or
-logged, a caller's pan refused while the controller turns, naming the pan and tilt it is turning to, and the controller's next turn waiting for a
-caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, and staying put when someone
-is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
+logged, a caller's pan refused while the controller turns, naming the pan and tilt it is turning to, and the
+controller's next turn waiting for a caller's job. With `HeldCamera`, which records every aim and can fail the one
+under way, it holds the start from home: no aim before the first step from home, a head left at pan 20 and tilt 10
+aimed home in one call and then swept at tilt 0, presence during the home aim stopping it with no step after, a
+failed home aim logged once as Watching's work failing with no step until the retry gets home, a lost position
+during it marking the head down and bringing Fault with nothing more asked, and after Fault and Boot one aim home
+first. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, a head at pan 20 and tilt -5
+going home in one aim, and the head staying put when someone is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
 as the head's turn failing with the driver's inside, while a part's fault and a turn the stop or the state's end cuts
 off come out as they are, and a turn one degree past the range is refused with the head never asked, while one to
 its edge goes through; a tilt past a narrowed tilt range is refused too, the camera neither taken nor asked. `OngoingWorkTests` holds four tries 3, 4 and 6 seconds apart, then the work held with its

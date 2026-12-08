@@ -917,11 +917,20 @@ entry has run, and the camera is still in that state, the controller hands the s
 `OngoingWork`, which runs the state's work. Watching sweeps, and Recovery holds its view and comes back. Every other
 state has no work, so in Detection, the holds, Alert and Fault the head stays where it reached.
 
-Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then pans `SweepStepDegrees`,
-5 degrees, at tilt 0, across the camera's checked range from the `Camera` settings, -35 to 35 by default. Each step is
-one aim of both axes, the pan one step on and the tilt at 0. At an end of the
-range the next step would go nowhere, so the sweep turns back. From straight ahead it goes to 5, 10 and on to 35,
-then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
+Watching's sweep is `Sweep`. It starts from home. A caller's move, a stopped turn or a fault may have left the head
+anywhere, so a head that isn't home is first aimed home, both axes in one aim, before anything else. A head already
+home makes no such aim, and its first move is the first step. Then the head rests for `SweepDwell`, 2 seconds by
+default, and pans `SweepStepDegrees`, 5 degrees, at tilt 0, across the camera's checked pan range from the `Camera`
+settings, -35 to 35 by default. Each step is one aim of both axes, the pan one step on and the tilt at 0. At an end
+of the range the next step would go nowhere, so the sweep turns back. From home it goes to 5, 10 and on to 35, then
+back to 30 and down.
+
+The home aim is a turn like any other, so everything below holds for it too. Someone sensed while the head goes home
+brings Detection, and the aim stops where it reached, with no step after it. A home aim that fails with the driver
+knowing where it stopped is Watching's work failing, rested and tried again like any failure, and the retry starts
+the sweep from its top, so it aims home again before any step. A head that loses its position is marked down and
+brings Fault, where nothing moves the head. When the parts come back, through Boot to Watching, the first move is one
+aim home. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
 by default, then aims the head back home, pan and tilt at 0 in one aim, the calibrated home. Someone sensed in those three
 seconds brings Detection, and the head stays where it was.
 
@@ -1125,8 +1134,8 @@ This is the place to look things up.
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
 | `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
-| `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
-| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
+| `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across the camera's pan range, turning back at each end |
+| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
 | `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
@@ -1296,7 +1305,8 @@ the camera has since left is refused as stale. It holds that the head is read on
 move refused as busy or stale, that a move keeps the other axis it read as one aim, and that a kept axis outside its
 range is brought to the range's nearest end.
 `HeldCamera` is a camera those tests keep mid-turn, or mid-picture, and it counts every read of where its head
-stopped. It and the other test doubles, `HeldSensor`,
+stopped. It records every aim it was asked, in order, and a test can fail the aim under way with any error, the head
+stopping where the test chose. It and the other test doubles, `HeldSensor`,
 `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
 fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
@@ -1590,8 +1600,14 @@ isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
 and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
 head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused while the
-controller turns, naming the pan and the tilt it is turning to, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
-the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
+controller turns, naming the pan and the tilt it is turning to, and the controller's next turn waiting for a
+caller's job. It holds the start from home too: a head at home makes no aim before its first step, a head left at
+pan 20 and tilt 10 is aimed home in one call and then swept at tilt 0, someone sensed during the home aim stops it
+where it reached with no step after, a home aim that fails with its stop known is logged once as Watching's work
+failing and no step follows until the retry's home aim succeeds, a position lost during the home aim marks the head
+down and brings Fault with no work failure logged and nothing more asked, and after Fault and Boot the first move
+is one aim home. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, a head at pan 20 and
+tilt -5 going home in one aim, and the head staying where it was when someone is sensed first.
 `HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
 makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
 itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.

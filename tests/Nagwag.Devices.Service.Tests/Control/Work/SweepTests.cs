@@ -1,6 +1,11 @@
 using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -133,6 +138,148 @@ public class SweepTests
             Assert.That(head.Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That(rig.Register.HeldWork, Is.Null);
             Assert.That(rig.WorkLogger.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>A head already home is swept from there: the first aim the camera hears is the first step.</summary>
+    [Test]
+    public async Task AHeadAtHome_MakesNoAimBeforeTheFirstStep()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        camera.LetGo();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked >= 1, "The first aim", AStep);
+
+        Assert.That(camera.AimsAsked[0], Is.EqualTo(new AimAngles(5, 0)));
+    }
+
+    /// <summary>A head left at pan 20 and tilt 10 is first aimed home in one call, then swept at tilt 0.</summary>
+    [Test]
+    public async Task AHeadLeftAway_IsAimedHomeInOneCall_ThenSweptAtTiltZero()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        camera.Place(new AimAngles(20, 10));
+        camera.LetGo();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked >= 3, "Home and two steps", AStep * 2);
+
+        Assert.That(camera.AimsAsked.Take(3), Is.EqualTo(new[] { AimAngles.Home, new(5, 0), new(10, 0) }));
+    }
+
+    /// <summary>
+    /// Someone sensed while the head goes home brings Detection: the home aim stops where it reached, and no step of
+    /// the sweep follows.
+    /// </summary>
+    [Test]
+    public async Task PresenceDuringTheHomeAim_StopsItWhereItReached_AndNoStepFollows()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 6));
+        camera.Place(new AimAngles(20, 10));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", AStep);
+
+        await rig.SenseUntilAsync(Radar(4), Detection);
+        await camera.Cancelled.WaitAsync(AWhile);
+        await rig.PassTimeAsync(AWhile);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.AimsAsked, Is.EqualTo(new[] { AimAngles.Home }));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(12, 6)));
+        });
+    }
+
+    /// <summary>
+    /// A home aim that fails, with the driver knowing where it stopped, is Watching's work failing, logged once; no
+    /// step of the sweep follows until the retry's home aim succeeds.
+    /// </summary>
+    [Test]
+    public async Task AFailedHomeAim_IsWatchingsWorkFailing_AndNoStepFollowsUntilTheRetryGetsHome()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 6));
+        camera.Place(new AimAngles(20, 10));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", AStep);
+
+        camera.FailTheAim(new InvalidOperationException(FailingCamera.Error));
+        await UntilAsync(() => rig.WorkLogger.Lines.Count == 1, "The failure's line");
+        await rig.PassTimeUntilAsync(() => camera.Asked == 2, "The retry's home aim", AStep);
+        await rig.PassTimeAsync(AWhile);
+        var beforeTheRetryGotHome = camera.AimsAsked;
+        camera.LetGo();
+        await rig.PassTimeUntilAsync(() => camera.Asked >= 3, "The first step", AStep);
+
+        var failed = new WorkFailedHoles(Watching, WorkFailure.CameraOperationFailed.Wire(),
+            $"InvalidOperationException: {FailingCamera.Error}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.WorkLogger.Lines,
+                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed)) }));
+            Assert.That(beforeTheRetryGotHome, Is.EqualTo(new[] { AimAngles.Home, AimAngles.Home }));
+            Assert.That(camera.AimsAsked[2], Is.EqualTo(new AimAngles(5, 0)));
+        });
+    }
+
+    /// <summary>
+    /// The head losing its position during the home aim marks it down and brings Fault, with no work failure logged,
+    /// and nothing more is asked of the head: no retry home and no step.
+    /// </summary>
+    [Test]
+    public async Task PositionLostDuringTheHomeAim_MarksTheHeadDown_BringsFault_AndNothingMoreIsAsked()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 6));
+        camera.Place(new AimAngles(20, 10));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", AStep);
+
+        camera.FailTheAim(new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost));
+        await rig.UntilAsync(Fault);
+        camera.LetGo();
+        await rig.PassTimeAsync(AWhile);
+
+        var head = rig.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(head.Reason, Is.EqualTo(PartReason.PositionLost));
+            Assert.That(head.Condition, Is.Not.EqualTo(PartCondition.Ok));
+            Assert.That(rig.WorkLogger.Lines, Is.Empty);
+            Assert.That(camera.AimsAsked, Is.EqualTo(new[] { AimAngles.Home }));
+        });
+    }
+
+    /// <summary>
+    /// Watching, then Fault on the speaker, then the parts back through Boot to Watching: nothing moves in Fault or
+    /// Boot, and the first move after is one aim home from where the sweep left the head.
+    /// </summary>
+    [Test]
+    public async Task AfterFaultAndBoot_TheFirstMoveIsOneAimHome()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        camera.LetGo();
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Aim == new AimAngles(10, 0), "Two steps", AStep * 2);
+
+        rig.Register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
+        await rig.UntilAsync(Fault);
+        var beforeFault = camera.Asked;
+        await rig.PassTimeAsync(AWhile);
+        var inFault = camera.Asked;
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        await rig.UntilAsync(Watching);
+        await rig.PassTimeUntilAsync(() => camera.Asked > inFault, "The first move after", AStep);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inFault, Is.EqualTo(beforeFault));
+            Assert.That(camera.AimsAsked[inFault], Is.EqualTo(AimAngles.Home));
         });
     }
 
