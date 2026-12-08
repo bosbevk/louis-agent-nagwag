@@ -1,4 +1,3 @@
-using Nagwag.Devices.Contract.Aim;
 using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting;
@@ -8,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;

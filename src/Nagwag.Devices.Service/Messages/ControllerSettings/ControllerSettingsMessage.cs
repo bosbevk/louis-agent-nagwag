@@ -35,15 +35,15 @@ public enum ControllerSettingsMessage
 
     [Description("""
         Recovery holds its view for {ObserveTime}, Controller:RecoveryObserveTime, which isn't shorter than its clear
-        period, Controller:ClearPeriod {ClearPeriod}, so the camera would never turn back to straight ahead. So the
+        period, Controller:ClearPeriod {ClearPeriod}, so the camera would never turn back home. So the
         device service did not start.
         """)]
     [Holes(typeof(ObserveTimeNotShorterHoles))]
     ObserveTimeNotShorter,
 
     [Description("""
-        Watching's sweep step, Controller:SweepStepDegrees {SweepStepDegrees}, is wider than the camera's range,
-        {MinDegrees} to {MaxDegrees} degrees. So the device service did not start.
+        Watching's sweep step, Controller:SweepStepDegrees {SweepStepDegrees}, is wider than the camera's pan range in
+        the settings, {MinKey} {MinDegrees} to {MaxKey} {MaxDegrees}. So the device service did not start.
         """)]
     [Holes(typeof(SweepStepWiderThanRangeHoles))]
     SweepStepWiderThanRange,

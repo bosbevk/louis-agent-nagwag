@@ -1,4 +1,3 @@
-using Nagwag.Devices.Contract.Aim;
 using System.Net;
 using System.Reflection;
 using LouisAgent.Abstractions.Messages;
@@ -6,6 +5,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
@@ -13,7 +14,6 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.State;
-using Nagwag.Devices.Contract.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards.Startup;
 

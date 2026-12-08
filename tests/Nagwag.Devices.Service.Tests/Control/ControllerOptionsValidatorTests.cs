@@ -124,13 +124,19 @@ public class ControllerOptionsValidatorTests
     }
 
     /// <summary>
-    /// A sweep step one degree wider than the camera's range is refused, naming the step and the range.
+    /// A sweep step one degree wider than the camera's pan range is refused, naming the step, and the pan's two keys
+    /// and ends, so the reader knows which settings to change.
     /// </summary>
     [Test]
     public void ASweepStepWiderThanTheRange_IsRefused()
     {
         var options = new ControllerOptions { SweepStepDegrees = 71 };
-        var wider = new SweepStepWiderThanRangeHoles(71, Range.Pan.MinDegrees, Range.Pan.MaxDegrees);
+        var wider = new SweepStepWiderThanRangeHoles(
+            71,
+            "Camera:Pan:MinDegrees",
+            Range.Pan.MinDegrees,
+            "Camera:Pan:MaxDegrees",
+            Range.Pan.MaxDegrees);
 
         var result = Validate(options);
 
@@ -151,7 +157,7 @@ public class ControllerOptionsValidatorTests
             MinDegrees = -2,
             MaxDegrees = 2
         };
-        var wider = new SweepStepWiderThanRangeHoles(5, -2, 2);
+        var wider = new SweepStepWiderThanRangeHoles(5, "Camera:Pan:MinDegrees", -2, "Camera:Pan:MaxDegrees", 2);
 
         var narrowTilt = Validate(options, new CameraOptions { Tilt = narrow });
         var narrowPan = Validate(options, new CameraOptions { Pan = narrow });

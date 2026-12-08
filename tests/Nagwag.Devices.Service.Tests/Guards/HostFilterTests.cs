@@ -1,5 +1,5 @@
-using Nagwag.Devices.Contract.Aim;
 using Microsoft.AspNetCore.Http;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Tests.State;
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
@@ -11,8 +12,8 @@ namespace Nagwag.Devices.Service.Control;
 /// <summary>
 /// Checks the controller's numbers as the service starts: each wait is one the device's clock can make and each other
 /// number more than zero, the sensors are read faster than the window that judges them, Recovery turns back before
-/// its clear period ends, the sweep step fits the camera's range, and the interaction distance is within the radar's
-/// own reach.
+/// its clear period ends, the sweep step fits the camera's pan range, and the interaction distance is within the
+/// radar's own reach.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -75,7 +76,7 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
             yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter);
         }
 
-        // Recovery turns back to straight ahead once it has observed, so that must come before its clear period ends.
+        // Recovery turns back home once it has observed, so that must come before its clear period ends.
         if (options.RecoveryObserveTime >= options.ClearPeriod)
         {
             var notShorter = new ObserveTimeNotShorterHoles(options.RecoveryObserveTime, options.ClearPeriod);
@@ -86,7 +87,12 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
         var range = camera.Value.Pan;
         if (options.SweepStepDegrees > range.MaxDegrees - range.MinDegrees)
         {
-            var wider = new SweepStepWiderThanRangeHoles(options.SweepStepDegrees, range.MinDegrees, range.MaxDegrees);
+            var wider = new SweepStepWiderThanRangeHoles(
+                options.SweepStepDegrees,
+                CameraOptions.MinKeyOf(AimAxis.Pan),
+                range.MinDegrees,
+                CameraOptions.MaxKeyOf(AimAxis.Pan),
+                range.MaxDegrees);
             yield return MessageText.Format(ControllerSettingsMessage.SweepStepWiderThanRange, wider);
         }
 

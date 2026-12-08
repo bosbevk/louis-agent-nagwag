@@ -1,5 +1,5 @@
-using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.State;

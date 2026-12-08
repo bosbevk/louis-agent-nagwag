@@ -1,14 +1,14 @@
-using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
-using Nagwag.Devices.Service.Messages.Control;
-using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 using static Nagwag.Devices.Contract.State.OperatingState;
