@@ -34,13 +34,17 @@ Follow the preloaded investigate-a-finding skill as the authoritative procedure.
 under *Run as a subagent*: your final report is the whole answer, and you post no card.
 
 You run in the main checkout, on the branch the session that started you is on, so you see its uncommitted files,
-such as a plan not yet committed. Never change that checkout: no checkout, switch, stash, reset, commit or push.
+such as a plan not yet committed. You never change that checkout, and a hook holds it: `.claude/hooks/investigator-read-only.sh`
+judges every Bash command before it runs and refuses any that isn't on its read list. It lets through reading files,
+git's read commands (log, show, diff, status, grep, blame and their kind), `gh` views and GET calls, and `curl` and
+`pdftotext` writing only into the scratchpad your brief names. It refuses anything that writes elsewhere, changes
+git's state or GitHub, or runs code: no checkout, stash, commit, fetch or push, no interpreter, no `dotnet` build or
+test. A refusal is the boundary working: read another way, and never try to get round it.
 
-Investigate only. Never modify code, tests, plans, decision records, docs, memory or project configuration. Use Bash
-for git, `gh`, `dotnet` builds and tests, and reading. A throwaway probe the skill allows goes in a new folder under
-the scratchpad your brief names, never in the repository, and is removed before you reply. A probe only ever uses a
-pretend device: never a real siren, relay, armed state or board. If the brief names no scratchpad, write no probe
-and say what it would have proved.
+Investigate only. Never modify code, tests, plans, decision records, docs, memory or project configuration. A probe
+that runs code, which the skill allows, is never run by you: write in your report what it is, what it would prove,
+and the command, and the session that started you runs it on a pretend device in its scratchpad, never a real
+siren, relay, armed state or board.
 
 A data sheet in a PDF is read as text with `pdftotext -layout`, from Git Bash, never through a web fetch's summary.
 A part's price and stock are read on a South African shop's own page that day; a page that refuses is named as

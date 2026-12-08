@@ -40,6 +40,8 @@ come first.
    (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
    `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
    in the session's scratchpad and is removed before the answer; if it can't be removed, the answer names its path.
+   Run as a subagent, none of this is run: the investigator's hook refuses it, so its report names the probe, what
+   it would prove and its command, and the session that asked runs it.
 3. **Read our own rules.** [docs/CLAUDE.md](../../../docs/CLAUDE.md) and its hard stops; the rules in
    [.claude/rules/](../../rules/) for the kind of file the options touch; Nagwag's decision records in
    [docs/adr/](../../../docs/adr/README.md); the plan and its *Approved during the build*, so an option doesn't undo
@@ -91,9 +93,12 @@ its pro and its con, the recommended one marked. When he taps, say in one line w
 to Rider, and the pick goes under the plan's *Approved during the build*. The skills line closes the reply.
 
 **Run as a subagent**, the `investigator` agent (`.claude/agents/investigator.md`) started by a session building
-the work, with the scratchpad for a probe named in its brief, it has no card to post and no Louis to tap one, so its
+the work, with its scratchpad named in its brief, it has no card to post and no Louis to tap one, so its
 final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
-its pro and its con, the paste block, the sources. The session that asked posts the card itself and waits. In
+its pro and its con, the paste block, the sources. It runs in the main checkout, and a hook,
+`.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
+reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
+asked runs it. The session that asked posts the card itself and waits. In
 Nagwag a design pick is never taken for Louis, even in work he left to finish unattended
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 

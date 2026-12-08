@@ -16,7 +16,7 @@ needed, and the ones that must never be missed are loaded always.
 | For a job | `skills/{name}/SKILL.md` | Its description is always in view. Its body loads when Claude judges the job matches, or when someone types `/name` |
 | For a reviewer | `agents/code-reviewer.md` and `agents/boundary-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads its review skill whole, and may use only Read, Grep, Glob, Bash, Write, WebFetch, WebSearch and Rider's eight read tools (`get_file_problems`, `lint_files`, `search_symbol`, `get_symbol_info`, `search_text`, `search_regex`, `findTests`, `get_project_problems`): no agent of its own, no other MCP tool and no edit tool | When a thread starts the agent for a review, in two turns: a check-in that uses no tool, whose model and effort Louis reads in `/tasks`, then on Opus 5.5 at high the review, sent to the same agent (`skills/review-the-code/check-in.md`); its skill is its procedure, and it reviews directly |
 | For a plan's review | `agents/plan-reviewer.md`, a subagent that pins Opus 5.5 at high, preloads `review-a-plan` whole, runs in a temporary Git worktree of its own, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with `disallowedTools` taking Write and Edit away. It checks out the exact commit of the plan its brief names, writes no file, and replies with the review file's text, which the session that started it saves in its scratchpad. Rider's tools answer for the main checkout, not its worktree | When a thread has written a plan and committed it, as `review-a-plan`'s third stop says; its skill is its procedure, and it reviews directly |
-| For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the branch and a plan not yet committed; it is told never to change that checkout, to spend no money, and to put a probe only in the scratchpad its brief names | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
+| For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the branch and a plan not yet committed. A `PreToolUse` hook in `settings.json`, `hooks/investigator-read-only.sh`, which acts only on its calls, holds it to reading there: every Bash command it gives is judged before it runs, and one that could write outside its scratchpad, change git's state or GitHub, or run code is refused. It spends no money, and a probe that runs code is named in its report for the session to run | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
 
 Two rules follow from the first three rows.
 
@@ -64,7 +64,17 @@ writes it itself. So the guard needs no exception and stays as strict as it is: 
 such as a Rider session saving a body copied with the footer in it, is refused, and the body is sent again without it.
 The exception is the platform's own line, never a permission to write one.
 
-They are extra safeguards and not where the rule lives. No hook of either kind runs in a cloud thread, which a
+`investigator-read-only.sh` guards another rule. It is named in `settings.json` before every Bash and PowerShell
+command, and a subagent's command fires it too, carrying the agent's name, so it judges only the investigator's
+commands and lets every other caller's pass at once. Taking Write and Edit
+away from an agent doesn't stop a shell command from writing, and the investigator works in the main checkout, so the
+hook holds it to reading. It splits a command the way the shell does, quotes and all, and lets it run only when every
+part is a program on its read list, used to read: files, git's history, GitHub's pages, and `curl` or `pdftotext`
+writing only into the session's scratchpad. Anything else is refused with code 2, a failure of the hook itself too,
+since Claude Code lets a call run when its hook fails any other way. `test-investigator-read-only.sh` holds its
+cases, the commands it must let run and the ones it must refuse.
+
+The hooks for Louis's commit rule are extra safeguards and not where that rule lives. No hook of either kind runs in a cloud thread, which a
 check on 5 December 2026 confirmed in a cloud session on Nagwag alone; that session's own instructions even asked
 for the lines the rule forbids. Claude Code's guard does not run for Rider's own git window, though git's hook does.
 Neither can see a pull request's body read from a file. If the guard fails to run, Claude Code blocks the call
