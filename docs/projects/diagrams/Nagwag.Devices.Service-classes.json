@@ -264,7 +264,7 @@
         "members": [
           "+Capture",
           "+AimAt(aim), Move(axis, degrees)",
-          "+AimingAt, MovingAxis, MovingTo"
+          "Aiming(aim), Moving(axis, degrees), Capturing"
         ]
       },
       {

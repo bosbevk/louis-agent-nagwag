@@ -300,7 +300,8 @@ front of it, the SDK answers such a call itself with "An error occurred invoking
 
 A motor must never be told two things at once, and MCP's server handles requests side by side. A picture taken
 mid-turn would show neither angle, too. So the camera does one job at a time. `CameraWork` knows the job under way, a
-`CameraJob`: the controller's aim of the whole head, a caller's move of one axis, or a picture. A job that arrives
+`CameraJob`: the controller's aim of the whole head, a caller's move of one axis, or a picture, each a shape of its
+own, so no job can be two at once or none. A job that arrives
 while another is under way is refused at once, marked `isError`, and never reaches the camera. The refusal comes
 from `CameraBusy`, the job under way, which says what it is. The controller's aim names both its angles: "The camera
 is still turning to pan 20 and tilt 0 degrees. Ask again once it has stopped." A caller's move names its axis: "The
@@ -1174,7 +1175,7 @@ This is the place to look things up.
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
-| `Tools/CameraJob.cs` | One job for the camera: the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, or `Capture`, a picture |
+| `Tools/CameraJob.cs` | One job for the camera, a closed set of three records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, or `Capture`, a picture: `Aiming`, `Moving` and `Capturing` |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |

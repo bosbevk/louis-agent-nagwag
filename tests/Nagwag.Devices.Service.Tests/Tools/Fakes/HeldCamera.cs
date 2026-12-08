@@ -85,6 +85,11 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     /// <summary>Done once a turn's or a picture's token was cancelled and the camera stopped.</summary>
     public Task Cancelled => _cancelled.Task;
 
+    /// <summary>
+    /// Runs as each aim reaches the camera, before it is held, so a test can see who was asking then.
+    /// </summary>
+    public Action? WhenAimed { get; set; }
+
     /// <summary>Lets the work under way finish, and every turn or picture after it finish at once.</summary>
     public void LetGo() => _letGo.TrySetResult();
 
@@ -93,6 +98,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     {
         // Recorded before it is counted, so a test that sees the count also sees the aim.
         Record(aim);
+        WhenAimed?.Invoke();
         Volatile.Write(ref _aimAsked, aim);
         Interlocked.Increment(ref _asked);
         _turning.TrySetResult();

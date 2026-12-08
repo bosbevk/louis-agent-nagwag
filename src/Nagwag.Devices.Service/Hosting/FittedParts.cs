@@ -82,15 +82,12 @@ internal sealed class FittedParts
     private static void AddCamera(IServiceCollection services, ICamera camera)
     {
         // The camera's ranges are an option from its settings, checked against the camera's reach as the service
-        // starts, so a range the camera can't keep stops it before it serves a call. The section is bound strictly:
-        // a key under it that no setting has, an old one too, stops the start instead of being dropped, so a narrowed
-        // range can't silently widen back. The camera is held as a camera, never as a bare aim mount, so another part
-        // that turns can't stand in for it.
+        // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
+        // strictly. The camera is held as a camera, never as a bare aim mount, so another part that turns can't
+        // stand in for it.
         services.AddSingleton(camera);
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
-        services.AddOptions<CameraOptions>()
-            .BindConfiguration(CameraOptions.Section, binder => binder.ErrorOnUnknownConfiguration = true)
-            .ValidateOnStart();
+        CameraOptions.AddTo(services).ValidateOnStart();
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
         // range and the radar's own reach. A camera's profile always brings the presence sensor.

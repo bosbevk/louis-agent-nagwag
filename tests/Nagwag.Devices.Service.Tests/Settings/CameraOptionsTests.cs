@@ -50,16 +50,15 @@ public class CameraOptionsTests
     }
 
     /// <summary>
-    /// The camera's settings bound from these keys alone, as the service binds its section, strictly, with no
-    /// appsettings.json behind them.
+    /// The camera's settings bound from these keys alone, by the same call the service makes, with no appsettings.json
+    /// behind them.
     /// </summary>
     private static CameraOptions BoundFrom(Dictionary<string, string?> keys)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(keys).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
-        services.AddOptions<CameraOptions>()
-            .BindConfiguration(CameraOptions.Section, binder => binder.ErrorOnUnknownConfiguration = true);
+        CameraOptions.AddTo(services);
         return services.BuildServiceProvider().GetRequiredService<IOptions<CameraOptions>>().Value;
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Devices.Service.Settings;
@@ -24,6 +25,14 @@ public sealed record CameraOptions
     /// binding never takes it for a key.
     /// </summary>
     public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
+
+    /// <summary>
+    /// Adds these settings to a program, bound from their section strictly: a key under it that no setting has stops
+    /// the start instead of being dropped, so a narrowed range can't silently widen back.
+    /// </summary>
+    public static OptionsBuilder<CameraOptions> AddTo(IServiceCollection services) =>
+        services.AddOptions<CameraOptions>()
+            .BindConfiguration(Section, binder => binder.ErrorOnUnknownConfiguration = true);
 
     /// <summary>The two keys that set this axis, such as Camera:Tilt:MinDegrees and Camera:Tilt:MaxDegrees.</summary>
     public static AxisKeys KeysOf(AimAxis axis) =>

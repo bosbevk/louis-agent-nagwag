@@ -810,7 +810,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M2651 3279H2966" />
       <text class="cls-member" x="2651" y="3297" text-anchor="start">Capture</text>
       <text class="cls-member" x="2651" y="3311" text-anchor="start">AimAt(aim), Move(axis, degrees)</text>
-      <text class="cls-member" x="2651" y="3325" text-anchor="start">AimingAt, MovingAxis, MovingTo</text>
+      <text class="cls-member" x="2651" y="3325" text-anchor="start">Aiming(aim), Moving(axis, degrees), Capturing</text>
       <rect class="cls-cover" x="2637" y="3434" width="343" height="110" rx="14" />
       <rect class="mrq-glass" x="2637" y="3434" width="343" height="110" rx="14" />
       <rect class="mrq-edge" x="2661" y="3433.5" width="295" height="1.6" rx="0" />

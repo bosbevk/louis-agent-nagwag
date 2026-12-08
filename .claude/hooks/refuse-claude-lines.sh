@@ -82,7 +82,7 @@ if $runs_git; then
     if has "${git_then}(commit|merge|pull|rebase)${verb_end}"; then
         hooks="$(git -C "$repo" config --local core.hooksPath || true)"
         if ! leads_to_our_hooks "$hooks" || [ ! -f "$repo/.githooks/commit-msg" ]; then
-            refuse "Refused: git's own hook is not switched on here (core.hooksPath is '${hooks:-unset}', not .githooks), so nothing would check this commit's author and message. $rule Run: git config --local core.hooksPath .githooks, then run the command again."
+            refuse "Refused: git's own hook is not switched on here (core.hooksPath is '${hooks:-unset}', not this repository's .githooks, by that name or its absolute path), so nothing would check this commit's author and message. $rule Run: git config --local core.hooksPath .githooks, then run the command again."
         fi
     fi
 fi

@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -287,7 +289,7 @@ public class SweepTests
 
     /// <summary>
     /// Watching, then Fault on the speaker, then the parts back through Boot to Watching: nothing moves in Fault or
-    /// Boot, and the first move after is one aim home from where the sweep left the head.
+    /// Boot, and the first move after is one aim home from where the sweep left the head, asked in Watching.
     /// </summary>
     [Test]
     public async Task AfterFaultAndBoot_TheFirstMoveIsOneAimHome()
@@ -300,6 +302,8 @@ public class SweepTests
 
         rig.Register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
         await rig.UntilAsync(Fault);
+        var askedIn = new ConcurrentQueue<OperatingState>();
+        camera.WhenAimed = () => askedIn.Enqueue(rig.States.Current);
         var beforeFault = camera.Asked;
         await rig.PassTimeAsync(AWhile);
         var inFault = camera.Asked;
@@ -311,6 +315,7 @@ public class SweepTests
         {
             Assert.That(inFault, Is.EqualTo(beforeFault));
             Assert.That(camera.AimsAsked[inFault], Is.EqualTo(AimAngles.Home));
+            Assert.That(askedIn.First(), Is.EqualTo(Watching));
         });
     }
 
