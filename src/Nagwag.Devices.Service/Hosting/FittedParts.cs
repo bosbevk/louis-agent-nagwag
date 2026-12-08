@@ -202,16 +202,16 @@ internal sealed class FittedParts
         return all.Where(fitting => fitting.IsGiven);
     }
 
-    /// <summary>The camera's tools, within the range its checked settings give.</summary>
+    /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var range = services.GetRequiredService<IOptions<CameraOptions>>().Value.Pan.Range;
+        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.Ranges;
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(range, camera, store, address, work, calls);
+        return new CameraTools(ranges, camera, store, address, work, calls);
     }
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>

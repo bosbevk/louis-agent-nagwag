@@ -31,7 +31,7 @@ public sealed class CameraTools
     /// <summary>The part a picture asks.</summary>
     private static readonly DevicePart[] Module = [DevicePart.CameraModule];
 
-    private readonly AngleRange _limits;
+    private readonly AimReach _ranges;
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
@@ -39,13 +39,13 @@ public sealed class CameraTools
     private readonly PartCalls _calls;
 
     /// <summary>
-    /// The camera's tools, for a camera that turns within these limits, keeps its pictures here, does one job at a
+    /// The camera's tools, for a camera that moves within these ranges, keeps its pictures here, does one job at a
     /// time by the work it is given, and is asked only through the calls that mark a failed part down.
     /// </summary>
-    public CameraTools(AngleRange limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
+    public CameraTools(AimReach ranges, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
         PartCalls calls)
     {
-        _limits = limits;
+        _ranges = ranges;
         _camera = camera;
         _store = store;
         _address = address;
@@ -106,28 +106,30 @@ public sealed class CameraTools
 
         // Past the range the camera is never asked: the caller hears why, marked as an error, so it can't be read as
         // a turn that happened.
-        if (!_limits.Allows(degrees))
+        var range = _ranges.Pan;
+        if (!range.Allows(degrees))
         {
-            var pastLimit = new PanPastLimitHoles(degrees, _limits.MinDegrees, _limits.MaxDegrees);
+            var pastLimit = new PanPastLimitHoles(degrees, range.MinDegrees, range.MaxDegrees);
             var refusal = MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit);
             return Answer(refusal, isError: true);
         }
 
         // In a state left since the call was let in, or while the camera is busy, the pan is refused, saying why, and
         // the camera isn't asked.
-        var turn = CameraJob.TurnTo(degrees);
+        var turn = CameraJob.Move(AimAxis.Pan, degrees);
         if (!_work.TryTake(turn, ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
         // ends stops the motor, and a fault the head reports marks it down; however the pan ends, the camera is freed
         // for the next one. The tilt is read only once the job holds the camera, so no other move can change it, and
-        // kept as it is.
+        // kept as it is, or brought to its range's nearest end when the head was left outside it, so the one aim the
+        // camera is sent sits inside both ranges.
         try
         {
-            await _calls.RunAsync(Head,
-                token => _camera.AimAtAsync(_camera.Aim with { PanDegrees = degrees }, token),
-                joined.Token);
+            var kept = _camera.Aim;
+            var aim = new AimAngles(degrees, _ranges.Tilt.Nearest(kept.TiltDegrees));
+            await _calls.RunAsync(Head, token => _camera.AimAtAsync(aim, token), joined.Token);
         }
         finally
         {
@@ -163,7 +165,7 @@ public sealed class CameraTools
         // the camera is still held, so no pan can move it between the picture and the angle; however the picture
         // ends, the camera is freed.
         CameraFrame frame;
-        int degrees;
+        AimAngles aim;
         try
         {
             frame = await _calls.RunAsync(Module, _camera.CaptureAsync, joined.Token);
@@ -171,7 +173,7 @@ public sealed class CameraTools
             // A driver that answers after the call or its state ended answers for a state the camera has left, so
             // its picture is never kept, decided while the camera is still held.
             joined.Token.ThrowIfCancellationRequested();
-            degrees = _camera.Aim.PanDegrees;
+            aim = _camera.Aim;
         }
         finally
         {
@@ -194,7 +196,7 @@ public sealed class CameraTools
             MimeType = FrameResource.MimeType,
             Size = frame.Jpeg.Length
         };
-        var taken = FrameTakenHoles.Of(frame, degrees);
+        var taken = FrameTakenHoles.Of(frame, aim);
         var line = new TextContentBlock { Text = MessageText.Format(CameraToolMessage.FrameTaken, taken) };
         return new CallToolResult { Content = [link, line] };
     }

@@ -261,8 +261,8 @@
         "kind": "record",
         "members": [
           "+Capture",
-          "+TurnTo(degrees)",
-          "+TurningTo"
+          "+AimAt(aim), Move(axis, degrees)",
+          "+AimingAt, MovingAxis, MovingTo"
         ]
       },
       {
@@ -355,7 +355,8 @@
         "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
-          "PanPastLimit, CameraTurning, CameraCapturing",
+          "PanPastLimit, CameraTurning, CameraAiming",
+          "CameraCapturing, StateChanged",
           "FrameTooLarge, FrameTaken"
         ]
       },

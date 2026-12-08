@@ -40,11 +40,15 @@ it also holds one move at a time: a second pan while the camera turns answers an
 reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
 and once a pan ends, however it ends, the camera takes the next. Each call there is let in under the camera's state
 now by `Admitting`, a filter that stands in for the gate. A pan with no ticket is refused and
-the camera stays put, and so is one let in under a state the camera has since left, refused as stale.
+the camera stays put, and so is one let in under a state the camera has since left, refused as stale. `HeldCamera`
+counts every read of where its head stopped, so the tests hold that a pan refused as busy or stale never reads it,
+and that a pan the camera takes reads it once, after the take: with the head left at pan 20 and tilt 10, a pan to 5
+reaches the camera as one aim of pan 5 and tilt 10. A tilt inside its range is kept exactly, and one the head was
+left outside, at 30 or -30 against a range of -10 to 10, is brought to that range's nearest end in the same aim.
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type
-`image/jpeg` and the picture's size, with a line saying when, in UTC, and at what angle it was taken; and that
+`image/jpeg` and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; and that
 reading the link gives the very picture the pretend camera showed. With `ReusingCamera`, a camera that writes every
 picture into one buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its
 size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
@@ -57,8 +61,9 @@ the stamp stays when the camera moves on afterwards.
 
 Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
-state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while the camera
-turns is refused naming the turn; and fifty asking at once get one take. With `HeldCamera`, a turn under way whose
+state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while a caller moves
+the pan or the tilt is refused naming that axis and its angle, and while the controller aims the head naming both
+angles; and fifty asking at once get one take. With `HeldCamera`, a turn under way whose
 state ends stops where it reached, and the camera is free for the next job once it is let go. The controller's take,
 `TakeWhenFreeAsync`, waits while a caller's job holds the camera and takes it once freed, takes a free camera at
 once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that races
@@ -274,7 +279,7 @@ Its `Control/Work/` tests hold the controller's own work, through `ControllerRig
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
 back, two seconds between turns, someone sensed and a required part lost mid-turn each stopping the turn where it
 reached with none after, the pretend head failing marking the head down and bringing Fault with nothing held or
-logged, a caller's pan refused as turning while the controller turns, and the controller's next turn waiting for a
+logged, a caller's pan refused while the controller turns, naming the pan and tilt it is turning to, and the controller's next turn waiting for a
 caller's job. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, and staying put when someone
 is sensed first. `HeadTurnsTests` holds a driver's own failure, a cancellation it makes itself included, coming out
 as the head's turn failing with the driver's inside, while a part's fault and a turn the stop or the state's end cuts

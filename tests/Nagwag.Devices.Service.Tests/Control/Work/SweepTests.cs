@@ -145,15 +145,15 @@ public class SweepTests
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
 
-        var taken = rig.Work.TryTake(CameraJob.TurnTo(20), rig.States.Ticket, CancellationToken.None, out var joined,
-            out var refusal);
+        var taken = rig.Work.TryTake(CameraJob.Move(AimAxis.Pan, 20), rig.States.Ticket, CancellationToken.None,
+            out var joined, out var refusal);
 
-        var turning = new CameraTurningHoles(5);
+        var aiming = new CameraAimingHoles(5, 0);
         Assert.Multiple(() =>
         {
             Assert.That(taken, Is.False);
             Assert.That(joined, Is.Null);
-            Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
+            Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraAiming, aiming)));
         });
     }
 

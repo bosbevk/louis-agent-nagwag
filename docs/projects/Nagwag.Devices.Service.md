@@ -249,12 +249,18 @@ The service serves MCP stateless, so each request stands alone.
 ### 4. A pan inside the range
 
 The client calls `camera_set_pan` with `degrees` set to 30. The camera is in Detection, a state that allows a pan, so
-the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the range first, an `AngleRange`, which
-answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take the camera for
-this job, a `CameraJob` turning to 30, under the call's ticket. The camera is free, so the pan goes ahead.
+the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the pan's range first, an
+`AngleRange`, which answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take
+the camera for this job, a `CameraJob` moving the pan to 30, under the call's ticket. The camera is free, so the pan
+goes ahead.
 
-The tool asks the camera to turn, passing on the call's cancellation token. Once the turn is done, however it ended,
-the camera is freed for the next pan. The answer is the angle the camera now faces, `30`, as plain text.
+Only now, with the camera held, does the tool read where the head stopped, for the tilt it keeps. Reading it any
+earlier could see a tilt another job was about to change, and a pan refused as busy or stale never reads it at all.
+A tilt inside its range is kept as it is. A tilt outside it, left there before the settings were narrowed, is brought
+to the range's nearest end, so the one aim the camera is sent, pan 30 with that tilt, sits inside both ranges and the
+head only ever moves inward. The tool asks the camera to aim, passing on the call's cancellation token. Once the move
+is done, however it ended, the camera is freed for the next job. The answer is the pan the camera now faces, `30`, as
+plain text.
 
 ### 5. A pan past the limit, refused with isError
 
@@ -277,10 +283,11 @@ front of it, the SDK answers such a call itself with "An error occurred invoking
 
 A motor must never be told two things at once, and MCP's server handles requests side by side. A picture taken
 mid-turn would show neither angle, too. So the camera does one job at a time. `CameraWork` knows the job under way, a
-`CameraJob`: a turn to an angle, or a picture. A job that arrives while another is under way is refused at once,
-marked `isError`, and never reaches the camera. The refusal comes from `CameraBusy`, the job under way, which says
-what it is. A turn under way names its angle: "The camera is still turning to 20 degrees. Ask again once it has
-stopped." A picture under way says so: "The camera is taking a picture. Ask again once it has taken it." That holds
+`CameraJob`: the controller's aim of the whole head, a caller's move of one axis, or a picture. A job that arrives
+while another is under way is refused at once, marked `isError`, and never reaches the camera. The refusal comes
+from `CameraBusy`, the job under way, which says what it is. The controller's aim names both its angles: "The camera
+is still turning to pan 20 and tilt 0 degrees. Ask again once it has stopped." A caller's move names its axis: "The
+camera is still turning its pan to 20 degrees. Ask again once it has stopped." A picture under way says so: "The camera is taking a picture. Ask again once it has taken it." That holds
 for a pan during a picture, a picture during a pan and a second picture during the first.
 
 That's the Balking pattern: act only in the state that allows it, and refuse otherwise. The class's own summary gives
@@ -330,8 +337,8 @@ collector frees the memory later; the bytes aren't wiped first.
 
 The answer is two parts. The first is a `resource_link`, MCP's way of pointing at a resource without sending it, to
 `nagwag://camera/{deviceId}/frames/{captureId}`. It carries the type `image/jpeg` and the picture's size in bytes.
-The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing 20 degrees.", the time in UTC as ISO 8601 to
-the second.
+The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing pan 20 and tilt -5 degrees.", the time in UTC
+as ISO 8601 to the second, and both angles, read while the camera is still held.
 
 The picture itself never travels in the tool's answer. Whoever needs it reads it through the link, so a caller that
 only needs to know a picture was taken doesn't pay for moving its bytes. The address names a picture and grants
@@ -1140,7 +1147,7 @@ This is the place to look things up.
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
-| `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
+| `Tools/CameraJob.cs` | One job for the camera: the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, or `Capture`, a picture |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
@@ -1172,7 +1179,7 @@ This is the place to look things up.
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
-| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
+| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
@@ -1268,7 +1275,10 @@ under the camera's state now by `Admitting`, a filter that stands in for the gat
 listing with its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't
 a whole number refused before the camera is asked, and a cancelled pan. It holds too that a pan with no ticket is
 refused with the camera unmoved, and that one let in under a state the camera has since left is refused as stale.
-`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
+It holds that the head is read only after the take, once, never by a pan refused as busy or stale, that a pan keeps
+the tilt it read as one aim, and that a kept tilt outside its range is brought to the range's nearest end.
+`HeldCamera` is a camera those tests keep mid-turn, or mid-picture, and it counts every read of where its head
+stopped. It and the other test doubles, `HeldSensor`,
 `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
 fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
@@ -1328,7 +1338,8 @@ turn with a token joined to the lease, a cancelled call cancelling that token, a
 with the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as
 speaking, and one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Tools/`, holds the camera's
 work the same way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan
-does, and frees the camera for the next job. It holds the controller's take too: it waits while a caller's job holds
+does, and frees the camera for the next job. Its refusals name what is under way: a caller's move by its axis and
+angle, the controller's aim by both its angles. It holds the controller's take too: it waits while a caller's job holds
 the camera and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes
 or the service stops, and never misses a free that races it, over two hundred rounds.
 `DriverFaultTests`, in `Tools/`, fails a part the register holds ok while its tool's call is under way, through the
@@ -1558,8 +1569,8 @@ another clock, such as `BrokenClock`. The `Control/Work/` tests hold the control
 isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
 and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
-head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning
-while the controller turns, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
+head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused while the
+controller turns, naming the pan and the tilt it is turning to, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
 the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
 `HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
 makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as

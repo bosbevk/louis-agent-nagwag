@@ -13,7 +13,6 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -28,7 +27,7 @@ public class CameraToolsTests
 {
     private const string SetPan = "camera_set_pan";
 
-    private static readonly AngleRange EyeRange = new(-35, 35);
+    private static readonly AimReach EyeRanges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -217,7 +216,8 @@ public class CameraToolsTests
         await using var mcp = await ServedAsync(camera);
         var first = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
-        var turning = new CameraTurningHoles(30);
+        var turning = new CameraTurningHoles("pan", 30);
+        var readsBefore = camera.AimReads;
 
         var second = await PanAsync(mcp.Client, -30);
 
@@ -227,9 +227,88 @@ public class CameraToolsTests
             Assert.That(TextOf(second),
                 Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
             Assert.That(camera.Asked, Is.EqualTo(1));
+            Assert.That(camera.AimReads, Is.EqualTo(readsBefore), "the refused pan read the head");
         });
         camera.LetGo();
         Assert.That(TextOf(await first), Is.EqualTo("30"));
+    }
+
+    /// <summary>
+    /// A pan let in under a state the camera has since left is refused before the head is read: the tilt it would
+    /// keep is read only once the camera is held.
+    /// </summary>
+    [Test]
+    public async Task APanFromAStateLeft_NeverReadsTheHead()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        var inBoot = _states.Ticket;
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: Admitting.Under(inBoot));
+
+        var result = await PanAsync(mcp.Client, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(camera.AimReads, Is.Zero);
+            Assert.That(camera.Asked, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// Once the controller has left the head at pan 20 and tilt 10, a caller's pan to 5 reaches the camera as one aim
+    /// of pan 5 and tilt 10, the head read once, after the camera was taken.
+    /// </summary>
+    [Test]
+    public async Task APan_ReachesTheCameraAsOneAim_KeepingTheTiltItRead()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        var work = new CameraWork(_states);
+        using (await work.TakeWhenFreeAsync(CameraJob.AimAt(new AimAngles(20, 10)), _states.Ticket,
+                   CancellationToken.None))
+        {
+            camera.Place(new AimAngles(20, 10));
+            work.Free();
+        }
+
+        var tools = new CameraTools(EyeRanges, camera, _store, new FrameAddress("camera"), work,
+            LonePartCalls.Create());
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
+        var pan = PanAsync(mcp.Client, 5);
+        await camera.Turning.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.AimAsked, Is.EqualTo(new AimAngles(5, 10)));
+            Assert.That(camera.AimReads, Is.EqualTo(1));
+        });
+        camera.LetGo();
+        await pan;
+    }
+
+    /// <summary>
+    /// The tilt a pan keeps is kept exactly when it sits inside the tilt's range, and is brought to the range's
+    /// nearest end when the head was left outside it, in the same one aim.
+    /// </summary>
+    [TestCase(8, 8)]
+    [TestCase(-10, -10)]
+    [TestCase(30, 10)]
+    [TestCase(-30, -10)]
+    public async Task APan_KeepsATiltInsideItsRange_AndBringsOneOutsideToItsNearestEnd(int tilt, int reached)
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        camera.Place(new AimAngles(0, tilt));
+        camera.LetGo();
+        var narrowTilt = EyeRanges with { Tilt = new AngleRange(-10, 10) };
+        await using var mcp = await ServedAsync(camera, narrowTilt);
+
+        var result = await PanAsync(mcp.Client, 5);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(camera.AimAsked, Is.EqualTo(new AimAngles(5, reached)));
+        });
     }
 
     /// <summary>A pan past the range while the camera is turning is refused for the range, not for the turn.</summary>
@@ -344,15 +423,18 @@ public class CameraToolsTests
     }
 
     /// <summary>
-    /// The camera's tools for this camera, within the eye's range, keeping pictures in the test's store.
+    /// The camera's tools for this camera, within these ranges or the eye's, keeping pictures in the test's store.
     /// </summary>
-    private IEnumerable<McpServerTool> ToolsFor(ICamera camera) =>
-        new CameraTools(EyeRange, camera, _store, new FrameAddress("camera"), new CameraWork(_states),
+    private IEnumerable<McpServerTool> ToolsFor(ICamera camera, AimReach? ranges = null) =>
+        new CameraTools(ranges ?? EyeRanges, camera, _store, new FrameAddress("camera"), new CameraWork(_states),
             LonePartCalls.Create()).ServerTools;
 
-    /// <summary>The camera's tools for this camera, each call let in under the camera's state now.</summary>
-    private Task<InMemoryMcp> ServedAsync(ICamera camera) =>
-        InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: Admitting.Now(_states));
+    /// <summary>
+    /// The camera's tools for this camera, within these ranges or the eye's, each call let in under the camera's
+    /// state now.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(ICamera camera, AimReach? ranges = null) =>
+        InMemoryMcp.StartAsync(ToolsFor(camera, ranges), [], filters: Admitting.Now(_states));
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

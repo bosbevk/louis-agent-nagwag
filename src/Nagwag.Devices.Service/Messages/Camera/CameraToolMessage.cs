@@ -12,9 +12,15 @@ public enum CameraToolMessage
     [Holes(typeof(PanPastLimitHoles))]
     PanPastLimit,
 
-    [Description("The camera is still turning to {Degrees} degrees. Ask again once it has stopped.")]
+    [Description("The camera is still turning its {Axis} to {Degrees} degrees. Ask again once it has stopped.")]
     [Holes(typeof(CameraTurningHoles))]
     CameraTurning,
+
+    [Description("""
+        The camera is still turning to pan {PanDegrees} and tilt {TiltDegrees} degrees. Ask again once it has stopped.
+        """)]
+    [Holes(typeof(CameraAimingHoles))]
+    CameraAiming,
 
     [Description("The camera is taking a picture. Ask again once it has taken it.")]
     CameraCapturing,
@@ -28,7 +34,7 @@ public enum CameraToolMessage
     [Holes(typeof(FrameTooLargeHoles))]
     FrameTooLarge,
 
-    [Description("Taken at {TakenAtUtc}, facing {Degrees} degrees.")]
+    [Description("Taken at {TakenAtUtc}, facing pan {PanDegrees} and tilt {TiltDegrees} degrees.")]
     [Holes(typeof(FrameTakenHoles))]
     FrameTaken
 }

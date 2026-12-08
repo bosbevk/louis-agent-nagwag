@@ -34,7 +34,7 @@ public class CaptureFrameTests
     private const string CaptureFrame = "camera_capture_frame";
     private const string SetPan = "camera_set_pan";
 
-    private static readonly AngleRange EyeRange = new(-35, 35);
+    private static readonly AimReach EyeRanges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
     private static readonly FrameAddress GateCamera = new("gate-camera");
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
@@ -89,15 +89,15 @@ public class CaptureFrameTests
 
     /// <summary>
     /// A picture answers a link to its address, a JPEG of its own size, and a line with when it was taken, in UTC,
-    /// and the angle the camera faced.
+    /// and both angles the camera faced.
     /// </summary>
     [Test]
     public async Task APicture_AnswersItsLink_AndWhenAndWhereItWasTaken()
     {
         var camera = new PretendCamera { Clock = _clock };
-        await camera.AimAtAsync(new AimAngles(20, 0), CancellationToken.None);
+        await camera.AimAtAsync(new AimAngles(20, -5), CancellationToken.None);
         await using var mcp = await ServedAsync(camera);
-        var taken = new FrameTakenHoles("2026-12-06T21:30:05Z", 20);
+        var taken = new FrameTakenHoles("2026-12-06T21:30:05Z", 20, -5);
 
         var result = await CaptureAsync(mcp.Client);
 
@@ -240,7 +240,7 @@ public class CaptureFrameTests
         await using var mcp = await ServedAsync(camera);
         var pan = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
-        var turning = new CameraTurningHoles(30);
+        var turning = new CameraTurningHoles("pan", 30);
 
         var result = await CaptureAsync(mcp.Client);
 
@@ -338,7 +338,7 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var tools = new CameraTools(EyeRange, camera, _store, GateCamera, new CameraWork(_states),
+        var tools = new CameraTools(EyeRanges, camera, _store, GateCamera, new CameraWork(_states),
             LonePartCalls.Create());
         return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
     }

@@ -15,11 +15,34 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     private readonly TaskCompletionSource _turning = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _capturing = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private AimAngles _aim = AimAngles.Home;
+    private AimAngles? _aimAsked;
     private int _asked;
     private int _capturesAsked;
+    private int _aimReads;
 
-    /// <inheritdoc />
-    public AimAngles Aim { get; private set; } = AimAngles.Home;
+    /// <summary>Where the head last stopped; each read is counted, so a test can see when a caller looked.</summary>
+    public AimAngles Aim
+    {
+        get
+        {
+            Interlocked.Increment(ref _aimReads);
+            return Volatile.Read(ref _aim);
+        }
+        private set => Volatile.Write(ref _aim, value);
+    }
+
+    /// <summary>How many times anything read where the head stopped.</summary>
+    public int AimReads => Volatile.Read(ref _aimReads);
+
+    /// <summary>The last aim that reached the camera, or nothing before the first.</summary>
+    public AimAngles? AimAsked => Volatile.Read(ref _aimAsked);
+
+    /// <summary>
+    /// Puts the head at this aim as though an earlier move had left it there, past the settings' ranges too, without
+    /// asking the camera or counting a read.
+    /// </summary>
+    public void Place(AimAngles aim) => Aim = aim;
 
     /// <inheritdoc />
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
@@ -50,6 +73,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     /// <inheritdoc />
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
+        Volatile.Write(ref _aimAsked, aim);
         Interlocked.Increment(ref _asked);
         _turning.TrySetResult();
 

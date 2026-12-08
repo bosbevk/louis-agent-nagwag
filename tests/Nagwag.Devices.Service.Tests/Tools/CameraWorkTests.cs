@@ -17,6 +17,9 @@ public class CameraWorkTests
     /// <summary>How long a test waits for what the camera does on its own, such as stopping.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>The aim the controller's takes turn to: pan 10, tilt 0.</summary>
+    private static readonly AimAngles Pan10 = new(10, 0);
+
     private CameraStates _states = null!;
     private CameraWork _work = null!;
 
@@ -68,7 +71,8 @@ public class CameraWorkTests
         var stale = _states.Ticket;
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
-        var taken = _work.TryTake(CameraJob.TurnTo(10), stale, CancellationToken.None, out var joined, out var refusal);
+        var taken = _work.TryTake(CameraJob.Move(AimAxis.Pan, 10), stale, CancellationToken.None, out var joined,
+            out var refusal);
         var next = _work.TryTake(CameraJob.Capture, _states.Ticket, CancellationToken.None, out var nextJoined, out _);
         nextJoined?.Dispose();
 
@@ -83,7 +87,7 @@ public class CameraWorkTests
     public void ATicketFromAnEarlierState_WhileTheCameraIsBusy_IsRefusedAsStale()
     {
         var stale = _states.Ticket;
-        TakeNow(CameraJob.TurnTo(20), out _);
+        TakeNow(CameraJob.Move(AimAxis.Pan, 20), out _);
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
         _work.TryTake(CameraJob.Capture, stale, CancellationToken.None, out _, out var refusal);
@@ -91,19 +95,38 @@ public class CameraWorkTests
         Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
     }
 
-    /// <summary>A ticket of the state now, while the camera turns, is refused saying where it is turning to.</summary>
-    [Test]
-    public void ATicketOfTheStateNow_WhileTheCameraTurns_IsRefusedAsTurning()
+    /// <summary>
+    /// A ticket of the state now, while a caller moves one axis, is refused naming that axis and where it is going,
+    /// the tilt as much as the pan.
+    /// </summary>
+    [TestCase(AimAxis.Pan, "pan")]
+    [TestCase(AimAxis.Tilt, "tilt")]
+    public void ATicketOfTheStateNow_WhileACallerMovesAnAxis_IsRefusedNamingIt(AimAxis axis, string wire)
     {
-        TakeNow(CameraJob.TurnTo(20), out _);
+        TakeNow(CameraJob.Move(axis, -20), out _);
 
         var taken = _work.TryTake(CameraJob.Capture, _states.Ticket, CancellationToken.None, out var joined,
             out var refusal);
 
-        var turning = new CameraTurningHoles(20);
+        var turning = new CameraTurningHoles(wire, -20);
         Assert.That(taken, Is.False);
         Assert.That(joined, Is.Null);
         Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
+    }
+
+    /// <summary>
+    /// While the controller aims the whole head, a caller is refused naming both angles it is turning to.
+    /// </summary>
+    [Test]
+    public async Task WhileTheControllerAims_ACallerIsRefusedNamingBothAngles()
+    {
+        using var joined = await _work.TakeWhenFreeAsync(CameraJob.AimAt(new AimAngles(20, -10)), _states.Ticket,
+            CancellationToken.None);
+
+        var taken = TakeNow(CameraJob.Move(AimAxis.Pan, 5), out var refusal);
+
+        Assert.That(taken, Is.False);
+        Assert.That(refusal, Is.EqualTo(AimingRefusal(new AimAngles(20, -10))));
     }
 
     /// <summary>Of many asking at once with a ticket of the state now, exactly one is given the camera.</summary>
@@ -136,7 +159,7 @@ public class CameraWorkTests
     public async Task AStateThatEnds_StopsItsTurnWhereItReached()
     {
         var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
-        _work.TryTake(CameraJob.TurnTo(30), _states.Ticket, CancellationToken.None, out var joined, out _);
+        _work.TryTake(CameraJob.Move(AimAxis.Pan, 30), _states.Ticket, CancellationToken.None, out var joined, out _);
         Assert.That(joined, Is.Not.Null);
         var pan = camera.AimAtAsync(new AimAngles(30, 0), joined!.Token);
         await camera.Turning.WaitAsync(Patience);
@@ -163,7 +186,7 @@ public class CameraWorkTests
     {
         Assert.That(TakeNow(CameraJob.Capture, out _), Is.True);
 
-        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.AimAt(Pan10), _states.Ticket, CancellationToken.None);
         await Task.Delay(TimeSpan.FromMilliseconds(50), CancellationToken.None);
         Assert.That(taking.IsCompleted, Is.False);
 
@@ -175,7 +198,7 @@ public class CameraWorkTests
         {
             Assert.That(joined.IsCancellationRequested, Is.False);
             Assert.That(asked, Is.False);
-            Assert.That(refusal, Is.EqualTo(TurningRefusal(10)));
+            Assert.That(refusal, Is.EqualTo(AimingRefusal(Pan10)));
         });
     }
 
@@ -183,7 +206,7 @@ public class CameraWorkTests
     [Test]
     public async Task TheControllersTake_OfAFreeCamera_GoesAheadAtOnce()
     {
-        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.AimAt(Pan10), _states.Ticket, CancellationToken.None);
 
         Assert.That(taking.IsCompletedSuccessfully, Is.True);
         (await taking).Dispose();
@@ -197,7 +220,7 @@ public class CameraWorkTests
     public void AStateThatChangesWhileTheControllerWaits_EndsTheWait_AndTakesNothing()
     {
         TakeNow(CameraJob.Capture, out _);
-        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.AimAt(Pan10), _states.Ticket, CancellationToken.None);
 
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
@@ -215,7 +238,7 @@ public class CameraWorkTests
     {
         using var stopping = new CancellationTokenSource();
         TakeNow(CameraJob.Capture, out _);
-        var taking = _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, stopping.Token);
+        var taking = _work.TakeWhenFreeAsync(CameraJob.AimAt(Pan10), _states.Ticket, stopping.Token);
 
         await stopping.CancelAsync();
 
@@ -243,7 +266,7 @@ public class CameraWorkTests
             var taking = Task.Run(async () =>
             {
                 await start.Task;
-                return await _work.TakeWhenFreeAsync(CameraJob.TurnTo(10), _states.Ticket, CancellationToken.None);
+                return await _work.TakeWhenFreeAsync(CameraJob.AimAt(Pan10), _states.Ticket, CancellationToken.None);
             });
 
             start.SetResult();
@@ -261,10 +284,10 @@ public class CameraWorkTests
         return taken;
     }
 
-    /// <summary>The refusal a caller hears while the camera turns to this angle.</summary>
-    private static string TurningRefusal(int degrees)
+    /// <summary>The refusal a caller hears while the controller aims the head at this aim.</summary>
+    private static string AimingRefusal(AimAngles aim)
     {
-        var turning = new CameraTurningHoles(degrees);
-        return MessageText.Format(CameraToolMessage.CameraTurning, turning);
+        var aiming = new CameraAimingHoles(aim.PanDegrees, aim.TiltDegrees);
+        return MessageText.Format(CameraToolMessage.CameraAiming, aiming);
     }
 }

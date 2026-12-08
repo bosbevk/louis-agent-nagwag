@@ -35,7 +35,7 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
         if (!options.Value.Ranges.Allows(aim))
             throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
 
-        using var joined = await work.TakeWhenFreeAsync(CameraJob.TurnTo(aim.PanDegrees), ticket, stoppingToken);
+        using var joined = await work.TakeWhenFreeAsync(CameraJob.AimAt(aim), ticket, stoppingToken);
         try
         {
             await calls.RunAsync(Head, token => camera.AimAtAsync(aim, token), joined.Token);
