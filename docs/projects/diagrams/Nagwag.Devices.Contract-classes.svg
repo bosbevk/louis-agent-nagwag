@@ -254,19 +254,20 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word quiet" x="859" y="1463" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip holds" x="340" y="1677" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="361.5" y="1689" text-anchor="middle">holds</text>
-      <rect class="cls-cover" x="0" y="28" width="322" height="152" rx="14" />
-      <rect class="mrq-glass" x="0" y="28" width="322" height="152" rx="14" />
-      <rect class="mrq-edge" x="24" y="27.5" width="274" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="46" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="64.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="52" y="56" text-anchor="start">DeviceTool</text>
-      <text class="pic-note" x="52" y="72" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M14 92H308" />
-      <text class="cls-member" x="14" y="110" text-anchor="start">CameraSetPan = camera_set_pan</text>
-      <text class="cls-member" x="14" y="124" text-anchor="start">CameraCaptureFrame = camera_capture_frame</text>
-      <text class="cls-member" x="14" y="138" text-anchor="start">MotionGetPresence = motion_get_presence</text>
-      <text class="cls-member" x="14" y="152" text-anchor="start">ThermalGetHotspots = thermal_get_hotspots</text>
-      <text class="cls-member" x="14" y="166" text-anchor="start">AudioSpeak = audio_speak</text>
+      <rect class="cls-cover" x="0" y="21" width="322" height="166" rx="14" />
+      <rect class="mrq-glass" x="0" y="21" width="322" height="166" rx="14" />
+      <rect class="mrq-edge" x="24" y="20.5" width="274" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="39" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="57.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="52" y="49" text-anchor="start">DeviceTool</text>
+      <text class="pic-note" x="52" y="65" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M14 85H308" />
+      <text class="cls-member" x="14" y="103" text-anchor="start">CameraSetPan = camera_set_pan</text>
+      <text class="cls-member" x="14" y="117" text-anchor="start">CameraSetTilt = camera_set_tilt</text>
+      <text class="cls-member" x="14" y="131" text-anchor="start">CameraCaptureFrame = camera_capture_frame</text>
+      <text class="cls-member" x="14" y="145" text-anchor="start">MotionGetPresence = motion_get_presence</text>
+      <text class="cls-member" x="14" y="159" text-anchor="start">ThermalGetHotspots = thermal_get_hotspots</text>
+      <text class="cls-member" x="14" y="173" text-anchor="start">AudioSpeak = audio_speak</text>
       <rect class="cls-cover" x="0" y="275" width="322" height="110" rx="14" />
       <rect class="mrq-glass" x="0" y="275" width="322" height="110" rx="14" />
       <rect class="mrq-edge" x="24" y="274.5" width="274" height="1.6" rx="0" />
@@ -311,18 +312,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="1042" text-anchor="start">LeftOut: each sensor not ok, its health</text>
       <text class="cls-member" x="14" y="1056" text-anchor="start">Unseen: MonitoringFault of each unseen</text>
       <text class="cls-member" x="14" y="1070" text-anchor="start">ChangedDuringRead: each whose trust moved</text>
-      <rect class="cls-cover" x="0" y="1165" width="322" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="1165" width="322" height="138" rx="14" />
-      <rect class="mrq-edge" x="24" y="1164.5" width="274" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="1183" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1201.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="52" y="1193" text-anchor="start">AimReach</text>
-      <text class="pic-note" x="52" y="1209" text-anchor="start">record</text>
-      <path class="cls-divide" d="M14 1229H308" />
-      <text class="cls-member" x="14" y="1247" text-anchor="start">Pan: AngleRange</text>
-      <text class="cls-member" x="14" y="1261" text-anchor="start">Tilt: AngleRange</text>
-      <text class="cls-member" x="14" y="1275" text-anchor="start">Allows(aim)</text>
-      <text class="cls-member" x="14" y="1289" text-anchor="start">For(axis)</text>
+      <rect class="cls-cover" x="0" y="1158" width="322" height="152" rx="14" />
+      <rect class="mrq-glass" x="0" y="1158" width="322" height="152" rx="14" />
+      <rect class="mrq-edge" x="24" y="1157.5" width="274" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="1176" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1194.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="52" y="1186" text-anchor="start">AimReach</text>
+      <text class="pic-note" x="52" y="1202" text-anchor="start">record</text>
+      <path class="cls-divide" d="M14 1222H308" />
+      <text class="cls-member" x="14" y="1240" text-anchor="start">Pan: AngleRange</text>
+      <text class="cls-member" x="14" y="1254" text-anchor="start">Tilt: AngleRange</text>
+      <text class="cls-member" x="14" y="1268" text-anchor="start">Allows(aim)</text>
+      <text class="cls-member" x="14" y="1282" text-anchor="start">Nearest(aim)</text>
+      <text class="cls-member" x="14" y="1296" text-anchor="start">For(axis)</text>
       <rect class="cls-cover" x="0" y="1412" width="322" height="96" rx="14" />
       <rect class="mrq-glass" x="0" y="1412" width="322" height="96" rx="14" />
       <rect class="mrq-edge" x="24" y="1411.5" width="274" height="1.6" rx="0" />
@@ -410,17 +412,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="516" y="1480" text-anchor="start">Column, Row, Width, Height</text>
       <text class="cls-member" x="516" y="1494" text-anchor="start">wholly on the grid</text>
       <text class="cls-member" x="516" y="1508" text-anchor="start">PeakCelsius, finite</text>
-      <rect class="cls-cover" x="502" y="1624" width="329" height="124" rx="14" />
-      <rect class="mrq-glass" x="502" y="1624" width="329" height="124" rx="14" />
-      <rect class="mrq-edge" x="526" y="1623.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="516" y="1642" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="530" y="1660.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="554" y="1652" text-anchor="start">AimAngles</text>
-      <text class="pic-note" x="554" y="1668" text-anchor="start">record</text>
-      <path class="cls-divide" d="M516 1688H817" />
-      <text class="cls-member" x="516" y="1706" text-anchor="start">PanDegrees</text>
-      <text class="cls-member" x="516" y="1720" text-anchor="start">TiltDegrees</text>
-      <text class="cls-member" x="516" y="1734" text-anchor="start">Home = (0, 0)</text>
+      <rect class="cls-cover" x="502" y="1610" width="329" height="152" rx="14" />
+      <rect class="mrq-glass" x="502" y="1610" width="329" height="152" rx="14" />
+      <rect class="mrq-edge" x="526" y="1609.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="516" y="1628" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="530" y="1646.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="554" y="1638" text-anchor="start">AimAngles</text>
+      <text class="pic-note" x="554" y="1654" text-anchor="start">record</text>
+      <path class="cls-divide" d="M516 1674H817" />
+      <text class="cls-member" x="516" y="1692" text-anchor="start">PanDegrees</text>
+      <text class="cls-member" x="516" y="1706" text-anchor="start">TiltDegrees</text>
+      <text class="cls-member" x="516" y="1720" text-anchor="start">Home = (0, 0)</text>
+      <text class="cls-member" x="516" y="1734" text-anchor="start">On(axis)</text>
+      <text class="cls-member" x="516" y="1748" text-anchor="start">With(axis, degrees)</text>
       <rect class="cls-cover" x="502" y="1857" width="329" height="110" rx="14" />
       <rect class="mrq-glass" x="502" y="1857" width="329" height="110" rx="14" />
       <rect class="mrq-edge" x="526" y="1856.5" width="281" height="1.6" rx="0" />

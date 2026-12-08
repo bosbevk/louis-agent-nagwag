@@ -33,7 +33,7 @@
             "id": "tool",
             "icon": "settings",
             "title": "The camera's tools",
-            "text": "camera_set_pan, refused past the range, and camera_capture_frame, answered as a link."
+            "text": "camera_set_pan and camera_set_tilt, each refused past its range and answering both angles, and camera_capture_frame, answered as a link."
           },
           {
             "id": "readings",

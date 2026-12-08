@@ -10,6 +10,7 @@
         "kind": "enum",
         "members": [
           "CameraSetPan = camera_set_pan",
+          "CameraSetTilt = camera_set_tilt",
           "CameraCaptureFrame = camera_capture_frame",
           "MotionGetPresence = motion_get_presence",
           "ThermalGetHotspots = thermal_get_hotspots",
@@ -62,7 +63,9 @@
         "members": [
           "+PanDegrees",
           "+TiltDegrees",
-          "+Home = (0, 0)"
+          "+Home = (0, 0)",
+          "+On(axis)",
+          "+With(axis, degrees)"
         ]
       },
       {
@@ -73,6 +76,7 @@
           "+Pan: AngleRange",
           "+Tilt: AngleRange",
           "+Allows(aim)",
+          "+Nearest(aim)",
           "+For(axis)"
         ]
       },

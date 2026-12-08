@@ -8,9 +8,15 @@ namespace Nagwag.Devices.Service.Messages.Camera;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum CameraToolMessage
 {
-    [Description("The camera can't turn to {Degrees} degrees, only {MinDegrees} to {MaxDegrees}. It did not move.")]
-    [Holes(typeof(PanPastLimitHoles))]
-    PanPastLimit,
+    [Description("""
+        The camera can't turn its {Axis} to {Degrees} degrees, only {MinDegrees} to {MaxDegrees}. It did not move.
+        """)]
+    [Holes(typeof(AimPastLimitHoles))]
+    AimPastLimit,
+
+    [Description("The camera now faces pan {PanDegrees} and tilt {TiltDegrees} degrees.")]
+    [Holes(typeof(CameraAimedHoles))]
+    CameraAimed,
 
     [Description("The camera is still turning its {Axis} to {Degrees} degrees. Ask again once it has stopped.")]
     [Holes(typeof(CameraTurningHoles))]

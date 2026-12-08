@@ -7,7 +7,7 @@ using static Nagwag.Devices.Contract.Tools.DeviceTool;
 namespace Nagwag.Devices.Service.Tests.Gate;
 
 /// <summary>
-/// What each state allows a caller, cell by cell, for the five tools: every cell the table marks allowed is let in,
+/// What each state allows a caller, cell by cell, for the six tools: every cell the table marks allowed is let in,
 /// and every other one, those Rev L forbids and those it is silent on, is refused. A tool always allowed is let in
 /// in every state.
 /// </summary>
@@ -20,6 +20,7 @@ public class CallPermissionsTests
         (CameraCaptureFrame, Interaction), (CameraCaptureFrame, Alert), (CameraCaptureFrame, Recovery),
         (CameraCaptureFrame, Fault),
         (CameraSetPan, Detection), (CameraSetPan, Tracking), (CameraSetPan, Alert),
+        (CameraSetTilt, Detection), (CameraSetTilt, Tracking), (CameraSetTilt, Alert),
         (MotionGetPresence, Watching), (MotionGetPresence, Detection), (MotionGetPresence, Verification),
         (MotionGetPresence, Interaction), (MotionGetPresence, Alert), (MotionGetPresence, Recovery),
         (MotionGetPresence, Fault),
@@ -67,7 +68,7 @@ public class CallPermissionsTests
         });
     }
 
-    /// <summary>Every state with every tool, the forty-five cells of the table.</summary>
+    /// <summary>Every state with every tool, the fifty-four cells of the table.</summary>
     private static IEnumerable<(DeviceTool Tool, OperatingState State)> Cells() =>
         from tool in Enum.GetValues<DeviceTool>()
         from state in Enum.GetValues<OperatingState>()

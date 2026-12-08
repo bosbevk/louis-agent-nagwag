@@ -15,7 +15,7 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool, and the resources'
+                               # today six tools' names in DeviceTool, and the resources'
                                # names, a camera's picture and a device's health, in
                                # DeviceResource; in Aim/, a mount
                                # aimed on pan and tilt in one call, IAimMount, at an
@@ -51,7 +51,7 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
-                               # camera's pan and picture tools, CameraTools, over MCP at
+                               # camera's pan, tilt and picture tools, CameraTools, over MCP at
                                # /mcp, with a refusal past the limit and one job at a time
                                # (CameraWork), and its pictures kept in Frames/FrameStore,
                                # each with its Frames/FrameStamp, and read back through

@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: six tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -15,7 +15,7 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
+Today it holds what six tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on one and
 takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
 nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
@@ -27,7 +27,8 @@ look things up.
 
 A tool travels between programs by its name, as text. If the device spelled it one way and the brain another, the
 call would miss. So each tool is a member of the enum `DeviceTool`, marked with the name it travels by.
-`CameraSetPan` travels as `camera_set_pan`, `CameraCaptureFrame` as `camera_capture_frame`, `MotionGetPresence` as
+`CameraSetPan` travels as `camera_set_pan`, `CameraSetTilt` as `camera_set_tilt`, `CameraCaptureFrame` as
+`camera_capture_frame`, `MotionGetPresence` as
 `motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots` and `AudioSpeak` as `audio_speak`.
 
 The mark is the framework's `[WireName]`, from its `LouisAgent.Choices` package. Code reads the name from the enum,
@@ -55,9 +56,12 @@ range of one angle, the same at both ends, can.
 
 Three more values sit beside it, for a head that moves on two axes. `AimAngles` is where a head faces, a pan and a
 tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
-which isn't necessarily level, and negative is down. Its `Home` is both at 0. `AimReach` is a pan range and a tilt
-range, each checked on its own ends with no symmetry assumed. It allows an aim only when both axes are inside, and
-`For(axis)` answers one axis's range. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
+which isn't necessarily level, and negative is down. Its `Home` is both at 0. Asked `On(axis)`, an aim answers that
+axis's angle, and `With(axis, degrees)` gives the same aim with that one axis moved and the other kept, which is how
+a tool that moves one axis builds the aim it sends. `AimReach` is a pan range and a tilt range, each checked on its
+own ends with no symmetry assumed. It allows an aim only when both axes are inside, and `For(axis)` answers one
+axis's range. `Nearest(aim)` brings an aim inside: each axis inside its range is kept, and each outside it goes to
+its own range's nearest end, so a head left outside its ranges is only ever moved inward. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
 travels by, `pan` and `tilt`. The mount below is aimed with them.
 
 The values are records because they're values, and the question is asked of them rather than worked out by each
@@ -273,11 +277,11 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
-| `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, and `Home`, both at 0 |
-| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
+| `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0, and `On(axis)` and `With(axis, degrees)` |
+| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)`, `Nearest(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
@@ -331,15 +335,17 @@ real driver keep the same one. Nothing here may reference another project of Nag
 ## Tests
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
-its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the six travels by
+its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
 `Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.
 `AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
 other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
-refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan
+refused, and that each axis answers its own range. It holds that the nearest allowed aim keeps each axis inside its
+range and brings each one outside to its own range's end, the two apart, and that an aim answers and changes each
+axis on its own. It also holds that `Home` is 0 on both axes, and that the pan
 travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
@@ -378,8 +384,8 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 ## Limits and plans
 
-It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
+It holds six tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
+emulators have a pretend part for each of the four, and the device service serves all six tools on them. It names
 all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
 sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
 answers for itself inside the device service, and the device service's register holds the rest as not monitored.

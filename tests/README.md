@@ -12,7 +12,8 @@ a code. Each of a part's nine reasons has its owner written out, the register's 
 driver's fault refuses a reason that isn't its own, or a part that isn't one. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
-endless. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
+endless. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
+an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order, each with its own wire name. It holds
 the event flow's two ids, an event's and an alert request's, which are never default, never equal another new one and
 never stand in for each other or for a Guid, and its two inputs, which refuse a default id or a blank area. Its tests
 run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
@@ -33,18 +34,20 @@ The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device servi
 and a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
 network. Its `Tools/` and `Control/Work/` tests share six test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`,
 `HeldSensor`, `HeldSpeaker`, `ReusingCamera`, `FailingCamera` and `Admitting`, each told below where a test uses it.
-Today it holds that `camera_set_pan` is listed with its title, its four hints and its descriptions; that a
-pan inside the camera's range turns the pretend camera and answers its angle; and that a pan past the range answers
-an error naming the range, while the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn,
-it also holds one move at a time: a second pan while the camera turns answers an error naming the turn, and never
-reaches the camera; a pan cancelled on the client reaches the camera's token, and the camera stops where it got to;
-and once a pan ends, however it ends, the camera takes the next. Each call there is let in under the camera's state
-now by `Admitting`, a filter that stands in for the gate. A pan with no ticket is refused and
-the camera stays put, and so is one let in under a state the camera has since left, refused as stale. `HeldCamera`
-counts every read of where its head stopped, so the tests hold that a pan refused as busy or stale never reads it,
-and that a pan the camera takes reads it once, after the take: with the head left at pan 20 and tilt 10, a pan to 5
-reaches the camera as one aim of pan 5 and tilt 10. A tilt inside its range is kept exactly, and one the head was
-left outside, at 30 or -30 against a range of -10 to 10, is brought to that range's nearest end in the same aim.
+Its `Tools/CameraToolsTests` hold the camera's two moves, `camera_set_pan` and `camera_set_tilt`, and every test
+there runs twice, once for each tool, so the two can't drift apart. Each run holds that the tool is listed with its
+title, its four hints and its descriptions; that a move inside the range moves the pretend camera, keeps the other
+axis and answers both angles; and that a move past the range answers an error naming the axis and its range, while
+the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn, it also holds one move at a
+time: a second move while the camera turns answers an error naming the axis and where it is going, and never
+reaches the camera; a move cancelled on the client reaches the camera's token, and the camera stops where it got
+to; and once a move ends, however it ends, the camera takes the next. Each call there is let in under the camera's
+state now by `Admitting`, a filter that stands in for the gate. A move with no ticket is refused and the camera
+stays put, and so is one let in under a state the camera has since left, refused as stale. `HeldCamera` counts every
+read of where its head stopped, so the tests hold that a move refused as busy or stale never reads it, and that a
+move the camera takes reads it once, after the take: with the head left at pan 20 and tilt 10, a move to 5 reaches
+the camera as one aim with the other axis kept. The axis kept is kept exactly inside its range, and one the head
+was left outside, at 30 or -30 against a range of -10 to 10, is brought to that range's nearest end in the same aim.
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type
@@ -199,7 +202,7 @@ or moved when it fails, and that the controller then ends cleanly. `CameraScenar
 Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with a client
 connected.
 
-Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each of the forty-five cells, nine states by five
+Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each of the fifty-four cells, nine states by six
 tools, allowed exactly when decision record 0017's table says so; that the camera's list of tools always allowed
 starts empty; and that a tool put on that list is let in in every state. `ToolNeedsTests` holds that every tool has
 its needs, each exactly its own parts as the test writes them out, and that none names a part the camera's profile
@@ -207,9 +210,9 @@ doesn't monitor. `AlwaysAllowedTests` puts the gate in front of a probe tool, in
 yet: on the always-allowed list it is let in all the same, and off it it is refused, and a name only like its own,
 in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it; and with a
 list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure and logged cleaned.
-`ToolGateTests` drives the whole service through `CameraScenario`. Four calls their state doesn't allow, such as a
-pan in Watching or the speaker in Detection, are refused in the gate's words, naming the tool and the state, and
-seven their state allows reach their tool. A caller's pan while the controller sweeps is refused, and the head stays
+`ToolGateTests` drives the whole service through `CameraScenario`. Five calls their state doesn't allow, such as a
+pan or a tilt in Watching or the speaker in Detection, are refused in the gate's words, naming the tool and the
+state, and nine their state allows reach their tool, a tilt in Detection and in Alert among them. A caller's pan while the controller sweeps is refused, and the head stays
 where the sweep turned it. A name that isn't exactly one of the device's tools is refused too, `CameraSetPan` and
 `CAMERA_SET_PAN` among them. With the thermal sensor marked down, its reading is refused, naming the part, how it is
 and why. Presence still answers with either sensor down, and with both down, in Fault,
@@ -226,7 +229,7 @@ asks its caller to check its arguments, with one Information line, even when the
 cancellation still wins there, and the SDK's own protocol error is thrown on as it was. A tool the SDK doesn't know
 stays its protocol error, and a probe that began and found no ticket is the device's failure. In every case no line
 the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
-and fails each of the five tools in its driver, the speaker with `FailingSpeaker` and the radar with a reading that
+and fails each of the six tools in its driver, the motor failing a pan and a tilt alike, the speaker with `FailingSpeaker` and the radar with a reading that
 can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
 camera, and its caller is asked to check its arguments.
 
@@ -331,11 +334,14 @@ complete camera through `CompleteCamera` unless it is about a part left out. `De
 the builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given
 nothing, the speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor
 is built, and its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete
-camera lists its five tools, its pictures' address as its one template and its health as its one resource, and the
+camera lists its six tools, its pictures' address as its one template and its health as its one resource, and the
 web host change is internal, for the tests alone. It refuses an address setting before anything is built, even one a
 web host change adds. The camera's ranges are read as an option, each axis under its own keys; a pan range set the
 wrong way round, leaving out 0 or wider than the camera turns is refused before the service serves, naming the
-pan's keys, one ending at 0 starts, and a narrower one is the range the tool keeps. A key under `Camera` that no
+pan's keys, one ending at 0 starts, and a narrower one is the range the tool keeps. With both ranges narrowed to
+-20 to 20 and the head left at pan 30 and tilt 30, in Alert, a pan to 10 reaches pan 10 and tilt 20, a tilt to 5
+reaches pan 20 and tilt 5, and a pan to 25 is refused naming the pan's range, with neither axis moving. A key under
+`Camera` that no
 setting has, the old `Camera:MinDegrees` or a misspelt `Camera:Tilt:Bogus`, stops the start, naming the key. The device's id is read as an option too: the default starts the service, and an id that isn't a
 plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera
 watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as

@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Tools;
+using LouisAgent.Choices;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -153,11 +155,11 @@ public class DeviceServiceBuilderTests
     }
 
     /// <summary>
-    /// A complete camera serves the five tools of its parts, its pictures' address as a template, and its health as
+    /// A complete camera serves the six tools of its parts, its pictures' address as a template, and its health as
     /// the one resource listed.
     /// </summary>
     [Test]
-    public async Task ACompleteCamera_ListsItsFiveTools_ItsPictures_AndItsHealth()
+    public async Task ACompleteCamera_ListsItsSixTools_ItsPictures_AndItsHealth()
     {
         await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
 
@@ -165,16 +167,17 @@ public class DeviceServiceBuilderTests
         var templates = await device.Client.ListResourceTemplatesAsync();
         var resources = await device.Client.ListResourcesAsync();
 
+        string[] sixTools =
+        [
+            "camera_set_pan", "camera_set_tilt", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
+            "audio_speak"
+        ];
+        string[] oneTemplate = ["camera_frame"];
         Assert.Multiple(() =>
         {
-            Assert.That(tools.Select(tool => tool.Name),
-                Is.EquivalentTo(new[]
-                {
-                    "camera_set_pan", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
-                    "audio_speak"
-                }));
+            Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(sixTools));
             Assert.That(device.Client.ServerCapabilities.Resources, Is.Not.Null);
-            Assert.That(templates.Select(template => template.Name).ToList(), Is.EqualTo(new[] { "camera_frame" }));
+            Assert.That(templates.Select(template => template.Name).ToList(), Is.EqualTo(oneTemplate));
             Assert.That(resources.Select(resource => (resource.Name, resource.Uri)).ToList(),
                 Is.EqualTo(new[] { ("health", "nagwag://health") }));
         });
@@ -304,7 +307,7 @@ public class DeviceServiceBuilderTests
         var camera = new PretendCamera();
         await using var scenario = new CameraScenario(camera, RangeArguments(-10, 10));
         await scenario.StartInDetectionAsync();
-        var pastLimit = new PanPastLimitHoles(20, -10, 10);
+        var pastLimit = new AimPastLimitHoles("pan", 20, -10, 10);
         var arguments = new Dictionary<string, object?> { ["degrees"] = 20 };
 
         var result = await scenario.Client.CallToolAsync("camera_set_pan", arguments);
@@ -313,8 +316,38 @@ public class DeviceServiceBuilderTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result),
-                Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit)));
+                Is.EqualTo(MessageText.Format(CameraToolMessage.AimPastLimit, pastLimit)));
             Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
+        });
+    }
+
+    /// <summary>
+    /// With both ranges narrowed to -20 to 20 and the head left at pan 30 and tilt 30, in Alert, each move brings the
+    /// axis it keeps inside its range in the same aim, and a pan past its range is refused with neither axis moving.
+    /// </summary>
+    [Test]
+    public async Task AHeadLeftOutsideTheRanges_IsBroughtInsideByTheNextMove_AndNeverMovesOutward()
+    {
+        var camera = new PretendCamera();
+        string[] narrowed = [.. RangeArguments(-20, 20), "--Camera:Tilt:MinDegrees=-20", "--Camera:Tilt:MaxDegrees=20"];
+        await using var scenario = new CameraScenario(camera, narrowed);
+        await scenario.StartInAlertAsync();
+        await camera.AimAtAsync(new AimAngles(30, 30), CancellationToken.None);
+        var pastLimit = new AimPastLimitHoles("pan", 25, -20, 20);
+
+        await MoveAsync(scenario, DeviceTool.CameraSetPan, 10);
+        var afterPan = camera.Aim;
+        await camera.AimAtAsync(new AimAngles(30, 30), CancellationToken.None);
+        await MoveAsync(scenario, DeviceTool.CameraSetTilt, 5);
+        var afterTilt = camera.Aim;
+        var refused = await MoveAsync(scenario, DeviceTool.CameraSetPan, 25);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterPan, Is.EqualTo(new AimAngles(10, 20)));
+            Assert.That(afterTilt, Is.EqualTo(new AimAngles(20, 5)));
+            Assert.That(TextOf(refused), Is.EqualTo(MessageText.Format(CameraToolMessage.AimPastLimit, pastLimit)));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, 5)));
         });
     }
 
@@ -483,6 +516,13 @@ public class DeviceServiceBuilderTests
         {
             return refused.Failures;
         }
+    }
+
+    /// <summary>Calls one of the camera's two moves with an angle, as the brain would.</summary>
+    private static async Task<CallToolResult> MoveAsync(CameraScenario scenario, DeviceTool move, int degrees)
+    {
+        var arguments = new Dictionary<string, object?> { ["degrees"] = degrees };
+        return await scenario.Client.CallToolAsync(move.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
     }
 
     /// <summary>The program's arguments that set the camera's pan range.</summary>

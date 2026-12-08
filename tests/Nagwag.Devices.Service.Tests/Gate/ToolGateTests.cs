@@ -32,6 +32,7 @@ public class ToolGateTests
 
     /// <summary>A call the state doesn't allow is refused, naming the tool and the state.</summary>
     [TestCase(CameraSetPan, Watching)]
+    [TestCase(CameraSetTilt, Watching)]
     [TestCase(CameraCaptureFrame, Watching)]
     [TestCase(ThermalGetHotspots, Detection)]
     [TestCase(AudioSpeak, Detection)]
@@ -53,6 +54,8 @@ public class ToolGateTests
     /// <summary>A call the state allows reaches its tool, which answers it.</summary>
     [TestCase(CameraSetPan, Detection)]
     [TestCase(CameraSetPan, Alert)]
+    [TestCase(CameraSetTilt, Detection)]
+    [TestCase(CameraSetTilt, Alert)]
     [TestCase(CameraCaptureFrame, Detection)]
     [TestCase(MotionGetPresence, Watching)]
     [TestCase(MotionGetPresence, Alert)]
@@ -172,13 +175,15 @@ public class ToolGateTests
         });
     }
 
-    /// <summary>Calls the tool as the brain would, with what it needs: an angle for a pan, words for speech.</summary>
+    /// <summary>
+    /// Calls the tool as the brain would, with what it needs: an angle for a pan or a tilt, words for speech.
+    /// </summary>
     private async Task<CallToolResult> CallAsync(DeviceTool tool)
     {
         Dictionary<string, object?> arguments = tool switch
         {
-            CameraSetPan => new() { ["degrees"] = 20 },
-            AudioSpeak => new() { ["text"] = "Hello, this is Nagwag." },
+            CameraSetPan or CameraSetTilt => new Dictionary<string, object?> { ["degrees"] = 20 },
+            AudioSpeak => new Dictionary<string, object?> { ["text"] = "Hello, this is Nagwag." },
             _ => []
         };
         return await _scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);

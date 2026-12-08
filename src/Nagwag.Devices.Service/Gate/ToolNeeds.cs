@@ -16,7 +16,7 @@ public static class ToolNeeds
         tool switch
         {
             DeviceTool.CameraCaptureFrame => [Part(DevicePart.CameraModule), Part(DevicePart.FrameStore)],
-            DeviceTool.CameraSetPan => [Part(DevicePart.HeadPosition)],
+            DeviceTool.CameraSetPan or DeviceTool.CameraSetTilt => [Part(DevicePart.HeadPosition)],
             DeviceTool.MotionGetPresence => [new CapabilityRule(IPresenceSensor.Parts)],
             DeviceTool.ThermalGetHotspots => [Part(DevicePart.ThermalSensor)],
             DeviceTool.AudioSpeak => [Part(DevicePart.Speaker)],

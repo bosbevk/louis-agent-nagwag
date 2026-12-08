@@ -40,6 +40,33 @@ public class AimReachTests
         });
     }
 
+    /// <summary>
+    /// The nearest aim the reach allows keeps each axis inside its range as it is, and brings each one outside to its
+    /// own range's nearest end, the two axes apart.
+    /// </summary>
+    [TestCase(10, 5, 10, 5)]
+    [TestCase(-30, 25, -30, 25)]
+    [TestCase(40, 5, 20, 5)]
+    [TestCase(10, -40, 10, -10)]
+    [TestCase(-90, 90, -30, 25)]
+    public void TheNearestAllowedAim_BringsEachAxisToItsOwnRange(int pan, int tilt, int nearestPan, int nearestTilt) =>
+        Assert.That(Reach.Nearest(new AimAngles(pan, tilt)), Is.EqualTo(new AimAngles(nearestPan, nearestTilt)));
+
+    /// <summary>An aim answers each axis's own angle, and changes one axis while keeping the other.</summary>
+    [Test]
+    public void AnAim_AnswersAndChangesEachAxisOnItsOwn()
+    {
+        var aim = new AimAngles(12, -7);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(aim.On(AimAxis.Pan), Is.EqualTo(12));
+            Assert.That(aim.On(AimAxis.Tilt), Is.EqualTo(-7));
+            Assert.That(aim.With(AimAxis.Pan, 30), Is.EqualTo(new AimAngles(30, -7)));
+            Assert.That(aim.With(AimAxis.Tilt, 4), Is.EqualTo(new AimAngles(12, 4)));
+        });
+    }
+
     /// <summary>Home faces 0 on both axes.</summary>
     [Test]
     public void Home_IsZeroOnBothAxes() =>

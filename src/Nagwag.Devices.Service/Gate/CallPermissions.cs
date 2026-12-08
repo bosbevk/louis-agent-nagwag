@@ -28,7 +28,7 @@ public sealed class CallPermissions(IReadOnlySet<DeviceTool> alwaysAllowed)
         {
             DeviceTool.CameraCaptureFrame => state is Detection or Verification or Tracking or Interaction or Alert
                 or Recovery or Fault,
-            DeviceTool.CameraSetPan => state is Detection or Tracking or Alert,
+            DeviceTool.CameraSetPan or DeviceTool.CameraSetTilt => state is Detection or Tracking or Alert,
             DeviceTool.MotionGetPresence => state is Watching or Detection or Verification or Interaction or Alert
                 or Recovery or Fault,
             DeviceTool.ThermalGetHotspots => state is Watching or Verification or Tracking or Interaction or Alert

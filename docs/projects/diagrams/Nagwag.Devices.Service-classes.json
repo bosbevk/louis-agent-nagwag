@@ -142,6 +142,8 @@
         "members": [
           "+ServerTools",
           "+SetPanAsync(degrees, call, token)",
+          "+SetTiltAsync(degrees, call, token)",
+          "-MoveAsync(axis, tool, degrees, call, token)",
           "+CaptureFrameAsync(call, token)"
         ]
       },
@@ -355,7 +357,8 @@
         "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
-          "PanPastLimit, CameraTurning, CameraAiming",
+          "AimPastLimit, CameraAimed, CameraTurning",
+          "CameraAiming",
           "CameraCapturing, StateChanged",
           "FrameTooLarge, FrameTaken"
         ]

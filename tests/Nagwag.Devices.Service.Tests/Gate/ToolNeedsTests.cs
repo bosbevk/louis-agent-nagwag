@@ -16,6 +16,7 @@ public class ToolNeedsTests
     {
         [DeviceTool.CameraCaptureFrame] = [[DevicePart.CameraModule], [DevicePart.FrameStore]],
         [DeviceTool.CameraSetPan] = [[DevicePart.HeadPosition]],
+        [DeviceTool.CameraSetTilt] = [[DevicePart.HeadPosition]],
         [DeviceTool.MotionGetPresence] = [[DevicePart.Radar, DevicePart.HeatSensor]],
         [DeviceTool.ThermalGetHotspots] = [[DevicePart.ThermalSensor]],
         [DeviceTool.AudioSpeak] = [[DevicePart.Speaker]]
