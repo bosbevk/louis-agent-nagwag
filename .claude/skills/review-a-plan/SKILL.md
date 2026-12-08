@@ -14,8 +14,11 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    that day, a part in its maker's data sheet, a pick in Louis's words. What could not be checked is said plainly,
    with what would check it.
 3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. When
-   the plan is this thread's own, say so before you start, and ask Louis for a fresh thread to review it. If he
-   wants it reviewed here anyway, say so in the file's first paragraph, and run the pre-mortem twice as hard.
+   the plan is this thread's own, say so, commit it on Louis's word as any commit, and start the `plan-reviewer`
+   agent ([`.claude/agents/plan-reviewer.md`](../../agents/plan-reviewer.md)) on that commit, which reads it in
+   a worktree of its own and replies with the review file's text for the thread to save. Where no agent can be
+   started, ask Louis for a fresh thread. If he wants it reviewed here anyway, say so in the file's first paragraph,
+   and run the pre-mortem twice as hard.
 4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to Louis on its own
    through [`/put-a-finding`](../put-a-finding/SKILL.md). A gap that changes the scope is never closed in the
    review.

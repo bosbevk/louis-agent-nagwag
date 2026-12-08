@@ -18,8 +18,10 @@
     <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/.claude/hooks/">
+    <File Path=".claude/hooks/investigator-read-only.sh" />
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
+    <File Path=".claude/hooks/test-investigator-read-only.sh" />
   </Folder>
   <Folder Name="/.claude/rules/">
     <File Path=".claude/rules/csharp-locks.md" />
@@ -36,6 +38,8 @@
   <Folder Name="/.claude/agents/">
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
+    <File Path=".claude/agents/investigator.md" />
+    <File Path=".claude/agents/plan-reviewer.md" />
   </Folder>
   <Folder Name="/.claude/skills/check-a-doc/">
     <File Path=".claude/skills/check-a-doc/SKILL.md" />
@@ -166,6 +170,7 @@
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
     <File Path="docs/plans/N2.2.1-the-complete-camera.md" />
+    <File Path="docs/plans/N2.2.1.2-tilt-and-infrared.md" />
     <File Path="docs/plans/nagwag-implementation.md" />
     <File Path="docs/plans/nagwag-plan.md" />
     <File Path="docs/plans/nagwag-way-of-working.md" />

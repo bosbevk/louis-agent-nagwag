@@ -150,11 +150,12 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
 hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
                                # first housing's files and the old Python, kept only as a record
 film/                          # the product film's script, its pages and the scripts that record and cut it
-.claude/                       # rules/ (this map), skills/, agents/ (the code and boundary reviewers),
-                               # hooks/ and settings.json, README.md
+.claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
+                               # reviewers, and the investigator), hooks/ and settings.json,
+                               # README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: restore, build and the unit tests, on each pull request
-                               # and on main
+.github/workflows/ci.yml       # the check on GitHub: the investigator hook's cases, restore, build, the unit
+                               # tests and the service's integration tests, on each pull request and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

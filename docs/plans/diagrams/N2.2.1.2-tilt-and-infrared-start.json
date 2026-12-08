@@ -1,0 +1,141 @@
+{
+  "kind": "sequence",
+  "title": "N2.2.1.2.3: the service's start, with the lights qualified before Boot looks",
+  "caption": "A driver is constructed touching nothing, and the lights are off by the inhibit's power-up default. If the address check refuses the start, the lights' emergency inhibit is asserted once and the start aborts: nothing is read, nothing qualifies, and the marker stays set. Otherwise every driver that qualifies does so side by side, each under its own Qualification:Deadline, its output established off first, and a late answer counts for nothing. Qualification clears only an ordinary trip; a ProtectionLockout waits for a person's recommissioning. Only then does the startup signal open, and Boot observes through the health check it already runs.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "C",
+        "icon": "settings",
+        "tone": "green",
+        "label": "CameraComposition"
+      },
+      {
+        "id": "S",
+        "icon": "server",
+        "tone": "green",
+        "label": "DeviceService"
+      },
+      {
+        "id": "L",
+        "icon": "shield",
+        "tone": "green",
+        "label": "The lights' driver"
+      },
+      {
+        "id": "H",
+        "icon": "database",
+        "tone": "amber",
+        "label": "The protection history"
+      },
+      {
+        "id": "G",
+        "icon": "clock",
+        "tone": "green",
+        "label": "StartupSignal"
+      },
+      {
+        "id": "B",
+        "icon": "checks",
+        "tone": "green",
+        "label": "The controller's Boot"
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "C",
+        "to": "L",
+        "text": "new: constructed, nothing touched; off by the inhibit's power-up default"
+      },
+      {
+        "step": "message",
+        "from": "C",
+        "to": "S",
+        "text": "Build, then StartAsync"
+      },
+      {
+        "step": "note",
+        "over": [
+          "S"
+        ],
+        "text": "the web app starts and its addresses are checked"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "L",
+        "text": "refused: the emergency inhibit, asserted once, then the start aborts; nothing read or qualified, the marker kept"
+      },
+      {
+        "step": "note",
+        "over": [
+          "S"
+        ],
+        "text": "passed: qualification begins"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "L",
+        "text": "qualify, within Qualification:Deadline"
+      },
+      {
+        "step": "note",
+        "over": [
+          "L"
+        ],
+        "text": "first, the output is established off"
+      },
+      {
+        "step": "message",
+        "from": "L",
+        "to": "H",
+        "text": "read the history"
+      },
+      {
+        "step": "reply",
+        "from": "H",
+        "to": "L",
+        "text": "latches and trips in their window; missing, corrupt, or the marker still set: ProtectionLockout"
+      },
+      {
+        "step": "note",
+        "over": [
+          "L"
+        ],
+        "text": "a heat trip clears after cooling and its hold, one over-current clears here; a ProtectionLockout never does, only a person's recommissioning; the LEDs stay off"
+      },
+      {
+        "step": "reply",
+        "from": "L",
+        "to": "S",
+        "text": "qualified, refused, thrown or timed out: the service starts either way"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "G",
+        "text": "Open"
+      },
+      {
+        "step": "message",
+        "from": "G",
+        "to": "B",
+        "text": "the signal is open"
+      },
+      {
+        "step": "message",
+        "from": "B",
+        "to": "L",
+        "text": "the health check, which only observes"
+      },
+      {
+        "step": "reply",
+        "from": "L",
+        "to": "B",
+        "text": "ok, or unavailable with its reason"
+      }
+    ]
+  }
+}

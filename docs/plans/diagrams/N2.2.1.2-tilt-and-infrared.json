@@ -1,0 +1,21 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2 at a glance",
+  "caption": "The camera's head gains tilt, and its 940 nm lights arrive protected before anything can switch them on. Four children, merged one after another: the head, a durable write, the lights' own protection, and only then the tool and the controller's actions that switch them.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "search", "title": "N2.2.1.2 Tilt and infrared", "look": "highlight", "text": "A two-axis head and protected lights, in four children." } ] },
+      { "cards": [
+        { "id": "c1", "icon": "settings", "title": "1 Tilt", "text": "IAimMount, camera_set_tilt; Watching at tilt 0, Recovery home on both axes." },
+        { "id": "c2", "icon": "database", "title": "2 The durable write", "text": "Nagwag.Storage: temp file, checked sync, rename, checked folder sync." },
+        { "id": "c3", "icon": "shield", "title": "3 The lights' protection", "text": "Latches and their history on file, startup qualification; nothing can switch On." },
+        { "id": "c4", "icon": "play", "title": "4 Exposure", "text": "The action-aware gate, infrared_set_illumination, nagwag://infrared, Dark enables." }
+      ] },
+      { "cards": [
+        { "id": "n1", "icon": "info", "title": "Twenty-one picks", "text": "All of 8 December 2026, under Your answers." },
+        { "id": "n2", "icon": "chip", "title": "On the bench, part 7", "text": "Commissioning, a fail-dark watchdog, the LED, the lux, a real power cut." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" } ]
+  }
+}
