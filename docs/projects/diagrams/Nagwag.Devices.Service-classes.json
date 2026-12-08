@@ -104,9 +104,10 @@
         "name": "CameraOptions",
         "kind": "record",
         "members": [
-          "+MinDegrees = -35",
-          "+MaxDegrees = 35",
-          "+Range: PanLimits"
+          "+Pan: AngleRangeOptions",
+          "+Tilt: AngleRangeOptions",
+          "+ToReach(): AimReach",
+          "+KeysOf(axis): AxisKeys"
         ]
       },
       {
@@ -141,6 +142,8 @@
         "members": [
           "+ServerTools",
           "+SetPanAsync(degrees, call, token)",
+          "+SetTiltAsync(degrees, call, token)",
+          "-MoveAsync(axis, tool, degrees, call, token)",
           "+CaptureFrameAsync(call, token)"
         ]
       },
@@ -260,8 +263,8 @@
         "kind": "record",
         "members": [
           "+Capture",
-          "+TurnTo(degrees)",
-          "+TurningTo"
+          "+AimAt(aim), Move(axis, degrees)",
+          "Aiming(aim), Moving(axis, degrees), Capturing"
         ]
       },
       {
@@ -278,7 +281,7 @@
         "name": "ICamera",
         "kind": "interface",
         "members": [
-          "extends IPanMount: Degrees, Reach, PanToAsync",
+          "extends IAimMount: Aim, Reach, AimAtAsync",
           "+CaptureAsync(token)"
         ]
       },
@@ -323,7 +326,7 @@
       },
       {
         "id": "limits",
-        "name": "PanLimits",
+        "name": "AngleRange",
         "kind": "record",
         "members": [
           "+Allows(degrees)"
@@ -344,7 +347,7 @@
         "name": "SettingsMessage",
         "kind": "enum",
         "members": [
-          "CameraRangeBackwards, CameraRangeWithoutStraightAhead",
+          "CameraRangeBackwards, CameraRangeWithoutHome",
           "CameraRangeBeyondReach, DeviceIdNotPlain",
           "AreaMissing, AreaNotPlain"
         ]
@@ -354,7 +357,9 @@
         "name": "CameraToolMessage",
         "kind": "enum",
         "members": [
-          "PanPastLimit, CameraTurning, CameraCapturing",
+          "AimPastLimit, CameraAimed, CameraTurning",
+          "CameraAiming",
+          "CameraCapturing, StateChanged",
           "FrameTooLarge, FrameTaken"
         ]
       },

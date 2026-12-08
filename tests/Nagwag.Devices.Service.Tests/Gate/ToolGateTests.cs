@@ -1,9 +1,11 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Tests.State;
@@ -31,6 +33,7 @@ public class ToolGateTests
 
     /// <summary>A call the state doesn't allow is refused, naming the tool and the state.</summary>
     [TestCase(CameraSetPan, Watching)]
+    [TestCase(CameraSetTilt, Watching)]
     [TestCase(CameraCaptureFrame, Watching)]
     [TestCase(ThermalGetHotspots, Detection)]
     [TestCase(AudioSpeak, Detection)]
@@ -52,6 +55,8 @@ public class ToolGateTests
     /// <summary>A call the state allows reaches its tool, which answers it.</summary>
     [TestCase(CameraSetPan, Detection)]
     [TestCase(CameraSetPan, Alert)]
+    [TestCase(CameraSetTilt, Detection)]
+    [TestCase(CameraSetTilt, Alert)]
     [TestCase(CameraCaptureFrame, Detection)]
     [TestCase(MotionGetPresence, Watching)]
     [TestCase(MotionGetPresence, Alert)]
@@ -74,7 +79,7 @@ public class ToolGateTests
     {
         await _scenario.StartWatchingAsync();
         await _scenario.PassTimeAsync(TimeSpan.FromSeconds(2.5));
-        var swept = _scenario.Camera.Degrees;
+        var swept = _scenario.Camera.Aim;
         var refused = new StateRefusedHoles(CameraSetPan.Wire(), Watching);
 
         var result = await CallAsync(CameraSetPan);
@@ -83,7 +88,7 @@ public class ToolGateTests
         {
             Assert.That(swept, Is.Not.Zero, "the sweep never turned the head");
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
-            Assert.That(_scenario.Camera.Degrees, Is.EqualTo(swept));
+            Assert.That(_scenario.Camera.Aim, Is.EqualTo(swept));
         });
     }
 
@@ -106,7 +111,7 @@ public class ToolGateTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
-            Assert.That(_scenario.Camera.Degrees, Is.Zero);
+            Assert.That(_scenario.Camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -129,6 +134,35 @@ public class ToolGateTests
             Assert.That(_scenario.States.Current, Is.EqualTo(Watching));
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
+        });
+    }
+
+    /// <summary>
+    /// A caller's tilt whose driver loses the head's position leaves the head marked down with that reason, brings
+    /// Fault, and the next pan is refused by the gate, never reaching the head.
+    /// </summary>
+    [Test]
+    public async Task ATiltThatLosesTheHeadsPosition_LeavesItDown_AndTheNextPanIsRefused()
+    {
+        var camera = new PretendCamera();
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartInDetectionAsync();
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
+        var refused = new StateRefusedHoles(CameraSetPan.Wire(), Fault);
+
+        camera.Answer(lost);
+        var tilt = await CallOnAsync(scenario, CameraSetTilt);
+        await scenario.UntilAsync(Fault);
+        var pan = await CallOnAsync(scenario, CameraSetPan);
+
+        var head = scenario.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tilt.IsError, Is.True);
+            Assert.That(head.Reason, Is.EqualTo(PartReason.PositionLost));
+            Assert.That(pan.IsError, Is.True);
+            Assert.That(TextOf(pan), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -171,16 +205,21 @@ public class ToolGateTests
         });
     }
 
-    /// <summary>Calls the tool as the brain would, with what it needs: an angle for a pan, words for speech.</summary>
-    private async Task<CallToolResult> CallAsync(DeviceTool tool)
+    /// <summary>
+    /// Calls the tool as the brain would, with what it needs: an angle for a pan or a tilt, words for speech.
+    /// </summary>
+    private Task<CallToolResult> CallAsync(DeviceTool tool) => CallOnAsync(_scenario, tool);
+
+    /// <summary>Calls the tool on this camera as the brain would, with what it needs.</summary>
+    private static async Task<CallToolResult> CallOnAsync(CameraScenario scenario, DeviceTool tool)
     {
-        Dictionary<string, object?> arguments = tool switch
+        var arguments = tool switch
         {
-            CameraSetPan => new() { ["degrees"] = 20 },
-            AudioSpeak => new() { ["text"] = "Hello, this is Nagwag." },
-            _ => []
+            CameraSetPan or CameraSetTilt => new Dictionary<string, object?> { ["degrees"] = 20 },
+            AudioSpeak => new Dictionary<string, object?> { ["text"] = "Hello, this is Nagwag." },
+            _ => new Dictionary<string, object?>()
         };
-        return await _scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
+        return await scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
     }
 
     /// <summary>The words of a result, all in one.</summary>

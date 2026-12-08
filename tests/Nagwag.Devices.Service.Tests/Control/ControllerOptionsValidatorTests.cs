@@ -124,18 +124,50 @@ public class ControllerOptionsValidatorTests
     }
 
     /// <summary>
-    /// A sweep step one degree wider than the camera's range is refused, naming the step and the range.
+    /// A sweep step one degree wider than the camera's pan range is refused, naming the step, and the pan's two keys
+    /// and ends, so the reader knows which settings to change.
     /// </summary>
     [Test]
     public void ASweepStepWiderThanTheRange_IsRefused()
     {
         var options = new ControllerOptions { SweepStepDegrees = 71 };
-        var wider = new SweepStepWiderThanRangeHoles(71, Range.MinDegrees, Range.MaxDegrees);
+        var wider = new SweepStepWiderThanRangeHoles(
+            71,
+            "Camera:Pan:MinDegrees",
+            Range.Pan.MinDegrees,
+            "Camera:Pan:MaxDegrees",
+            Range.Pan.MaxDegrees);
 
         var result = Validate(options);
 
         Assert.That(result.FailureMessage,
             Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SweepStepWiderThanRange, wider)));
+    }
+
+    /// <summary>
+    /// The sweep pans, so its step is held to the pan's range alone: a tilt range narrower than the step passes, and a
+    /// pan range as narrow is refused, naming the pan's ends.
+    /// </summary>
+    [Test]
+    public void TheSweepStep_IsHeldToThePansRangeAlone()
+    {
+        var options = new ControllerOptions { SweepStepDegrees = 5 };
+        var narrow = new AngleRangeOptions
+        {
+            MinDegrees = -2,
+            MaxDegrees = 2
+        };
+        var wider = new SweepStepWiderThanRangeHoles(5, "Camera:Pan:MinDegrees", -2, "Camera:Pan:MaxDegrees", 2);
+
+        var narrowTilt = Validate(options, new CameraOptions { Tilt = narrow });
+        var narrowPan = Validate(options, new CameraOptions { Pan = narrow });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(narrowTilt.Succeeded, Is.True, narrowTilt.FailureMessage);
+            Assert.That(narrowPan.FailureMessage,
+                Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SweepStepWiderThanRange, wider)));
+        });
     }
 
     /// <summary>A sweep step as wide as the whole range passes.</summary>
@@ -223,8 +255,10 @@ public class ControllerOptionsValidatorTests
     private static TestCaseData Named(string what, ControllerOptions options, string setting, string value) =>
         new TestCaseData(options, setting, value).SetName($"{what}: {setting}");
 
-    /// <summary>Checks the numbers beside the default camera range and a pretend radar that reaches 5 metres.</summary>
-    private static ValidateOptionsResult Validate(ControllerOptions options) =>
-        new ControllerOptionsValidator(Options.Create(Range), new PretendPresenceSensor())
+    /// <summary>
+    /// Checks the numbers beside the given camera ranges, or the defaults, and a pretend radar that reaches 5 metres.
+    /// </summary>
+    private static ValidateOptionsResult Validate(ControllerOptions options, CameraOptions? camera = null) =>
+        new ControllerOptionsValidator(Options.Create(camera ?? Range), new PretendPresenceSensor())
             .Validate(Options.DefaultName, options);
 }

@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows that tool, offers camera_set_pan and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows that tool, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -14,8 +14,9 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers five tools.
-`camera_set_pan` turns a camera to face an angle. `camera_capture_frame` takes a picture and answers a link, which
+the tools its device offers, and when one is called it does the job or says why not. Today it offers six tools.
+`camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
+keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud. Each part behind them is a pretend one. A device is given only the parts
@@ -140,14 +141,24 @@ caller who gives up can't cut the stop short or swap the refusal for a cancellat
 still bounds it. If stopping fails, the caller still gets the refusal, with the failure to stop as its inner
 exception.
 
-The camera's range comes from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
-`Camera` section. `CameraOptionsValidator` checks it, with `ValidateOnStart`, so a bad range is caught before the
-service serves a call. In practice it's caught as the service is put together, since the MCP server reads its tools
-then, and the tools need the range. The range must run from a lower angle to a higher one. It must keep 0, the
-straight ahead the camera was calibrated to and returns to, so 5 to 30 is refused while 0 to 10 starts. And it must
-sit inside the camera's own reach, which the camera states in code. So the settings can narrow how far the camera
-turns, never widen it. A range that breaks any of these rules stops the program with an
-`OptionsValidationException`, naming the numbers.
+The camera's ranges come from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
+`Camera` section, holds one `AngleRangeOptions` for the pan and one for the tilt, each -35 to 35 unless set.
+`CameraOptionsValidator` checks them, with `ValidateOnStart`, so a bad range is caught before the service serves a
+call. In practice it's caught as the service is put together, since the MCP server reads its tools then, and the
+tools need the range. Each axis is checked on its own, the pan first, by the same three rules. Its range must run
+from a lower angle to a higher one. It must keep 0, the home angle the camera was calibrated to and returns to, so
+5 to 30 is refused while 0 to 10 starts. And it must sit inside the camera's own reach on that axis, which the
+camera states in code. So the settings can narrow how far the camera moves, never widen it. A range that breaks any
+of these rules stops the program with an `OptionsValidationException` naming the axis, its two keys, such as
+`Camera:Tilt:MinDegrees`, and the numbers, so the reader knows which line of the settings to fix.
+
+The section is bound strictly, with .NET's `ErrorOnUnknownConfiguration`. A key under `Camera` that no setting has
+stops the start with an `InvalidOperationException` naming it, an old key such as `Camera:MinDegrees` as much as a
+misspelt one. A loose binding would drop such a key without a word, and a range someone narrowed would quietly
+widen back to the default. The strict binding counts every property as a key, one the settings only work out too,
+and would take a key under it and throw the value away; so the two records hold only settings a key can set, and
+the ranges they make are methods, `ToRange()` and `ToReach()`, which no key can reach. The defaults themselves sit on the two records, so an axis a board's settings leave out,
+or a test where no `appsettings.json` is read, still gets -35 to 35.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
 `camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
@@ -215,7 +226,8 @@ carry is what says who.
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
 A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all four parts, so the
-service answers with five tools: the camera's `camera_set_pan` and `camera_capture_frame`, the sensors'
+service answers with six tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
+sensors'
 `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, and the speaker's `audio_speak`, which part 11
 tells. Their names come from the contract's `DeviceTool`, so the service, the brain and the tests can't spell them
 differently.
@@ -223,8 +235,14 @@ differently.
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
 did), and it's open-world (it changes something outside the program). Its description says it turns the camera to an
-absolute angle, not by an amount, and answers the angle the camera now faces. Its one input, `degrees`, says 0 is
-straight ahead, negative is left and positive is right. It adds that the device checks it against the camera's range.
+absolute pan angle, not by an amount, keeping its tilt, or bringing the tilt to the nearest end of its range when it
+is outside it, and answers the pan and the tilt the camera now faces. Its one input, `degrees`, says 0 is straight
+ahead, negative is left and positive is right. It adds that the device checks it against the camera's range.
+
+The tilt is its mirror. Its title is `camera.set_tilt`, with the same four hints. Its description says it tilts the
+camera to an absolute tilt angle, keeping its pan, or bringing the pan to the nearest end of its range, and answers
+both angles. Its `degrees` says 0 is the camera's home angle, negative is down and positive is up. The home angle is
+where the camera was installed to look, which isn't necessarily level, so the description never calls it level.
 
 The picture's title is `camera.capture_frame`. Its hints say it's read-only, it destroys nothing, it isn't idempotent
 (each call takes a new picture), and it's open-world. Its description says it takes one picture where the camera faces
@@ -241,17 +259,30 @@ The service serves MCP stateless, so each request stands alone.
 ### 4. A pan inside the range
 
 The client calls `camera_set_pan` with `degrees` set to 30. The camera is in Detection, a state that allows a pan, so
-the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the range first, `PanLimits`, which
-answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take the camera for
-this job, a `CameraJob` turning to 30, under the call's ticket. The camera is free, so the pan goes ahead.
+the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the pan's range first, an
+`AngleRange`, which answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take
+the camera for this job, a `CameraJob` moving the pan to 30, under the call's ticket. The camera is free, so the pan
+goes ahead.
 
-The tool asks the camera to turn, passing on the call's cancellation token. Once the turn is done, however it ended,
-the camera is freed for the next pan. The answer is the angle the camera now faces, `30`, as plain text.
+Only now, with the camera held, does the tool read where the head stopped, for the tilt it keeps. Reading it any
+earlier could see a tilt another job was about to change, and a pan refused as busy or stale never reads it at all.
+A tilt inside its range is kept as it is. A tilt outside it, left there before the settings were narrowed, is brought
+to the range's nearest end, so the one aim the camera is sent, pan 30 with that tilt, sits inside both ranges and the
+head only ever moves inward. The tool asks the camera to aim, passing on the call's cancellation token, and reads
+where the head stopped while it still holds the camera. Once the move is done, however it ended, the camera is freed
+for the next job. The answer names both angles the camera now faces: "The camera now faces pan 30 and tilt 0
+degrees."
+
+A tilt walks the same path. `camera_set_pan` and `camera_set_tilt` are two doors onto one private move, given the
+axis to move, so the range asked, the job taken, the axis kept and the answer are the same code for both, and a
+test set runs once for each tool. With both ranges narrowed to -20 to 20 and the head left at pan 30 and tilt 30, a
+pan to 10 aims at pan 10 and tilt 20, and a tilt to 5 aims at pan 20 and tilt 5.
 
 ### 5. A pan past the limit, refused with isError
 
 The client calls it with 400. The range doesn't allow 400, so the tool answers at once and the camera is never
-asked. The answer reads: "The camera can't turn to 400 degrees, only -35 to 35. It did not move."
+asked. The answer names the axis and its range: "The camera can't turn its pan to 400 degrees, only -35 to 35. It
+did not move." A tilt past its own range is refused the same way, naming the tilt.
 
 The answer is marked `isError`, MCP's flag for a tool that didn't do what it was asked. That flag is what tells the
 caller the camera didn't move. A plain answer that only reads like an error would be taken as a turn that happened.
@@ -269,10 +300,12 @@ front of it, the SDK answers such a call itself with "An error occurred invoking
 
 A motor must never be told two things at once, and MCP's server handles requests side by side. A picture taken
 mid-turn would show neither angle, too. So the camera does one job at a time. `CameraWork` knows the job under way, a
-`CameraJob`: a turn to an angle, or a picture. A job that arrives while another is under way is refused at once,
-marked `isError`, and never reaches the camera. The refusal comes from `CameraBusy`, the job under way, which says
-what it is. A turn under way names its angle: "The camera is still turning to 20 degrees. Ask again once it has
-stopped." A picture under way says so: "The camera is taking a picture. Ask again once it has taken it." That holds
+`CameraJob`: the controller's aim of the whole head, a caller's move of one axis, or a picture, each a shape of its
+own, so no job can be two at once or none. A job that arrives
+while another is under way is refused at once, marked `isError`, and never reaches the camera. The refusal comes
+from `CameraBusy`, the job under way, which says what it is. The controller's aim names both its angles: "The camera
+is still turning to pan 20 and tilt 0 degrees. Ask again once it has stopped." A caller's move names its axis: "The
+camera is still turning its pan to 20 degrees. Ask again once it has stopped." A picture under way says so: "The camera is taking a picture. Ask again once it has taken it." That holds
 for a pan during a picture, a picture during a pan and a second picture during the first.
 
 That's the Balking pattern: act only in the state that allows it, and refuse otherwise. The class's own summary gives
@@ -322,8 +355,8 @@ collector frees the memory later; the bytes aren't wiped first.
 
 The answer is two parts. The first is a `resource_link`, MCP's way of pointing at a resource without sending it, to
 `nagwag://camera/{deviceId}/frames/{captureId}`. It carries the type `image/jpeg` and the picture's size in bytes.
-The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing 20 degrees.", the time in UTC as ISO 8601 to
-the second.
+The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing pan 20 and tilt -5 degrees.", the time in UTC
+as ISO 8601 to the second, and both angles, read while the camera is still held.
 
 The picture itself never travels in the tool's answer. Whoever needs it reads it through the link, so a caller that
 only needs to know a picture was taken doesn't pay for moving its bytes. The address names a picture and grants
@@ -859,7 +892,9 @@ bare `"30"` still reads as thirty days, which is within the clock's range, so on
 against it. Two sample periods must be shorter than the corroboration window, since a reading more than two periods
 after the last starts the window again, and a longer gap would let one late reading of nobody end a visit; the
 options say it once, as `LongestReadingGap`, which the edges ask too. Recovery's observe time must be shorter than its
-clear period, and the sweep step no wider than the camera's checked range. The interaction distance must be within
+clear period, and the sweep step no wider than the camera's checked pan range, since the sweep turns on the pan
+alone; its refusal names the pan's two keys, `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees`, with their values.
+The interaction distance must be within
 what the radar can sense, which the presence sensor states for itself as `RadarReachMetres`, 5 metres for the pretend
 one. A reading further off is still kept as data; only the setting is refused. Any number that breaks a rule stops
 the program, naming the setting and its value, and *Configuration* below says how to write each.
@@ -886,18 +921,29 @@ entry has run, and the camera is still in that state, the controller hands the s
 `OngoingWork`, which runs the state's work. Watching sweeps, and Recovery holds its view and comes back. Every other
 state has no work, so in Detection, the holds, Alert and Fault the head stays where it reached.
 
-Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then turns `SweepStepDegrees`,
-5 degrees, across the camera's checked range from the `Camera` settings, -35 to 35 by default. At an end of the
-range the next step would go nowhere, so the sweep turns back. From straight ahead it goes to 5, 10 and on to 35,
-then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
-by default, then turns the head back to 0, the straight ahead it was calibrated to. Someone sensed in those three
+Watching's sweep is `Sweep`. It starts from home. A caller's move, a stopped turn or a fault may have left the head
+anywhere, so a head that isn't home is first aimed home, both axes in one aim, before anything else. A head already
+home makes no such aim, and its first move is the first step. Then the head rests for `SweepDwell`, 2 seconds by
+default, and pans `SweepStepDegrees`, 5 degrees, at tilt 0, across the camera's checked pan range from the `Camera`
+settings, -35 to 35 by default. Each step is one aim of both axes, the pan one step on and the tilt at 0. At an end
+of the range the next step would go nowhere, so the sweep turns back. From home it goes to 5, 10 and on to 35, then
+back to 30 and down.
+
+The home aim is a turn like any other, so everything below holds for it too. Someone sensed while the head goes home
+brings Detection, and the aim stops where it reached, with no step after it. A home aim that fails with the driver
+knowing where it stopped is Watching's work failing, rested and tried again like any failure, and the retry starts
+the sweep from its top, so it aims home again before any step. A head that loses its position is marked down and
+brings Fault, where nothing moves the head. When the parts come back, through Boot to Watching, the first move is one
+aim home. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
+by default, then aims the head back home, pan and tilt at 0 in one aim, the calibrated home. Someone sensed in those three
 seconds brings Detection, and the head stays where it was.
 
-Every turn goes through `HeadTurns`, the controller's one way to move the head. It holds the camera's checked range
-itself, as the pan tool does, since the device keeps its limits whoever asks: an angle past it throws
+Every turn goes through `HeadTurns`, the controller's one way to move the head, both axes in one aim. It holds the
+camera's checked pan range itself, as the pan tool does, since the device keeps its limits whoever asks: an aim whose
+pan is past it throws
 `ArgumentOutOfRangeException` before the camera is taken or asked, and the supervisor holds it as the controller's
 own work failing, never the head's. Inside the range, it takes the camera through
-`CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
+`CameraWork` with the state's ticket, then asks the camera to aim through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
 16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
 head's own, `HeadTurnFailedException`, with the
@@ -968,7 +1014,7 @@ it, the state itself, all copied together under `CameraStates`' lock. So the sta
 tool carries can't come from two different moments.
 
 The gate asks `CallPermissions` whether that state allows that tool. Its answers are the table of
-[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each tool. A pan is allowed
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each tool. A pan and a tilt are allowed
 in Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching. A presence reading is
 allowed in every state but Boot and Tracking. The thermal reading is allowed in Watching, Verification, Tracking,
 Interaction, Alert and Fault, and the speaker only in Interaction and Alert. A cell the table leaves empty is refused,
@@ -980,7 +1026,7 @@ the state, and its tool never runs. So a caller's pan while the camera sweeps in
 carries on where it was.
 
 A call the state allows then meets its parts. `ToolNeeds` says what each tool needs: a picture needs the camera
-module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading
+module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading
 the thermal sensor, and the speaker the speaker. Each need is a `CapabilityRule`, met by any one of its parts, so
 presence is one rule with two parts and a picture is two rules of one part each. For each need, the gate asks the
 health register of part 12 whether it's met, and the register alone decides. A need is met only by a part the
@@ -1076,8 +1122,9 @@ This is the place to look things up.
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Settings/CameraOptions.cs` | The camera's range from the `Camera` settings, an option, -35 to 35 by default, and `Range`, the two as one `PanLimits` |
-| `Settings/CameraOptionsValidator.cs` | Checks the range as an option: it runs left to right, keeps 0, and stays within the camera's own reach |
+| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
+| `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
+| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
@@ -1091,21 +1138,21 @@ This is the place to look things up.
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
 | `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
-| `Control/Work/Sweep.cs` | Watching's work: a dwell, then a step across the camera's range, turning back at each end |
-| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head turned back to 0 |
+| `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across the camera's pan range, turning back at each end |
+| `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
 | `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartTimer` starts Recovery's clear period, which answers `ClearPeriodEnded`, and hands it to the controller to watch |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
-| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's range, and the interaction distance within the radar's reach |
+| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once; a tool always allowed let in; otherwise a tool its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and handed on. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/CallPermissions.cs` | What each state lets a caller do, tool by tool, by record 0017's table, a cell it leaves empty refused; `AlwaysAllowed`, the tools let in whatever the state and their parts, empty for `Camera`; and `Allows(state, tool)` |
-| `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
+| `Gate/ToolNeeds.cs` | `For(tool)`, what each tool needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor and the speaker its own |
 | `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TryFindTicket`, which every tool asks first, marks the call as begun before it looks, then answers the ticket or the refusal that names the tool; `HasBegun` tells the gate whether the tool began |
@@ -1121,14 +1168,14 @@ This is the place to look things up.
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
 | `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with |
 | `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles` |
-| `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the range, and an interaction distance past the radar's reach |
+| `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the pan's range, naming the pan's two keys, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the pan's refusal past the range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Tools/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
-| `Tools/CameraJob.cs` | One job for the camera: a turn to an angle, or a picture |
+| `Tools/CameraJob.cs` | One job for the camera, a closed set of three records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, or `Capture`, a picture: `Aiming`, `Moving` and `Capturing` |
 | `Tools/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
@@ -1157,10 +1204,10 @@ This is the place to look things up.
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
-| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: a camera range backwards, leaving out 0 or past the camera's reach, an id that isn't a plain name, no area, and an area that isn't a plain name |
+| `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past the limit, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
-| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles` and `FrameTakenHoles` |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
+| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles` |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a fault a driver reports during a call: a part marked down with its code, with or without its driver's words, and the warning for a fault named for a part the call didn't hold |
@@ -1183,9 +1230,10 @@ contract with it.
 ## Configuration
 
 `appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
-`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:MinDegrees` and `Camera:MaxDegrees` set the camera's
-range, -35 and 35, read as `IOptions<CameraOptions>`. They may narrow it within the camera's reach, and a range that
-runs backwards, leaves out 0 or reaches past it stops the program. `Device:Id` is the device's name, `camera`, read
+`Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
+camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
+as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
+leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. `Device:Id` is the device's name, `camera`, read
 as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
 watches, written empty because it has no default, so a camera started with no area stops at once.
 `appsettings.Development.json` holds only the
@@ -1205,7 +1253,7 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
 | `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
 | `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read; two of them shorter than the window |
-| `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's range |
+| `Controller:SweepStepDegrees` | `5` | How far Watching's sweep turns at each step, within the camera's pan range |
 | `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
 | `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
 
@@ -1225,7 +1273,8 @@ in code beside it. So are the names a request may be addressed to and the origin
 
 ## Extending it
 
-A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `SetPanAsync` is. Its name
+A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `SetPanAsync` and
+`SetTiltAsync` are. Its name
 is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
 `Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that uses
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
@@ -1250,12 +1299,18 @@ the ticket of its state, so the input counts only there. A new state's work is a
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
-`CameraToolsTests` calls the tool through a real MCP client and server, joined in memory, with each call let in
-under the camera's state now by `Admitting`, a filter that stands in for the gate. It holds the
-listing with its hints and descriptions, a pan that turns, the two refusals in their exact words, an angle that isn't
-a whole number refused before the camera is asked, and a cancelled pan. It holds too that a pan with no ticket is
-refused with the camera unmoved, and that one let in under a state the camera has since left is refused as stale.
-`HeldCamera` is a camera those tests keep mid-turn, or mid-picture. It and the other test doubles, `HeldSensor`,
+`CameraToolsTests` calls the two moves through a real MCP client and server, joined in memory, with each call let in
+under the camera's state now by `Admitting`, a filter that stands in for the gate. Its tests run twice, once for the
+pan and once for the tilt, so the two tools can't drift apart. Each run holds the listing with its title, hints and
+descriptions, a move that answers both angles, a move that keeps the other axis, the two refusals in their exact
+words, each naming its axis, an angle that isn't a whole number refused before the camera is asked, and a cancelled
+move. It holds too that a move with no ticket is refused with the camera unmoved, and that one let in under a state
+the camera has since left is refused as stale. It holds that the head is read only after the take, once, never by a
+move refused as busy or stale, that a move keeps the other axis it read as one aim, and that a kept axis outside its
+range is brought to the range's nearest end.
+`HeldCamera` is a camera those tests keep mid-turn, or mid-picture, and it counts every read of where its head
+stopped. It records every aim it was asked, in order, and a test can fail the aim under way with any error, the head
+stopping where the test chose. It and the other test doubles, `HeldSensor`,
 `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that isn't a part's
 fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the picture tool the
 same way. It holds the listing and its hints, the link and the line, that reading the link gives the picture the
@@ -1315,7 +1370,8 @@ turn with a token joined to the lease, a cancelled call cancelling that token, a
 with the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as
 speaking, and one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Tools/`, holds the camera's
 work the same way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan
-does, and frees the camera for the next job. It holds the controller's take too: it waits while a caller's job holds
+does, and frees the camera for the next job. Its refusals name what is under way: a caller's move by its axis and
+angle, the controller's aim by both its angles. It holds the controller's take too: it waits while a caller's job holds
 the camera and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes
 or the service stops, and never misses a free that races it, over two hundred rounds.
 `DriverFaultTests`, in `Tools/`, fails a part the register holds ok while its tool's call is under way, through the
@@ -1344,10 +1400,15 @@ Every hosting and guard test builds a complete camera through `CompleteCamera`, 
 leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder given nothing, refused for its
 camera module, a camera with no speaker, refused naming it, and one with nothing that senses presence, refused
 naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It holds that the
-register starts with each part as the builder was given it, and that a complete camera lists its five tools, its
-pictures' address as its one template and its health as its one resource. It holds that the range is read as an
-option, that one leaving out 0 is refused beside two ending at 0 that start, and that a narrower range is the one the
-tool keeps. It holds that the device's id is read as an option, that the default starts the service, and that seven
+register starts with each part as the builder was given it, and that a complete camera lists its six tools, its
+pictures' address as its one template and its health as its one resource. It holds that the ranges are read as an
+option, each axis under its own keys, that a pan range leaving out 0 is refused naming the pan's keys beside two
+ending at 0 that start, that a narrower range is the one the tool keeps, that a head left outside both narrowed
+ranges is brought inside by the next pan or tilt and a pan past its range then moves neither axis, and that a key
+under `Camera` no setting has,
+the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a worked-out range such as
+`Camera:Ranges:Tilt:MinDegrees` or `Camera:Pan:Range:MaxDegrees`, stops the start naming it. `CameraOptionsTests`
+holds that every property of the two settings records is one a key can set. It holds that the device's id is read as an option, that the default starts the service, and that seven
 ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
 as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
 refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,
@@ -1355,8 +1416,10 @@ and that an interaction distance past the radar's reach stops the start, naming 
 refreshes its register through one `HealthRefresher` and offers the register as its one health check, named
 `register`, and that a refresh period of nothing stops the start, naming it and the range. Every test's camera watches
 `front-yard`, which `CompleteCamera` puts first among the arguments, so a test that sets an area of its own wins, and
-`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that the range is checked
-against the camera's own reach, even beside another part that pans further, registered after the camera.
+`CompleteCamera` gives it the pretend event flow. `CameraOptionsValidatorTests` holds that each axis's range is
+checked on its own against the camera's own reach on that axis, even beside another part that turns further,
+registered after the camera, and that each refusal names its axis and that axis's keys, a tilt's never the pan's.
+`CameraOptionsTests` holds that an axis given one key keeps its default for the other, and the other axis both.
 The health tests, in `Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds
 each part's policy, presence as the radar or the heat sensor, a profile leaving out a part refused, and what a camera
 with no speaker or no presence is missing. `HealthRegisterTests` holds a new register waiting with each part as it
@@ -1486,7 +1549,8 @@ of the five waits at nothing, at half a millisecond and a millisecond past the l
 range; that a negative wait is refused as it was written, and every wait at the clock's either end passes; that each
 of the two plain numbers at zero is refused naming it; a sample period of half the window, more than half, or the
 whole window refused beside one just under half that passes, an observe time as long as the clear period refused,
-a sweep step wider than the range refused beside one as wide that passes, and an
+a sweep step wider than the pan's range refused, naming the pan's two keys, beside one as wide that passes, held to the pan's range alone so a tilt
+range narrower than the step passes, and an
 interaction distance past the radar's reach refused beside one at it that passes; and that a duration written as a
 bare number, `"30"`, is read as thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and every wait
 outside refused, and the ends held to the platform: .NET's delay takes the longest wait on the device's clock and
@@ -1540,15 +1604,24 @@ another clock, such as `BrokenClock`. The `Control/Work/` tests hold the control
 `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that
 isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
-and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
-head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused as turning
-while the controller turns, and the controller's next turn waiting for a caller's job. `RecoveryReturnTests` holds
-the head back at 0 three seconds into Recovery, and staying where it was when someone is sensed first.
+stopping the turn where it reached with no turn after, a required part lost while the head aims on both axes
+stopping that aim where it reached with nothing more asked in Fault, the pretend camera's head failing marking the
+head down and bringing Fault with nothing held or logged, a head that fails mid-aim going to Fault with no aim asked
+of its driver after, a caller's pan refused while the
+controller turns, naming the pan and the tilt it is turning to, and the controller's next turn waiting for a
+caller's job. It holds the start from home too: a head at home makes no aim before its first step, a head left at
+pan 20 and tilt 10 is aimed home in one call and then swept at tilt 0, someone sensed during the home aim stops it
+where it reached with no step after, a home aim that fails with its stop known is logged once as Watching's work
+failing and no step follows until the retry's home aim succeeds, a position lost during the home aim marks the head
+down and brings Fault with no work failure logged and nothing more asked, and after Fault and Boot the first move
+is one aim home. `RecoveryReturnTests` holds the head back at 0 three seconds into Recovery, a head at pan 20 and
+tilt -5 going home in one aim, and the head staying where it was when someone is sensed first.
 `HeadTurnsTests` holds where a turn's failure comes from: a driver's software failure, and a cancellation the driver
 makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a part's fault comes out as
 itself, the head marked down; and a turn the service's stop or its state's end cuts off comes out as a cancellation.
 A turn one degree past the range is refused, naming the angle, with the head never asked, while one to the range's
-edge goes through. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
+edge goes through. A tilt past a tilt range narrowed in the settings is refused the same way, though the camera
+itself could tilt that far, and the camera is left free for the next job. `OngoingWorkTests`, on `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the
 work held on the register with its state and `CameraOperationFailed`, logged as an error, the state, readiness and
 parts unmoved; each failure logged as a warning with its code and the driver's own word of why; a change during a
 rest cancelling the retry; held work forgotten at the next change; a turn that fails as its state ends dropped as
@@ -1571,7 +1644,7 @@ It holds that nothing is checked while the address check is held, that Boot's ch
 that nothing is checked or moved when it fails, and that the controller then ends cleanly.
 `CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test reaches with no
 event of its own, and connects a client, for the tests whose call the gate must let in.
-The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the forty-five cells, nine states by five
+The `Gate/` tests hold the gate. `CallPermissionsTests` holds every one of the fifty-four cells, nine states by six
 tools, allowed exactly when record 0017's table says so, the camera's always-allowed list empty, and a tool put on
 that list let in in every state. `ToolNeedsTests` holds that every tool has its needs, that each tool needs exactly
 its own parts, written out in the test, and that no need names a part the camera's profile doesn't monitor.
@@ -1583,8 +1656,10 @@ is the first to read the name; over HTTP the SDK refuses a name with spaces arou
 header it mirrors the name into can't keep them. Over a `BrokenToolList`, an always-allowed list that fails whenever
 it is asked, the gate's deciding fails, and the call is answered with the gate's one fixed failure, logged cleaned
 once, with nothing reached. `ToolGateTests` drives
-the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
-words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
+the whole service through `CameraScenario`. It holds five calls their state doesn't allow refused in the gate's
+words, naming the tool and the state, a tilt in Watching among them, and nine that their state allows reaching their
+tool. It holds a caller's tilt whose driver loses the head's position leaving the head down with that reason and
+bringing Fault, with the next pan refused by the gate for Fault and the head unmoved. It holds a caller's pan
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
 tool refused, `CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the
 thermal reading refused with its sensor marked down, naming the part, how it is and why,
@@ -1600,7 +1675,7 @@ caller's cancellation still wins and the SDK's own protocol error is thrown on a
 know stays its protocol error, and a probe that began and found no ticket is the device's failure. In each, no line
 the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
 and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the thermal sensor's part
-and the speaker in turn, holding the same for all five tools. An angle of 1.5, 1e400, `"NaN"`, `null`, a word
+and the speaker in turn, holding the same for all six tools, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word
 holding a secret, or none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no
 error and nothing it held.
 `ReadGateTests` holds the read gate. A picture and the health are each readable in all nine states. An address
@@ -1629,7 +1704,7 @@ runs them with every other unit test.
 
 ## Limits and plans
 
-It offers five tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
+It offers six tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
 parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker, and the 16 MiB
 for twenty pictures isn't measured on a real camera's pictures either: part 7 measures both on the real device. It
 checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in
@@ -1646,6 +1721,12 @@ while it is down are the pretend one's: the board's own flow comes with part 4, 
 written against the contract alone, for that flow to pass too.
 The closed-request store lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied
 to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
+Only the pretend head moves today, and it moves at once. Whether a real head moves each axis straight to its target,
+never further out than where it started, isn't known yet: the bringing inside of an axis left outside its range rests
+on it, and part 7 measures it on the bench. The service itself doesn't refuse an aim to a head the register holds as
+down: the head rests in Fault because no state's work runs there and the gate lets no move in, and a move let in
+before the head was marked down reaches the driver, which the mount's contract says refuses every aim until it knows
+where the head is again. A work given to Fault would ask a failed head to move, and only its driver would refuse.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs

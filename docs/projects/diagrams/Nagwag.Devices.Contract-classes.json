@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IPanMount within the mount's PanLimits, both in Aim/, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
+  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
   "classes": {
     "types": [
       {
@@ -10,6 +10,7 @@
         "kind": "enum",
         "members": [
           "CameraSetPan = camera_set_pan",
+          "CameraSetTilt = camera_set_tilt",
           "CameraCaptureFrame = camera_capture_frame",
           "MotionGetPresence = motion_get_presence",
           "ThermalGetHotspots = thermal_get_hotspots",
@@ -27,12 +28,12 @@
       },
       {
         "id": "pan",
-        "name": "IPanMount",
+        "name": "IAimMount",
         "kind": "interface",
         "members": [
-          "+Degrees",
-          "+Reach",
-          "+PanToAsync(degrees, token)"
+          "+Aim: the last stop, kept in memory",
+          "+Reach: AimReach",
+          "+AimAtAsync(aim, token)"
         ]
       },
       {
@@ -46,12 +47,43 @@
       },
       {
         "id": "limits",
-        "name": "PanLimits",
+        "name": "AngleRange",
         "kind": "record",
         "members": [
           "+MinDegrees",
           "+MaxDegrees",
-          "+Allows(degrees)"
+          "+Allows(degrees)",
+          "+Nearest(degrees)"
+        ]
+      },
+      {
+        "id": "angles",
+        "name": "AimAngles",
+        "kind": "record",
+        "members": [
+          "+PanDegrees",
+          "+TiltDegrees",
+          "+Home = (0, 0)"
+        ]
+      },
+      {
+        "id": "reach",
+        "name": "AimReach",
+        "kind": "record",
+        "members": [
+          "+Pan: AngleRange",
+          "+Tilt: AngleRange",
+          "+Allows(aim)",
+          "+For(axis)"
+        ]
+      },
+      {
+        "id": "axis",
+        "name": "AimAxis",
+        "kind": "enum",
+        "members": [
+          "Pan = pan",
+          "Tilt = tilt"
         ]
       },
       {
@@ -175,6 +207,9 @@
     "relations": [
       { "from": "camera", "to": "pan", "kind": "inherits" },
       { "from": "pan", "to": "limits", "kind": "holds" },
+      { "from": "reach", "to": "limits", "kind": "holds" },
+      { "from": "reach", "to": "angles", "kind": "uses" },
+      { "from": "reach", "to": "axis", "kind": "uses" },
       { "from": "camera", "to": "frame", "kind": "creates" },
       { "from": "presence", "to": "reading", "kind": "creates" },
       { "from": "reading", "to": "radar", "kind": "holds" },

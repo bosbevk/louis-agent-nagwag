@@ -1,5 +1,5 @@
-<svg viewBox="-24 -24 917 862" width="917" height="862" role="img" aria-label="Nagwag.Devices.Emulators: one pan of the pretend camera" xmlns="http://www.w3.org/2000/svg">
-  <title>Nagwag.Devices.Emulators: one pan of the pretend camera</title>
+<svg viewBox="-24 -24 1131 984" width="1131" height="984" role="img" aria-label="Nagwag.Devices.Emulators: one aim of the pretend camera" xmlns="http://www.w3.org/2000/svg">
+  <title>Nagwag.Devices.Emulators: one aim of the pretend camera</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
   --mono: var(--bs-font-monospace, "Geist Mono", ui-monospace, Menlo, Consolas, monospace);
@@ -140,115 +140,138 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-edge-2" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="917" height="862" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1131" height="984" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a458.5 190 0 1 0 917 0a458.5 190 0 1 0 -917 0Z" />
-    <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Emulators: one pan of the pretend camera</text>
-    <text class="pic-group" x="853" y="14" text-anchor="end">Activity diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="869" height="1" rx="0" />
+    <path class="mrq-light" d="M-24 74a565.5 190 0 1 0 1131 0a565.5 190 0 1 0 -1131 0Z" />
+    <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Emulators: one aim of the pretend camera</text>
+    <text class="pic-group" x="1067" y="14" text-anchor="end">Activity diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1083" height="1" rx="0" />
     <g class="flow" transform="translate(0 44)">
-      <path class="pic-line pic-edge tone-blue" d="M452.4 52L452.4 112" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M452.4 52L452.4 112" />
-      <path class="pic-line pic-edge tone-green" d="M452.4 180L452.4 246" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M452.4 180L452.4 246" />
-      <path class="pic-line pic-edge tone-green" d="M452.4 180L452.4 192Q452.4 204 464.4 204L739 204Q760 204 760 225L760 246" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M452.4 180L452.4 192Q452.4 204 464.4 204L739 204Q760 204 760 225L760 246" />
-      <path class="pic-line pic-edge tone-green" d="M760 314L760 326Q760 338 748 338L485.4 338Q461.4 338 461.4 362L461.4 398" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M760 314L760 326Q760 338 748 338L485.4 338Q461.4 338 461.4 362L461.4 398" />
-      <path class="pic-line pic-edge tone-green" d="M760 314L760 398" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M760 314L760 398" />
-      <path class="pic-line pic-edge tone-green" d="M452.4 314L452.4 335Q452.4 356 473.4 356L558.4 356Q579.4 356 579.4 377L579.4 398L579.4 466L579.4 478Q579.4 490 567.4 490L491.4 490Q470.4 490 470.4 511L470.4 532" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M452.4 314L452.4 335Q452.4 356 473.4 356L558.4 356Q579.4 356 579.4 377L579.4 398L579.4 466L579.4 478Q579.4 490 567.4 490L491.4 490Q470.4 490 470.4 511L470.4 532" />
-      <path class="pic-line pic-edge tone-green" d="M452.4 466L452.4 532" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M452.4 466L452.4 532" />
-      <path class="pic-line pic-edge tone-green" d="M760 466L760 487Q760 508 739 508L500.4 508Q488.4 508 488.4 520L488.4 532" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M760 466L760 487Q760 508 739 508L500.4 508Q488.4 508 488.4 520L488.4 532" />
-      <rect class="pic-pill pic-edge tone-green" x="458.4" y="208" width="29" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="472.9" y="220" text-anchor="middle">yes</text>
-      <rect class="pic-pill pic-edge tone-green" x="766" y="208" width="22" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="777" y="220" text-anchor="middle">no</text>
-      <rect class="pic-pill pic-edge tone-green" x="467.4" y="360" width="22" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="478.4" y="372" text-anchor="middle">no</text>
-      <rect class="pic-pill pic-edge tone-green" x="766" y="360" width="29" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="780.5" y="372" text-anchor="middle">yes</text>
-      <rect class="pic-panel flow-shape pic-edge tone-blue" x="307.6" y="0" width="289.6" height="52" rx="26" />
-      <rect class="pic-fill tone-blue" x="335.6" y="12" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(341.6 18) scale(0.6667)">
+      <path class="pic-line pic-edge tone-blue" d="M412.2 52L412.2 112" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M412.2 52L412.2 112" />
+      <path class="pic-line pic-edge tone-green" d="M412.2 180L412.2 246" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M412.2 180L412.2 246" />
+      <path class="pic-line pic-edge tone-green" d="M412.2 180L412.2 192Q412.2 204 424.2 204L672 204Q693 204 693 225L693 246" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M412.2 180L412.2 192Q412.2 204 424.2 204L672 204Q693 204 693 225L693 246" />
+      <path class="pic-line pic-edge tone-green" d="M693 314L693 326Q693 338 705 338L952.8 338Q973.8 338 973.8 359L973.8 380" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M693 314L693 326Q693 338 705 338L952.8 338Q973.8 338 973.8 359L973.8 380" />
+      <path class="pic-line pic-edge tone-green" d="M693 314L693 380" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M693 314L693 380" />
+      <path class="pic-line pic-edge tone-green" d="M693 464L693 476Q693 488 681 488L433.2 488Q412.2 488 412.2 509L412.2 530" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M693 464L693 476Q693 488 681 488L433.2 488Q412.2 488 412.2 509L412.2 530" />
+      <path class="pic-line pic-edge tone-green" d="M693 464L693 530" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M693 464L693 530" />
+      <path class="pic-line pic-edge tone-green" d="M973.8 464L973.8 530L973.8 598L973.8 619Q973.8 640 952.8 640L469.2 640Q448.2 640 448.2 661L448.2 682" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M973.8 464L973.8 530L973.8 598L973.8 619Q973.8 640 952.8 640L469.2 640Q448.2 640 448.2 661L448.2 682" />
+      <path class="pic-line pic-edge tone-green" d="M412.2 314L412.2 326Q412.2 338 424.2 338L518.2 338Q539.2 338 539.2 359L539.2 380L539.2 464L539.2 530L539.2 598L539.2 610Q539.2 622 527.2 622L454.2 622Q430.2 622 430.2 646L430.2 682" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M412.2 314L412.2 326Q412.2 338 424.2 338L518.2 338Q539.2 338 539.2 359L539.2 380L539.2 464L539.2 530L539.2 598L539.2 610Q539.2 622 527.2 622L454.2 622Q430.2 622 430.2 646L430.2 682" />
+      <path class="pic-line pic-edge tone-green" d="M412.2 598L412.2 682" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M412.2 598L412.2 682" />
+      <path class="pic-line pic-edge tone-green" d="M693 598L693 634Q693 658 669 658L478.2 658Q466.2 658 466.2 670L466.2 682" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M693 598L693 634Q693 658 669 658L478.2 658Q466.2 658 466.2 670L466.2 682" />
+      <rect class="pic-pill pic-edge tone-green" x="418.2" y="208" width="29" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="432.7" y="220" text-anchor="middle">yes</text>
+      <rect class="pic-pill pic-edge tone-green" x="699" y="208" width="22" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="710" y="220" text-anchor="middle">no</text>
+      <rect class="pic-pill pic-edge tone-green" x="979.8" y="342" width="29" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="994.3" y="354" text-anchor="middle">yes</text>
+      <rect class="pic-pill pic-edge tone-green" x="699" y="342" width="22" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="710" y="354" text-anchor="middle">no</text>
+      <rect class="pic-pill pic-edge tone-green" x="418.2" y="492" width="22" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="429.2" y="504" text-anchor="middle">no</text>
+      <rect class="pic-pill pic-edge tone-green" x="699" y="492" width="29" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="713.5" y="504" text-anchor="middle">yes</text>
+      <rect class="pic-panel flow-shape pic-edge tone-blue" x="282.6" y="0" width="259.2" height="52" rx="26" />
+      <rect class="pic-fill tone-blue" x="310.6" y="12" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(316.6 18) scale(0.6667)">
         <path d="M7 4v16l13 -8l-13 -8" />
       </g>
-      <text class="pic-name" x="371.6" y="31" text-anchor="start">PanToAsync(degrees, token)</text>
-      <path class="pic-panel flow-shape pic-edge tone-green" d="M356.4 146L378.4 112L526.4 112L548.4 146L526.4 180L378.4 180Z" />
-      <rect class="pic-fill tone-green" x="441.4" y="119" width="22" height="4" rx="2" />
-      <text class="pic-name" x="452.4" y="143" text-anchor="middle">Token already</text>
-      <text class="pic-name" x="452.4" y="159" text-anchor="middle">cancelled?</text>
-      <rect class="pic-panel" x="343.4" y="246" width="218" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="359.4" y="266" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(365.4 272) scale(0.6667)">
+      <text class="pic-name" x="346.6" y="31" text-anchor="start">AimAtAsync(aim, token)</text>
+      <path class="pic-panel flow-shape pic-edge tone-green" d="M316.2 146L338.2 112L486.2 112L508.2 146L486.2 180L338.2 180Z" />
+      <rect class="pic-fill tone-green" x="401.2" y="119" width="22" height="4" rx="2" />
+      <text class="pic-name" x="412.2" y="143" text-anchor="middle">Token already</text>
+      <text class="pic-name" x="412.2" y="159" text-anchor="middle">cancelled?</text>
+      <rect class="pic-panel" x="303.2" y="246" width="218" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="319.2" y="266" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(325.2 272) scale(0.6667)">
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 7v5l3 3" />
       </g>
-      <text class="pic-name" x="395.4" y="277" text-anchor="start">A cancelled task;</text>
-      <text class="pic-name" x="395.4" y="293" text-anchor="start">the camera stays put</text>
-      <path class="pic-panel flow-shape pic-edge tone-green" d="M651.4 280L673.4 246L846.6 246L868.6 280L846.6 314L673.4 314Z" />
-      <rect class="pic-fill tone-green" x="749" y="253" width="22" height="4" rx="2" />
-      <text class="pic-name" x="760" y="277" text-anchor="middle">Within its reach,</text>
-      <text class="pic-name" x="760" y="293" text-anchor="middle">-35 to 35?</text>
-      <rect class="pic-panel" x="343.4" y="398" width="218" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="359.4" y="418" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(365.4 424) scale(0.6667)">
+      <text class="pic-name" x="355.2" y="277" text-anchor="start">A cancelled task;</text>
+      <text class="pic-name" x="355.2" y="293" text-anchor="start">the camera stays put</text>
+      <path class="pic-panel flow-shape pic-edge tone-green" d="M588.2 280L610.2 246L775.8 246L797.8 280L775.8 314L610.2 314Z" />
+      <rect class="pic-fill tone-green" x="682" y="261" width="22" height="4" rx="2" />
+      <text class="pic-name" x="693" y="285" text-anchor="middle">Its head failed?</text>
+      <path class="pic-panel flow-shape pic-edge tone-green" d="M561.6 422L583.6 380L802.4 380L824.4 422L802.4 464L583.6 464Z" />
+      <rect class="pic-fill tone-green" x="682" y="395" width="22" height="4" rx="2" />
+      <text class="pic-name" x="693" y="419" text-anchor="middle">Within its reach,</text>
+      <text class="pic-name" x="693" y="435" text-anchor="middle">-35 to 35 on each axis?</text>
+      <rect class="pic-panel" x="864.8" y="380" width="218" height="84" rx="10" />
+      <rect class="pic-fill tone-green" x="880.8" y="408" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(886.8 414) scale(0.6667)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="pic-name" x="395.4" y="429" text-anchor="start">ArgumentOutOfRange;</text>
-      <text class="pic-name" x="395.4" y="445" text-anchor="start">the camera stays put</text>
-      <rect class="pic-panel" x="654.8" y="398" width="210.4" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="670.8" y="418" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(676.8 424) scale(0.6667)">
+      <text class="pic-name" x="916.8" y="411" text-anchor="start">PartFailedException,</text>
+      <text class="pic-name" x="916.8" y="427" text-anchor="start">the head and why;</text>
+      <text class="pic-name" x="916.8" y="443" text-anchor="start">the camera stays put</text>
+      <rect class="pic-panel" x="303.2" y="530" width="218" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="319.2" y="550" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(325.2 556) scale(0.6667)">
+        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+      </g>
+      <text class="pic-name" x="355.2" y="561" text-anchor="start">ArgumentOutOfRange;</text>
+      <text class="pic-name" x="355.2" y="577" text-anchor="start">the camera stays put</text>
+      <rect class="pic-panel" x="595.4" y="530" width="195.2" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="611.4" y="550" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(617.4 556) scale(0.6667)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="pic-name" x="706.8" y="437" text-anchor="start">Faces the angle now</text>
-      <rect class="pic-panel flow-shape pic-edge tone-blue" x="354.4" y="532" width="196" height="52" rx="26" />
-      <rect class="pic-fill tone-blue" x="382.4" y="544" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(388.4 550) scale(0.6667)">
+      <text class="pic-name" x="647.4" y="569" text-anchor="start">Faces the aim now</text>
+      <rect class="pic-panel flow-shape pic-edge tone-blue" x="314.2" y="682" width="196" height="52" rx="26" />
+      <rect class="pic-fill tone-blue" x="342.2" y="694" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(348.2 700) scale(0.6667)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="pic-name" x="418.4" y="563" text-anchor="start">Done</text>
-      <circle class="pic-port pic-edge tone-blue" cx="452.4" cy="52" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="452.4" cy="180" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="760" cy="314" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="452.4" cy="314" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="452.4" cy="466" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="760" cy="466" r="4" />
+      <text class="pic-name" x="378.2" y="713" text-anchor="start">Done</text>
+      <circle class="pic-port pic-edge tone-blue" cx="412.2" cy="52" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="412.2" cy="180" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="693" cy="314" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="693" cy="464" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="973.8" cy="464" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="412.2" cy="314" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="412.2" cy="598" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="693" cy="598" r="4" />
     </g>
-    <rect class="mrq-rule" x="0" y="654" width="869" height="1" rx="0" />
-    <text class="pic-group" x="0" y="676" text-anchor="start">How to read it</text>
-    <rect class="pic-fill tone-blue" x="0" y="693" width="18" height="18" rx="6" />
-    <text class="pic-means" x="28" y="706.5" text-anchor="start">starts it</text>
-    <rect class="pic-fill tone-green" x="117.4" y="693" width="18" height="18" rx="6" />
-    <text class="pic-means" x="145.4" y="706.5" text-anchor="start">this project</text>
-    <path class="pic-panel flow-shape pic-edge" d="M254.6 702L262.6 694L276.6 694L284.6 702L276.6 710L262.6 710Z" />
-    <text class="pic-means" x="294.6" y="706.5" text-anchor="start">a decision</text>
-    <rect class="pic-panel flow-shape pic-edge" x="390.6" y="694" width="30" height="16" rx="8" />
-    <text class="pic-means" x="430.6" y="706.5" text-anchor="start">a start or an end</text>
-    <path class="flow-key pic-line pic-edge" d="M0 730H30" marker-end="url(#arrow)" />
-    <text class="pic-means" x="40" y="734.5" text-anchor="start">a line has the colour of the box it leaves</text>
+    <rect class="mrq-rule" x="0" y="804" width="1083" height="1" rx="0" />
+    <text class="pic-group" x="0" y="826" text-anchor="start">How to read it</text>
+    <rect class="pic-fill tone-blue" x="0" y="843" width="18" height="18" rx="6" />
+    <text class="pic-means" x="28" y="856.5" text-anchor="start">starts it</text>
+    <rect class="pic-fill tone-green" x="117.4" y="843" width="18" height="18" rx="6" />
+    <text class="pic-means" x="145.4" y="856.5" text-anchor="start">this project</text>
+    <path class="pic-panel flow-shape pic-edge" d="M254.6 852L262.6 844L276.6 844L284.6 852L276.6 860L262.6 860Z" />
+    <text class="pic-means" x="294.6" y="856.5" text-anchor="start">a decision</text>
+    <rect class="pic-panel flow-shape pic-edge" x="390.6" y="844" width="30" height="16" rx="8" />
+    <text class="pic-means" x="430.6" y="856.5" text-anchor="start">a start or an end</text>
+    <path class="flow-key pic-line pic-edge" d="M572.8 852H602.8" marker-end="url(#arrow)" />
+    <text class="pic-means" x="612.8" y="856.5" text-anchor="start">a line has the colour of the box it leaves</text>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="853" y="676" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1067" y="826" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="760" width="869" height="54" rx="8" />
-  <g class="note-icon" transform="translate(12 770) scale(0.6667)">
+  <rect class="notebar" x="0" y="882" width="1083" height="54" rx="8" />
+  <g class="note-icon" transform="translate(12 892) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="782">
-    <tspan class="note-rest">A caller that has given up gets no turn, and an angle past the camera's reach is refused. Anything else, the</tspan>
+  <text class="notes" x="38" y="904">
+    <tspan class="note-rest">A caller that has given up gets no aim, a head a test failed fails every aim as its driver would, naming the head and why, and an aim past the</tspan>
   </text>
-  <text class="notes" x="38" y="799">
-    <tspan class="note-rest">camera faces at once.</tspan>
+  <text class="notes" x="38" y="921">
+    <tspan class="note-rest">camera's reach on either axis is refused. In each, neither axis moves. Anything else, the camera faces at once, both axes as one.</tspan>
   </text>
 </svg>

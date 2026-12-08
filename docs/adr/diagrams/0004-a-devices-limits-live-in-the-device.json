@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0004 at a glance",
-  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. Every call to a device's driver is bounded.",
+  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. Every call to a device's driver is bounded, and a part that has lost its position refuses every move.",
   "cards": {
     "rows": [
       {
@@ -40,6 +40,12 @@
             "icon": "clock",
             "title": "Every driver call bounded",
             "text": "A deadline, its cancellation honoured, its part's state told."
+          },
+          {
+            "id": "c4",
+            "icon": "search",
+            "title": "Lost, it refuses",
+            "text": "A part that can't say where it is moves for no one."
           }
         ]
       }
@@ -60,6 +66,10 @@
       {
         "from": "top",
         "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
       }
     ]
   }

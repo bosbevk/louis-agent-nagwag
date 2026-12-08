@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: six tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -15,8 +15,8 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
-with the tools' names, then the range a pan mount keeps and the mount itself, then the camera, which sits on one and
+Today it holds what six tools need, and how every part of the camera says how it is doing. The story below starts
+with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on one and
 takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
 nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
 look things up.
@@ -27,7 +27,8 @@ look things up.
 
 A tool travels between programs by its name, as text. If the device spelled it one way and the brain another, the
 call would miss. So each tool is a member of the enum `DeviceTool`, marked with the name it travels by.
-`CameraSetPan` travels as `camera_set_pan`, `CameraCaptureFrame` as `camera_capture_frame`, `MotionGetPresence` as
+`CameraSetPan` travels as `camera_set_pan`, `CameraSetTilt` as `camera_set_tilt`, `CameraCaptureFrame` as
+`camera_capture_frame`, `MotionGetPresence` as
 `motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots` and `AudioSpeak` as `audio_speak`.
 
 The mark is the framework's `[WireName]`, from its `LouisAgent.Choices` package. Code reads the name from the enum,
@@ -45,40 +46,56 @@ resource by it, so the two can't drift apart. The tests hold every resource's na
 
 ### 2. A range of angles that answers for itself
 
-A pan mount, the part that turns what it carries left and right, may face only so far either way. `PanLimits` is
-that range, in whole degrees from straight ahead, negative to the left. It holds `MinDegrees` and `MaxDegrees`, and
-you ask it `Allows(degrees)` before a mount is told to face an angle. Both ends count as allowed.
+A mount turns each of its axes only so far either way. `AngleRange` is that range for one axis, in whole degrees
+from the axis's home angle. It holds `MinDegrees` and `MaxDegrees`, the lowest and the highest, and you ask it
+`Allows(degrees)` before a mount is told to face an angle. Both ends count as allowed. You can also ask it
+`Nearest(degrees)`: an angle inside the range is its own answer, and one past an end gets that end back.
 
 A range whose lowest angle is above its highest can't be made: the constructor refuses it, naming `MinDegrees`. A
 range of one angle, the same at both ends, can.
 
-The range is a record because it's a value, and the question is asked of it rather than worked out by each caller.
-Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
+Three more values sit beside it, for a head that moves on two axes. `AimAngles` is where a head faces, a pan and a
+tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
+which isn't necessarily level, and negative is down. Its `Home` is both at 0. `AimReach` is a pan range and a tilt
+range, each checked on its own ends with no symmetry assumed. It allows an aim only when both axes are inside, and
+`For(axis)` answers one axis's range. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
+travels by, `pan` and `tilt`. The mount below is aimed with them.
+
+The values are records because they're values, and the question is asked of them rather than worked out by each
+caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
 
-### 3. A pan mount, shared by whatever turns
+### 3. A mount that aims on two axes, shared by whatever turns
 
-`IPanMount` is what a pan mount offers: the pretend one now, and later a real one's driver. It lives in `Aim/`,
-apart from the camera, because turning left and right is a physical capability, not a camera's identity. A camera
-has a pan mount, and so may another device, without pretending to be a camera. It covers the horizontal pan only.
+`IAimMount` is what a mount that turns on two axes offers: the pretend one now, and later a real one's driver. It
+lives in `Aim/`, apart from the camera, because turning is a physical capability, not a camera's identity. A camera
+has such a mount, and so may another device, without pretending to be a camera. It turns left and right, the pan, and
+down and up, the tilt, and it is always aimed at both together, so it is never told half a move.
 
-It tells you `Degrees`, the angle it faces. 0 is the straight ahead the mount was calibrated to, the same on every
-mount, so an angle means the same direction whichever mount answers it, and negative is left. It tells you `Reach`,
-how far it can turn at all, as a `PanLimits`. And `PanToAsync` turns it to face an angle.
+It tells you `Aim`, where it last stopped, as an `AimAngles`. Its driver keeps that in memory, so reading it never
+asks the hardware and answers at once, even while a move is under way. A pan's 0 is the straight ahead the mount was
+calibrated to and a tilt's 0 its installed home viewing angle, the same on every mount, so an aim means the same
+direction whichever mount answers it. Negative is left on the pan and down on the tilt. It tells you `Reach`, how far
+it can move on each axis at all, as an `AimReach`. And `AimAtAsync` moves both axes to an aim in one call.
 
-`PanToAsync` takes a cancellation token, and you await it. A real mount takes time to turn, so the caller waits.
-However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
-it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver that
-reported a cancellation while its motor still moved would let two turns overlap. A mount refuses to turn past its
-own reach itself, whoever asks. The device service asks the camera's own range before it asks the camera. When it
-starts, it checks that range against the mount's reach, so it never widens what the camera can do. That a device's
-limits live in the device is [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+`AimAtAsync` takes a cancellation token, and you await it. A real mount takes time to move, so the caller waits.
+However the aim ends, turned, refused, cancelled or failed, it ends only once the motor has stopped and `Aim` says
+where it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver
+that reported a cancellation while its motor still moved would let two moves overlap. A driver that can't say where
+the head stopped throws the head's `PartFailedException` with the reason `PositionLost`, and its health answers
+`PositionLost` until it knows again. Until then it refuses every aim with that same failure, whoever asks, and
+neither axis moves, so a move the device service let in before it marked the head down can't turn a head nobody can
+place. The pretend camera's tests hold it, and part 7 runs them on the real head. A mount refuses to move past its
+own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks its own ranges
+from the settings, one for each axis, before it asks the camera. When it starts, it checks each against the mount's
+reach on that axis, so it never widens what the camera can do. That a device's limits live in the device is
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
-`ICamera` is a camera on a pan mount that takes pictures. It extends `IPanMount`, so one camera object does both, and
+`ICamera` is a camera on a two-axis mount that takes pictures. It extends `IAimMount`, so one camera object does both, and
 adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
-taken, the way a pan completes only once the motor has stopped.
+taken, the way an aim completes only once the motor has stopped.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
 driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
@@ -135,7 +152,7 @@ inside one, and a caller reads `hotspots` from it.
 
 `ISpeaker` says an utterance aloud with `SpeakAsync`, given the text and a volume in percent. It completes normally
 only once all of it was said. When a cancellation cuts it short, it stops the sound, waits until the speaker is
-silent, and only then throws `OperationCanceledException`, the way `PanToAsync` ends only once the motor has stopped.
+silent, and only then throws `OperationCanceledException`, the way `AimAtAsync` ends only once the motor has stopped.
 So whoever waits on it knows the speaker is really quiet when it returns, and can tell an utterance said in full from
 one cut off: a driver that went quiet and then returned normally would make a cut-off look whole. How much may be said,
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
@@ -143,14 +160,14 @@ they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-devi
 
 ### 8. Every part says how it is doing
 
-Only a part's own driver can tell whether the part works. So every part's interface, `IPanMount` and with it
+Only a part's own driver can tell whether the part works. So every part's interface, `IAimMount` and with it
 `ICamera`, `IPresenceSensor`, `IThermalSensor` and `ISpeaker`, takes on `IReportsHealth`, and its
 `CheckHealthAsync` answers one `PartHealth` for each part the driver holds. A camera answers for its camera module and
 its head's position, and the presence sensor for its radar and its heat sensor apart, so one of them can fail while
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -210,7 +227,7 @@ order. In Boot it checks its parts and moves nothing until they answer. In Watch
 it pans. A sensor waking it takes it to Detection, where it pauses on the event, then Verification to check the event
 is real, Tracking to follow a confirmed target, and Interaction once the target is close enough to speak to. Alert
 holds while a danger or an authorised request stands, until it is cleared. Recovery holds the view for a while after
-an event, then returns to straight ahead. Fault is where it goes when a part it needs fails: it holds the head still
+an event, then returns home. Fault is where it goes when a part it needs fails: it holds the head still
 and keeps sensing with what still works.
 
 Each state travels by a name written on it, such as `watching` and `fault`, as the parts and their conditions do. The
@@ -255,15 +272,18 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with PanLimits and CameraFrame, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
-| `Aim/PanLimits.cs` | A range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` |
-| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
+| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
+| `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
+| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
+| `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
+| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
@@ -314,11 +334,16 @@ real driver keep the same one. Nothing here may reference another project of Nag
 ## Tests
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the five travels by
-its own name, turning the camera as `camera_set_pan` among them. `DeviceResourceTests` holds the same of every
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the six travels by
+its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
-`PanLimitsTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and straight ahead
-are allowed, and that one degree past either end is refused. And it holds that a backwards range can't be made.
+`AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
+are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
+`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.
+`AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
+other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
+refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan
+travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
@@ -356,15 +381,20 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 ## Limits and plans
 
-It holds five tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves all five tools on them. It names
+It holds six tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
+emulators have a pretend part for each of the four, and the device service serves all six tools on them. It names
 all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
 sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
 answers for itself inside the device service, and the device service's register holds the rest as not monitored.
 The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
 name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
-still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1. What comes
-next is in [the work log](../work-log.md).
+still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1.
+
+The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
+unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its
+startup check of home and the limits. A tilt is positive up and negative down on every head. Where a mount is fitted
+the other way round, its real driver turns the axis over itself, and that setting comes with the driver in part 7.
+What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

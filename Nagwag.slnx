@@ -22,6 +22,7 @@
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
     <File Path=".claude/hooks/test-investigator-read-only.sh" />
+    <File Path=".claude/hooks/test-refuse-claude-lines.sh" />
   </Folder>
   <Folder Name="/.claude/rules/">
     <File Path=".claude/rules/csharp-locks.md" />
@@ -165,6 +166,7 @@
     <File Path="docs/learning/N2.1-the-first-tool.md" />
     <File Path="docs/learning/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/learning/N2.2.1.1-states-and-health.md" />
+    <File Path="docs/learning/N2.2.1.2.1-tilt.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">

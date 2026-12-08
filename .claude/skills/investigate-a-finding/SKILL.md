@@ -31,8 +31,9 @@ come first.
 1. **Say what you are doing first**, in one line, naming this skill, before the reading starts.
 2. **Read the codebase.** Find every place the thing lives, not only the one the finding names. `grep` the name
    across code, compose files, settings, launch profiles and tests, since a setting or a type is often read in more
-   places than the finding knows. Read each with its lines. Fetch `origin/main` first, and when the work is on
-   Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
+   places than the finding knows. Read each with its lines. Fetch `origin/main` first; where the fetch is refused,
+   as the investigator's hook refuses it, read `origin/main` as it is or the branch's last commit, and say which.
+   When the work is on Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
    solved the same question: an answer that is already there is often better than every option given. When the
    finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is
    about what a running container or process sees, look there too, free and by hand, as the user the code runs as,

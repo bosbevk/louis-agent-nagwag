@@ -1,5 +1,5 @@
 using LouisAgent.Abstractions.Messages;
-using Nagwag.Devices.Service.Messages;
+using LouisAgent.Choices;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
@@ -8,13 +8,29 @@ namespace Nagwag.Devices.Service.Tools;
 /// <summary>The job the camera is busy with, which says why the next one is refused.</summary>
 public sealed record CameraBusy(CameraJob UnderWay)
 {
-    /// <summary>Why the next job is refused: the turn and where it is going, or the picture being taken.</summary>
-    public string Refusal()
+    /// <summary>
+    /// Why the next job is refused: the controller's aim with both its angles, a caller's move with its axis and
+    /// angle, or the picture being taken.
+    /// </summary>
+    public string Refusal() => UnderWay switch
     {
-        if (UnderWay.TurningTo is not { } degrees)
-            return MessageText.Template(CameraToolMessage.CameraCapturing);
+        CameraJob.Aiming aiming => AimingRefusal(aiming),
+        CameraJob.Moving moving => MovingRefusal(moving),
+        CameraJob.Capturing => MessageText.Template(CameraToolMessage.CameraCapturing),
+        _ => throw new ArgumentOutOfRangeException(nameof(UnderWay), UnderWay, null)
+    };
 
-        var turning = new CameraTurningHoles(degrees);
+    /// <summary>The refusal behind the controller's aim, naming both angles it is turning to.</summary>
+    private static string AimingRefusal(CameraJob.Aiming job)
+    {
+        var aiming = new CameraAimingHoles(job.Aim.PanDegrees, job.Aim.TiltDegrees);
+        return MessageText.Format(CameraToolMessage.CameraAiming, aiming);
+    }
+
+    /// <summary>The refusal behind a caller's move, naming its axis and angle.</summary>
+    private static string MovingRefusal(CameraJob.Moving job)
+    {
+        var turning = new CameraTurningHoles(job.Axis.Wire(), job.Degrees);
         return MessageText.Format(CameraToolMessage.CameraTurning, turning);
     }
 }

@@ -27,6 +27,11 @@ public class DeviceToolTests
         }
     }
 
+    /// <summary>Tilting the camera travels as camera_set_tilt.</summary>
+    [Test]
+    public void CameraSetTilt_TravelsAsCameraSetTilt() =>
+        Assert.That(WireNameOf(DeviceTool.CameraSetTilt), Is.EqualTo("camera_set_tilt"));
+
     /// <summary>Turning the camera travels as camera_set_pan.</summary>
     [Test]
     public void CameraSetPan_TravelsAsCameraSetPan() =>

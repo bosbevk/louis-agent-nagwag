@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
@@ -9,6 +8,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
+using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Control.Work;
 
@@ -22,8 +22,24 @@ public class HeadTurnsTests
     /// <summary>The longest a test waits for a turn to end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    /// <summary>The camera's range by default, which the controller's turns are held to.</summary>
-    private static readonly PanLimits Range = new CameraOptions().Range;
+    /// <summary>The camera's pan range by default, which the controller's turns are held to.</summary>
+    private static readonly AngleRange Range = new CameraOptions().Pan.ToRange();
+
+    /// <summary>An aim moves both axes in one call: the head faces its pan and its tilt together.</summary>
+    [Test]
+    public async Task AnAim_MovesBothAxesInOneCall()
+    {
+        var camera = new PretendCamera();
+        await using var rig = new ControllerRig(camera);
+
+        var failure = await TurnFailureAsync(rig, CancellationToken.None, new AimAngles(10, -5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure, Is.Null);
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, -5)));
+        });
+    }
 
     /// <summary>A driver's software failure comes out as the head's turn failing, the driver's own inside it.</summary>
     [Test]
@@ -82,7 +98,7 @@ public class HeadTurnsTests
     [Test]
     public async Task ATurnTheServiceStops_ComesOutAsACancellation()
     {
-        var camera = new HeldCamera(stopsAt: 3);
+        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
         await using var rig = new ControllerRig(camera);
         using var stopping = new CancellationTokenSource();
 
@@ -97,7 +113,7 @@ public class HeadTurnsTests
     [Test]
     public async Task ATurnItsStateEnds_ComesOutAsACancellation()
     {
-        var camera = new HeldCamera(stopsAt: 3);
+        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
         await using var rig = new ControllerRig(camera);
 
         var turn = TurnFailureAsync(rig, CancellationToken.None);
@@ -118,34 +134,68 @@ public class HeadTurnsTests
         await using var rig = new ControllerRig(camera);
         var edge = Range.MaxDegrees;
 
-        var past = await TurnFailureAsync(rig, CancellationToken.None, edge + 1);
-        var stayed = camera.Degrees;
-        var atTheEdge = await TurnFailureAsync(rig, CancellationToken.None, edge);
+        var past = await TurnFailureAsync(rig, CancellationToken.None, new AimAngles(edge + 1, 0));
+        var stayed = camera.Aim;
+        var atTheEdge = await TurnFailureAsync(rig, CancellationToken.None, new AimAngles(edge, 0));
 
         Assert.Multiple(() =>
         {
             Assert.That(past, Is.TypeOf<ArgumentOutOfRangeException>());
-            Assert.That((past as ArgumentOutOfRangeException)?.ActualValue, Is.EqualTo(edge + 1));
-            Assert.That(stayed, Is.Zero);
+            Assert.That((past as ArgumentOutOfRangeException)?.ActualValue, Is.EqualTo(new AimAngles(edge + 1, 0)));
+            Assert.That(stayed, Is.EqualTo(AimAngles.Home));
             Assert.That(atTheEdge, Is.Null);
-            Assert.That(camera.Degrees, Is.EqualTo(edge));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(edge, 0)));
         });
     }
 
     /// <summary>
-    /// Turns the head of the rig's camera to this angle, 5 unless given, in the state it is in now, through its own
-    /// part calls, within the camera's default range, and gives back how the turn failed.
+    /// A tilt past the tilt's range in the settings is refused before the camera is taken, naming the aim, though the
+    /// camera itself could tilt that far; the head is never asked, and the camera is free for the next job.
+    /// </summary>
+    [Test]
+    public async Task ATiltPastTheSettingsRange_IsRefused_AndTheCameraIsNeitherTakenNorAsked()
+    {
+        var camera = new PretendCamera();
+        await using var rig = new ControllerRig(camera);
+        var narrowTilt = new CameraOptions
+        {
+            Tilt = new AngleRangeOptions
+            {
+                MinDegrees = -10,
+                MaxDegrees = 10
+            }
+        };
+
+        var past = await TurnFailureAsync(rig, CancellationToken.None, new AimAngles(0, 20), narrowTilt);
+        var free = rig.Work.TryTake(CameraJob.Capture, rig.States.Ticket, CancellationToken.None, out var joined,
+            out _);
+        joined?.Dispose();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Reach.Tilt.Allows(20), Is.True);
+            Assert.That(past, Is.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That((past as ArgumentOutOfRangeException)?.ActualValue, Is.EqualTo(new AimAngles(0, 20)));
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
+            Assert.That(free, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Aims the head of the rig's camera at this aim, pan 5 and tilt 0 unless given, in the state it is in now,
+    /// through its own part calls, within the given settings or the camera's default ranges, and gives back how the
+    /// turn failed.
     /// </summary>
     private static async Task<Exception?> TurnFailureAsync(
-        ControllerRig rig, CancellationToken stoppingToken, int degrees = 5)
+        ControllerRig rig, CancellationToken stoppingToken, AimAngles? aim = null, CameraOptions? settings = null)
     {
         var calls = new PartCalls(rig.Register);
-        var head = new HeadTurns(rig.Camera, rig.Work, calls, Options.Create(new CameraOptions()));
+        var head = new HeadTurns(rig.Camera, rig.Work, calls, Options.Create(settings ?? new CameraOptions()));
 
         // A turn that never ends times out here, and that is no answer the test asked about, so it isn't caught.
         try
         {
-            await head.TurnToAsync(degrees, rig.States.Ticket, stoppingToken).WaitAsync(Patience);
+            await head.AimAtAsync(aim ?? new AimAngles(5, 0), rig.States.Ticket, stoppingToken).WaitAsync(Patience);
             return null;
         }
         catch (Exception failure) when (failure is not TimeoutException)

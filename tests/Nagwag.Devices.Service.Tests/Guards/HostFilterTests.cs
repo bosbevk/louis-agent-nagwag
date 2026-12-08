@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Tests.State;
 
@@ -30,7 +31,7 @@ public class HostFilterTests
         Assert.Multiple(() =>
         {
             Assert.That(status, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(camera.Degrees, Is.EqualTo(Asked));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(Asked, 0)));
         });
     }
 
@@ -99,6 +100,6 @@ public class HostFilterTests
         Assert.Multiple(() =>
         {
             Assert.That(status, Is.EqualTo(StatusCodes.Status400BadRequest));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
 }

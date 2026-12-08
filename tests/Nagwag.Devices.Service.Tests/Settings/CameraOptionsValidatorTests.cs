@@ -12,62 +12,119 @@ using Nagwag.Devices.Service.Settings;
 namespace Nagwag.Devices.Service.Tests.Settings;
 
 /// <summary>
-/// The camera's range is checked against the camera's own reach, even in a device that has another part that pans,
-/// such as a spotlight on its own mount, registered after the camera.
+/// The camera's ranges are checked each axis on its own, against the camera's own reach on that axis, even in a device
+/// that has another part that turns, such as a spotlight on its own mount, registered after the camera. Each refusal
+/// names its axis and that axis's own two keys.
 /// </summary>
 public class CameraOptionsValidatorTests
 {
     /// <summary>A range past the camera's reach is refused, though the other mount could turn that far.</summary>
-    [Test]
-    public void ARangePastTheCamerasReach_IsRefused_ThoughAnotherMountReachesIt()
+    [TestCase(AimAxis.Pan, "pan", "Camera:Pan:MinDegrees", "Camera:Pan:MaxDegrees")]
+    [TestCase(AimAxis.Tilt, "tilt", "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees")]
+    public void ARangePastTheCamerasReach_IsRefused_ThoughAnotherMountReachesIt(
+        AimAxis axis, string wire, string minKey, string maxKey)
     {
-        var camera = new PretendCamera();
-        var validator = ValidatorBesideAWiderMount(camera);
-        var beyond = new CameraRangeBeyondReachHoles(-35, 40, camera.Reach.MinDegrees, camera.Reach.MaxDegrees);
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+        var beyond = new CameraRangeBeyondReachHoles(wire, minKey, -35, maxKey, 40, -35, 35);
 
-        var pastTheCamera = new CameraOptions
-        {
-            MinDegrees = -35,
-            MaxDegrees = 40
-        };
+        var result = validator.Validate(Options.DefaultName, With(axis, -35, 40));
 
-        var result = validator.Validate(Options.DefaultName, pastTheCamera);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Failed, Is.True);
-            Assert.That(result.FailureMessage,
-                Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond)));
-        });
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond)));
     }
 
-    /// <summary>A range inside the camera's reach passes beside the other mount.</summary>
+    /// <summary>
+    /// A range that runs from a higher angle to a lower one, or the same twice, is refused on either axis.
+    /// </summary>
+    [TestCase(AimAxis.Pan, "pan", "Camera:Pan:MinDegrees", "Camera:Pan:MaxDegrees", 20, -20)]
+    [TestCase(AimAxis.Tilt, "tilt", "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees", 20, -20)]
+    [TestCase(AimAxis.Tilt, "tilt", "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees", 10, 10)]
+    public void ABackwardsRange_IsRefused(AimAxis axis, string wire, string minKey, string maxKey, int min, int max)
+    {
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+        var backwards = new CameraRangeBackwardsHoles(wire, minKey, min, maxKey, max);
+
+        var result = validator.Validate(Options.DefaultName, With(axis, min, max));
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeBackwards, backwards)));
+    }
+
+    /// <summary>A range that leaves out the home angle, 0, is refused on either axis, however near it ends.</summary>
+    [TestCase(AimAxis.Pan, "pan", "Camera:Pan:MinDegrees", "Camera:Pan:MaxDegrees", 5, 30)]
+    [TestCase(AimAxis.Tilt, "tilt", "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees", 5, 30)]
+    [TestCase(AimAxis.Tilt, "tilt", "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees", -30, -1)]
+    public void ARangeWithoutHome_IsRefused(AimAxis axis, string wire, string minKey, string maxKey, int min, int max)
+    {
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+        var withoutHome = new CameraRangeWithoutHomeHoles(wire, minKey, min, maxKey, max);
+
+        var result = validator.Validate(Options.DefaultName, With(axis, min, max));
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeWithoutHome, withoutHome)));
+    }
+
+    /// <summary>A tilt refused names the tilt's keys and never the pan's, so the reader fixes the right one.</summary>
     [Test]
-    public void ARangeInsideTheCamerasReach_Passes_BesideAnotherMount()
+    public void ATiltRefusal_NamesNoPanKey()
     {
         var validator = ValidatorBesideAWiderMount(new PretendCamera());
 
-        var theCamerasReach = new CameraOptions
+        var result = validator.Validate(Options.DefaultName, With(AimAxis.Tilt, 20, -20));
+
+        Assert.That(result.FailureMessage, Does.Contain("Camera:Tilt:MinDegrees").And.Not.Contain("Camera:Pan"));
+    }
+
+    /// <summary>
+    /// Ranges inside the camera's reach pass beside the other mount, a lopsided tilt too: no symmetry is assumed.
+    /// </summary>
+    [TestCase(-35, 35, -35, 35)]
+    [TestCase(-20, 20, -10, 30)]
+    [TestCase(0, 10, -10, 0)]
+    public void RangesInsideTheCamerasReach_Pass_BesideAnotherMount(int panMin, int panMax, int tiltMin, int tiltMax)
+    {
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+        var inside = new CameraOptions
         {
-            MinDegrees = -35,
-            MaxDegrees = 35
+            Pan = new AngleRangeOptions
+            {
+                MinDegrees = panMin,
+                MaxDegrees = panMax
+            },
+            Tilt = new AngleRangeOptions
+            {
+                MinDegrees = tiltMin,
+                MaxDegrees = tiltMax
+            }
         };
 
-        var result = validator.Validate(Options.DefaultName, theCamerasReach);
+        var result = validator.Validate(Options.DefaultName, inside);
 
-        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+    }
+
+    /// <summary>Settings that set only this axis's range, the other at its defaults.</summary>
+    private static CameraOptions With(AimAxis axis, int min, int max)
+    {
+        var range = new AngleRangeOptions
+        {
+            MinDegrees = min,
+            MaxDegrees = max
+        };
+        return axis == AimAxis.Pan ? new CameraOptions { Pan = range } : new CameraOptions { Tilt = range };
     }
 
     /// <summary>
     /// The camera's validator from a container that holds the camera and, after it, a mount that turns -90 to 90,
-    /// both registered as pan mounts, the way a device with a camera and a spotlight would hold them.
+    /// both registered as aim mounts, the way a device with a camera and a spotlight would hold them.
     /// </summary>
     private static IValidateOptions<CameraOptions> ValidatorBesideAWiderMount(ICamera camera)
     {
         var services = new ServiceCollection();
         services.AddSingleton(camera);
-        services.AddSingleton<IPanMount>(camera);
-        services.AddSingleton<IPanMount>(new WiderMount());
+        services.AddSingleton<IAimMount>(camera);
+        services.AddSingleton<IAimMount>(new WiderMount());
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         return services.BuildServiceProvider().GetRequiredService<IValidateOptions<CameraOptions>>();
     }
@@ -76,16 +133,16 @@ public class CameraOptionsValidatorTests
     /// A mount that turns further than the camera, standing in for the spotlight's; it is never turned, and its health
     /// is never asked.
     /// </summary>
-    private sealed class WiderMount : IPanMount
+    private sealed class WiderMount : IAimMount
     {
         /// <inheritdoc />
-        public int Degrees => 0;
+        public AimAngles Aim => AimAngles.Home;
 
         /// <inheritdoc />
-        public PanLimits Reach { get; } = new(-90, 90);
+        public AimReach Reach { get; } = new(new AngleRange(-90, 90), new AngleRange(-90, 90));
 
         /// <inheritdoc />
-        public Task PanToAsync(int degrees, CancellationToken cancellationToken) =>
+        public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         /// <inheritdoc />

@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
@@ -12,7 +14,6 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.State;
-using Nagwag.Devices.Contract.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards.Startup;
 
@@ -86,7 +87,7 @@ public class StartupGateTests
             Assert.That(pan, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
             Assert.That(root, Is.EqualTo(shut));
             Assert.That(elsewhere, Is.EqualTo(shut));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -109,7 +110,7 @@ public class StartupGateTests
         Assert.Multiple(() =>
         {
             Assert.That(pan, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(scenario.Camera.Degrees, Is.EqualTo(Asked));
+            Assert.That(scenario.Camera.Aim, Is.EqualTo(new AimAngles(Asked, 0)));
         });
     }
 
@@ -148,7 +149,7 @@ public class StartupGateTests
                 Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.AddressNotLoopback, notLoopback)));
             Assert.That(whileHeld, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
             Assert.That(afterRefusal, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 

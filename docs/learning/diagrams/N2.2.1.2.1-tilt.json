@@ -1,0 +1,58 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.1 at a glance",
+  "caption": "The camera's head is one two-axis mount, aimed at both axes in one call; each axis has its own range in the settings, which may only narrow the head; camera_set_tilt joins camera_set_pan over one move given the axis; and the controller's sweep starts from home, so nothing moves a head it can't trust.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N2.2.1.2.1, tilt",
+            "look": "highlight",
+            "text": "Eight steps, the first child of N2.2.1.2. Skills 4, 14, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "aim",
+            "icon": "search",
+            "title": "One aim, one call",
+            "text": "AimAngles moved by IAimMount in one call; Aim kept in memory; a lost position is the head's own fault."
+          },
+          {
+            "id": "settings",
+            "icon": "settings",
+            "title": "Each axis on its own",
+            "text": "Camera:Pan and Camera:Tilt checked apart, only narrowing the head; an unknown key stops the start."
+          },
+          {
+            "id": "tools",
+            "icon": "exchange",
+            "title": "Two doors, one move",
+            "text": "camera_set_pan and camera_set_tilt keep the other axis, bring it inward, and answer both angles."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "home",
+            "icon": "home",
+            "title": "Home first",
+            "text": "The sweep aims home before its first step, at tilt 0 after; Recovery returns home in one aim."
+          },
+          {
+            "id": "fault",
+            "icon": "shield",
+            "title": "Fault never moves the head",
+            "text": "No work in Fault, no move let in; guards shown failing against breaks never committed."
+          }
+        ]
+      }
+    ]
+  }
+}

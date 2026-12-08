@@ -15,7 +15,7 @@
       },
       {
         "id": "pan",
-        "name": "IPanMount",
+        "name": "IAimMount",
         "kind": "interface",
         "members": [
           "  ICamera inherits it",

@@ -38,6 +38,11 @@ jobs:
       - name: Investigator hook cases
         run: bash .claude/hooks/test-investigator-read-only.sh
 
+      # The commit guard's check that git's own hook is switched on: the paths that lead to .githooks, the plain one
+      # and the absolute one a Claude Code worktree writes, and the ones that must refuse a commit.
+      - name: Commit guard cases
+        run: bash .claude/hooks/test-refuse-claude-lines.sh
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x

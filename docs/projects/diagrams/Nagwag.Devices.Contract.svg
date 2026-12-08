@@ -259,9 +259,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-name" x="171" y="262" text-anchor="start">ICamera</text>
-      <text class="pic-text" x="171" y="290" text-anchor="start">On an IPanMount</text>
-      <text class="pic-text" x="171" y="308" text-anchor="start">within</text>
-      <text class="pic-text" x="171" y="326" text-anchor="start">PanLimits, and</text>
+      <text class="pic-text" x="171" y="290" text-anchor="start">On an IAimMount</text>
+      <text class="pic-text" x="171" y="308" text-anchor="start">within an</text>
+      <text class="pic-text" x="171" y="326" text-anchor="start">AngleRange, and</text>
       <text class="pic-text" x="171" y="344" text-anchor="start">takes a</text>
       <text class="pic-text" x="171" y="362" text-anchor="start">CameraFrame it</text>
       <text class="pic-text" x="171" y="380" text-anchor="start">owns.</text>

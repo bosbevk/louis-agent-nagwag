@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
@@ -7,41 +9,47 @@ using Nagwag.Devices.Service.Messages.Settings.Holes;
 namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
-/// Checks the camera's range from its settings as the service starts: it must run left to right, keep straight ahead,
-/// and stay within what the camera can turn, so the settings may narrow the camera's reach, never widen it.
+/// Checks the camera's ranges from its settings as the service starts, each axis on its own: each must run from a
+/// lower angle to a higher one, keep its home angle, and stay within what the camera can move on that axis, so the
+/// settings may narrow the camera's reach, never widen it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<CameraOptions>
 {
-    /// <summary>
-    /// Passes a range that runs left to right within the camera's reach, and says why any other fails.
-    /// </summary>
+    /// <summary>Passes two ranges that each keep these rules, and says why the first that doesn't fails.</summary>
     public ValidateOptionsResult Validate(string? name, CameraOptions options)
     {
-        if (options.MinDegrees >= options.MaxDegrees)
+        var refusal = RefusalOf(AimAxis.Pan, options.Pan) ?? RefusalOf(AimAxis.Tilt, options.Tilt);
+        return refusal is null ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusal);
+    }
+
+    /// <summary>Why one axis's range from the settings is refused, or nothing when it may be kept.</summary>
+    private string? RefusalOf(AimAxis axis, AngleRangeOptions set)
+    {
+        var (minKey, maxKey) = CameraOptions.KeysOf(axis);
+
+        if (set.MinDegrees >= set.MaxDegrees)
         {
-            var backwards = new CameraRangeBackwardsHoles(options.MinDegrees, options.MaxDegrees);
-            var refusal = MessageText.Format(SettingsMessage.CameraRangeBackwards, backwards);
-            return ValidateOptionsResult.Fail(refusal);
+            var backwards = new CameraRangeBackwardsHoles(axis.Wire(), minKey, set.MinDegrees, maxKey, set.MaxDegrees);
+            return MessageText.Format(SettingsMessage.CameraRangeBackwards, backwards);
         }
 
-        // 0 is the straight ahead the camera was calibrated to and returns to, so a range must keep it.
-        if (!options.Range.Allows(0))
+        // 0 is the home angle the camera was calibrated to and returns to, so a range must keep it.
+        if (!set.ToRange().Allows(0))
         {
-            var withoutZero = new CameraRangeWithoutStraightAheadHoles(options.MinDegrees, options.MaxDegrees);
-            var refusal = MessageText.Format(SettingsMessage.CameraRangeWithoutStraightAhead, withoutZero);
-            return ValidateOptionsResult.Fail(refusal);
+            var withoutHome = new CameraRangeWithoutHomeHoles(axis.Wire(), minKey, set.MinDegrees, maxKey,
+                set.MaxDegrees);
+            return MessageText.Format(SettingsMessage.CameraRangeWithoutHome, withoutHome);
         }
 
         // The camera's reach is its own, in code, so the settings can only choose a range inside it.
-        var reach = camera.Reach;
-        if (reach.Allows(options.MinDegrees) && reach.Allows(options.MaxDegrees))
-            return ValidateOptionsResult.Success;
+        var reach = camera.Reach.For(axis);
+        if (reach.Allows(set.MinDegrees) && reach.Allows(set.MaxDegrees))
+            return null;
 
-        var beyond = new CameraRangeBeyondReachHoles(
-            options.MinDegrees, options.MaxDegrees, reach.MinDegrees, reach.MaxDegrees);
-        var tooWide = MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond);
-        return ValidateOptionsResult.Fail(tooWide);
+        var beyond = new CameraRangeBeyondReachHoles(axis.Wire(), minKey, set.MinDegrees, maxKey, set.MaxDegrees,
+            reach.MinDegrees, reach.MaxDegrees);
+        return MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond);
     }
 }

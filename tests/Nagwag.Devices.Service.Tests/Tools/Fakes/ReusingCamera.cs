@@ -14,10 +14,10 @@ internal sealed class ReusingCamera(int size) : ICamera
     private byte _taken;
 
     /// <inheritdoc />
-    public int Degrees { get; private set; }
+    public AimAngles Aim { get; private set; } = AimAngles.Home;
 
     /// <inheritdoc />
-    public PanLimits Reach { get; } = new(-35, 35);
+    public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
     /// <summary>Both its parts are ok; only its buffer is shared.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
@@ -28,9 +28,9 @@ internal sealed class ReusingCamera(int size) : ICamera
     public byte[] Picture(byte number) => Enumerable.Repeat(number, size).ToArray();
 
     /// <inheritdoc />
-    public Task PanToAsync(int degrees, CancellationToken cancellationToken)
+    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
-        Degrees = degrees;
+        Aim = aim;
         return Task.CompletedTask;
     }
 

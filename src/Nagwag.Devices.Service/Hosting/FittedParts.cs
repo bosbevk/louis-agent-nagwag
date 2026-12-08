@@ -81,12 +81,13 @@ internal sealed class FittedParts
     /// </summary>
     private static void AddCamera(IServiceCollection services, ICamera camera)
     {
-        // The camera's range is an option from its settings, checked against the camera's reach as the service
-        // starts, so a range the camera can't keep stops it before it serves a call. The camera is held as a camera,
-        // never as a bare pan mount, so another part that pans can't stand in for it.
+        // The camera's ranges are an option from its settings, checked against the camera's reach as the service
+        // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
+        // strictly. The camera is held as a camera, never as a bare aim mount, so another part that turns can't
+        // stand in for it.
         services.AddSingleton(camera);
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
-        services.AddOptions<CameraOptions>().BindConfiguration(CameraOptions.Section).ValidateOnStart();
+        CameraOptions.AddTo(services).ValidateOnStart();
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
         // range and the radar's own reach. A camera's profile always brings the presence sensor.
@@ -198,16 +199,16 @@ internal sealed class FittedParts
         return all.Where(fitting => fitting.IsGiven);
     }
 
-    /// <summary>The camera's tools, within the range its checked settings give.</summary>
+    /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var range = services.GetRequiredService<IOptions<CameraOptions>>().Value.Range;
+        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.ToReach();
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(range, camera, store, address, work, calls);
+        return new CameraTools(ranges, camera, store, address, work, calls);
     }
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>

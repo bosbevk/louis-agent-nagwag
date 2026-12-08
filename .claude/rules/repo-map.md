@@ -15,10 +15,12 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today five tools' names in DeviceTool, and the resources'
+                               # today six tools' names in DeviceTool, and the resources'
                                # names, a camera's picture and a device's health, in
                                # DeviceResource; in Aim/, a mount
-                               # that turns, IPanMount, with its own Reach as PanLimits;
+                               # aimed on pan and tilt in one call, IAimMount, at an
+                               # AimAngles within its Reach, an AimReach of two AngleRanges,
+                               # and AimAxis, the two axes;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and,
@@ -34,8 +36,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # AlertRequestId, that never mix, and in Events/Failures/
                                # FlowLostException, the one loss a reader tries again
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
-                               # today the pretend camera, PretendCamera, which turns at once,
-                               # refuses past its reach of -35 to 35, and takes the picture a
+                               # today the pretend camera, PretendCamera, which aims at once,
+                               # refuses past its reach of -35 to 35 on each axis, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
                                # their manifest; the pretend presence sensor, thermal
                                # sensor and speaker, in their own folders; and
@@ -49,7 +51,7 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
-                               # camera's pan and picture tools, CameraTools, over MCP at
+                               # camera's pan, tilt and picture tools, CameraTools, over MCP at
                                # /mcp, with a refusal past the limit and one job at a time
                                # (CameraWork), and its pictures kept in Frames/FrameStore,
                                # each with its Frames/FrameStamp, and read back through
@@ -87,8 +89,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # Guards/StartupSignal once its addresses are checked,
                                # the signal Guards/StartupGate reads (Guards/ holds the
                                # service's fail-closed startup and request guards),
-                               # with the camera's range an option from its settings
-                               # (Settings/CameraOptions, checked by CameraOptionsValidator)
+                               # with the camera's pan and tilt ranges an option from its
+                               # settings, bound strictly (Settings/CameraOptions, each
+                               # axis an AngleRangeOptions, checked by CameraOptionsValidator)
                                # and the device's id and its area another
                                # (Settings/DeviceOptions, DeviceOptionsValidator), every
                                # wait a setting names within Settings/WaitLimits;
@@ -154,8 +157,9 @@ film/                          # the product film's script, its pages and the sc
                                # reviewers, and the investigator), hooks/ and settings.json,
                                # README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the investigator hook's cases, restore, build, the unit
-                               # tests and the service's integration tests, on each pull request and on main
+.github/workflows/ci.yml       # the check on GitHub: the investigator hook's and the commit guard's cases,
+                               # restore, build, the unit tests and the service's integration tests, on each
+                               # pull request and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

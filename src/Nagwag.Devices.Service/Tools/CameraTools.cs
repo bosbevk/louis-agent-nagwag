@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
@@ -17,7 +16,7 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 namespace Nagwag.Devices.Service.Tools;
 
 /// <summary>
-/// The camera's tools, offered over MCP. A pan past the camera's range, or one while the camera is still turning, is
+/// The camera's tools, offered over MCP. A pan or a tilt past its axis's range, or one while the camera is busy, is
 /// refused here before the camera is asked, so it can't be told to go where it mustn't, whatever the caller's model
 /// says.
 /// </summary>
@@ -25,13 +24,13 @@ namespace Nagwag.Devices.Service.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public sealed class CameraTools
 {
-    /// <summary>The part a pan asks.</summary>
+    /// <summary>The part a pan or a tilt asks.</summary>
     private static readonly DevicePart[] Head = [DevicePart.HeadPosition];
 
     /// <summary>The part a picture asks.</summary>
     private static readonly DevicePart[] Module = [DevicePart.CameraModule];
 
-    private readonly PanLimits _limits;
+    private readonly AimReach _ranges;
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
@@ -39,25 +38,34 @@ public sealed class CameraTools
     private readonly PartCalls _calls;
 
     /// <summary>
-    /// The camera's tools, for a camera that turns within these limits, keeps its pictures here, does one job at a
+    /// The camera's tools, for a camera that moves within these ranges, keeps its pictures here, does one job at a
     /// time by the work it is given, and is asked only through the calls that mark a failed part down.
     /// </summary>
-    public CameraTools(PanLimits limits, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
+    public CameraTools(AimReach ranges, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
         PartCalls calls)
     {
-        _limits = limits;
+        _ranges = ranges;
         _camera = camera;
         _store = store;
         _address = address;
         _work = work;
         _calls = calls;
 
-        // Turning changes the world outside the program and destroys nothing, and the same angle twice leaves the
+        // A move changes the world outside the program and destroys nothing, and the same angle twice leaves the
         // camera where once did.
         var setPan = new McpServerToolCreateOptions
         {
             Name = DeviceTool.CameraSetPan.Wire(),
             Title = "camera.set_pan",
+            ReadOnly = false,
+            Destructive = false,
+            Idempotent = true,
+            OpenWorld = true
+        };
+        var setTilt = new McpServerToolCreateOptions
+        {
+            Name = DeviceTool.CameraSetTilt.Wire(),
+            Title = "camera.set_tilt",
             ReadOnly = false,
             Destructive = false,
             Idempotent = true,
@@ -77,6 +85,7 @@ public sealed class CameraTools
         ServerTools =
         [
             McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(SetPanAsync))!, this, setPan),
+            McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(SetTiltAsync))!, this, setTilt),
             McpServerTool.Create(typeof(CameraTools).GetMethod(nameof(CaptureFrameAsync))!, this, captureFrame)
         ];
     }
@@ -84,47 +93,80 @@ public sealed class CameraTools
     /// <summary>The tools, as an MCP server lists and calls them.</summary>
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
-    /// <summary>
-    /// Turns the camera to an angle, or refuses without asking it: first an angle past its range, then any pan while
-    /// it is turning.
-    /// </summary>
+    /// <summary>Turns the camera to a pan angle, keeping its tilt, or refuses without asking it.</summary>
     [Description("""
-        Turns the camera to face an absolute angle, not by an amount. Answers the angle the camera now faces.
+        Turns the camera to face an absolute pan angle, not by an amount, keeping its tilt, or bringing the tilt to the
+        nearest end of its range when it is outside it. Answers the pan and the tilt the camera now faces.
         """)]
-    public async Task<CallToolResult> SetPanAsync(
+    public Task<CallToolResult> SetPanAsync(
         [Description("""
             The angle in degrees: 0 is straight ahead, negative is left, positive is right. The device checks it
             against the camera's range.
             """)]
         int degrees,
         RequestContext<CallToolRequestParams> call,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        MoveAsync(AimAxis.Pan, DeviceTool.CameraSetPan, degrees, call, cancellationToken);
+
+    /// <summary>Tilts the camera to a tilt angle, keeping its pan, or refuses without asking it.</summary>
+    [Description("""
+        Tilts the camera to face an absolute tilt angle, not by an amount, keeping its pan, or bringing the pan to the
+        nearest end of its range when it is outside it. Answers the pan and the tilt the camera now faces.
+        """)]
+    public Task<CallToolResult> SetTiltAsync(
+        [Description("""
+            The angle in degrees: 0 is the camera's home angle, negative is down, positive is up. The device checks it
+            against the camera's range.
+            """)]
+        int degrees,
+        RequestContext<CallToolRequestParams> call,
+        CancellationToken cancellationToken) =>
+        MoveAsync(AimAxis.Tilt, DeviceTool.CameraSetTilt, degrees, call, cancellationToken);
+
+    /// <summary>
+    /// Moves one axis of the head to an angle and keeps the other, or refuses without asking the camera: first an
+    /// angle past that axis's range, then any move while the camera is busy.
+    /// </summary>
+    private async Task<CallToolResult> MoveAsync(AimAxis axis, DeviceTool tool, int degrees,
+        RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
         // A call no gate let in runs nothing.
-        if (!AdmittedCall.TryFindTicket(call, DeviceTool.CameraSetPan, out var ticket, out var notAdmitted))
+        if (!AdmittedCall.TryFindTicket(call, tool, out var ticket, out var notAdmitted))
             return Answer(notAdmitted, isError: true);
 
-        // Past the range the camera is never asked: the caller hears why, marked as an error, so it can't be read as
-        // a turn that happened.
-        if (!_limits.Allows(degrees))
+        // Past the axis's range the camera is never asked: the caller hears why, marked as an error, so it can't be
+        // read as a move that happened.
+        var range = _ranges.For(axis);
+        if (!range.Allows(degrees))
         {
-            var pastLimit = new PanPastLimitHoles(degrees, _limits.MinDegrees, _limits.MaxDegrees);
-            var refusal = MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit);
+            var pastLimit = new AimPastLimitHoles(axis.Wire(), degrees, range.MinDegrees, range.MaxDegrees);
+            var refusal = MessageText.Format(CameraToolMessage.AimPastLimit, pastLimit);
             return Answer(refusal, isError: true);
         }
 
-        // In a state left since the call was let in, or while the camera is busy, the pan is refused, saying why, and
-        // the camera isn't asked.
-        var turn = CameraJob.TurnTo(degrees);
-        if (!_work.TryTake(turn, ticket, cancellationToken, out var joined, out var notNow))
+        // In a state left since the call was let in, or while the camera is busy, the move is refused, saying why,
+        // and the camera isn't asked.
+        var move = CameraJob.Move(axis, degrees);
+        if (!_work.TryTake(move, ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
-        // ends stops the motor, and a fault the head reports marks it down; however the pan ends, the camera is freed
-        // for the next one.
+        // ends stops the motor, and a fault the head reports marks it down; however the move ends, the camera is
+        // freed for the next one. The other axis is read only once the job holds the camera, so no other move can
+        // change it, and kept as it is, or brought to its range's nearest end when the head was left outside it, so
+        // the one aim the camera is sent sits inside both ranges. Where the head stopped is read while it is held.
+        AimAngles reached;
         try
         {
-            await _calls.RunAsync(Head, token => _camera.PanToAsync(degrees, token), joined.Token);
+            var kept = _camera.Aim;
+            var aim = axis switch
+            {
+                AimAxis.Pan => new AimAngles(degrees, _ranges.Tilt.Nearest(kept.TiltDegrees)),
+                AimAxis.Tilt => new AimAngles(_ranges.Pan.Nearest(kept.PanDegrees), degrees),
+                _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
+            };
+            await _calls.RunAsync(Head, token => _camera.AimAtAsync(aim, token), joined.Token);
+            reached = _camera.Aim;
         }
         finally
         {
@@ -132,7 +174,8 @@ public sealed class CameraTools
             joined.Dispose();
         }
 
-        return Answer(_camera.Degrees.ToString(CultureInfo.InvariantCulture), isError: false);
+        var aimed = CameraAimedHoles.Of(reached);
+        return Answer(MessageText.Format(CameraToolMessage.CameraAimed, aimed), isError: false);
     }
 
     /// <summary>
@@ -160,7 +203,7 @@ public sealed class CameraTools
         // the camera is still held, so no pan can move it between the picture and the angle; however the picture
         // ends, the camera is freed.
         CameraFrame frame;
-        int degrees;
+        AimAngles aim;
         try
         {
             frame = await _calls.RunAsync(Module, _camera.CaptureAsync, joined.Token);
@@ -168,7 +211,7 @@ public sealed class CameraTools
             // A driver that answers after the call or its state ended answers for a state the camera has left, so
             // its picture is never kept, decided while the camera is still held.
             joined.Token.ThrowIfCancellationRequested();
-            degrees = _camera.Degrees;
+            aim = _camera.Aim;
         }
         finally
         {
@@ -191,7 +234,7 @@ public sealed class CameraTools
             MimeType = FrameResource.MimeType,
             Size = frame.Jpeg.Length
         };
-        var taken = FrameTakenHoles.Of(frame, degrees);
+        var taken = FrameTakenHoles.Of(frame, aim);
         var line = new TextContentBlock { Text = MessageText.Format(CameraToolMessage.FrameTaken, taken) };
         return new CallToolResult { Content = [link, line] };
     }

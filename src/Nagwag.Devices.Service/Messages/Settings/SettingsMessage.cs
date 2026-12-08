@@ -9,23 +9,23 @@ namespace Nagwag.Devices.Service.Messages.Settings;
 public enum SettingsMessage
 {
     [Description("""
-        The camera's range in the settings, Camera:MinDegrees {MinDegrees} to Camera:MaxDegrees {MaxDegrees}, must
-        run from a lower angle to a higher one, so the device service did not start.
+        The camera's {Axis} range in the settings, {MinKey} {MinDegrees} to {MaxKey} {MaxDegrees}, must run from a
+        lower angle to a higher one, so the device service did not start.
         """)]
     [Holes(typeof(CameraRangeBackwardsHoles))]
     CameraRangeBackwards,
 
     [Description("""
-        The camera's range in the settings, {MinDegrees} to {MaxDegrees} degrees, leaves out 0, the straight ahead the
-        camera was calibrated to and returns to. So the device service did not start.
+        The camera's {Axis} range in the settings, {MinKey} {MinDegrees} to {MaxKey} {MaxDegrees}, leaves out 0, the
+        home angle the camera was calibrated to and returns to. So the device service did not start.
         """)]
-    [Holes(typeof(CameraRangeWithoutStraightAheadHoles))]
-    CameraRangeWithoutStraightAhead,
+    [Holes(typeof(CameraRangeWithoutHomeHoles))]
+    CameraRangeWithoutHome,
 
     [Description("""
-        The camera's range in the settings, {MinDegrees} to {MaxDegrees} degrees, reaches past what the camera can
-        turn, {ReachMinDegrees} to {ReachMaxDegrees}. The settings may only narrow it, so the device service did not
-        start.
+        The camera's {Axis} range in the settings, {MinKey} {MinDegrees} to {MaxKey} {MaxDegrees}, reaches past what
+        the camera can move on that axis, {ReachMinDegrees} to {ReachMaxDegrees}. The settings may only narrow it, so
+        the device service did not start.
         """)]
     [Holes(typeof(CameraRangeBeyondReachHoles))]
     CameraRangeBeyondReach,

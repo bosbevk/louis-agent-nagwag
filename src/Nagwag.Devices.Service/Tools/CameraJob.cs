@@ -1,17 +1,37 @@
+using Nagwag.Devices.Contract.Aim;
+
 namespace Nagwag.Devices.Service.Tools;
 
-/// <summary>One thing the camera is asked to do: turn to an angle, or take a picture.</summary>
-public sealed record CameraJob
+/// <summary>
+/// One thing the camera is asked to do: the controller's aim of the whole head, a caller's move of one axis, or a
+/// picture. Each is a shape of its own, so no job can be two at once, or none.
+/// </summary>
+/// <remarks>
+/// A closed set of records: the private constructor keeps the three kinds below the only ones, and code that reads a
+/// job switches on its kind, so a fourth kind would have to be answered everywhere a job is read.
+/// </remarks>
+public abstract record CameraJob
 {
-    /// <summary>A job turning to this angle, or a picture when there is none.</summary>
-    private CameraJob(int? turningTo) => TurningTo = turningTo;
+    /// <summary>Only the three kinds below are jobs.</summary>
+    private CameraJob()
+    {
+    }
 
     /// <summary>Taking one picture where the camera faces.</summary>
-    public static CameraJob Capture { get; } = new(turningTo: null);
+    public static CameraJob Capture { get; } = new Capturing();
 
-    /// <summary>The angle a turn is going to; a picture has none.</summary>
-    public int? TurningTo { get; }
+    /// <summary>The controller turning the head to this whole aim.</summary>
+    public static CameraJob AimAt(AimAngles aim) => new Aiming(aim);
 
-    /// <summary>Turning the camera to face this angle.</summary>
-    public static CameraJob TurnTo(int degrees) => new(degrees);
+    /// <summary>A caller moving one axis to this angle, the other kept.</summary>
+    public static CameraJob Move(AimAxis axis, int degrees) => new Moving(axis, degrees);
+
+    /// <summary>The controller's aim of the whole head.</summary>
+    public sealed record Aiming(AimAngles Aim) : CameraJob;
+
+    /// <summary>A caller's move of one axis to an angle.</summary>
+    public sealed record Moving(AimAxis Axis, int Degrees) : CameraJob;
+
+    /// <summary>A picture being taken.</summary>
+    public sealed record Capturing : CameraJob;
 }

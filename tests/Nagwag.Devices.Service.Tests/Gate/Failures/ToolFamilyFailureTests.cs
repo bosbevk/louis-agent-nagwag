@@ -23,7 +23,7 @@ using static Nagwag.Devices.Contract.Tools.DeviceTool;
 namespace Nagwag.Devices.Service.Tests.Gate.Failures;
 
 /// <summary>
-/// All five tools, served whole, each failing in its driver once it began: each caller reads the one fixed message,
+/// All six tools, served whole, each failing in its driver once it began: each caller reads the one fixed message,
 /// the device's own log says why, and nothing of the driver's failure reaches the MCP SDK's log. An angle the SDK
 /// can't read never begins the pan, and its caller is asked to check its arguments.
 /// </summary>
@@ -59,17 +59,18 @@ public class ToolFamilyFailureTests
         _logs.Dispose();
     }
 
-    /// <summary>The camera's motor fails a pan.</summary>
-    [Test]
-    public async Task ACameraToolsFailure_LeavesAsTheFixedMessage()
+    /// <summary>The camera's motor fails a pan, and a tilt.</summary>
+    [TestCase(CameraSetPan)]
+    [TestCase(CameraSetTilt)]
+    public async Task ACameraMovesFailure_LeavesAsTheFixedMessage(DeviceTool move)
     {
         _scenario = CameraScenario.Logged(new FailingCamera(failure: () => _failure), new PretendSpeaker(), _logs);
         await _scenario.StartInDetectionAsync();
         var arguments = new Dictionary<string, object?> { ["degrees"] = 10 };
 
-        var result = await _scenario.Client.CallToolAsync(CameraSetPan.Wire(), arguments);
+        var result = await _scenario.Client.CallToolAsync(move.Wire(), arguments);
 
-        AssertLeftAsTheFixedMessage(CameraSetPan, result, ToolFailedLine(CameraSetPan));
+        AssertLeftAsTheFixedMessage(move, result, ToolFailedLine(move));
     }
 
     /// <summary>The camera fails a picture.</summary>

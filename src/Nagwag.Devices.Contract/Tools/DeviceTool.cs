@@ -9,8 +9,11 @@ namespace Nagwag.Devices.Contract.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0043-repeated-names-are-enums.md">the framework's ADR 0043: repeated names are enums</seealso>
 public enum DeviceTool
 {
-    /// <summary>Turns the camera to face an angle.</summary>
+    /// <summary>Turns the camera to face a pan angle, keeping its tilt.</summary>
     [WireName("camera_set_pan")] CameraSetPan,
+
+    /// <summary>Tilts the camera to face a tilt angle, keeping its pan.</summary>
+    [WireName("camera_set_tilt")] CameraSetTilt,
 
     /// <summary>Takes one picture with the camera.</summary>
     [WireName("camera_capture_frame")] CameraCaptureFrame,

@@ -1,10 +1,11 @@
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera;
 
 /// <summary>
-/// The pretend camera starts straight ahead and faces whatever angle it was last turned to. It takes its pictures
+/// The pretend camera starts at home and faces whatever pan and tilt it was last aimed at. It takes its pictures
 /// from a folder, the first by name until a test shows another.
 /// </summary>
 public class PretendCameraTests
@@ -33,44 +34,103 @@ public class PretendCameraTests
     [TearDown]
     public void RemoveThePictures() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>A camera that was never turned faces straight ahead.</summary>
+    /// <summary>A camera that was never aimed faces home, 0 on both axes.</summary>
     [Test]
-    public void ANewCamera_FacesStraightAhead() =>
-        Assert.That(new PretendCamera().Degrees, Is.Zero);
+    public void ANewCamera_FacesHome() =>
+        Assert.That(new PretendCamera().Aim, Is.EqualTo(AimAngles.Home));
 
-    /// <summary>Turned to an angle, it faces that angle, left as well as right.</summary>
-    [TestCase(30)]
-    [TestCase(-35)]
-    public async Task TurnedToAnAngle_ItFacesThatAngle(int degrees)
+    /// <summary>Aimed at a pan and a tilt, it faces both, left and right, up and down, to each end.</summary>
+    [TestCase(30, 0)]
+    [TestCase(-35, 35)]
+    [TestCase(35, -35)]
+    [TestCase(0, -10)]
+    public async Task AimedAtAPanAndATilt_ItFacesBoth(int pan, int tilt)
     {
         var camera = new PretendCamera();
 
-        await camera.PanToAsync(degrees, CancellationToken.None);
+        await camera.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None);
 
-        Assert.That(camera.Degrees, Is.EqualTo(degrees));
+        Assert.That(camera.Aim, Is.EqualTo(new AimAngles(pan, tilt)));
     }
 
-    /// <summary>A pan whose caller has already given up is not started, and the camera stays straight ahead.</summary>
+    /// <summary>
+    /// A tilt of -10 is down: the camera says so as a tilt of -10, the direction and not only the range.
+    /// </summary>
     [Test]
-    public void APanAlreadyCancelled_Throws_AndTheCameraDoesNotMove()
+    public async Task ATiltOfMinusTen_IsReportedAsMinusTen()
     {
         var camera = new PretendCamera();
 
-        Assert.That(async () => await camera.PanToAsync(30, new CancellationToken(canceled: true)),
+        await camera.AimAtAsync(AimAngles.Home with { TiltDegrees = -10 }, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Aim.TiltDegrees, Is.EqualTo(-10));
+            Assert.That(camera.Aim.PanDegrees, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// An aim whose caller has already given up is not started, and the camera stays where it reached.
+    /// </summary>
+    [Test]
+    public async Task AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves()
+    {
+        var camera = await AimedAt(10, 5);
+
+        Assert.That(async () => await camera.AimAtAsync(new AimAngles(30, -20), new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
-        Assert.That(camera.Degrees, Is.Zero);
+        Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, 5)));
     }
 
-    /// <summary>Asked past its reach, the camera refuses on its own and stays where it was.</summary>
-    [TestCase(36)]
-    [TestCase(-400)]
-    public void APanPastItsReach_Throws_AndTheCameraDoesNotMove(int degrees)
+    /// <summary>
+    /// Asked one degree past any of its four ends, or far past one, the camera refuses on its own, naming the aim, and
+    /// neither axis moves.
+    /// </summary>
+    [TestCase(36, 0)]
+    [TestCase(-36, 0)]
+    [TestCase(0, 36)]
+    [TestCase(0, -36)]
+    [TestCase(-400, 0)]
+    public async Task AnAimPastAnyEnd_Throws_AndNeitherAxisMoves(int pan, int tilt)
+    {
+        var camera = await AimedAt(10, 5);
+
+        var refusal = Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            camera.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal?.ParamName, Is.EqualTo("aim"));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, 5)));
+        });
+    }
+
+    /// <summary>
+    /// An aim changes both axes as one: a reader never sees the pan of one aim with the tilt of another, however
+    /// often the camera is aimed while it reads.
+    /// </summary>
+    [Test]
+    public async Task AnAim_ChangesBothAxesAsOne()
     {
         var camera = new PretendCamera();
+        var mixed = 0;
 
-        Assert.That(async () => await camera.PanToAsync(degrees, CancellationToken.None),
-            Throws.InstanceOf<ArgumentOutOfRangeException>());
-        Assert.That(camera.Degrees, Is.Zero);
+        var aiming = Task.Run(async () =>
+        {
+            for (var turn = 0; turn < 20_000; turn++)
+                await camera.AimAtAsync(turn % 2 == 0 ? new AimAngles(20, -20) : new AimAngles(-20, 20),
+                    CancellationToken.None);
+        });
+        while (!aiming.IsCompleted)
+        {
+            var aim = camera.Aim;
+            if (aim.PanDegrees != -aim.TiltDegrees)
+                mixed++;
+        }
+
+        await aiming;
+        Assert.That(mixed, Is.Zero);
     }
 
     /// <summary>A camera that was shown nothing answers the first picture by name.</summary>
@@ -195,37 +255,63 @@ public class PretendCameraTests
     }
 
     /// <summary>
-    /// With its head failed, a pan fails as a real driver's would, naming the head and why, and the camera stays
-    /// where it was; a failed camera module alone still turns.
+    /// With its head failed, an aim fails as a real driver's would, naming the head and why, and neither axis moves; a
+    /// failed camera module alone still aims.
     /// </summary>
     [Test]
-    public async Task WithItsHeadFailed_APanFailsNamingTheHead_AndTheCameraDoesNotMove()
+    public async Task WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves()
     {
-        var camera = new PretendCamera();
-        await camera.PanToAsync(10, CancellationToken.None);
+        var camera = await AimedAt(10, 5);
         var stuck = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
         camera.Answer(stuck);
 
-        var failure = Assert.ThrowsAsync<PartFailedException>(() => camera.PanToAsync(20, CancellationToken.None));
+        var failure = Assert.ThrowsAsync<PartFailedException>(() =>
+            camera.AimAtAsync(new AimAngles(20, -5), CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Part, Is.EqualTo(DevicePart.HeadPosition));
             Assert.That(failure?.Reason, Is.EqualTo(PartReason.HardwareFault));
-            Assert.That(camera.Degrees, Is.EqualTo(10));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, 5)));
         });
     }
 
-    /// <summary>A camera whose module alone has failed still turns: the pan needs only its head.</summary>
+    /// <summary>
+    /// A head that lost its position fails every aim with the head's PositionLost, one past its reach too, moves
+    /// neither axis, and goes on answering PositionLost after the aim, until it knows again.
+    /// </summary>
+    [TestCase(0, 0)]
+    [TestCase(90, 0)]
+    [TestCase(0, -90)]
+    public async Task WithItsPositionLost_AnAimFailsAsPositionLost_AndItsHealthStaysLost(int pan, int tilt)
+    {
+        var camera = await AimedAt(10, 5);
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
+        camera.Answer(lost);
+
+        var failure = Assert.ThrowsAsync<PartFailedException>(() =>
+            camera.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None));
+        var health = await camera.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Part, Is.EqualTo(DevicePart.HeadPosition));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.PositionLost));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, 5)));
+            Assert.That(health, Does.Contain(lost));
+        });
+    }
+
+    /// <summary>A camera whose module alone has failed still aims: an aim needs only its head.</summary>
     [Test]
-    public async Task WithOnlyItsModuleFailed_APanStillTurns()
+    public async Task WithOnlyItsModuleFailed_AnAimStillTurns()
     {
         var camera = new PretendCamera();
         camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
 
-        await camera.PanToAsync(20, CancellationToken.None);
+        await camera.AimAtAsync(new AimAngles(20, -10), CancellationToken.None);
 
-        Assert.That(camera.Degrees, Is.EqualTo(20));
+        Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, -10)));
     }
 
     /// <summary>
@@ -267,4 +353,12 @@ public class PretendCameraTests
     public void ACheckAlreadyCancelled_Throws() =>
         Assert.That(async () => await new PretendCamera().CheckHealthAsync(new CancellationToken(canceled: true)),
             Throws.InstanceOf<OperationCanceledException>());
+
+    /// <summary>A camera already aimed at this pan and tilt, so a test can see that neither axis moved after.</summary>
+    private static async Task<PretendCamera> AimedAt(int pan, int tilt)
+    {
+        var camera = new PretendCamera();
+        await camera.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None);
+        return camera;
+    }
 }

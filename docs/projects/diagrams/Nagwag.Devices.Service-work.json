@@ -41,7 +41,8 @@
         "kind": "class",
         "members": [
           "+RunAsync(ticket, token)",
-          "  a dwell, a step, back at each end"
+          "  home first if away, then a dwell,",
+          "  a step at tilt 0, back at each end"
         ]
       },
       {
@@ -58,8 +59,8 @@
         "name": "HeadTurns",
         "kind": "class",
         "members": [
-          "+Degrees",
-          "+TurnToAsync(degrees, ticket, token)"
+          "+Aim",
+          "+AimAtAsync(aim, ticket, token)"
         ]
       },
       {

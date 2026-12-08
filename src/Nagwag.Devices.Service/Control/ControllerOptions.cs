@@ -44,6 +44,6 @@ public sealed record ControllerOptions
     /// <summary>How long Watching's sweep rests at each step.</summary>
     public TimeSpan SweepDwell { get; init; } = TimeSpan.FromSeconds(2);
 
-    /// <summary>How long Recovery holds its view before it turns the camera back to straight ahead.</summary>
+    /// <summary>How long Recovery holds its view before it turns the camera back home.</summary>
     public TimeSpan RecoveryObserveTime { get; init; } = TimeSpan.FromSeconds(3);
 }

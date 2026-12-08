@@ -46,6 +46,12 @@ that runs code, which the skill allows, is never run by you: write in your repor
 and the command, and the session that started you runs it on a pretend device in its scratchpad, never a real
 siren, relay, armed state or board.
 
+A download goes into the scratchpad your brief names. Make its folder first with `mkdir -p`, then fetch each file
+with its own `curl -o` and the absolute scratchpad path, written with forward slashes (`C:/Users/…`): the hook reads
+a backslash as an escape and refuses the command, and it refuses `curl --create-dirs` and a `for` loop too. A file on
+GitHub is read through `raw.githubusercontent.com`, or with `gh api` without `-H`. Where `git fetch` is refused, read
+`origin/main` as it is or the branch's last commit, and say which.
+
 A data sheet in a PDF is read as text with `pdftotext -layout`, from Git Bash, never through a web fetch's summary.
 A part's price and stock are read on a South African shop's own page that day; a page that refuses is named as
 unread, never filled in.
