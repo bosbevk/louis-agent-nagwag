@@ -69,14 +69,14 @@ public sealed class PretendCamera : ICamera
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 
+        // A head a test failed can't move: every aim fails as a real driver's does, naming the head and why, a lost
+        // position too, before its reach is asked, and the health a test set goes on being answered.
+        if (_health.FaultOf(DevicePart.HeadPosition) is { } headFault)
+            return Task.FromException(headFault);
+
         // Past its reach on either axis the camera refuses on its own, whatever was checked before it was asked.
         if (!Reach.Allows(aim))
             return Task.FromException(new ArgumentOutOfRangeException(nameof(aim), aim, null));
-
-        // A head a test failed can't move: the aim fails as a real driver's does, naming the head and why, a lost
-        // position too, and the health a test set goes on being answered.
-        if (_health.FaultOf(DevicePart.HeadPosition) is { } headFault)
-            return Task.FromException(headFault);
 
         // Both axes change as one value, so a reader never sees half an aim.
         Aim = aim;

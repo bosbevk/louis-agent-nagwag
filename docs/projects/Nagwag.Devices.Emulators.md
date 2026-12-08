@@ -22,7 +22,7 @@ is the place to look things up.
 
 ## How it works
 
-![One aim of the pretend camera: a token already cancelled gives no aim, an aim past its reach on either axis is refused, a failed head fails the aim naming itself, and any other aim is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
+![One aim of the pretend camera: a token already cancelled gives no aim, a failed head fails every aim naming itself, an aim past its reach on either axis is refused, and any other aim is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
 
 ### 1. A camera with no motor
 
@@ -115,8 +115,9 @@ that names `health`, so a test can't fail a part that isn't there. A check whose
 nothing.
 
 A failure a test sets also changes what the part does, the way a real driver's fault does. Anything but ok counts, a
-degraded part too. With its head failed, the camera can't turn: a pan fails with a `PartFailedException` naming the
-head and the reason the test gave, and the camera stays where it was. With its camera module failed, a picture fails
+degraded part too. With its head failed, the camera can't turn: every aim fails with a `PartFailedException` naming
+the head and the reason the test gave, one past its reach too, since the head is asked before the reach, and the
+camera stays where it was. With its camera module failed, a picture fails
 the same way, naming the module, while the head still turns; and a failed head alone still takes a picture. A failed
 thermal sensor fails a search for hotspots, and a failed speaker fails an utterance and keeps nothing as said, each
 naming itself.
@@ -180,8 +181,8 @@ tilt of -10 it faces exactly that, a tilt of -10 reported as -10. It holds that 
 reader, reading while the camera is aimed twenty thousand times between two aims, never sees the pan of one with the
 tilt of the other. It also holds the refusals, where the call throws and neither axis moves from where a test first
 aimed it: an aim already cancelled, and an aim one degree past each of the four ends or far past one, the refusal
-naming `aim`. With its head failed, an aim fails naming the head and its reason, a lost position as `PositionLost`, and
-the camera goes on answering that health after the failed aim, while a failed camera module alone still aims. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
+naming `aim`. With its head failed, an aim fails naming the head and its reason, a lost position as `PositionLost` for
+home and for an aim past either axis's reach alike, and the camera goes on answering that health after the failed aim, while a failed camera module alone still aims. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
 answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`, `../a.jpg` and `A.JPG` are
 refused while `a.jpg` stays shown. It holds that a picture is stamped with the camera's clock, that a capture already
 cancelled throws, that an empty folder is refused, and that a camera given no settings takes its own `night-001.jpg`.

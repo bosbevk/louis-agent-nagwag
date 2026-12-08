@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "activity",
   "title": "Nagwag.Devices.Emulators: one aim of the pretend camera",
-  "caption": "A caller that has given up gets no aim, an aim past the camera's reach on either axis is refused, and a head a test failed fails the aim as its driver would, naming the head and why. In each, neither axis moves. Anything else, the camera faces at once, both axes as one.",
+  "caption": "A caller that has given up gets no aim, a head a test failed fails every aim as its driver would, naming the head and why, and an aim past the camera's reach on either axis is refused. In each, neither axis moves. Anything else, the camera faces at once, both axes as one.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -19,11 +19,11 @@
     "edges": [
       { "from": "start", "to": "gaveup" },
       { "from": "gaveup", "to": "cancelled", "word": "yes" },
-      { "from": "gaveup", "to": "reach", "word": "no" },
-      { "from": "reach", "to": "refused", "word": "no" },
-      { "from": "reach", "to": "head", "word": "yes" },
+      { "from": "gaveup", "to": "head", "word": "no" },
       { "from": "head", "to": "failed", "word": "yes" },
-      { "from": "head", "to": "turn", "word": "no" },
+      { "from": "head", "to": "reach", "word": "no" },
+      { "from": "reach", "to": "refused", "word": "no" },
+      { "from": "reach", "to": "turn", "word": "yes" },
       { "from": "failed", "to": "end" },
       { "from": "cancelled", "to": "end" },
       { "from": "refused", "to": "end" },

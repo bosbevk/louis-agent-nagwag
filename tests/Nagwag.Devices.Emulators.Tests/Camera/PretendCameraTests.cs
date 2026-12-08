@@ -277,18 +277,20 @@ public class PretendCameraTests
     }
 
     /// <summary>
-    /// A head that lost its position fails an aim with the head's PositionLost, moves neither axis, and goes on
-    /// answering PositionLost after the aim, until it knows again.
+    /// A head that lost its position fails every aim with the head's PositionLost, one past its reach too, moves
+    /// neither axis, and goes on answering PositionLost after the aim, until it knows again.
     /// </summary>
-    [Test]
-    public async Task WithItsPositionLost_AnAimFailsAsPositionLost_AndItsHealthStaysLost()
+    [TestCase(0, 0)]
+    [TestCase(90, 0)]
+    [TestCase(0, -90)]
+    public async Task WithItsPositionLost_AnAimFailsAsPositionLost_AndItsHealthStaysLost(int pan, int tilt)
     {
         var camera = await AimedAt(10, 5);
         var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
         camera.Answer(lost);
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() =>
-            camera.AimAtAsync(AimAngles.Home, CancellationToken.None));
+            camera.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None));
         var health = await camera.CheckHealthAsync(CancellationToken.None);
 
         Assert.Multiple(() =>
