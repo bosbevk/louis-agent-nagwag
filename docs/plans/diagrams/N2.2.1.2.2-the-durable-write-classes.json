@@ -39,7 +39,16 @@
         "id": "fs",
         "name": "SupportedFileSystems (step 4, internal)",
         "members": [
-          "+Contains(type): ext2/3/4, xfs, btrfs"
+          "+Allows(FolderFileSystem): xfs, btrfs,",
+          "  and the ext family with a journal only"
+        ]
+      },
+      {
+        "id": "ffs",
+        "name": "FolderFileSystem (step 2)",
+        "members": [
+          "+Type: fstatfs's f_type",
+          "+HasJournal: for 0xEF53, from /sys"
         ]
       },
       {
@@ -55,7 +64,7 @@
         "name": "IStorageFolder (step 2, internal)",
         "kind": "interface",
         "members": [
-          "+FileSystemType",
+          "+FileSystem: FolderFileSystem",
           "+CreateTemporary(name): SafeFileHandle",
           "+Write(handle, content)",
           "+SyncFile(handle)",
@@ -71,14 +80,14 @@
           "openat and flock on the folder, for the whole call",
           "openat(dirfd, O_TRUNC | O_NOFOLLOW)",
           "renameat(dirfd, from, dirfd, to)",
-          "fsync, fstatfs, unlinkat"
+          "fsync, fstatfs, statx and /sys's journal_task, unlinkat"
         ]
       },
       {
         "id": "libc",
         "name": "LibC (steps 1 and 2, internal)",
         "members": [
-          "seven LibraryImports",
+          "eight LibraryImports",
           "+NoFollow: per machine"
         ]
       },
@@ -153,6 +162,16 @@
       {
         "from": "fake",
         "to": "writer",
+        "kind": "creates"
+      },
+      {
+        "from": "fs",
+        "to": "ffs",
+        "kind": "uses"
+      },
+      {
+        "from": "folderport",
+        "to": "ffs",
         "kind": "creates"
       }
     ]

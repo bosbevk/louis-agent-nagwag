@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N2.2.1.2.2 at a glance",
-  "caption": "Nagwag.Storage replaces a file so a power cut leaves the old content or the new, never a mix. Every name is anchored to one opened folder: the temporary file is made, locked, written and synced through it, renameat replaces the target on it, and the folder is synced through it, each answer checked through Linux's own calls. A folder whose file system doesn't keep its syncs is refused. Five steps, and no project uses it until the lights in N2.2.1.2.3.",
+  "caption": "Nagwag.Storage replaces a file so a power cut leaves what was there before the call, which may be nothing, or the new content, never a mix. Every name is anchored to one opened folder: the temporary file is made, locked, written and synced through it, renameat replaces the target on it, and the folder is synced through it, each answer checked through Linux's own calls. A folder whose file system doesn't keep its syncs, or an ext one with no journal, is refused. Five steps, and no project uses it until the lights in N2.2.1.2.3.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "database",
             "title": "The durable write",
             "look": "highlight",
-            "text": "Old or new after a power cut, never half of each."
+            "text": "As before or new after a power cut, never half of each."
           }
         ]
       },
@@ -39,7 +39,7 @@
             "id": "c4",
             "icon": "folder",
             "title": "4. Strays and file systems",
-            "text": "A stray healed; an overlay refused."
+            "text": "A stray healed; an overlay or ext2 refused."
           },
           {
             "id": "c5",
