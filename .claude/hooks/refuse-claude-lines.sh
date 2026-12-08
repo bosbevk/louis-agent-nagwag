@@ -11,7 +11,8 @@
 # hook, .githooks/commit-msg, which sees the author, the committer and the message git will really write. Reading a
 # command's text for those had no end of spellings. So this hook is the small guard around it. Before a git command
 # it refuses:
-# - a commit, a merge, a pull or a rebase while git's own hook is not switched on (core.hooksPath is .githooks);
+# - a commit, a merge, a pull or a rebase while git's own hook is not switched on (core.hooksPath leads to this
+#   repository's .githooks, as .githooks or as the absolute path a Claude Code worktree writes);
 # - what makes a commit without git's hook: cherry-pick, revert, am, commit-tree, fast-import, filter-branch,
 #   --no-verify or commit's -n;
 # - what could switch git's hook off or hide a verb: a mention of hooksPath, git configuration from the environment
@@ -31,6 +32,24 @@ input="$(printf '%s' "$raw" | sed -E 's/\\[nr]/\n/g; s/\\t/ /g')"
 refuse() {
     echo "$1" >&2
     exit 2
+}
+
+# A path in one spelling, no slash at the end. On Windows, Git Bash's own cygpath writes it as Git Bash does (C:\ and
+# C:/ are /c/, and a mount such as /tmp is its folder), lowercase, since Windows' paths ignore case; elsewhere case is
+# kept, since there it names another folder.
+one_spelling() {
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            cygpath -u -- "$1" | sed -E 's#/+$##' | tr '[:upper:]' '[:lower:]' ;;
+        *) printf '%s' "$1" | sed -E 's#/+$##' ;;
+    esac
+}
+
+# Whether git's hooks path leads to this repository's own .githooks: as .githooks, or as the absolute path Claude Code
+# writes when it makes a worktree for an agent (Louis's pick, 8 December 2026). Any other folder, or none, doesn't.
+leads_to_our_hooks() {
+    [ "$1" = ".githooks" ] && return 0
+    [ -n "$1" ] && [ "$(one_spelling "$1")" = "$(one_spelling "$repo/.githooks")" ]
 }
 
 has() { printf '%s' "$input" | grep -Eq -- "$1"; }
@@ -62,7 +81,7 @@ if $runs_git; then
     fi
     if has "${git_then}(commit|merge|pull|rebase)${verb_end}"; then
         hooks="$(git -C "$repo" config --local core.hooksPath || true)"
-        if [ "$hooks" != ".githooks" ] || [ ! -f "$repo/.githooks/commit-msg" ]; then
+        if ! leads_to_our_hooks "$hooks" || [ ! -f "$repo/.githooks/commit-msg" ]; then
             refuse "Refused: git's own hook is not switched on here (core.hooksPath is '${hooks:-unset}', not .githooks), so nothing would check this commit's author and message. $rule Run: git config --local core.hooksPath .githooks, then run the command again."
         fi
     fi

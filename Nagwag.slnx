@@ -22,6 +22,7 @@
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
     <File Path=".claude/hooks/test-investigator-read-only.sh" />
+    <File Path=".claude/hooks/test-refuse-claude-lines.sh" />
   </Folder>
   <Folder Name="/.claude/rules/">
     <File Path=".claude/rules/csharp-locks.md" />
