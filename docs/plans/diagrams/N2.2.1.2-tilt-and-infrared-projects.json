@@ -2,23 +2,63 @@
   "kind": "flow",
   "type": "package",
   "title": "Where N2.2.1.2's work lives, and what references what",
-  "caption": "Nagwag.Storage is the one new project, made by N2.2.1.2.2: a small library that holds the durable write and the only native code. The pretend devices and the device service reference it; the contract never does. The siren's board will take it later for its armed state and events.",
+  "caption": "Nagwag.Storage is the one new project, made by N2.2.1.2.2: a small library that holds the durable write and the only native code. The pretend devices and the device service reference it; the contract never does, and the service reaches the contract through the pretend devices, as it does today. The siren's board will take it later for its armed state and events.",
   "flow": {
     "direction": "down",
     "nodes": [
-      { "id": "service", "label": "Nagwag.Devices.Service\nthe gate, the tools, the controller, the start", "icon": "server", "tone": "green" },
-      { "id": "emu", "label": "Nagwag.Devices.Emulators\nthe pretend camera and the pretend lights", "icon": "box", "tone": "green" },
-      { "id": "contract", "label": "Nagwag.Devices.Contract\nIAimMount, the lights' contract, OverCurrent", "icon": "file", "tone": "teal" },
-      { "id": "storage", "label": "Nagwag.Storage (new, N2.2.1.2.2)\nthe durable write, native code only here", "icon": "database", "tone": "amber" },
-      { "id": "os", "label": "Linux\nfsync on the file and on its folder", "icon": "terminal", "tone": "plain" }
+      {
+        "id": "service",
+        "label": "Nagwag.Devices.Service\nthe gate, the tools, the controller, the start",
+        "icon": "server",
+        "tone": "green"
+      },
+      {
+        "id": "emu",
+        "label": "Nagwag.Devices.Emulators\nthe pretend camera and the pretend lights",
+        "icon": "box",
+        "tone": "green"
+      },
+      {
+        "id": "contract",
+        "label": "Nagwag.Devices.Contract\nIAimMount, the lights' contract, OverCurrent",
+        "icon": "file",
+        "tone": "teal"
+      },
+      {
+        "id": "storage",
+        "label": "Nagwag.Storage (new, N2.2.1.2.2)\nthe durable write, native code only here",
+        "icon": "database",
+        "tone": "amber"
+      },
+      {
+        "id": "os",
+        "label": "Linux\nfsync on the file and on its folder",
+        "icon": "terminal",
+        "tone": "plain"
+      }
     ],
     "edges": [
-      { "from": "service", "to": "emu" },
-      { "from": "service", "to": "contract" },
-      { "from": "service", "to": "storage" },
-      { "from": "emu", "to": "contract" },
-      { "from": "emu", "to": "storage" },
-      { "from": "storage", "to": "os", "word": "syncs through" }
+      {
+        "from": "service",
+        "to": "emu"
+      },
+      {
+        "from": "service",
+        "to": "storage"
+      },
+      {
+        "from": "emu",
+        "to": "contract"
+      },
+      {
+        "from": "emu",
+        "to": "storage"
+      },
+      {
+        "from": "storage",
+        "to": "os",
+        "word": "syncs through"
+      }
     ]
   }
 }

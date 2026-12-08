@@ -12,8 +12,8 @@
         { "id": "c4", "icon": "play", "title": "4 Exposure", "text": "The action-aware gate, infrared_set_illumination, nagwag://infrared, Dark enables." }
       ] },
       { "cards": [
-        { "id": "n1", "icon": "info", "title": "Twelve picks", "text": "All of 8 December 2026, under Your answers." },
-        { "id": "n2", "icon": "chip", "title": "On the bench, part 7", "text": "The LED and its driver, the lux thresholds, a real power cut." }
+        { "id": "n1", "icon": "info", "title": "Twenty-one picks", "text": "All of 8 December 2026, under Your answers." },
+        { "id": "n2", "icon": "chip", "title": "On the bench, part 7", "text": "Commissioning, a fail-dark watchdog, the LED, the lux, a real power cut." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" } ]
