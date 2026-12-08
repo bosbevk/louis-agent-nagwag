@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Storage at a glance",
-  "caption": "Durable state storage: today the checked Linux calls and the folder the durable write will work in.",
+  "caption": "Durable state storage: DurableWriter replaces a file through the port, on Linux or on the test-only fake.",
   "cards": {
     "rows": [
       {
@@ -12,6 +12,16 @@
             "title": "Nagwag.Storage",
             "look": "highlight",
             "text": "A library for durable state storage. It references nothing of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "writer",
+            "icon": "file",
+            "title": "DurableWriter",
+            "text": "Replace(target, content): temporary file, sync, rename, folder sync, each failure a ReplaceFailedException naming its stage."
           }
         ]
       },
@@ -40,6 +50,12 @@
             "icon": "code",
             "title": "LibC",
             "text": "Every Linux call, each failure thrown with its errno."
+          },
+          {
+            "id": "fake",
+            "icon": "box",
+            "title": "FolderPlatform",
+            "text": "The test-only fake in Nagwag.Storage.Testing: real files, no syncs, any call failed or held."
           }
         ]
       }
@@ -47,19 +63,27 @@
     "links": [
       {
         "from": "top",
+        "to": "writer"
+      },
+      {
+        "from": "writer",
         "to": "port"
       },
       {
-        "from": "top",
+        "from": "writer",
         "to": "linux"
       },
       {
-        "from": "top",
+        "from": "writer",
         "to": "fs"
       },
       {
-        "from": "top",
+        "from": "writer",
         "to": "libc"
+      },
+      {
+        "from": "writer",
+        "to": "fake"
       }
     ]
   }

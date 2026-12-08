@@ -3,7 +3,7 @@
 > **Explanation.** How the durable state storage library works today, and where to look in it. **Elsewhere:** what
 > it is still to become is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md).
 
-![Nagwag.Storage at a glance: durable state storage, today the port, the Linux folder, the folder's file system and the checked Linux calls](diagrams/Nagwag.Storage.svg)
+![Nagwag.Storage at a glance: DurableWriter replaces a file through the port, whose Linux side works in a locked folder over the checked Linux calls, and whose test-only fake fails or holds any call](diagrams/Nagwag.Storage.svg)
 
 Nagwag.Storage provides durable file-replacement primitives for application state. It does not store, manage or
 retrieve camera frames or other media.
@@ -17,10 +17,12 @@ Some of what Nagwag remembers must survive a power cut whole. If the camera's li
 after the power comes back; if the siren's board is armed, it has to wake up armed. A file written the ordinary way
 can be left half old and half new by a cut at the wrong moment, or reported as saved when the disk never got it.
 
-This library is where that is made safe. Today it holds the bottom layers only: the Linux calls that put a file's
-bytes and a folder's list of names on the disk, each one checked, so a sync that fails can never pass for one that
-worked, and the locked folder a replace will work in, with the file system it is on. The replace itself, built on
-them, comes in the next steps of its plan.
+This library is where that is made safe. A caller hands `DurableWriter.Replace` the target's full path and the new
+content's bytes, made by the caller from its own record with its own JSON options, since this library knows no
+format. When it returns, the new content and its name are both on the disk. When it fails, it says where, and so what
+it left behind. The story below starts at the bottom, with the Linux calls, each one checked so a sync that fails can
+never pass for one that worked, then the locked folder a replace works in, the file system it is on, the replace
+itself, and the fake the tests run it on. The table after it is the place to look things up.
 
 ## How it works
 
@@ -97,10 +99,51 @@ it is from inside a container, not a missing one.
 `journal_task` is in the kernel's testing ABI, which userspace may rely on while it can still change, so an answer
 that isn't in the table is never guessed at.
 
+### 6. One replace, stage by stage
+
+`DurableWriter.Replace` opens the target's folder, locked, and keeps it for the whole call. In it, it makes the
+temporary file, named for the target with `DurableWriter.TemporarySuffix`, `.saving`, after it, writes the content
+and syncs the file. Then it renames the temporary file over the target, which replaces it in one step, and syncs the
+folder, so the rename itself is on the disk. Only then does it return, and the folder closes and its lock goes.
+
+Every failure of I/O on the way throws one exception, `ReplaceFailedException`. It carries the target, the
+`ReplaceStage` it failed at, and the operating system's own failure inside it, with no text of ours. The stage says
+what is on the disk. A failure at the folder's open, the temporary file's create or its write is `Write`, and one at
+the file's sync is `FileSync`: either way the target is untouched, and the temporary file is taken away again. A
+failed rename is `Rename`, and the target is as it was. It is never turned into a copy, because a file system that
+refuses a rename is reported, not worked around. A failed folder sync is `FolderSync`, and it is the odd one out: it
+comes after the rename has replaced the target, so the target is whole, either what was there before the call, which
+may be nothing on a first save, or the new content, and which one a power cut keeps is unknown until it is read. That
+is the only stage whose `IsDurableStateUncertain` is true, so no caller has to work it out, and a caller never reads
+a failed replace as saved.
+
+The temporary file is removed with `unlinkat` while the folder is still locked. A removal that fails is swallowed,
+so it never hides the failure that came first, and the next replace of that target simply overwrites what it left.
+
+`Replace` is synchronous on purpose. Linux's `fsync` blocks until the disk answers and has no async form, so an async
+signature would only wrap the same blocking work, and offer a cancellation that can't stop a sync already started.
+A started replace runs to its end, and an async caller wraps it in `Task.Run` itself.
+
+### 7. The fake the tests run it on
+
+The writer meets the operating system only at the port, so a second adapter can stand in for Linux. That is
+`FolderPlatform`, in `tests/Nagwag.Storage.Testing`, a library that holds no tests and ships nowhere. It works on
+real files in a real folder, with `File.OpenHandle`, `File.Move` and `File.Delete`, skips the syncs, and reports a
+journaled ext4 unless a test sets its `FileSystem` to another. It refuses a second open of a folder already open, as
+Linux's `flock` refuses it, so two writers meet the same refusal they would on the board.
+
+A test can tell it to fail any one call, each named by `FolderCall`, with `FailAt`, or to stop at one with `HoldAt`,
+wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`. Its `CreateWriter()` gives the same
+`DurableWriter` that runs on Linux, through the writer's internal constructor, so the stage tests run on Windows in
+Rider too. The writer's internals are open to two friends only: this library and the storage's own tests.
+
 ## Structure
 
 | File | What it is |
 |---|---|
+| `DurableWriter.cs` | The one public entry: `Replace(target, content)`, and `TemporarySuffix` |
+| `ReplaceStage.cs` | Where a replace failed: `Write`, `FileSync`, `Rename` or `FolderSync` |
+| `Failures/ReplaceFailedException.cs` | A replace that failed: its target, its stage, whether the disk is uncertain, and the OS's failure inside |
 | `FolderFileSystem.cs` | The file system a folder is on, and for the ext family whether it has a journal, read from `journal_task` |
 | `Platform/IStoragePlatform.cs` | The port: opens a folder, locked |
 | `Platform/IStorageFolder.cs` | The port's folder: makes, writes, syncs, renames and removes files by simple names, and syncs itself |
@@ -131,7 +174,15 @@ refused with errno 11, still after the first one's rename, until the first close
 new content; that a rename replaces its target and one whose source is missing fails with errno 2; that a removal
 takes the name away; that `/proc` reads `0x9fa0`; and that an ext folder reads as journaled, saying its type and
 journal either way, so each run shows what its machine had. `FolderFileSystemTests` runs everywhere and holds the
-`journal_task` table, row by row. GitHub's check runs them all on Linux.
+`journal_task` table, row by row.
+
+`ReplaceTests` runs on the fake, everywhere, and fails one replace at each stage: at the folder's open, the
+temporary file's create or its write it fails at `Write`, then at `FileSync` and `Rename`, each with the target still
+"old" and no temporary file left, and at `FolderSync` it is uncertain, with the new content in place, whole. It holds
+that a failed removal never hides the write's own failure, that a replace that returns reads back as new, and that a
+second writer in a folder the first holds between its rename and its folder sync is refused at `Write`, leaving the
+first one's content and nothing of its own, and succeeds once the first is let go. On Linux it runs one replace over
+`LinuxPlatform` too, in a real folder. GitHub's check runs them all on Linux.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw
@@ -139,8 +190,10 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 
 ## Limits and plans
 
-It runs on Linux only, and today it holds the checked calls and the locked folder, not yet the replace. What comes
-next is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md) and [the work log](../work-log.md).
+Its Linux side runs on Linux only. A caller outside the two friends can't get a writer yet: the factory that gives
+one on Linux, and refuses anywhere else, comes next, and so does the check of the folder's file system against the
+list it trusts. What comes next is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md) and
+[the work log](../work-log.md).
 
 ## Related docs
 

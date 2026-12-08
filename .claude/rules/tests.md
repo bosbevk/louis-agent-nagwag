@@ -29,6 +29,9 @@ and how a test project is added. This file holds the rules, and names the part o
   hand in each review until part 2 brings the tests.
 - **No test project references another.** The framework's `ProjectReferenceTests` holds it there; here it is
   checked by hand in each review until part 2 brings the tests.
+- **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
+  no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
+  as `Nagwag.Storage.Testing`, the durable write's fake, is referenced, or as the framework's `LouisAgent.Testing`.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).

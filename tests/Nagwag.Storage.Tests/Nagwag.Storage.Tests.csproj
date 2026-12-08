@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The durable write's tests. The Linux calls are tested on Linux only, against the kernel's own answers, and
-       skip on Windows saying why; the rest run everywhere. They run offline and reference only Nagwag.Storage. -->
+       skip on Windows saying why; the rest run everywhere, on the test-only fake. They run offline, and reference
+       Nagwag.Storage and its fake, Nagwag.Storage.Testing, which holds no tests. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Storage.Tests</RootNamespace>
   </PropertyGroup>
@@ -15,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
+    <ProjectReference Include="..\Nagwag.Storage.Testing\Nagwag.Storage.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

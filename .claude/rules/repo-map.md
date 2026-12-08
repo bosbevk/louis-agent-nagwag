@@ -145,11 +145,15 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # to the folder's handle, over Platform/LibC, the checked Linux
                                # calls, each failure thrown with its errno, and
                                # Platform/FolderHandle; and FolderFileSystem, the folder's
-                               # file system with its journal read from journal_task
+                               # file system with its journal read from journal_task; and
+                               # DurableWriter.Replace, over the port, each failure a
+                               # Failures/ReplaceFailedException naming its ReplaceStage
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the storage's
                                # .Tests, its Linux calls and folder against the kernel's own
-                               # answers and the journal_task table,
+                               # answers and the journal_task table, and each replace stage
+                               # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
+                               # library that holds no tests,
                                # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,

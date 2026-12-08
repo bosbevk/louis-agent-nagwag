@@ -398,7 +398,11 @@ Linux-only too, hold the folder's own calls: a link at the temporary name refuse
 refused with `EWOULDBLOCK` until the first closes the folder, a longer stray cut to the new content, a rename that
 replaces and one with no source that fails, `/proc` read as `0x9fa0`, and an ext folder read as journaled. Its
 `FolderFileSystemTests` run everywhere and hold the ext4 driver's `journal_task` table: a number, `0` included, is a
-journal, and `<none>` or anything else counts as none. Run them with
+journal, and `<none>` or anything else counts as none. Its `ReplaceTests` fail one replace at each stage on the fake,
+`FolderPlatform` from `Nagwag.Storage.Testing`, a library beside the tests that holds none itself: each failure names
+its stage, only a failed folder sync after the rename is uncertain, and the target is always whole, "old" before the
+rename and new after it, with no temporary file left. A second writer in a folder the first still holds is refused,
+and on Linux one replace runs on the real adapter. Run them with
 `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET 11 container; GitHub's check runs them on Linux.
 
 The other projects get theirs as their parts fill them.

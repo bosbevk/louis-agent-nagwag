@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The durable write's test fake: a second adapter at the storage's port, over real files with no syncs, that a
+       test can fail or hold at any one call. It holds no tests and ships nowhere; every test project that needs the
+       fake references it, since no test project references another. It is one of Nagwag.Storage's two friends. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Storage.Testing</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

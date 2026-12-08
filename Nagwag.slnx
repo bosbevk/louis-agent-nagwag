@@ -208,6 +208,7 @@
     <Project Path="tests/Nagwag.Devices.Service.FailingHost/Nagwag.Devices.Service.FailingHost.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
+    <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
   </Folder>
 </Solution>
