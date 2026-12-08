@@ -1,6 +1,6 @@
 {
   "kind": "sequence",
-  "title": "N2.2.1.2.2: one Replace, stage by stage",
+  "title": "Nagwag.Storage: one Replace, stage by stage",
   "caption": "A caller hands over its whole content. The writer opens the target's folder once, locks that handle for the whole call, and does everything else on it: it reads the file system and refuses one that doesn't keep its syncs, makes the temporary file without following a link, writes it, syncs it and closes it. A failure so far is Write or FileSync, with the target untouched. renameat then replaces the target in one step, the folder is synced, and only then does Replace return and the lock go, so no second writer can enter between the rename and the folder sync. A failed rename is never turned into a copy, and a failed folder sync leaves the target whole, as before the call (perhaps absent) or new, said as uncertain.",
   "sequence": {
     "participants": [
@@ -52,7 +52,7 @@
         "step": "message",
         "from": "F",
         "to": "K",
-        "text": "fstatfs(dirfd): ext4, xfs or btrfs, else refused"
+        "text": "fstatfs(dirfd), and for ext its journal: xfs, btrfs or journaled ext, else refused"
       },
       {
         "step": "message",

@@ -13,13 +13,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 7 | 33 |
+| Parts (`N`) | 8 | 32 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 2 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (35)
+## Open (34)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -38,8 +38,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; eight children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
 | [N2.2.1.2](plans/N2.2.1.2-tilt-and-infrared.md) | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination`; four children, merged one after another | Now |
-| [N2.2.1.2.2](plans/N2.2.1.2.2-the-durable-write.md) | The durable write: `Nagwag.Storage`, a checked file and folder sync on Linux, and its test-only fake | Now |
-| N2.2.1.2.3 | The lights' protection: their contract and pretend twin, latches and history on file, startup qualification; nothing switches them on yet | After N2.2.1.2.2 |
+| N2.2.1.2.3 | The lights' protection: their contract and pretend twin, latches and history on file, startup qualification; nothing switches them on yet | Now |
 | N2.2.1.2.4 | Exposure: the action-aware gate, `infrared_set_illumination`, `nagwag://infrared`, the controller's lights | After N2.2.1.2.3 |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |
 | N2.2.1.4 | Hearing: the microphone and voice-activity contracts, `audio_get_events`, `audio_get_status`, the mute | After N2.2.1.3 |
@@ -72,6 +71,7 @@ A done row is added here, newest first, with its date and what it delivered.
 
 | Id | When | What |
 |---|---|---|
+| N2.2.1.2.2 | 8 December 2026 | The durable write: `Nagwag.Storage`, whose `DurableWriter.Replace` leaves what was there before or the new content through a power cut, never a mix; its own checked syncs, proved with `strace`; every name relative to one folder handle locked for the whole replace; only xfs, btrfs and journaled ext trusted; a failure naming its stage and whether the disk is uncertain; and its test-only fake, `Nagwag.Storage.Testing`, walled off from `src/`; its [write-up](learning/N2.2.1.2.2-the-durable-write.md) |
 | N2.2.1.2.1 | 8 December 2026 | Tilt: one two-axis head, `IAimMount`, aimed at both axes in one call with `Aim` kept in memory and a lost position the head's own `PositionLost`; each axis's range checked on its own, only narrowing the head, with an unknown key under `Camera` stopping the start; `camera_set_tilt` beside `camera_set_pan` over one move, each keeping the other axis, bringing it inward and answering both angles; the sweep home first then at tilt 0, Recovery home in one aim, and nothing moving a head in Fault; its [write-up](learning/N2.2.1.2.1-tilt.md) |
 | N2.2.1.1 | 7 December 2026 | The camera's states and health: Rev L's nine states run by the camera's own controller from one transition table, one change at a time; generations and leases, so a call caught in a change is refused or stopped; the gate's `Allows(state, tool)` on every call and read; the event ledger and its alert causes; each part's health in the register, Boot's check and Fault, with what can't be watched shown as `Monitoring`; and the event flow opened again after each loss; its [write-up](learning/N2.2.1.1-states-and-health.md) |
 | NFX1 | 6 December 2026 | Only this machine, and only once it is checked: Kestrel reads no endpoints from settings, a foreign or missing `Host` and a foreign `Origin` are refused, a startup gate answers 503 until the bound addresses are checked, and the check on GitHub pins its actions and keeps its tokens to where they're needed; its [write-up](learning/NFX1-only-this-machine.md) |

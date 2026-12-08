@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.2 at a glance",
+  "caption": "The durable write: a file replaced so that a power cut leaves what was there before or the new content, never a mix, in a library of its own with its test-only fake.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "folder",
+            "title": "Nagwag.Storage",
+            "look": "highlight",
+            "text": "DurableWriter.Replace(target, content): saved and synced when it returns, or a failure naming its stage."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "probe",
+            "icon": "search",
+            "title": "The syncs, proved",
+            "text": "strace showed .NET's Flush(true) returning on EROFS, so the syncs are our own, each errno thrown."
+          },
+          {
+            "id": "folder",
+            "icon": "shield",
+            "title": "One locked folder",
+            "text": "Every name relative to the folder's handle, flock held for the whole replace, no link followed."
+          },
+          {
+            "id": "fs",
+            "icon": "checks",
+            "title": "Trusted file systems",
+            "text": "xfs, btrfs, and ext with a journal, read from journal_task, where 0 is still a journal."
+          },
+          {
+            "id": "fake",
+            "icon": "box",
+            "title": "The fake, walled in",
+            "text": "FolderPlatform fails or holds any call; only two friends see inside, and nothing in src/ reaches it."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "probe" },
+      { "from": "top", "to": "folder" },
+      { "from": "top", "to": "fs" },
+      { "from": "top", "to": "fake" }
+    ]
+  }
+}

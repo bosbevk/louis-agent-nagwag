@@ -1,7 +1,8 @@
 # Nagwag.Storage
 
-> **Explanation.** How the durable state storage library works today, and where to look in it. **Elsewhere:** what
-> it is still to become is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md).
+> **Explanation.** How the durable state storage library works, and where to look in it. **Elsewhere:** what it
+> taught is in [its write-up](../learning/N2.2.1.2.2-the-durable-write.md), and where it sits among Nagwag's projects
+> is in [the building block view](../architecture/05-building-block-view.md).
 
 ![Nagwag.Storage at a glance: DurableWriter replaces a file through the port, whose Linux side works in a locked folder over the checked Linux calls, and whose test-only fake fails or holds any call](diagrams/Nagwag.Storage.svg)
 
@@ -22,7 +23,8 @@ content's bytes, made by the caller from its own record with its own JSON option
 format. When it returns, the new content and its name are both on the disk. When it fails, it says where, and so what
 it left behind. The story below starts at the bottom, with the Linux calls, each one checked so a sync that fails can
 never pass for one that worked, then the locked folder a replace works in, the file system it is on, the replace
-itself, and the fake the tests run it on. The table after it is the place to look things up.
+itself, how a caller gets a writer, and the fake the tests run it on. The table after it is the place to look
+things up.
 
 ## How it works
 
@@ -106,6 +108,8 @@ that isn't in the table is never guessed at.
 
 ### 6. One replace, stage by stage
 
+![One Replace, stage by stage: the caller hands over its content, the writer opens and locks the folder, checks its file system, makes, writes and syncs the temporary file, renames it over the target and syncs the folder, and only then returns](diagrams/Nagwag.Storage-replace.svg)
+
 `DurableWriter.Replace` opens the target's folder, locked, and keeps it for the whole call. In it, it makes the
 temporary file, named for the target with `DurableWriter.TemporarySuffix`, `.saving`, after it, writes the content
 and syncs the file. Then it renames the temporary file over the target, which replaces it in one step, and syncs the
@@ -139,7 +143,15 @@ so it never hides the failure that came first, and the next replace of that targ
 signature would only wrap the same blocking work, and offer a cancellation that can't stop a sync already started.
 A started replace runs to its end, and an async caller wraps it in `Task.Run` itself.
 
-### 7. The fake the tests run it on
+### 7. Getting a writer
+
+A caller asks for one with `DurableWriter.Create()`. On Linux on x86-64 or arm64, the two machines Nagwag runs on,
+it gives a writer over `LinuxPlatform`. Anywhere else it throws `PlatformNotSupportedException`, and no weaker
+writer, one that skips a sync or a check, is ever given in its place. The answer is decided by an internal
+`For(linux, architecture)`, so every combination is tested on any machine. A consumer asks for its writer when it
+qualifies, never in its constructor, so it takes a `Func<DurableWriter>` rather than a writer.
+
+### 8. The fake the tests run it on
 
 The writer meets the operating system only at the port, so a second adapter can stand in for Linux. That is
 `FolderPlatform`, in `tests/Nagwag.Storage.Testing`, a library that holds no tests and ships nowhere. It works on
@@ -154,9 +166,11 @@ Rider too. The writer's internals are open to two friends only: this library and
 
 ## Structure
 
+![Nagwag.Storage's types: DurableWriter, the one public entry, uses the port and SupportedFileSystems and throws ReplaceFailedException with its ReplaceStage; LinuxPlatform and LinuxFolder are the port's Linux side over LibC and FolderHandle; FolderPlatform, in the test-only Nagwag.Storage.Testing, is its second side](diagrams/Nagwag.Storage-classes.svg)
+
 | File | What it is |
 |---|---|
-| `DurableWriter.cs` | The one public entry: `Replace(target, content)`, and `TemporarySuffix` |
+| `DurableWriter.cs` | The one public entry: `Create()`, `Replace(target, content)`, and `TemporarySuffix` |
 | `ReplaceStage.cs` | Where a replace failed: `Write`, `FileSync`, `Rename` or `FolderSync` |
 | `Failures/ReplaceFailedException.cs` | A replace that failed: its target, its stage, whether the disk is uncertain, and the OS's failure inside |
 | `SupportedFileSystems.cs` | The file systems a replace may trust: xfs, btrfs, and ext with a journal |
@@ -203,6 +217,10 @@ first one's content and nothing of its own, and succeeds once the first is let g
 `TemporaryFileTests` holds that the suffix is `.saving`, that a stray at the temporary name, empty, partial or
 longer, is overwritten by the next replace and only the target is left, and that a target ending in the suffix, one
 that isn't a full path and one with no file's name are each refused with an `ArgumentException` naming `target`.
+`WallsTests` holds the walls: `For` gives a writer on Linux on x86-64 and arm64 and refuses Windows, x86, 32-bit Arm
+and RISC-V; `Create` refuses on Windows and, on Linux, gives a writer that replaces a real file; nothing of the port
+is public; the friends are exactly the fake and the tests; and no project in `src/` references the fake or takes
+its name, read from each project file's `ProjectReference`s, the repository's root found by `Nagwag.slnx`.
 `FileSystemTests` sets the fake's file system: overlay, tmpfs, ramfs, `/proc`'s and ext with no journal are each
 refused at `Write`, with `NotSupportedException` inside and the target untouched, while journaled ext, xfs and btrfs
 let the replace through. GitHub's check runs them all on Linux.
@@ -213,13 +231,19 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 
 ## Limits and plans
 
-Its Linux side runs on Linux only. A caller outside the two friends can't get a writer yet: the factory that gives
-one on Linux, and refuses anywhere else, comes next. What comes next is in
-[its plan](../plans/N2.2.1.2.2-the-durable-write.md) and [the work log](../work-log.md).
+It runs on Linux on x86-64 and arm64 only. Nothing in `src/` uses it yet: its first user is the pretend lights'
+history, in the part after it, which also settles how the device service reaches it. The arm64 numbers, `O_NOFOLLOW`
+above all, are proved by the same Linux tests when part 7 brings the Raspberry Pi to the bench. The tests here prove
+each stage's failure and what it leaves, but not what a real power cut leaves on a real card: that is part 7's
+power-cut gate, which cuts the camera's power during and just after a replace, again and again, and holds that the
+file read back is what was there before the call, which may be nothing, or the new content, never a mix, that a
+replace which returned survives, and that a first save leaves the file absent or whole. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 
-[The building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects.
+[The building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects, and
+[its write-up](../learning/N2.2.1.2.2-the-durable-write.md), what building it taught.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)

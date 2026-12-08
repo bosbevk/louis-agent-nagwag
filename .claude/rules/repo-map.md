@@ -146,7 +146,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # calls, each failure thrown with its errno, and
                                # Platform/FolderHandle; and FolderFileSystem, the folder's
                                # file system with its journal read from journal_task; and
-                               # DurableWriter.Replace, over the port, each failure a
+                               # DurableWriter.Replace, given by DurableWriter.Create on
+                               # Linux on x64 or arm64 alone, over the port, each failure a
                                # Failures/ReplaceFailedException naming its ReplaceStage,
                                # refusing a folder SupportedFileSystems doesn't allow (xfs,
                                # btrfs, ext with a journal) and a target that isn't a full

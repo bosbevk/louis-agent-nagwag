@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Nagwag.Storage.Failures;
 using Nagwag.Storage.Platform;
 
@@ -20,6 +21,18 @@ public sealed class DurableWriter
     public const string TemporarySuffix = ".saving";
 
     private readonly IStoragePlatform _platform;
+
+    /// <summary>
+    /// A writer for this machine: on Linux on x86-64 or arm64, and refused with
+    /// <see cref="PlatformNotSupportedException"/> anywhere else, never a weaker one in its place.
+    /// </summary>
+    public static DurableWriter Create() => For(OperatingSystem.IsLinux(), RuntimeInformation.ProcessArchitecture);
+
+    /// <summary>The answer <see cref="Create"/> gives, for any system, so each one is tested on any machine.</summary>
+    internal static DurableWriter For(bool linux, Architecture architecture) =>
+        linux && architecture is Architecture.X64 or Architecture.Arm64
+            ? new DurableWriter(new LinuxPlatform())
+            : throw new PlatformNotSupportedException();
 
     /// <summary>A writer over the given platform; only the two friends make one this way.</summary>
     internal DurableWriter(IStoragePlatform platform) => _platform = platform;
