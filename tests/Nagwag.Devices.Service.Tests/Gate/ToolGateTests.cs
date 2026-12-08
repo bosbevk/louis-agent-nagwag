@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Tests.State;
@@ -136,6 +137,35 @@ public class ToolGateTests
         });
     }
 
+    /// <summary>
+    /// A caller's tilt whose driver loses the head's position leaves the head marked down with that reason, brings
+    /// Fault, and the next pan is refused by the gate, never reaching the head.
+    /// </summary>
+    [Test]
+    public async Task ATiltThatLosesTheHeadsPosition_LeavesItDown_AndTheNextPanIsRefused()
+    {
+        var camera = new PretendCamera();
+        await using var scenario = new CameraScenario(camera);
+        await scenario.StartInDetectionAsync();
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
+        var refused = new StateRefusedHoles(CameraSetPan.Wire(), Fault);
+
+        camera.Answer(lost);
+        var tilt = await CallOnAsync(scenario, CameraSetTilt);
+        await scenario.UntilAsync(Fault);
+        var pan = await CallOnAsync(scenario, CameraSetPan);
+
+        var head = scenario.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tilt.IsError, Is.True);
+            Assert.That(head.Reason, Is.EqualTo(PartReason.PositionLost));
+            Assert.That(pan.IsError, Is.True);
+            Assert.That(TextOf(pan), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
+        });
+    }
+
     /// <summary>Presence stays open while either the radar or the heat sensor is ok.</summary>
     [TestCase(DevicePart.Radar)]
     [TestCase(DevicePart.HeatSensor)]
@@ -178,15 +208,18 @@ public class ToolGateTests
     /// <summary>
     /// Calls the tool as the brain would, with what it needs: an angle for a pan or a tilt, words for speech.
     /// </summary>
-    private async Task<CallToolResult> CallAsync(DeviceTool tool)
+    private Task<CallToolResult> CallAsync(DeviceTool tool) => CallOnAsync(_scenario, tool);
+
+    /// <summary>Calls the tool on this camera as the brain would, with what it needs.</summary>
+    private static async Task<CallToolResult> CallOnAsync(CameraScenario scenario, DeviceTool tool)
     {
-        Dictionary<string, object?> arguments = tool switch
+        var arguments = tool switch
         {
             CameraSetPan or CameraSetTilt => new Dictionary<string, object?> { ["degrees"] = 20 },
             AudioSpeak => new Dictionary<string, object?> { ["text"] = "Hello, this is Nagwag." },
-            _ => []
+            _ => new Dictionary<string, object?>()
         };
-        return await _scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
+        return await scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
     }
 
     /// <summary>The words of a result, all in one.</summary>

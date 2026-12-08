@@ -95,25 +95,28 @@ public class SweepTests
     }
 
     /// <summary>
-    /// A required part lost mid-turn brings Fault, and the turn stops where it reached; Fault turns the head no more.
+    /// A required part lost while the head aims on both axes brings Fault, and the aim stops where it reached; Fault
+    /// asks the head for nothing more.
     /// </summary>
     [Test]
     public async Task ARequiredPartLostDuringATurn_ReachesFault_AndStopsTheTurn()
     {
-        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
+        var camera = new HeldCamera(stopsAt: new AimAngles(8, 4));
+        camera.Place(new AimAngles(20, 10));
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
-        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", AStep);
 
         rig.Register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
         await rig.UntilAsync(Fault);
-        await camera.Cancelled.WaitAsync(TimeSpan.FromSeconds(10));
+        await camera.Cancelled.WaitAsync(AWhile);
+        camera.LetGo();
         await rig.PassTimeAsync(AWhile);
 
         Assert.Multiple(() =>
         {
-            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(3, 0)));
-            Assert.That(camera.Asked, Is.EqualTo(1));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(8, 4)));
+            Assert.That(camera.AimsAsked, Is.EqualTo(new[] { AimAngles.Home }));
         });
     }
 
@@ -138,6 +141,34 @@ public class SweepTests
             Assert.That(head.Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That(rig.Register.HeldWork, Is.Null);
             Assert.That(rig.WorkLogger.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The head failing in the middle of a two-axis aim marks it down and brings Fault, and once the camera is free
+    /// again no aim is asked of the head's driver while Fault lasts.
+    /// </summary>
+    [Test]
+    public async Task AFailedHead_GoesToFault_AndNoAimIsAskedOfItsDriver()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(8, 4));
+        camera.Place(new AimAngles(20, 10));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", AStep);
+
+        camera.FailTheAim(new PartFailedException(DevicePart.HeadPosition, PartReason.HardwareFault));
+        await rig.UntilAsync(Fault);
+        camera.LetGo();
+        await rig.PassTimeAsync(AWhile * 3);
+
+        var head = rig.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.States.Current, Is.EqualTo(Fault));
+            Assert.That(head.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(camera.AimsAsked, Is.EqualTo(new[] { AimAngles.Home }));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(8, 4)));
         });
     }
 

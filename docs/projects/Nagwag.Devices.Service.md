@@ -1598,8 +1598,10 @@ another clock, such as `BrokenClock`. The `Control/Work/` tests hold the control
 `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the fourth failure, and a count that
 isn't a failure refused.
 `SweepTests` holds the sweep stepping 5 degrees up to 35 and back, two seconds between turns, someone sensed mid-turn
-and a required part lost mid-turn each stopping the turn where it reached with no turn after, the pretend camera's
-head failing marking the head down and bringing Fault with nothing held or logged, a caller's pan refused while the
+stopping the turn where it reached with no turn after, a required part lost while the head aims on both axes
+stopping that aim where it reached with nothing more asked in Fault, the pretend camera's head failing marking the
+head down and bringing Fault with nothing held or logged, a head that fails mid-aim going to Fault with no aim asked
+of its driver after, a caller's pan refused while the
 controller turns, naming the pan and the tilt it is turning to, and the controller's next turn waiting for a
 caller's job. It holds the start from home too: a head at home makes no aim before its first step, a head left at
 pan 20 and tilt 10 is aimed home in one call and then swept at tilt 0, someone sensed during the home aim stops it
@@ -1648,8 +1650,10 @@ is the first to read the name; over HTTP the SDK refuses a name with spaces arou
 header it mirrors the name into can't keep them. Over a `BrokenToolList`, an always-allowed list that fails whenever
 it is asked, the gate's deciding fails, and the call is answered with the gate's one fixed failure, logged cleaned
 once, with nothing reached. `ToolGateTests` drives
-the whole service through `CameraScenario`. It holds four calls their state doesn't allow refused in the gate's
-words, naming the tool and the state, and seven that their state allows reaching their tool. It holds a caller's pan
+the whole service through `CameraScenario`. It holds five calls their state doesn't allow refused in the gate's
+words, naming the tool and the state, a tilt in Watching among them, and nine that their state allows reaching their
+tool. It holds a caller's tilt whose driver loses the head's position leaving the head down with that reason and
+bringing Fault, with the next pan refused by the gate for Fault and the head unmoved. It holds a caller's pan
 refused while the controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a
 tool refused, `CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the
 thermal reading refused with its sensor marked down, naming the part, how it is and why,
@@ -1711,6 +1715,11 @@ while it is down are the pretend one's: the board's own flow comes with part 4, 
 written against the contract alone, for that flow to pass too.
 The closed-request store lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied
 to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
+Only the pretend head moves today, and it moves at once. Whether a real head moves each axis straight to its target,
+never further out than where it started, isn't known yet: the bringing inside of an axis left outside its range rests
+on it, and part 7 measures it on the bench. Nothing yet refuses an aim to a head the register holds as down: the head
+rests in Fault only because no state's work runs there and the gate lets no move in, so a work given to Fault would
+move a failed head.
 What comes next is in [the work log](../work-log.md).
 
 ## Related docs

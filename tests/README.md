@@ -216,7 +216,8 @@ state, and nine their state allows reach their tool, a tilt in Detection and in 
 where the sweep turned it. A name that isn't exactly one of the device's tools is refused too, `CameraSetPan` and
 `CAMERA_SET_PAN` among them. With the thermal sensor marked down, its reading is refused, naming the part, how it is
 and why. Presence still answers with either sensor down, and with both down, in Fault,
-it is refused, naming each sensor with its own reason.
+it is refused, naming each sensor with its own reason. A caller's tilt whose driver loses the head's position leaves
+the head down with that reason and brings Fault, and the next pan is refused by the gate for Fault, the head unmoved.
 
 Its `Gate/Failures/` tests hold what leaves the device when a call the gate let in throws. `RecordingLogs` keeps
 every log line of every category, the MCP SDK's too, with the exception each was given. `ToolFailureTests` puts the
@@ -280,9 +281,9 @@ holds that a write is never refused, before a reader or after one stopped.
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
-back, two seconds between turns, someone sensed and a required part lost mid-turn each stopping the turn where it
-reached with none after, the pretend head failing marking the head down and bringing Fault with nothing held or
-logged, a caller's pan refused while the controller turns, naming the pan and tilt it is turning to, and the
+back, two seconds between turns, someone sensed mid-turn and a required part lost during a two-axis aim each
+stopping the aim where it reached with none after, the pretend head failing marking the head down and bringing
+Fault with nothing held or logged, a head that fails mid-aim going to Fault with no aim asked of its driver after, a caller's pan refused while the controller turns, naming the pan and tilt it is turning to, and the
 controller's next turn waiting for a caller's job. With `HeldCamera`, which records every aim and can fail the one
 under way, it holds the start from home: no aim before the first step from home, a head left at pan 20 and tilt 10
 aimed home in one call and then swept at tilt 0, presence during the home aim stopping it with no step after, a
