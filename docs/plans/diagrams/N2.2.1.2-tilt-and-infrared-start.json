@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "N2.2.1.2.3: the service's start, with the lights qualified before Boot looks",
-  "caption": "A driver is constructed touching nothing, and the lights are off by the inhibit's power-up default. Nothing touches hardware before the address check; then every driver that qualifies does so side by side, each under its own Qualification:Deadline, and a late answer counts for nothing. Only then does the startup signal open, and Boot observes through the health check it already runs.",
+  "caption": "A driver is constructed touching nothing, and the lights are off by the inhibit's power-up default. If the address check refuses the start, the lights' emergency inhibit is asserted once and the start aborts: nothing is read, nothing qualifies, and the marker stays set. Otherwise every driver that qualifies does so side by side, each under its own Qualification:Deadline, its output established off first, and a late answer counts for nothing. Qualification clears only an ordinary trip; a ProtectionLockout waits for a person's recommissioning. Only then does the startup signal open, and Boot observes through the health check it already runs.",
   "sequence": {
     "participants": [
       {
@@ -59,13 +59,33 @@
         "over": [
           "S"
         ],
-        "text": "the web app starts and its addresses are checked; a refusal stops here and nothing qualifies"
+        "text": "the web app starts and its addresses are checked"
+      },
+      {
+        "step": "message",
+        "from": "S",
+        "to": "L",
+        "text": "refused: the emergency inhibit, asserted once, then the start aborts; nothing read or qualified, the marker kept"
+      },
+      {
+        "step": "note",
+        "over": [
+          "S"
+        ],
+        "text": "passed: qualification begins"
       },
       {
         "step": "message",
         "from": "S",
         "to": "L",
         "text": "qualify, within Qualification:Deadline"
+      },
+      {
+        "step": "note",
+        "over": [
+          "L"
+        ],
+        "text": "first, the output is established off"
       },
       {
         "step": "message",
@@ -77,14 +97,14 @@
         "step": "reply",
         "from": "H",
         "to": "L",
-        "text": "latches and trips in their window; missing or corrupt is a full lockout"
+        "text": "latches and trips in their window; missing, corrupt, or the marker still set: ProtectionLockout"
       },
       {
         "step": "note",
         "over": [
           "L"
         ],
-        "text": "a latch clears only on its own safe check; trips in the window are kept; the LEDs stay off"
+        "text": "a heat trip clears after cooling and its hold, one over-current clears here; a ProtectionLockout never does, only a person's recommissioning; the LEDs stay off"
       },
       {
         "step": "reply",
