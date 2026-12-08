@@ -27,7 +27,7 @@
             "id": "c2",
             "icon": "server",
             "title": "2. The folder's calls",
-            "text": "openat, flock, renameat on one handle."
+            "text": "openat, renameat, one lock on the folder."
           },
           {
             "id": "c3",
@@ -51,11 +51,26 @@
       }
     ],
     "links": [
-      { "from": "top", "to": "c1" },
-      { "from": "top", "to": "c2" },
-      { "from": "top", "to": "c3" },
-      { "from": "top", "to": "c4" },
-      { "from": "top", "to": "c5" }
+      {
+        "from": "top",
+        "to": "c1"
+      },
+      {
+        "from": "top",
+        "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c3"
+      },
+      {
+        "from": "top",
+        "to": "c4"
+      },
+      {
+        "from": "top",
+        "to": "c5"
+      }
     ]
   }
 }
