@@ -20,14 +20,13 @@ public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<Ca
     /// <summary>Passes two ranges that each keep these rules, and says why the first that doesn't fails.</summary>
     public ValidateOptionsResult Validate(string? name, CameraOptions options)
     {
-        var refusal = RefusalOf(AimAxis.Pan, options) ?? RefusalOf(AimAxis.Tilt, options);
+        var refusal = RefusalOf(AimAxis.Pan, options.Pan) ?? RefusalOf(AimAxis.Tilt, options.Tilt);
         return refusal is null ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusal);
     }
 
     /// <summary>Why one axis's range from the settings is refused, or nothing when it may be kept.</summary>
-    private string? RefusalOf(AimAxis axis, CameraOptions options)
+    private string? RefusalOf(AimAxis axis, AngleRangeOptions set)
     {
-        var set = options.For(axis);
         var minKey = CameraOptions.MinKeyOf(axis);
         var maxKey = CameraOptions.MaxKeyOf(axis);
 

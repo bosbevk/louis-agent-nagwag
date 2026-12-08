@@ -13,12 +13,6 @@ public sealed record AimReach(AngleRange Pan, AngleRange Tilt)
     /// </summary>
     public bool Allows(AimAngles aim) => Pan.Allows(aim.PanDegrees) && Tilt.Allows(aim.TiltDegrees);
 
-    /// <summary>
-    /// The aim nearest this one that the reach allows: each axis kept when inside its range, or brought to its
-    /// range's nearest end.
-    /// </summary>
-    public AimAngles Nearest(AimAngles aim) => new(Pan.Nearest(aim.PanDegrees), Tilt.Nearest(aim.TiltDegrees));
-
     /// <summary>The range of this axis.</summary>
     public AngleRange For(AimAxis axis) => axis switch
     {

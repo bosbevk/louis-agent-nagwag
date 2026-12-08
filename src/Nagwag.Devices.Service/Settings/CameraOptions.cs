@@ -25,14 +25,6 @@ public sealed record CameraOptions
     /// </summary>
     public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
 
-    /// <summary>The settings of this axis.</summary>
-    public AngleRangeOptions For(AimAxis axis) => axis switch
-    {
-        AimAxis.Pan => Pan,
-        AimAxis.Tilt => Tilt,
-        _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
-    };
-
     /// <summary>The key that sets this axis's lowest angle, such as Camera:Tilt:MinDegrees.</summary>
     public static string MinKeyOf(AimAxis axis) =>
         $"{Section}:{PropertyOf(axis)}:{nameof(AngleRangeOptions.MinDegrees)}";

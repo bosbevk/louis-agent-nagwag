@@ -158,7 +158,13 @@ public sealed class CameraTools
         AimAngles reached;
         try
         {
-            var aim = _ranges.Nearest(_camera.Aim.With(axis, degrees));
+            var kept = _camera.Aim;
+            var aim = axis switch
+            {
+                AimAxis.Pan => new AimAngles(degrees, _ranges.Tilt.Nearest(kept.TiltDegrees)),
+                AimAxis.Tilt => new AimAngles(_ranges.Pan.Nearest(kept.PanDegrees), degrees),
+                _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
+            };
             await _calls.RunAsync(Head, token => _camera.AimAtAsync(aim, token), joined.Token);
             reached = _camera.Aim;
         }

@@ -63,9 +63,7 @@
         "members": [
           "+PanDegrees",
           "+TiltDegrees",
-          "+Home = (0, 0)",
-          "+On(axis)",
-          "+With(axis, degrees)"
+          "+Home = (0, 0)"
         ]
       },
       {
@@ -76,7 +74,6 @@
           "+Pan: AngleRange",
           "+Tilt: AngleRange",
           "+Allows(aim)",
-          "+Nearest(aim)",
           "+For(axis)"
         ]
       },

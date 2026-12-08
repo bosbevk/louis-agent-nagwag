@@ -272,7 +272,7 @@ public class CameraToolsTests(AimAxis axis)
 
         Assert.Multiple(() =>
         {
-            Assert.That(camera.AimAsked, Is.EqualTo(leftAt.With(axis, 5)));
+            Assert.That(camera.AimAsked, Is.EqualTo(Moved(leftAt, axis, 5)));
             Assert.That(camera.AimReads, Is.EqualTo(1));
         });
         camera.LetGo();
@@ -358,7 +358,15 @@ public class CameraToolsTests(AimAxis axis)
     }
 
     /// <summary>The aim with this fixture's axis at these degrees and the other axis at its own.</summary>
-    private AimAngles Facing(int degrees, int other = 0) => AimAngles.Home.With(axis, degrees).With(Other, other);
+    private AimAngles Facing(int degrees, int other = 0) => Moved(Moved(AimAngles.Home, axis, degrees), Other, other);
+
+    /// <summary>This aim with one axis at these degrees and the other kept.</summary>
+    private static AimAngles Moved(AimAngles aim, AimAxis on, int degrees) => on switch
+    {
+        AimAxis.Pan => aim with { PanDegrees = degrees },
+        AimAxis.Tilt => aim with { TiltDegrees = degrees },
+        _ => throw new ArgumentOutOfRangeException(nameof(on), on, null)
+    };
 
     /// <summary>The answer of a move that left the head at this aim.</summary>
     private static string Answered(AimAngles aim)
