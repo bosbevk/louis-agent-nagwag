@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "component",
   "title": "The projects, and what each is built on",
-  "caption": "Green is a program that runs on a board. Teal is the contract they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the device service and the drawing tool.",
+  "caption": "Green is a program that runs on a board. Teal is a library they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the device service, the durable state storage and the drawing tool.",
   "flow": {
     "direction": "right",
     "nodes": [
@@ -64,6 +64,12 @@
         "id": "contract",
         "label": "Nagwag.Devices.Contract\nthe tools and events all agree on",
         "icon": "file",
+        "tone": "teal"
+      },
+      {
+        "id": "storage",
+        "label": "Nagwag.Storage\ndurable state storage, references none",
+        "icon": "folder",
         "tone": "teal"
       },
       {

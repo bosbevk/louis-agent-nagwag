@@ -11,7 +11,7 @@ Every part is printed at home or bought in South Africa.
 ## Where things are
 
 - [docs/plans/](docs/plans/nagwag-plan.md), [docs/architecture/](docs/architecture/README.md) and [docs/adr/](docs/adr/README.md): the approved plan, the design section by section, and the decisions.
-- `Nagwag.slnx` and `src/`: the solution and its eleven projects, all empty until their part is built.
+- `Nagwag.slnx` and `src/`: the solution and its twelve projects. Five are built: the drawing tool, the first device tool's three and the durable state storage; the other seven are empty until their part is built.
 - [docs/build.md](docs/build.md): the parts with their prices and links, what is printed, what is made, what goes where, how to build one, how to make the dome at home, and what to sell it for.
 - `hardware/pictures/`: the concept pictures and the measured layout.
 - `hardware/scripts/`: the Python scripts from before decision record 0001: two drew the concept pictures (Blender's Python package) and the measured layout (matplotlib), and `housing.py` generated the first housing's print files and its preview. By [decision record 0001](docs/adr/0001-three-standing-rules.md) they are a historical record: nothing runs them, they are not the current design, and they make no exception to the rule that our code is C#.

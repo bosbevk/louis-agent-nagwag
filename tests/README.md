@@ -389,4 +389,11 @@ own with an exit code that isn't zero, and that what it wrote names the flow's f
 start's refusal, such as a port already taken. It binds port 5100 on loopback like the service, so a running copy of
 the service makes it fail. Run it with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
+The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
+kernel's own answers, and skip on Windows saying why. They hold that a file sync on `/dev/null` and a folder sync on
+`/proc` each throw the kernel's `EINVAL`, errno 22, that .NET's own `Flush(true)` on that same `/dev/null` returns as
+if it had synced, which is why the library makes its own syncs, that a folder that isn't there throws `ENOENT`,
+errno 2, when it is opened, and that a real file and a real folder sync without a word. Run them with
+`dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET 11 container; GitHub's check runs them on Linux.
+
 The other projects get theirs as their parts fill them.

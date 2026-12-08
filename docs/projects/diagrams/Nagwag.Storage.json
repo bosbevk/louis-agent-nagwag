@@ -1,0 +1,40 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Storage at a glance",
+  "caption": "Durable state storage: today the checked Linux calls the durable write is built on.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "folder",
+            "title": "Nagwag.Storage",
+            "look": "highlight",
+            "text": "A library for durable state storage. It references nothing of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "libc",
+            "icon": "checks",
+            "title": "LibC",
+            "text": "Opens a folder, syncs a file or a folder, and throws the kernel's errno when one fails."
+          },
+          {
+            "id": "handle",
+            "icon": "file",
+            "title": "FolderHandle",
+            "text": "An open folder, closed through libc even if nobody remembers to."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "libc" },
+      { "from": "top", "to": "handle" }
+    ]
+  }
+}

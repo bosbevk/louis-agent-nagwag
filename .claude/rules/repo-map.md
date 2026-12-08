@@ -3,8 +3,9 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams` and the three device projects,
-`Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled
+Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams`, `Nagwag.Storage` and the three
+device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty
+today. Each is filled
 by the part of
 [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name
 with `.Tests` at the end. The parts and their order are in [the work log](../../docs/work-log.md), and why each
@@ -137,9 +138,14 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
+src/Nagwag.Storage             # durable state storage, a library that references nothing of
+                               # ours (N2.2.1.2.2); today Platform/LibC, the checked Linux
+                               # calls that open and sync a folder and sync a file, each
+                               # failure thrown with its errno, and Platform/FolderHandle
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-tests/                         # one test project per project in src/; today the three
-                               # device projects' .Tests: the contract's names, range,
+tests/                         # one test project per project in src/; today the storage's
+                               # .Tests, its Linux calls against the kernel's own answers,
+                               # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,

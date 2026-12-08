@@ -2,9 +2,10 @@
 
 One page for each C# project in `src/`: what it is for, its main path told as a story, and why each part is there.
 
-A project's page is written in the pull request that puts the first code in the project. So far four projects have
+A project's page is written in the pull request that puts the first code in the project. So far five projects have
 code. Three of them are the first device tool: the contract every device agrees on, the pretend camera, and the
-program that serves the camera's tool over MCP. The fourth is the tool that draws the docs' pictures. What each of
+program that serves the camera's tool over MCP. The fourth is the durable state storage, which keeps state whole
+through a power cut, and the fifth is the tool that draws the docs' pictures. What each of
 the others is for is in [the building block view](../architecture/05-building-block-view.md) and in
 [the way of working](../plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
@@ -13,6 +14,7 @@ the others is for is in [the building block view](../architecture/05-building-bl
 | [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md) | Contracts library | What every device and its callers agree on: a tool's name, a range of angles, a camera that turns and takes pictures, two sensors and a speaker |
 | [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) | Library | The pretend devices, each its real twin's contract with no hardware: today the pretend camera, presence sensor, thermal sensor and speaker |
 | [Nagwag.Devices.Service](Nagwag.Devices.Service.md) | Program | Offers a device's tools over MCP at `/mcp`, refuses what the device mustn't do, and listens on loopback only |
+| [Nagwag.Storage](Nagwag.Storage.md) | Library | Durable state storage: today the checked Linux calls that put a file and a folder on the disk, on which the durable replace is built |
 | [Nagwag.DocDiagrams](Nagwag.DocDiagrams.md) | Console tool | Keeps every picture in the docs what its JSON draws, and with `--check` fails on one that isn't |
 
 ---

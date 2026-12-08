@@ -183,6 +183,7 @@
     <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
     <File Path="docs/projects/Nagwag.Devices.Service.md" />
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
+    <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
   </Folder>
   <Folder Name="/src/">
@@ -198,6 +199,7 @@
     <Project Path="src/Nagwag.Packs.Watch/Nagwag.Packs.Watch.csproj" />
     <Project Path="src/Nagwag.Relay/Nagwag.Relay.csproj" />
     <Project Path="src/Nagwag.SirenBoard/Nagwag.SirenBoard.csproj" />
+    <Project Path="src/Nagwag.Storage/Nagwag.Storage.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
@@ -206,5 +208,6 @@
     <Project Path="tests/Nagwag.Devices.Service.FailingHost/Nagwag.Devices.Service.FailingHost.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
+    <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
   </Folder>
 </Solution>
