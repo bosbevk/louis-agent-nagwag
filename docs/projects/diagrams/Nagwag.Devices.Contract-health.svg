@@ -269,7 +269,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-edge" x="24" y="190.5" width="225" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="14" y="209" width="28" height="28" rx="9" />
       <text class="cls-mark" x="28" y="227.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="219" text-anchor="start">IPanMount</text>
+      <text class="pic-name" x="52" y="219" text-anchor="start">IAimMount</text>
       <text class="pic-note" x="52" y="235" text-anchor="start">interface</text>
       <path class="cls-divide" d="M14 255H259" />
       <text class="cls-member" x="14" y="273" text-anchor="start">ICamera inherits it</text>

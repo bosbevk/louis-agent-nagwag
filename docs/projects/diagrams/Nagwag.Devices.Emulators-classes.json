@@ -22,7 +22,7 @@
         "name": "ICamera",
         "kind": "interface",
         "members": [
-          "extends IPanMount",
+          "extends IAimMount",
           "+CaptureAsync(token)"
         ]
       },

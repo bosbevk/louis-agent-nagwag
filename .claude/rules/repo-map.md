@@ -18,7 +18,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # today five tools' names in DeviceTool, and the resources'
                                # names, a camera's picture and a device's health, in
                                # DeviceResource; in Aim/, a mount
-                               # that turns, IPanMount, with its own Reach as AngleRange,
+                               # that turns, IAimMount, with its own Reach as AngleRange,
                                # and a two-axis aim's values, AimAngles, AimReach, AimAxis;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and

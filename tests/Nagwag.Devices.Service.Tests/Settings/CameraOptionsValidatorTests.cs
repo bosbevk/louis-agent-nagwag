@@ -66,8 +66,8 @@ public class CameraOptionsValidatorTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(camera);
-        services.AddSingleton<IPanMount>(camera);
-        services.AddSingleton<IPanMount>(new WiderMount());
+        services.AddSingleton<IAimMount>(camera);
+        services.AddSingleton<IAimMount>(new WiderMount());
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         return services.BuildServiceProvider().GetRequiredService<IValidateOptions<CameraOptions>>();
     }
@@ -76,7 +76,7 @@ public class CameraOptionsValidatorTests
     /// A mount that turns further than the camera, standing in for the spotlight's; it is never turned, and its health
     /// is never asked.
     /// </summary>
-    private sealed class WiderMount : IPanMount
+    private sealed class WiderMount : IAimMount
     {
         /// <inheritdoc />
         public int Degrees => 0;

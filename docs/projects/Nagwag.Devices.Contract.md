@@ -67,7 +67,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 ### 3. A pan mount, shared by whatever turns
 
-`IPanMount` is what a pan mount offers: the pretend one now, and later a real one's driver. It lives in `Aim/`,
+`IAimMount` is what a pan mount offers: the pretend one now, and later a real one's driver. It lives in `Aim/`,
 apart from the camera, because turning left and right is a physical capability, not a camera's identity. A camera
 has a pan mount, and so may another device, without pretending to be a camera. It covers the horizontal pan only.
 
@@ -85,7 +85,7 @@ limits live in the device is [decision record 0004](../adr/0004-a-devices-limits
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
-`ICamera` is a camera on a pan mount that takes pictures. It extends `IPanMount`, so one camera object does both, and
+`ICamera` is a camera on a pan mount that takes pictures. It extends `IAimMount`, so one camera object does both, and
 adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
 taken, the way a pan completes only once the motor has stopped.
 
@@ -152,14 +152,14 @@ they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-devi
 
 ### 8. Every part says how it is doing
 
-Only a part's own driver can tell whether the part works. So every part's interface, `IPanMount` and with it
+Only a part's own driver can tell whether the part works. So every part's interface, `IAimMount` and with it
 `ICamera`, `IPresenceSensor`, `IThermalSensor` and `ISpeaker`, takes on `IReportsHealth`, and its
 `CheckHealthAsync` answers one `PartHealth` for each part the driver holds. A camera answers for its camera module and
 its head's position, and the presence sensor for its radar and its heat sensor apart, so one of them can fail while
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IPanMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor and ISpeaker inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -264,7 +264,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IPanMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -274,8 +274,8 @@ This is the place to look things up.
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, and `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
-| `Aim/IPanMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IPanMount` and `CaptureAsync(cancellationToken)` |
+| `Aim/IAimMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
+| `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |

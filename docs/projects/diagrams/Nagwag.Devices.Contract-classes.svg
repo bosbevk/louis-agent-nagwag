@@ -373,7 +373,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-edge" x="526" y="41.5" width="281" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="516" y="60" width="28" height="28" rx="9" />
       <text class="cls-mark" x="530" y="78.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="554" y="70" text-anchor="start">IPanMount</text>
+      <text class="pic-name" x="554" y="70" text-anchor="start">IAimMount</text>
       <text class="pic-note" x="554" y="86" text-anchor="start">interface</text>
       <path class="cls-divide" d="M516 106H817" />
       <text class="cls-member" x="516" y="124" text-anchor="start">Degrees</text>
@@ -511,7 +511,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="2440">
-    <tspan class="note-rest">A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IPanMount within the</tspan>
+    <tspan class="note-rest">A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the</tspan>
   </text>
   <text class="notes" x="38" y="2457">
     <tspan class="note-rest">mount's AngleRange, both in Aim/, beside a two-axis aim's AimAngles, AimReach and AimAxis, which nothing reads yet, and takes a CameraFrame that owns its</tspan>

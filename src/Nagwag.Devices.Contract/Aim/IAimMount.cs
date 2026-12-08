@@ -8,7 +8,7 @@ namespace Nagwag.Devices.Contract.Aim;
 /// once it knows where its calibrated 0 is.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public interface IPanMount : IReportsHealth
+public interface IAimMount : IReportsHealth
 {
     /// <summary>
     /// The angle the mount faces, in degrees: 0 is the straight ahead it was calibrated to, on every mount, and
