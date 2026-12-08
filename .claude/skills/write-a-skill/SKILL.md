@@ -85,11 +85,12 @@ once, or when getting it wrong costs a lot.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
 7. **Try it in real work.** `tests.md` holds the scenarios the skill must handle; the next real work that meets one
-   is its trial, and Louis sees how it went. Where a job is run on its own, on his word, it runs in a fresh session
-   given only its setup and its words, since a loaded skill stays loaded and loading is judged only there. For a
-   skill the framework also has, check that Nagwag's copy is the one used. Each miss goes back in. Where the
-   session has Anthropic's `skill-creator`, use it beside this skill (Louis, 2026-12-05: "we should use it side by
-   side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
+   is its trial, and Louis sees how it went. A job run alone, on his word, runs in a fresh session given only its
+   setup and words, since a loaded skill stays loaded and loading is judged only there. For a skill the framework
+   also has, check that Nagwag's copy is used. A hook or agent that comes with it is proved live: one call it must
+   allow, one it must refuse (a frontmatter hook that looked right never fired in N2.2.1.2). Each miss goes back in.
+   With Anthropic's `skill-creator` in the session, use it beside this skill (Louis, 2026-12-05: "we should use it
+   side by side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
 8. **Check it by hand.** Until part 2 brings the tests that hold the skills (Louis's pick, 5 December 2026), go
    through the list in [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
    and *Checks before it is shown* below, and say in the review that each holds.
@@ -107,8 +108,7 @@ once, or when getting it wrong costs a lot.
 - **Detail one link away, never two.** A long how-to stays in its guide, and the skill names the guide and the
   part to read.
 - **At most 200 lines.** A skill that grows past that splits by job, or moves its how-to into a guide.
-- **Nothing that dates**, such as "until the new board arrives". What is true today goes in, and the plan holds
-  the rest.
+- **Nothing that dates**, such as "until the new board arrives". What is true today goes in; the plan holds the rest.
 - **No hard stop and no secret.** A stop that must always hold is in `docs/CLAUDE.md`. A device's key, a
   password, a farm's address or a Wi-Fi name is never in any file here.
 - **Nagwag's decisions by number, the framework's by name.** Nagwag's own are "decision record 0001", linked. One
