@@ -402,7 +402,11 @@ journal, and `<none>` or anything else counts as none. Its `ReplaceTests` fail o
 `FolderPlatform` from `Nagwag.Storage.Testing`, a library beside the tests that holds none itself: each failure names
 its stage, only a failed folder sync after the rename is uncertain, and the target is always whole, "old" before the
 rename and new after it, with no temporary file left. A second writer in a folder the first still holds is refused,
-and on Linux one replace runs on the real adapter. Run them with
+and on Linux one replace runs on the real adapter. Its `TemporaryFileTests` hold that a stray at the temporary name
+is overwritten by the next replace, and that a target ending in `.saving`, one that isn't a full path or one with no
+file's name is refused with an `ArgumentException`; its `FileSystemTests`, that overlay, tmpfs, ramfs and ext with
+no journal are refused at `Write` with the target untouched, while journaled ext, xfs and btrfs are allowed. Run them
+with
 `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET 11 container; GitHub's check runs them on Linux.
 
 The other projects get theirs as their parts fill them.

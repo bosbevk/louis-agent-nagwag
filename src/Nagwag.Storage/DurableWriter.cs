@@ -25,12 +25,19 @@ public sealed class DurableWriter
     internal DurableWriter(IStoragePlatform platform) => _platform = platform;
 
     /// <summary>
-    /// Puts the content in place of the target, a full path. A started replace runs to its end, and any failure of
-    /// I/O throws <see cref="ReplaceFailedException"/>, naming where it failed.
+    /// Puts the content in place of the target, a full path whose name doesn't end in the suffix. A started replace
+    /// runs to its end, and any failure of I/O throws <see cref="ReplaceFailedException"/>, naming where it failed.
     /// </summary>
     public void Replace(string target, ReadOnlySpan<byte> content)
     {
+        // A path the program's own folder would complete, or a name that could be another target's temporary file, is
+        // the caller's mistake, not a failure of I/O.
         var name = Path.GetFileName(target);
+        if (!Path.IsPathFullyQualified(target) || name.Length == 0 || IsTemporaryName(name))
+        {
+            throw new ArgumentException(null, nameof(target));
+        }
+
         var temporary = $"{name}{TemporarySuffix}";
         using var folder = OpenFolder(target);
 
@@ -58,7 +65,31 @@ public sealed class DurableWriter
         }
     }
 
+    // The folder is opened and locked, and its file system read through it and checked, before anything is made.
     private IStorageFolder OpenFolder(string target)
+    {
+        var folder = Opened(target);
+        FolderFileSystem fileSystem;
+        try
+        {
+            fileSystem = folder.FileSystem;
+        }
+        catch (Exception failure) when (IsFailureOfInputOutput(failure))
+        {
+            folder.Dispose();
+            throw new ReplaceFailedException(target, ReplaceStage.Write, failure);
+        }
+
+        if (SupportedFileSystems.Allows(fileSystem))
+        {
+            return folder;
+        }
+
+        folder.Dispose();
+        throw new ReplaceFailedException(target, ReplaceStage.Write, new NotSupportedException());
+    }
+
+    private IStorageFolder Opened(string target)
     {
         try
         {
@@ -100,6 +131,8 @@ public sealed class DurableWriter
         {
         }
     }
+
+    private static bool IsTemporaryName(string name) => name.EndsWith(TemporarySuffix, StringComparison.Ordinal);
 
     // Linux's calls throw Win32Exception with the errno; .NET's own file calls throw IOException or, for a
     // permission, UnauthorizedAccessException.

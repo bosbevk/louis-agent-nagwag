@@ -147,7 +147,10 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # Platform/FolderHandle; and FolderFileSystem, the folder's
                                # file system with its journal read from journal_task; and
                                # DurableWriter.Replace, over the port, each failure a
-                               # Failures/ReplaceFailedException naming its ReplaceStage
+                               # Failures/ReplaceFailedException naming its ReplaceStage,
+                               # refusing a folder SupportedFileSystems doesn't allow (xfs,
+                               # btrfs, ext with a journal) and a target that isn't a full
+                               # path or ends in TemporarySuffix, ".saving"
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
 tests/                         # one test project per project in src/; today the storage's
                                # .Tests, its Linux calls and folder against the kernel's own

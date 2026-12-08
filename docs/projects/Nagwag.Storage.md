@@ -81,7 +81,12 @@ files are. `renameat` with the folder's handle on both sides puts one name over 
 A rename only lasts through a power cut on a file system that keeps its folders consistent, so the folder is asked
 what it is on, through its own handle. `fstatfs` gives the file system's number, statfs's first field, such as
 `0xEF53` for the ext family or `0x9fa0` for `/proc`, and `IStorageFolder.FileSystem` hands it back as a
-`FolderFileSystem`, which a later step's rule reads.
+`FolderFileSystem`, which the writer checks against `SupportedFileSystems` before it makes anything. Its list is
+short: xfs (`0x58465342`), btrfs (`0x9123683E`), and the ext family only with a journal. Everything else is refused,
+the overlay (`0x794c7630`) that a read-only root such as raspi-config's puts over the card among them: there every
+save goes to RAM and answers as synced, and a power cut takes it away. tmpfs and ramfs are refused for the same
+reason, and so is any number not on the list, such as `/proc`'s. A refused folder fails the replace at `Write`, with
+a `NotSupportedException` inside, before anything is made, so the target is untouched.
 
 The ext family needs a second look, because ext2, ext3 and ext4 share that one number and ext2 has no journal. So
 for `0xEF53` the folder reads its device's numbers with `statx`, follows `/sys/dev/block/<major>:<minor>` to the
@@ -105,6 +110,16 @@ that isn't in the table is never guessed at.
 temporary file, named for the target with `DurableWriter.TemporarySuffix`, `.saving`, after it, writes the content
 and syncs the file. Then it renames the temporary file over the target, which replaces it in one step, and syncs the
 folder, so the rename itself is on the disk. Only then does it return, and the folder closes and its lock goes.
+
+A caller's own mistake is not a failure of I/O, and is refused at once with an `ArgumentException` naming `target`:
+a target that isn't a full path, which the program's own folder would complete, one with no file's name, or one
+whose name ends in `.saving`, so no target is ever another's temporary file.
+
+That name is fixed, one per target, because a power cut before the rename, or just after it, before the folder
+sync, leaves the temporary file behind. The next replace of that target simply opens the same name, emptying
+whatever stray is there, empty, partial or whole, and writes over it, so there is never more than one per target and
+nothing sweeps the folder. A stray is never read, renamed or kept. It holds because each target has one writer at a
+time, by its caller's rule, and the folder's lock is the backstop.
 
 Every failure of I/O on the way throws one exception, `ReplaceFailedException`. It carries the target, the
 `ReplaceStage` it failed at, and the operating system's own failure inside it, with no text of ours. The stage says
@@ -144,6 +159,7 @@ Rider too. The writer's internals are open to two friends only: this library and
 | `DurableWriter.cs` | The one public entry: `Replace(target, content)`, and `TemporarySuffix` |
 | `ReplaceStage.cs` | Where a replace failed: `Write`, `FileSync`, `Rename` or `FolderSync` |
 | `Failures/ReplaceFailedException.cs` | A replace that failed: its target, its stage, whether the disk is uncertain, and the OS's failure inside |
+| `SupportedFileSystems.cs` | The file systems a replace may trust: xfs, btrfs, and ext with a journal |
 | `FolderFileSystem.cs` | The file system a folder is on, and for the ext family whether it has a journal, read from `journal_task` |
 | `Platform/IStoragePlatform.cs` | The port: opens a folder, locked |
 | `Platform/IStorageFolder.cs` | The port's folder: makes, writes, syncs, renames and removes files by simple names, and syncs itself |
@@ -182,7 +198,14 @@ temporary file's create or its write it fails at `Write`, then at `FileSync` and
 that a failed removal never hides the write's own failure, that a replace that returns reads back as new, and that a
 second writer in a folder the first holds between its rename and its folder sync is refused at `Write`, leaving the
 first one's content and nothing of its own, and succeeds once the first is let go. On Linux it runs one replace over
-`LinuxPlatform` too, in a real folder. GitHub's check runs them all on Linux.
+`LinuxPlatform` too, in a real folder.
+
+`TemporaryFileTests` holds that the suffix is `.saving`, that a stray at the temporary name, empty, partial or
+longer, is overwritten by the next replace and only the target is left, and that a target ending in the suffix, one
+that isn't a full path and one with no file's name are each refused with an `ArgumentException` naming `target`.
+`FileSystemTests` sets the fake's file system: overlay, tmpfs, ramfs, `/proc`'s and ext with no journal are each
+refused at `Write`, with `NotSupportedException` inside and the target untouched, while journaled ext, xfs and btrfs
+let the replace through. GitHub's check runs them all on Linux.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw
@@ -191,9 +214,8 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 ## Limits and plans
 
 Its Linux side runs on Linux only. A caller outside the two friends can't get a writer yet: the factory that gives
-one on Linux, and refuses anywhere else, comes next, and so does the check of the folder's file system against the
-list it trusts. What comes next is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md) and
-[the work log](../work-log.md).
+one on Linux, and refuses anywhere else, comes next. What comes next is in
+[its plan](../plans/N2.2.1.2.2-the-durable-write.md) and [the work log](../work-log.md).
 
 ## Related docs
 
