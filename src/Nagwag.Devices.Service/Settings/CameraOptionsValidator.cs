@@ -27,8 +27,7 @@ public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<Ca
     /// <summary>Why one axis's range from the settings is refused, or nothing when it may be kept.</summary>
     private string? RefusalOf(AimAxis axis, AngleRangeOptions set)
     {
-        var minKey = CameraOptions.MinKeyOf(axis);
-        var maxKey = CameraOptions.MaxKeyOf(axis);
+        var (minKey, maxKey) = CameraOptions.KeysOf(axis);
 
         if (set.MinDegrees >= set.MaxDegrees)
         {

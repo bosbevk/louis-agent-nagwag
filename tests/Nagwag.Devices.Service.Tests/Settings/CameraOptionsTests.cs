@@ -31,14 +31,8 @@ public class CameraOptionsTests
     /// <summary>Each axis's two keys sit under the camera's section, named for the axis.</summary>
     [TestCase(AimAxis.Pan, "Camera:Pan:MinDegrees", "Camera:Pan:MaxDegrees")]
     [TestCase(AimAxis.Tilt, "Camera:Tilt:MinDegrees", "Camera:Tilt:MaxDegrees")]
-    public void EachAxis_HasItsOwnKeys(AimAxis axis, string minKey, string maxKey)
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(CameraOptions.MinKeyOf(axis), Is.EqualTo(minKey));
-            Assert.That(CameraOptions.MaxKeyOf(axis), Is.EqualTo(maxKey));
-        });
-    }
+    public void EachAxis_HasItsOwnKeys(AimAxis axis, string minKey, string maxKey) =>
+        Assert.That(CameraOptions.KeysOf(axis), Is.EqualTo(new CameraOptions.AxisKeys(minKey, maxKey)));
 
     /// <summary>
     /// Every property of the camera's settings is one a key can set. A property the settings only work out would count

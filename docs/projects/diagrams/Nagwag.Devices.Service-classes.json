@@ -107,7 +107,7 @@
           "+Pan: AngleRangeOptions",
           "+Tilt: AngleRangeOptions",
           "+ToReach(): AimReach",
-          "+MinKeyOf(axis), MaxKeyOf(axis)"
+          "+KeysOf(axis): AxisKeys"
         ]
       },
       {

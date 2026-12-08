@@ -25,13 +25,14 @@ public sealed record CameraOptions
     /// </summary>
     public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
 
-    /// <summary>The key that sets this axis's lowest angle, such as Camera:Tilt:MinDegrees.</summary>
-    public static string MinKeyOf(AimAxis axis) =>
-        $"{Section}:{PropertyOf(axis)}:{nameof(AngleRangeOptions.MinDegrees)}";
+    /// <summary>The two keys that set this axis, such as Camera:Tilt:MinDegrees and Camera:Tilt:MaxDegrees.</summary>
+    public static AxisKeys KeysOf(AimAxis axis) =>
+        new(
+            $"{Section}:{PropertyOf(axis)}:{nameof(AngleRangeOptions.MinDegrees)}",
+            $"{Section}:{PropertyOf(axis)}:{nameof(AngleRangeOptions.MaxDegrees)}");
 
-    /// <summary>The key that sets this axis's highest angle, such as Camera:Tilt:MaxDegrees.</summary>
-    public static string MaxKeyOf(AimAxis axis) =>
-        $"{Section}:{PropertyOf(axis)}:{nameof(AngleRangeOptions.MaxDegrees)}";
+    /// <summary>An axis's two keys, the one that sets its lowest angle and the one that sets its highest.</summary>
+    public sealed record AxisKeys(string Min, string Max);
 
     /// <summary>The name of the property that holds this axis's settings, as its key spells it.</summary>
     private static string PropertyOf(AimAxis axis) => axis switch

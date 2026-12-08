@@ -87,11 +87,12 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
         var range = camera.Value.Pan;
         if (options.SweepStepDegrees > range.MaxDegrees - range.MinDegrees)
         {
+            var panKeys = CameraOptions.KeysOf(AimAxis.Pan);
             var wider = new SweepStepWiderThanRangeHoles(
                 options.SweepStepDegrees,
-                CameraOptions.MinKeyOf(AimAxis.Pan),
+                panKeys.Min,
                 range.MinDegrees,
-                CameraOptions.MaxKeyOf(AimAxis.Pan),
+                panKeys.Max,
                 range.MaxDegrees);
             yield return MessageText.Format(ControllerSettingsMessage.SweepStepWiderThanRange, wider);
         }
