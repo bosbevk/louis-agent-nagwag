@@ -32,7 +32,7 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     {
         // The device holds its ranges on both axes whoever asks, its own controller too: past either the camera is
         // neither taken nor asked, and the turn fails as the controller's own work.
-        if (!options.Value.Ranges.Allows(aim))
+        if (!options.Value.ToReach().Allows(aim))
             throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
 
         using var joined = await work.TakeWhenFreeAsync(CameraJob.AimAt(aim), ticket, stoppingToken);

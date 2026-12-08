@@ -715,7 +715,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M2037 3484H2443" />
       <text class="cls-member" x="2037" y="3502" text-anchor="start">Pan: AngleRangeOptions</text>
       <text class="cls-member" x="2037" y="3516" text-anchor="start">Tilt: AngleRangeOptions</text>
-      <text class="cls-member" x="2037" y="3530" text-anchor="start">Ranges: AimReach</text>
+      <text class="cls-member" x="2037" y="3530" text-anchor="start">ToReach(): AimReach</text>
       <text class="cls-member" x="2037" y="3544" text-anchor="start">MinKeyOf(axis), MaxKeyOf(axis)</text>
       <rect class="cls-cover" x="2023" y="3653" width="434" height="96" rx="14" />
       <rect class="mrq-glass" x="2023" y="3653" width="434" height="96" rx="14" />

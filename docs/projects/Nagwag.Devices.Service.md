@@ -155,7 +155,9 @@ of these rules stops the program with an `OptionsValidationException` naming the
 The section is bound strictly, with .NET's `ErrorOnUnknownConfiguration`. A key under `Camera` that no setting has
 stops the start with an `InvalidOperationException` naming it, an old key such as `Camera:MinDegrees` as much as a
 misspelt one. A loose binding would drop such a key without a word, and a range someone narrowed would quietly
-widen back to the default. The defaults themselves sit on the two records, so an axis a board's settings leave out,
+widen back to the default. The strict binding counts every property as a key, one the settings only work out too,
+and would take a key under it and throw the value away; so the two records hold only settings a key can set, and
+the ranges they make are methods, `ToRange()` and `ToReach()`, which no key can reach. The defaults themselves sit on the two records, so an axis a board's settings leave out,
 or a test where no `appsettings.json` is read, still gets -35 to 35.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
@@ -1119,8 +1121,8 @@ This is the place to look things up.
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `Build`, and `WithWebHost` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource` |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and opens the startup gate if they're loopback only; otherwise stops it, whether or not its caller still waits |
-| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `Range`, the two as one `AngleRange` |
-| `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `Ranges`, the two as one `AimReach`, `For(axis)`, and `MinKeyOf` and `MaxKeyOf`, the keys that set an axis |
+| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
+| `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `ToReach()`, the two as one `AimReach`, `For(axis)`, and `MinKeyOf` and `MaxKeyOf`, the keys that set an axis |
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
@@ -1403,7 +1405,9 @@ option, each axis under its own keys, that a pan range leaving out 0 is refused 
 ending at 0 that start, that a narrower range is the one the tool keeps, that a head left outside both narrowed
 ranges is brought inside by the next pan or tilt and a pan past its range then moves neither axis, and that a key
 under `Camera` no setting has,
-the old `Camera:MinDegrees` or a misspelt `Camera:Tilt:Bogus`, stops the start naming it. It holds that the device's id is read as an option, that the default starts the service, and that seven
+the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a worked-out range such as
+`Camera:Ranges:Tilt:MinDegrees` or `Camera:Pan:Range:MaxDegrees`, stops the start naming it. `CameraOptionsTests`
+holds that every property of the two settings records is one a key can set. It holds that the device's id is read as an option, that the default starts the service, and that seven
 ids that aren't plain names are refused by name, beside four plain ones that start. It holds that the area is read
 as an option, that a camera with none is refused naming the setting, and that six areas that aren't plain names are
 refused by name, beside three plain ones that start. It holds that a camera given no event flow is refused, saying so,

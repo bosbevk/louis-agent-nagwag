@@ -19,7 +19,7 @@ public sealed class Sweep(
     /// <summary>Sweeps for the state the ticket names, until the token ends it.</summary>
     public async Task RunAsync(StateTicket ticket, CancellationToken cancellationToken)
     {
-        var range = camera.Value.Pan.Range;
+        var range = camera.Value.Pan.ToRange();
         var step = options.Value.SweepStepDegrees;
         var direction = 1;
 

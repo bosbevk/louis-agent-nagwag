@@ -223,18 +223,20 @@ public class DeviceServiceBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(options.Pan.Range, Is.EqualTo(new AngleRange(-10, 10)));
-            Assert.That(options.Tilt.Range, Is.EqualTo(new AngleRange(-5, 20)));
+            Assert.That(options.Pan.ToRange(), Is.EqualTo(new AngleRange(-10, 10)));
+            Assert.That(options.Tilt.ToRange(), Is.EqualTo(new AngleRange(-5, 20)));
         });
     }
 
     /// <summary>
-    /// A key under Camera: that no setting has stops the start, an old key that once set the range and a misspelt one
-    /// on an axis alike, so a narrowed range can't silently widen back to the camera's reach. The refusal is .NET's
-    /// own, naming the key.
+    /// A key under Camera: that no setting has stops the start, an old key that once set the range, a misspelt one on
+    /// an axis, and one under a range the settings only work out, alike, so a narrowed range can't silently widen back
+    /// to the camera's reach. The refusal is .NET's own, naming the key.
     /// </summary>
     [TestCase("--Camera:MinDegrees=-20", "'MinDegrees'")]
     [TestCase("--Camera:Tilt:Bogus=1", "'Bogus'")]
+    [TestCase("--Camera:Ranges:Tilt:MinDegrees=-5", "'Ranges'")]
+    [TestCase("--Camera:Pan:Range:MaxDegrees=10", "'Range'")]
     public void AKeyUnderCameraThatNoSettingHas_StopsTheStart(string argument, string named)
     {
         var refusal = Assert.ThrowsAsync<InvalidOperationException>(async () =>

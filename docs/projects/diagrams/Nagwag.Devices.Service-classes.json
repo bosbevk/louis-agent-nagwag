@@ -106,7 +106,7 @@
         "members": [
           "+Pan: AngleRangeOptions",
           "+Tilt: AngleRangeOptions",
-          "+Ranges: AimReach",
+          "+ToReach(): AimReach",
           "+MinKeyOf(axis), MaxKeyOf(axis)"
         ]
       },

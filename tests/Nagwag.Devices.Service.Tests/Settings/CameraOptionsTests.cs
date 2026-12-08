@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -22,8 +23,8 @@ public class CameraOptionsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(options.Pan.Range, Is.EqualTo(new AngleRange(-35, 35)));
-            Assert.That(options.Tilt.Range, Is.EqualTo(new AngleRange(-5, 35)));
+            Assert.That(options.Pan.ToRange(), Is.EqualTo(new AngleRange(-35, 35)));
+            Assert.That(options.Tilt.ToRange(), Is.EqualTo(new AngleRange(-5, 35)));
         });
     }
 
@@ -37,6 +38,21 @@ public class CameraOptionsTests
             Assert.That(CameraOptions.MinKeyOf(axis), Is.EqualTo(minKey));
             Assert.That(CameraOptions.MaxKeyOf(axis), Is.EqualTo(maxKey));
         });
+    }
+
+    /// <summary>
+    /// Every property of the camera's settings is one a key can set. A property the settings only work out would count
+    /// as a known key to the strict binding, which would take a key under it and throw the value away.
+    /// </summary>
+    [TestCase(typeof(CameraOptions))]
+    [TestCase(typeof(AngleRangeOptions))]
+    public void EveryProperty_IsOneAKeyCanSet(Type settings)
+    {
+        var workedOut = settings.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.SetMethod is null)
+            .Select(property => property.Name);
+
+        Assert.That(workedOut, Is.Empty);
     }
 
     /// <summary>

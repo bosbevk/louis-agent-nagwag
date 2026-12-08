@@ -38,7 +38,7 @@ public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<Ca
         }
 
         // 0 is the home angle the camera was calibrated to and returns to, so a range must keep it.
-        if (!set.Range.Allows(0))
+        if (!set.ToRange().Allows(0))
         {
             var withoutHome = new CameraRangeWithoutHomeHoles(axis.Wire(), minKey, set.MinDegrees, maxKey,
                 set.MaxDegrees);

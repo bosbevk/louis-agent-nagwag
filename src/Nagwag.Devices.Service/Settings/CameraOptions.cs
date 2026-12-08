@@ -19,8 +19,11 @@ public sealed record CameraOptions
     /// <summary>How far the camera may tilt, down to up.</summary>
     public AngleRangeOptions Tilt { get; init; } = new();
 
-    /// <summary>The two ranges these settings allow, as one reach, read apart from the camera's own.</summary>
-    public AimReach Ranges => new(Pan.Range, Tilt.Range);
+    /// <summary>
+    /// The two ranges these settings allow, as one reach, read apart from the camera's own. A method, so the strict
+    /// binding never takes it for a key.
+    /// </summary>
+    public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
 
     /// <summary>The settings of this axis.</summary>
     public AngleRangeOptions For(AimAxis axis) => axis switch

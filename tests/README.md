@@ -348,7 +348,9 @@ pan's keys, one ending at 0 starts, and a narrower one is the range the tool kee
 -20 to 20 and the head left at pan 30 and tilt 30, in Alert, a pan to 10 reaches pan 10 and tilt 20, a tilt to 5
 reaches pan 20 and tilt 5, and a pan to 25 is refused naming the pan's range, with neither axis moving. A key under
 `Camera` that no
-setting has, the old `Camera:MinDegrees` or a misspelt `Camera:Tilt:Bogus`, stops the start, naming the key. The device's id is read as an option too: the default starts the service, and an id that isn't a
+setting has, the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a range the settings only
+work out, such as `Camera:Ranges:Tilt:MinDegrees`, stops the start, naming the key; and every property of the two
+settings records is one a key can set. The device's id is read as an option too: the default starts the service, and an id that isn't a
 plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera
 watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
 `front yard`, stops it naming the area. A camera given no event flow is refused, and an interaction distance past the

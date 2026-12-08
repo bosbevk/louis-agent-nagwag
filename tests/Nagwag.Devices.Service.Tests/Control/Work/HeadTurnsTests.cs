@@ -23,7 +23,7 @@ public class HeadTurnsTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>The camera's pan range by default, which the controller's turns are held to.</summary>
-    private static readonly AngleRange Range = new CameraOptions().Pan.Range;
+    private static readonly AngleRange Range = new CameraOptions().Pan.ToRange();
 
     /// <summary>An aim moves both axes in one call: the head faces its pan and its tilt together.</summary>
     [Test]

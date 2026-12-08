@@ -15,6 +15,6 @@ public sealed record AngleRangeOptions
     /// <summary>The highest angle the axis may be turned to, in degrees.</summary>
     public int MaxDegrees { get; init; } = 35;
 
-    /// <summary>The range these settings allow.</summary>
-    public AngleRange Range => new(MinDegrees, MaxDegrees);
+    /// <summary>The range these settings allow. A method, so the strict binding never takes it for a key.</summary>
+    public AngleRange ToRange() => new(MinDegrees, MaxDegrees);
 }

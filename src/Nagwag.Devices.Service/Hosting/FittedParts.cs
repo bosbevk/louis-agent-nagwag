@@ -205,7 +205,7 @@ internal sealed class FittedParts
     /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.Ranges;
+        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.ToReach();
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
