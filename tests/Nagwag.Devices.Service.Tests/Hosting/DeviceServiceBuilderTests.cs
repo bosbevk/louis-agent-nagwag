@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using System.Reflection;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
@@ -256,7 +257,8 @@ public class DeviceServiceBuilderTests
     public async Task ACameraRangePastTheCamerasReach_IsRefused(int min, int max)
     {
         var camera = new PretendCamera();
-        var beyond = new CameraRangeBeyondReachHoles(min, max, camera.Reach.MinDegrees, camera.Reach.MaxDegrees);
+        var beyond =
+            new CameraRangeBeyondReachHoles(min, max, camera.Reach.Pan.MinDegrees, camera.Reach.Pan.MaxDegrees);
         var refusal = MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond);
 
         var failures = await RefusalsAsync(RangeArguments(min, max), camera);
@@ -284,7 +286,7 @@ public class DeviceServiceBuilderTests
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result),
                 Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, pastLimit)));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 

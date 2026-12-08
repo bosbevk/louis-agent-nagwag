@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -134,17 +135,17 @@ public class CameraWorkTests
     [Test]
     public async Task AStateThatEnds_StopsItsTurnWhereItReached()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         _work.TryTake(CameraJob.TurnTo(30), _states.Ticket, CancellationToken.None, out var joined, out _);
         Assert.That(joined, Is.Not.Null);
-        var pan = camera.PanToAsync(30, joined!.Token);
+        var pan = camera.AimAtAsync(new AimAngles(30, 0), joined!.Token);
         await camera.Turning.WaitAsync(Patience);
 
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
         await camera.Cancelled.WaitAsync(Patience);
         Assert.That(async () => await pan, Throws.InstanceOf<OperationCanceledException>());
-        Assert.That(camera.Degrees, Is.EqualTo(12));
+        Assert.That(camera.Aim, Is.EqualTo(new AimAngles(12, 0)));
 
         joined.Dispose();
         _work.Free();

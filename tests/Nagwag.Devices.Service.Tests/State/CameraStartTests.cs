@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Tests.Hosting;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -66,7 +67,7 @@ public class CameraStartTests
         {
             Assert.That(_scenario.States.Current, Is.EqualTo(Boot));
             Assert.That(_scenario.CameraModule, Is.EqualTo(PartCondition.Unavailable));
-            Assert.That(_scenario.Camera.Degrees, Is.Zero);
+            Assert.That(_scenario.Camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 

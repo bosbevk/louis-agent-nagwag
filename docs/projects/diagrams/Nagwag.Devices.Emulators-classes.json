@@ -11,9 +11,9 @@
         "members": [
           "+PicturesFolder, its own by default",
           "+Clock",
-          "+Reach = -35 to 35",
+          "+Reach = -35 to 35 on each axis",
           "+Show(fileName)",
-          "+PanToAsync(degrees, token)",
+          "+AimAtAsync(aim, token)",
           "+CaptureAsync(token)"
         ]
       },

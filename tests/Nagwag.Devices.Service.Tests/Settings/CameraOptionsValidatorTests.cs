@@ -23,7 +23,7 @@ public class CameraOptionsValidatorTests
     {
         var camera = new PretendCamera();
         var validator = ValidatorBesideAWiderMount(camera);
-        var beyond = new CameraRangeBeyondReachHoles(-35, 40, camera.Reach.MinDegrees, camera.Reach.MaxDegrees);
+        var beyond = new CameraRangeBeyondReachHoles(-35, 40, camera.Reach.Pan.MinDegrees, camera.Reach.Pan.MaxDegrees);
 
         var pastTheCamera = new CameraOptions
         {
@@ -60,7 +60,7 @@ public class CameraOptionsValidatorTests
 
     /// <summary>
     /// The camera's validator from a container that holds the camera and, after it, a mount that turns -90 to 90,
-    /// both registered as pan mounts, the way a device with a camera and a spotlight would hold them.
+    /// both registered as aim mounts, the way a device with a camera and a spotlight would hold them.
     /// </summary>
     private static IValidateOptions<CameraOptions> ValidatorBesideAWiderMount(ICamera camera)
     {
@@ -79,13 +79,13 @@ public class CameraOptionsValidatorTests
     private sealed class WiderMount : IAimMount
     {
         /// <inheritdoc />
-        public int Degrees => 0;
+        public AimAngles Aim => AimAngles.Home;
 
         /// <inheritdoc />
-        public AngleRange Reach { get; } = new(-90, 90);
+        public AimReach Reach { get; } = new(new AngleRange(-90, 90), new AngleRange(-90, 90));
 
         /// <inheritdoc />
-        public Task PanToAsync(int degrees, CancellationToken cancellationToken) =>
+        public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         /// <inheritdoc />

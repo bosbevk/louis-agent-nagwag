@@ -886,18 +886,20 @@ entry has run, and the camera is still in that state, the controller hands the s
 `OngoingWork`, which runs the state's work. Watching sweeps, and Recovery holds its view and comes back. Every other
 state has no work, so in Detection, the holds, Alert and Fault the head stays where it reached.
 
-Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then turns `SweepStepDegrees`,
-5 degrees, across the camera's checked range from the `Camera` settings, -35 to 35 by default. At an end of the
+Watching's sweep is `Sweep`. The head rests for `SweepDwell`, 2 seconds by default, then pans `SweepStepDegrees`,
+5 degrees, at tilt 0, across the camera's checked range from the `Camera` settings, -35 to 35 by default. Each step is
+one aim of both axes, the pan one step on and the tilt at 0. At an end of the
 range the next step would go nowhere, so the sweep turns back. From straight ahead it goes to 5, 10 and on to 35,
 then back to 30 and down. Recovery's work is `RecoveryReturn`. It holds the view for `RecoveryObserveTime`, 3 seconds
-by default, then turns the head back to 0, the straight ahead it was calibrated to. Someone sensed in those three
+by default, then aims the head back home, pan and tilt at 0 in one aim, the calibrated home. Someone sensed in those three
 seconds brings Detection, and the head stays where it was.
 
-Every turn goes through `HeadTurns`, the controller's one way to move the head. It holds the camera's checked range
-itself, as the pan tool does, since the device keeps its limits whoever asks: an angle past it throws
+Every turn goes through `HeadTurns`, the controller's one way to move the head, both axes in one aim. It holds the
+camera's checked pan range itself, as the pan tool does, since the device keeps its limits whoever asks: an aim whose
+pan is past it throws
 `ArgumentOutOfRangeException` before the camera is taken or asked, and the supervisor holds it as the controller's
 own work failing, never the head's. Inside the range, it takes the camera through
-`CameraWork` with the state's ticket, then asks the camera to turn through `PartCalls`, for the head. So a head whose
+`CameraWork` with the state's ticket, then asks the camera to aim through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
 16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
 head's own, `HeadTurnFailedException`, with the

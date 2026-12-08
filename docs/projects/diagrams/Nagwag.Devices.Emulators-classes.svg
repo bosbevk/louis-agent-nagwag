@@ -243,9 +243,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 248H287" />
       <text class="cls-member" x="14" y="266" text-anchor="start">PicturesFolder, its own by default</text>
       <text class="cls-member" x="14" y="280" text-anchor="start">Clock</text>
-      <text class="cls-member" x="14" y="294" text-anchor="start">Reach = -35 to 35</text>
+      <text class="cls-member" x="14" y="294" text-anchor="start">Reach = -35 to 35 on each axis</text>
       <text class="cls-member" x="14" y="308" text-anchor="start">Show(fileName)</text>
-      <text class="cls-member" x="14" y="322" text-anchor="start">PanToAsync(degrees, token)</text>
+      <text class="cls-member" x="14" y="322" text-anchor="start">AimAtAsync(aim, token)</text>
       <text class="cls-member" x="14" y="336" text-anchor="start">CaptureAsync(token)</text>
       <rect class="cls-cover" x="0" y="389" width="301" height="124" rx="14" />
       <rect class="mrq-glass" x="0" y="389" width="301" height="124" rx="14" />

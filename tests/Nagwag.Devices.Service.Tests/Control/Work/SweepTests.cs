@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
@@ -38,8 +39,9 @@ public class SweepTests
 
         foreach (var degrees in SweepStops)
         {
-            await rig.PassTimeUntilAsync(() => rig.Camera.Degrees == degrees, $"A turn to {degrees}", AStep);
-            faced.Add(rig.Camera.Degrees);
+            await rig.PassTimeUntilAsync(() => rig.Camera.Aim == new AimAngles(degrees, 0), $"A turn to {degrees}",
+                AStep);
+            faced.Add(rig.Camera.Aim.PanDegrees);
         }
 
         Assert.That(faced, Is.EqualTo(SweepStops));
@@ -52,8 +54,9 @@ public class SweepTests
         await using var rig = new ControllerRig();
         await rig.StartWatchingAsync();
 
-        var first = await rig.PassTimeUntilAsync(() => rig.Camera.Degrees == 5, "The first turn", AStep);
-        var second = await rig.PassTimeUntilAsync(() => rig.Camera.Degrees == 10, "The second turn", AStep);
+        var first = await rig.PassTimeUntilAsync(() => rig.Camera.Aim == new AimAngles(5, 0), "The first turn", AStep);
+        var second =
+            await rig.PassTimeUntilAsync(() => rig.Camera.Aim == new AimAngles(10, 0), "The second turn", AStep);
 
         Assert.Multiple(() =>
         {
@@ -69,7 +72,7 @@ public class SweepTests
     [Test]
     public async Task PresenceDuringATurn_ReachesDetection_AndStopsTheTurn()
     {
-        var camera = new HeldCamera(stopsAt: 3);
+        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
@@ -80,7 +83,7 @@ public class SweepTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(camera.Degrees, Is.EqualTo(3));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(3, 0)));
             Assert.That(camera.Asked, Is.EqualTo(1));
             Assert.That(rig.States.Current, Is.EqualTo(Detection));
         });
@@ -92,7 +95,7 @@ public class SweepTests
     [Test]
     public async Task ARequiredPartLostDuringATurn_ReachesFault_AndStopsTheTurn()
     {
-        var camera = new HeldCamera(stopsAt: 3);
+        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
@@ -104,7 +107,7 @@ public class SweepTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(camera.Degrees, Is.EqualTo(3));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(3, 0)));
             Assert.That(camera.Asked, Is.EqualTo(1));
         });
     }
@@ -137,7 +140,7 @@ public class SweepTests
     [Test]
     public async Task ACallersPan_WhileTheControllerTurns_IsRefusedAsTurning()
     {
-        var camera = new HeldCamera(stopsAt: 3);
+        var camera = new HeldCamera(stopsAt: new AimAngles(3, 0));
         await using var rig = new ControllerRig(camera);
         await rig.StartWatchingAsync();
         await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The first turn", AStep);
@@ -166,10 +169,10 @@ public class SweepTests
         Assert.That(taken, Is.True);
 
         await rig.PassTimeAsync(AWhile);
-        var whileHeld = rig.Camera.Degrees;
+        var whileHeld = rig.Camera.Aim;
         rig.Work.Free();
 
-        await UntilAsync(() => rig.Camera.Degrees == 5, "The turn after the caller's job");
-        Assert.That(whileHeld, Is.EqualTo(0));
+        await UntilAsync(() => rig.Camera.Aim == new AimAngles(5, 0), "The turn after the caller's job");
+        Assert.That(whileHeld, Is.EqualTo(AimAngles.Home));
     }
 }

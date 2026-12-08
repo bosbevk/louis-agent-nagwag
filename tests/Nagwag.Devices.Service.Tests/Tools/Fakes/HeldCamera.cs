@@ -5,11 +5,11 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
-/// A camera that stays mid-turn, or mid-picture, until the test lets it go, so a test can ask for more while the
-/// camera is busy, or cancel what is under way. Cancelled, a turn stops at the angle the test chose as the one it
+/// A camera that stays mid-aim, or mid-picture, until the test lets it go, so a test can ask for more while the
+/// camera is busy, or cancel what is under way. Cancelled, an aim stops at the aim the test chose as the one it
 /// reached. Made deaf, it ignores a picture's token and answers only when the test lets it go.
 /// </summary>
-internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
+internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
 {
     private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _turning = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -19,23 +19,23 @@ internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
     private int _capturesAsked;
 
     /// <inheritdoc />
-    public int Degrees { get; private set; }
+    public AimAngles Aim { get; private set; } = AimAngles.Home;
 
     /// <inheritdoc />
-    public AngleRange Reach { get; } = new(-35, 35);
+    public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
     /// <summary>Both its parts are ok; a held camera is only ever slow.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PartHealth>>(
             [PartHealth.Ok(DevicePart.CameraModule), PartHealth.Ok(DevicePart.HeadPosition)]);
 
-    /// <summary>How many pans reached the camera.</summary>
+    /// <summary>How many aims reached the camera.</summary>
     public int Asked => Volatile.Read(ref _asked);
 
     /// <summary>How many pictures the camera was asked for.</summary>
     public int CapturesAsked => Volatile.Read(ref _capturesAsked);
 
-    /// <summary>Done once a pan has reached the camera and it has started turning.</summary>
+    /// <summary>Done once an aim has reached the camera and it has started turning.</summary>
     public Task Turning => _turning.Task;
 
     /// <summary>Done once a picture was asked for and the camera has started taking it.</summary>
@@ -48,7 +48,7 @@ internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
     public void LetGo() => _letGo.TrySetResult();
 
     /// <inheritdoc />
-    public async Task PanToAsync(int degrees, CancellationToken cancellationToken)
+    public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _asked);
         _turning.TrySetResult();
@@ -56,12 +56,12 @@ internal sealed class HeldCamera(int stopsAt, bool deaf = false) : ICamera
         try
         {
             await _letGo.Task.WaitAsync(cancellationToken);
-            Degrees = degrees;
+            Aim = aim;
         }
-        // A cancelled turn stops part of the way, and the camera faces the angle it reached.
+        // A cancelled aim stops part of the way, and the camera faces the aim it reached.
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Degrees = stopsAt;
+            Aim = stopsAt;
             _cancelled.TrySetResult();
             throw;
         }

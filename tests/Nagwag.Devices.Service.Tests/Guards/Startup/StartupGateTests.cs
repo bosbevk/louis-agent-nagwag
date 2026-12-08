@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using System.Net;
 using System.Reflection;
 using LouisAgent.Abstractions.Messages;
@@ -86,7 +87,7 @@ public class StartupGateTests
             Assert.That(pan, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
             Assert.That(root, Is.EqualTo(shut));
             Assert.That(elsewhere, Is.EqualTo(shut));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -109,7 +110,7 @@ public class StartupGateTests
         Assert.Multiple(() =>
         {
             Assert.That(pan, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(scenario.Camera.Degrees, Is.EqualTo(Asked));
+            Assert.That(scenario.Camera.Aim, Is.EqualTo(new AimAngles(Asked, 0)));
         });
     }
 
@@ -148,7 +149,7 @@ public class StartupGateTests
                 Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.AddressNotLoopback, notLoopback)));
             Assert.That(whileHeld, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
             Assert.That(afterRefusal, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 

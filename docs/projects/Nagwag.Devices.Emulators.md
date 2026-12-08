@@ -22,33 +22,35 @@ is the place to look things up.
 
 ## How it works
 
-![One pan of the pretend camera: a token already cancelled gives no turn, an angle past its reach is refused, and any other angle is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
+![One aim of the pretend camera: a token already cancelled gives no aim, an aim past its reach on either axis is refused, a failed head fails the aim naming itself, and any other aim is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
 
 ### 1. A camera with no motor
 
-`PretendCamera` keeps the contract's `ICamera`, a camera that turns and takes pictures. It starts straight ahead, at
-0 degrees, and keeps the angle it faces in memory. When you ask it to turn, it faces the new angle at once: no motor,
-no travel time.
+`PretendCamera` keeps the contract's `ICamera`, a camera that aims on two axes and takes pictures. It starts at
+home, pan and tilt both at 0, and keeps the aim it faces in memory as one value. When you aim it, it faces the new
+pan and tilt at once, both together: no motor, no travel time, and no moment where a reader sees one axis moved and
+not the other.
 
 Martin Fowler calls this a fake in [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html): a
-working object that takes a shortcut. Here the shortcut is an angle in memory instead of a motor. It isn't a
+working object that takes a shortcut. Here the shortcut is an aim in memory instead of a motor. It isn't a
 mock, set up with the calls it expects. It really works, so the device service's tool can be run through it.
 
 ### 2. It refuses past its own reach
 
-The pretend camera's reach is -35 to 35 degrees, an `AngleRange` it states as `Reach`. Asked for an angle past it, it
-refuses on its own, with an `ArgumentOutOfRangeException`, and stays where it was. It doesn't matter what was checked
+The pretend camera's reach is -35 to 35 degrees on each axis, an `AimReach` it states as `Reach`. Asked for an aim
+past it on either axis, it refuses on its own, with an `ArgumentOutOfRangeException` naming `aim`, and neither axis
+moves. It doesn't matter what was checked
 before it was asked.
 
 That's [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md): a device's limits live in the
 device, and a pretend device enforces the same limits as the real one. The device service also reads this reach when
-it starts, to make sure its own range never reaches past it.
+it starts, to make sure its own pan range never reaches past the pan's reach.
 
 ### 3. A caller that has already given up
 
-`PanToAsync` takes a cancellation token. If the token is already cancelled when the pan arrives, the camera doesn't
-turn: it returns a cancelled task and stays where it is. Because it turns at once, there's no turn in progress to
-stop part of the way. A pan cancelled mid-turn is tested in the device service instead. Its tests use a camera
+`AimAtAsync` takes a cancellation token. If the token is already cancelled when the aim arrives, the camera doesn't
+move: it returns a cancelled task and stays where it is. Because it turns at once, there's no move in progress to
+stop part of the way. An aim cancelled mid-turn is tested in the device service instead. Its tests use a camera
 of their own, which stays mid-turn until the test lets it go.
 
 ### 4. A picture from its folder of night pictures
@@ -173,9 +175,13 @@ the real one.
 ## Tests
 
 `tests/Nagwag.Devices.Emulators.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
-`PretendCameraTests` holds that a new camera faces straight ahead, and that turned to 30 or -35 it faces that angle.
-It also holds two refusals, where the call throws and the camera doesn't move: a pan already cancelled, and a pan to
-36 or -400. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
+`PretendCameraTests` holds that a new camera faces home, and that aimed at pan 30, at each opposite corner, or at a
+tilt of -10 it faces exactly that, a tilt of -10 reported as -10. It holds that an aim changes both axes as one: a
+reader, reading while the camera is aimed twenty thousand times between two aims, never sees the pan of one with the
+tilt of the other. It also holds the refusals, where the call throws and neither axis moves from where a test first
+aimed it: an aim already cancelled, and an aim one degree past each of the four ends or far past one, the refusal
+naming `aim`. With its head failed, an aim fails naming the head and its reason, a lost position as `PositionLost`, and
+the camera goes on answering that health after the failed aim, while a failed camera module alone still aims. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
 answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`, `../a.jpg` and `A.JPG` are
 refused while `a.jpg` stays shown. It holds that a picture is stamped with the camera's clock, that a capture already
 cancelled throws, that an empty folder is refused, and that a camera given no settings takes its own `night-001.jpg`.

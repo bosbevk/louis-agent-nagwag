@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using Microsoft.AspNetCore.Http;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Tests.State;
@@ -89,7 +90,7 @@ public class OriginGuardTests
         Assert.Multiple(() =>
         {
             Assert.That(status, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(camera.Degrees, Is.EqualTo(Asked));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(Asked, 0)));
         });
 
     /// <summary>The request was answered 403, and the camera still faces straight ahead.</summary>
@@ -97,6 +98,6 @@ public class OriginGuardTests
         Assert.Multiple(() =>
         {
             Assert.That(status, Is.EqualTo(StatusCodes.Status403Forbidden));
-            Assert.That(camera.Degrees, Is.Zero);
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
 }

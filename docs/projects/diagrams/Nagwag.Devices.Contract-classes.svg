@@ -376,9 +376,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="554" y="70" text-anchor="start">IAimMount</text>
       <text class="pic-note" x="554" y="86" text-anchor="start">interface</text>
       <path class="cls-divide" d="M516 106H817" />
-      <text class="cls-member" x="516" y="124" text-anchor="start">Degrees</text>
-      <text class="cls-member" x="516" y="138" text-anchor="start">Reach</text>
-      <text class="cls-member" x="516" y="152" text-anchor="start">PanToAsync(degrees, token)</text>
+      <text class="cls-member" x="516" y="124" text-anchor="start">Aim: the last stop, kept in memory</text>
+      <text class="cls-member" x="516" y="138" text-anchor="start">Reach: AimReach</text>
+      <text class="cls-member" x="516" y="152" text-anchor="start">AimAtAsync(aim, token)</text>
       <rect class="cls-cover" x="502" y="501" width="329" height="110" rx="14" />
       <rect class="mrq-glass" x="502" y="501" width="329" height="110" rx="14" />
       <rect class="mrq-edge" x="526" y="500.5" width="281" height="1.6" rx="0" />
@@ -514,21 +514,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the</tspan>
   </text>
   <text class="notes" x="38" y="2457">
-    <tspan class="note-rest">mount's AngleRange, both in Aim/, beside a two-axis aim's AimAngles, AimReach and AimAxis, which nothing reads yet, and takes a CameraFrame that owns its</tspan>
+    <tspan class="note-rest">mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes;</tspan>
   </text>
   <text class="notes" x="38" y="2474">
-    <tspan class="note-rest">bytes; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half</tspan>
+    <tspan class="note-rest">the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that</tspan>
   </text>
   <text class="notes" x="38" y="2491">
-    <tspan class="note-rest">that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between</tspan>
+    <tspan class="note-rest">isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the</tspan>
   </text>
   <text class="notes" x="38" y="2508">
-    <tspan class="note-rest">the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers</tspan>
+    <tspan class="note-rest">checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside</tspan>
   </text>
   <text class="notes" x="38" y="2525">
-    <tspan class="note-rest">inside a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part</tspan>
+    <tspan class="note-rest">a ThermalReading; the speaker answers once it is silent; and the camera's nine operating states are an enum, each with its wire name. How each part reports its</tspan>
   </text>
   <text class="notes" x="38" y="2542">
-    <tspan class="note-rest">reports its health is the picture beside part 8, and the event flow the one beside part 10.</tspan>
+    <tspan class="note-rest">health is the picture beside part 8, and the event flow the one beside part 10.</tspan>
   </text>
 </svg>

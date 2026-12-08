@@ -121,10 +121,13 @@ public sealed class CameraTools
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
         // ends stops the motor, and a fault the head reports marks it down; however the pan ends, the camera is freed
-        // for the next one.
+        // for the next one. The tilt is read only once the job holds the camera, so no other move can change it, and
+        // kept as it is.
         try
         {
-            await _calls.RunAsync(Head, token => _camera.PanToAsync(degrees, token), joined.Token);
+            await _calls.RunAsync(Head,
+                token => _camera.AimAtAsync(_camera.Aim with { PanDegrees = degrees }, token),
+                joined.Token);
         }
         finally
         {
@@ -132,7 +135,7 @@ public sealed class CameraTools
             joined.Dispose();
         }
 
-        return Answer(_camera.Degrees.ToString(CultureInfo.InvariantCulture), isError: false);
+        return Answer(_camera.Aim.PanDegrees.ToString(CultureInfo.InvariantCulture), isError: false);
     }
 
     /// <summary>
@@ -168,7 +171,7 @@ public sealed class CameraTools
             // A driver that answers after the call or its state ended answers for a state the camera has left, so
             // its picture is never kept, decided while the camera is still held.
             joined.Token.ThrowIfCancellationRequested();
-            degrees = _camera.Degrees;
+            degrees = _camera.Aim.PanDegrees;
         }
         finally
         {

@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -19,7 +20,7 @@ public class RecoveryReturnTests
         await using var rig = new ControllerRig();
         await RecoveryFacingFiveAsync(rig);
 
-        var held = await rig.PassTimeUntilAsync(() => rig.Camera.Degrees == 0, "The return", AStep);
+        var held = await rig.PassTimeUntilAsync(() => rig.Camera.Aim == AimAngles.Home, "The return", AStep);
 
         Assert.Multiple(() =>
         {
@@ -38,7 +39,7 @@ public class RecoveryReturnTests
         await rig.SenseUntilAsync(Radar(4), Detection);
         await rig.PassTimeAsync(TimeSpan.FromSeconds(10));
 
-        Assert.That(rig.Camera.Degrees, Is.EqualTo(5));
+        Assert.That(rig.Camera.Aim, Is.EqualTo(new AimAngles(5, 0)));
     }
 
     /// <summary>
@@ -48,9 +49,9 @@ public class RecoveryReturnTests
     private static async Task RecoveryFacingFiveAsync(ControllerRig rig)
     {
         await rig.StartWatchingAsync();
-        await rig.PassTimeUntilAsync(() => rig.Camera.Degrees == 5, "The first turn", AStep);
+        await rig.PassTimeUntilAsync(() => rig.Camera.Aim == new AimAngles(5, 0), "The first turn", AStep);
         await rig.SenseUntilAsync(Radar(4), Detection);
         await rig.SenseUntilAsync(Nobody(), Recovery);
-        Assert.That(rig.Camera.Degrees, Is.EqualTo(5));
+        Assert.That(rig.Camera.Aim, Is.EqualTo(new AimAngles(5, 0)));
     }
 }

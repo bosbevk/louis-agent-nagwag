@@ -18,8 +18,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # today five tools' names in DeviceTool, and the resources'
                                # names, a camera's picture and a device's health, in
                                # DeviceResource; in Aim/, a mount
-                               # that turns, IAimMount, with its own Reach as AngleRange,
-                               # and a two-axis aim's values, AimAngles, AimReach, AimAxis;
+                               # aimed on pan and tilt in one call, IAimMount, at an
+                               # AimAngles within its Reach, an AimReach of two AngleRanges,
+                               # and AimAxis, the two axes;
                                # a camera on one that takes pictures, ICamera, as a
                                # CameraFrame; and
                                # Presence/, Thermal/ and Speech/, each part's interface and,
@@ -35,8 +36,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # AlertRequestId, that never mix, and in Events/Failures/
                                # FlowLostException, the one loss a reader tries again
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
-                               # today the pretend camera, PretendCamera, which turns at once,
-                               # refuses past its reach of -35 to 35, and takes the picture a
+                               # today the pretend camera, PretendCamera, which aims at once,
+                               # refuses past its reach of -35 to 35 on each axis, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
                                # their manifest; the pretend presence sensor, thermal
                                # sensor and speaker, in their own folders; and

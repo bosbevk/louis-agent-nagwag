@@ -248,7 +248,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M568.1 605H923.1" />
       <path class="seq-tip" d="M923.1 605H931.1" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="568.1" cy="605" r="4.5" />
-      <text class="seq-call-words" x="749.6" y="596" text-anchor="middle">PanToAsync(30, token)</text>
+      <text class="seq-call-words" x="749.6" y="596" text-anchor="middle">AimAtAsync((30, tilt kept), token)</text>
       <rect class="seq-beam seq-beam-glow" x="568.1" y="652" width="229" height="8" rx="0" />
       <rect class="seq-beam" x="568.1" y="655" width="221" height="2" rx="0" />
       <path class="pic-march" d="M568.1 656H789.1" />
@@ -299,7 +299,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M568.1 1115H923.1" />
       <path class="seq-tip" d="M923.1 1115H931.1" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="568.1" cy="1115" r="4.5" />
-      <text class="seq-call-words" x="749.6" y="1106" text-anchor="middle">CaptureAsync(token), then Degrees</text>
+      <text class="seq-call-words" x="749.6" y="1106" text-anchor="middle">CaptureAsync(token), then Aim</text>
       <rect class="seq-beam seq-beam-glow" x="568.1" y="1162" width="229" height="8" rx="0" />
       <rect class="seq-beam" x="568.1" y="1165" width="221" height="2" rx="0" />
       <path class="pic-march" d="M568.1 1166H789.1" />

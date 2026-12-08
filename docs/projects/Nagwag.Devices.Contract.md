@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a pan mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: five tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -16,7 +16,7 @@ camera turn? What does a picture, a reading or a warm spot look like? This libra
 C#, so nobody answers them twice and gets them different.
 
 Today it holds what five tools need, and how every part of the camera says how it is doing. The story below starts
-with the tools' names, then the range a pan mount keeps and the mount itself, then the camera, which sits on one and
+with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on one and
 takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
 nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
 look things up.
@@ -58,36 +58,41 @@ tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is t
 which isn't necessarily level, and negative is down. Its `Home` is both at 0. `AimReach` is a pan range and a tilt
 range, each checked on its own ends with no symmetry assumed. It allows an aim only when both axes are inside, and
 `For(axis)` answers one axis's range. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
-travels by, `pan` and `tilt`. Nothing in the device reads these three yet: the mount below still turns on the pan
-alone.
+travels by, `pan` and `tilt`. The mount below is aimed with them.
 
 The values are records because they're values, and the question is asked of them rather than worked out by each
 caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
 
-### 3. A pan mount, shared by whatever turns
+### 3. A mount that aims on two axes, shared by whatever turns
 
-`IAimMount` is what a pan mount offers: the pretend one now, and later a real one's driver. It lives in `Aim/`,
-apart from the camera, because turning left and right is a physical capability, not a camera's identity. A camera
-has a pan mount, and so may another device, without pretending to be a camera. It covers the horizontal pan only.
+`IAimMount` is what a mount that turns on two axes offers: the pretend one now, and later a real one's driver. It
+lives in `Aim/`, apart from the camera, because turning is a physical capability, not a camera's identity. A camera
+has such a mount, and so may another device, without pretending to be a camera. It turns left and right, the pan, and
+down and up, the tilt, and it is always aimed at both together, so it is never told half a move.
 
-It tells you `Degrees`, the angle it faces. 0 is the straight ahead the mount was calibrated to, the same on every
-mount, so an angle means the same direction whichever mount answers it, and negative is left. It tells you `Reach`,
-how far it can turn at all, as an `AngleRange`. And `PanToAsync` turns it to face an angle.
+It tells you `Aim`, where it last stopped, as an `AimAngles`. Its driver keeps that in memory, so reading it never
+asks the hardware and answers at once, even while a move is under way. A pan's 0 is the straight ahead the mount was
+calibrated to and a tilt's 0 its installed home viewing angle, the same on every mount, so an aim means the same
+direction whichever mount answers it. Negative is left on the pan and down on the tilt. It tells you `Reach`, how far
+it can move on each axis at all, as an `AimReach`. And `AimAtAsync` moves both axes to an aim in one call.
 
-`PanToAsync` takes a cancellation token, and you await it. A real mount takes time to turn, so the caller waits.
-However the pan ends, turned, refused or cancelled, it ends only once the motor has stopped and `Degrees` says where
-it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver that
-reported a cancellation while its motor still moved would let two turns overlap. A mount refuses to turn past its
-own reach itself, whoever asks. The device service asks the camera's own range before it asks the camera. When it
-starts, it checks that range against the mount's reach, so it never widens what the camera can do. That a device's
-limits live in the device is [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+`AimAtAsync` takes a cancellation token, and you await it. A real mount takes time to move, so the caller waits.
+However the aim ends, turned, refused, cancelled or failed, it ends only once the motor has stopped and `Aim` says
+where it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver
+that reported a cancellation while its motor still moved would let two moves overlap. A driver that can't say where
+the head stopped throws the head's `PartFailedException` with the reason `PositionLost`, and its health answers
+`PositionLost` until it knows again, so no move goes ahead from a position nobody knows. A mount refuses to move past
+its own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks the camera's
+own pan range before it asks the camera. When it starts, it checks that range against the mount's pan reach, so it
+never widens what the camera can do. That a device's limits live in the device is
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
-`ICamera` is a camera on a pan mount that takes pictures. It extends `IAimMount`, so one camera object does both, and
+`ICamera` is a camera on a two-axis mount that takes pictures. It extends `IAimMount`, so one camera object does both, and
 adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
-taken, the way a pan completes only once the motor has stopped.
+taken, the way an aim completes only once the motor has stopped.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
 driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
@@ -144,7 +149,7 @@ inside one, and a caller reads `hotspots` from it.
 
 `ISpeaker` says an utterance aloud with `SpeakAsync`, given the text and a volume in percent. It completes normally
 only once all of it was said. When a cancellation cuts it short, it stops the sound, waits until the speaker is
-silent, and only then throws `OperationCanceledException`, the way `PanToAsync` ends only once the motor has stopped.
+silent, and only then throws `OperationCanceledException`, the way `AimAtAsync` ends only once the motor has stopped.
 So whoever waits on it knows the speaker is really quiet when it returns, and can tell an utterance said in full from
 one cut off: a driver that went quiet and then returned normally would make a cut-off look whole. How much may be said,
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
@@ -219,7 +224,7 @@ order. In Boot it checks its parts and moves nothing until they answer. In Watch
 it pans. A sensor waking it takes it to Detection, where it pauses on the event, then Verification to check the event
 is real, Tracking to follow a confirmed target, and Interaction once the target is close enough to speak to. Alert
 holds while a danger or an authorised request stands, until it is cleared. Recovery holds the view for a while after
-an event, then returns to straight ahead. Fault is where it goes when a part it needs fails: it holds the head still
+an event, then returns home. Fault is where it goes when a part it needs fails: it holds the head still
 and keeps sensing with what still works.
 
 Each state travels by a name written on it, such as `watching` and `fault`, as the parts and their conditions do. The
@@ -274,8 +279,8 @@ This is the place to look things up.
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, and `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
-| `Aim/IAimMount.cs` | A mount that turns what it carries: `Degrees`, 0 its calibrated straight ahead, `Reach` and `PanToAsync(degrees, cancellationToken)`, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a pan mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
+| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |

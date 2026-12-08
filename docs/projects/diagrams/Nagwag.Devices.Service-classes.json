@@ -278,7 +278,7 @@
         "name": "ICamera",
         "kind": "interface",
         "members": [
-          "extends IAimMount: Degrees, Reach, PanToAsync",
+          "extends IAimMount: Aim, Reach, AimAtAsync",
           "+CaptureAsync(token)"
         ]
       },

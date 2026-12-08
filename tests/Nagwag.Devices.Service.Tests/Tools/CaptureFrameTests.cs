@@ -95,7 +95,7 @@ public class CaptureFrameTests
     public async Task APicture_AnswersItsLink_AndWhenAndWhereItWasTaken()
     {
         var camera = new PretendCamera { Clock = _clock };
-        await camera.PanToAsync(20, CancellationToken.None);
+        await camera.AimAtAsync(new AimAngles(20, 0), CancellationToken.None);
         await using var mcp = await ServedAsync(camera);
         var taken = new FrameTakenHoles("2026-12-06T21:30:05Z", 20);
 
@@ -197,7 +197,7 @@ public class CaptureFrameTests
     [Test]
     public async Task APictureWithNoTicket_IsRefused_AndTheCameraIsNotAsked()
     {
-        var camera = new HeldCamera(stopsAt: 0);
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
         await using var mcp = await ServedAsync(camera, filters: null);
         var notAdmitted = new NotAdmittedHoles(CaptureFrame);
 
@@ -216,7 +216,7 @@ public class CaptureFrameTests
     [Test]
     public async Task APictureFromAStateLeft_IsRefused_AndNoneIsTaken()
     {
-        var camera = new HeldCamera(stopsAt: 0);
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
         var inBoot = _states.Ticket;
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
         await using var mcp = await ServedAsync(camera, Admitting.Under(inBoot));
@@ -236,7 +236,7 @@ public class CaptureFrameTests
     [Test]
     public async Task APictureWhileTurning_IsRefused_NamingTheTurn()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         var pan = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
@@ -258,7 +258,7 @@ public class CaptureFrameTests
     [Test]
     public async Task APanOrAPictureWhileCapturing_IsRefused_SayingAPictureIsBeingTaken()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         var capture = CaptureAsync(mcp.Client);
         await camera.Capturing.WaitAsync(Patience);
@@ -287,7 +287,7 @@ public class CaptureFrameTests
     [Test]
     public async Task APictureAnsweredAfterItsStateEnded_IsAskedAgain_AndNothingIsKept()
     {
-        var camera = new HeldCamera(stopsAt: 0, deaf: true);
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0), deaf: true);
         var gate = await GateOverAsync(camera);
         await using var mcp = await ServedAsync(camera, filters => filters.CallToolFilters.Add(gate.Guard));
         var capture = CaptureAsync(mcp.Client);
@@ -310,7 +310,7 @@ public class CaptureFrameTests
     [Test]
     public async Task ACancelledPicture_FreesTheCamera_ForTheNextJob()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         using var cancel = new CancellationTokenSource();
         var capture = CaptureAsync(mcp.Client, cancel.Token);
@@ -325,7 +325,7 @@ public class CaptureFrameTests
         Assert.Multiple(() =>
         {
             Assert.That(next.IsError, Is.Not.True);
-            Assert.That(camera.Degrees, Is.EqualTo(20));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, 0)));
         });
     }
 

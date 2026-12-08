@@ -641,7 +641,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="2075" y="1978" text-anchor="start">ICamera</text>
       <text class="pic-note" x="2075" y="1994" text-anchor="start">interface</text>
       <path class="cls-divide" d="M2037 2014H2443" />
-      <text class="cls-member" x="2037" y="2032" text-anchor="start">extends IAimMount: Degrees, Reach, PanToAsync</text>
+      <text class="cls-member" x="2037" y="2032" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
       <text class="cls-member" x="2037" y="2046" text-anchor="start">CaptureAsync(token)</text>
       <rect class="cls-cover" x="2023" y="2148" width="434" height="138" rx="14" />
       <rect class="mrq-glass" x="2023" y="2148" width="434" height="138" rx="14" />

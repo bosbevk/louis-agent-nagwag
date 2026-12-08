@@ -58,8 +58,8 @@
         "name": "HeadTurns",
         "kind": "class",
         "members": [
-          "+Degrees",
-          "+TurnToAsync(degrees, ticket, token)"
+          "+Aim",
+          "+AimAtAsync(aim, ticket, token)"
         ]
       },
       {

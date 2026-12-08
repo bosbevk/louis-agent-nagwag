@@ -35,7 +35,7 @@ public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<Ca
         }
 
         // The camera's reach is its own, in code, so the settings can only choose a range inside it.
-        var reach = camera.Reach;
+        var reach = camera.Reach.Pan;
         if (reach.Allows(options.MinDegrees) && reach.Allows(options.MaxDegrees))
             return ValidateOptionsResult.Success;
 

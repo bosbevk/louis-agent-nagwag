@@ -6,12 +6,12 @@ using Nagwag.Devices.Emulators.Health;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it. It starts straight ahead, turns at once within its reach, refuses past it,
-/// and takes its pictures from a folder: the first by name, until a test shows another. Its camera module and head's
-/// position answer ok, until a test sets a failure; with its head failed, it can't turn.
+/// A camera with no hardware behind it. It starts at home, aims at once within its reach of -35 to 35 on each axis,
+/// refuses past it, and takes its pictures from a folder: the first by name, until a test shows another. Its camera
+/// module and head's position answer ok, until a test sets a failure; with its head failed, it can't aim.
 /// </summary>
 /// <remarks>
-/// Fowler's fake: a working object that takes a shortcut, here an angle kept in memory instead of a motor and a
+/// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a
 /// picture read from a file instead of a sensor. It keeps the same contract as the real camera's driver, so the tools
 /// and their tests are proved before any hardware exists, and the same tests later run on the real one.
 /// </remarks>
@@ -27,7 +27,7 @@ public sealed class PretendCamera : ICamera
     private readonly Lazy<IReadOnlyList<string>> _pictures;
     private string? _shown;
 
-    /// <summary>A camera that faces straight ahead and shows the first of its pictures.</summary>
+    /// <summary>A camera that faces home and shows the first of its pictures.</summary>
     public PretendCamera() => _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
 
     /// <summary>The folder it takes its pictures from: its own night pictures beside the program, unless set.</summary>
@@ -37,10 +37,10 @@ public sealed class PretendCamera : ICamera
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <inheritdoc />
-    public int Degrees { get; private set; }
+    public AimAngles Aim { get; private set; } = AimAngles.Home;
 
     /// <inheritdoc />
-    public AngleRange Reach { get; } = new(-35, 35);
+    public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
     /// <summary>
     /// Shows this picture from the folder at the next capture. Only the exact name of one of its pictures is taken.
@@ -63,21 +63,23 @@ public sealed class PretendCamera : ICamera
         _health.CheckAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task PanToAsync(int degrees, CancellationToken cancellationToken)
+    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
-        // A caller that has already given up gets no turn: the camera stays where it is.
+        // A caller that has already given up gets no aim: the camera stays where it is.
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 
-        // Past its reach the camera refuses on its own, whatever was checked before it was asked.
-        if (!Reach.Allows(degrees))
-            return Task.FromException(new ArgumentOutOfRangeException(nameof(degrees), degrees, null));
+        // Past its reach on either axis the camera refuses on its own, whatever was checked before it was asked.
+        if (!Reach.Allows(aim))
+            return Task.FromException(new ArgumentOutOfRangeException(nameof(aim), aim, null));
 
-        // A head a test failed can't turn: the pan fails as a real driver's does, naming the head and why.
+        // A head a test failed can't move: the aim fails as a real driver's does, naming the head and why, a lost
+        // position too, and the health a test set goes on being answered.
         if (_health.FaultOf(DevicePart.HeadPosition) is { } headFault)
             return Task.FromException(headFault);
 
-        Degrees = degrees;
+        // Both axes change as one value, so a reader never sees half an aim.
+        Aim = aim;
         return Task.CompletedTask;
     }
 

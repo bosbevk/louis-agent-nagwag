@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
@@ -74,7 +75,7 @@ public class ToolGateTests
     {
         await _scenario.StartWatchingAsync();
         await _scenario.PassTimeAsync(TimeSpan.FromSeconds(2.5));
-        var swept = _scenario.Camera.Degrees;
+        var swept = _scenario.Camera.Aim;
         var refused = new StateRefusedHoles(CameraSetPan.Wire(), Watching);
 
         var result = await CallAsync(CameraSetPan);
@@ -83,7 +84,7 @@ public class ToolGateTests
         {
             Assert.That(swept, Is.Not.Zero, "the sweep never turned the head");
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
-            Assert.That(_scenario.Camera.Degrees, Is.EqualTo(swept));
+            Assert.That(_scenario.Camera.Aim, Is.EqualTo(swept));
         });
     }
 
@@ -106,7 +107,7 @@ public class ToolGateTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
-            Assert.That(_scenario.Camera.Degrees, Is.Zero);
+            Assert.That(_scenario.Camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 

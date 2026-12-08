@@ -18,10 +18,10 @@ never stand in for each other or for a Guid, and its two inputs, which refuse a 
 run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
-through the contract both keep. The pretend camera starts straight ahead, faces the angle it was turned to, and takes
+through the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and takes
 the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still
-read. A part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head a pan,
+read. A part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim,
 the camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands
 the camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is
 lost as the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every

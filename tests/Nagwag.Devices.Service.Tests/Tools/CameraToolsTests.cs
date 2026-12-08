@@ -105,7 +105,24 @@ public class CameraToolsTests
         {
             Assert.That(result.IsError, Is.Not.True);
             Assert.That(TextOf(result), Is.EqualTo("30"));
-            Assert.That(camera.Degrees, Is.EqualTo(30));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(30, 0)));
+        });
+    }
+
+    /// <summary>A pan moves the pan alone: the tilt the head already has is kept as it was.</summary>
+    [Test]
+    public async Task APan_KeepsTheTilt()
+    {
+        var camera = new PretendCamera();
+        await camera.AimAtAsync(new AimAngles(10, -5), CancellationToken.None);
+        await using var mcp = await ServedAsync(camera);
+
+        var result = await PanAsync(mcp.Client, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, -5)));
         });
     }
 
@@ -114,7 +131,7 @@ public class CameraToolsTests
     public async Task APanPastTheRange_IsRefused_AndTheCameraStaysPut()
     {
         var camera = new PretendCamera();
-        await camera.PanToAsync(10, CancellationToken.None);
+        await camera.AimAtAsync(new AimAngles(10, 0), CancellationToken.None);
         await using var mcp = await ServedAsync(camera);
         var refusal = new PanPastLimitHoles(400, -35, 35);
 
@@ -125,7 +142,7 @@ public class CameraToolsTests
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.PanPastLimit, refusal)));
             Assert.That(TextOf(result), Does.Contain("400").And.Contain("-35"));
-            Assert.That(camera.Degrees, Is.EqualTo(10));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(10, 0)));
         });
     }
 
@@ -143,7 +160,7 @@ public class CameraToolsTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
-            Assert.That(camera.Degrees, Is.EqualTo(0));
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -164,7 +181,7 @@ public class CameraToolsTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
-            Assert.That(camera.Degrees, Is.EqualTo(0));
+            Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
 
@@ -177,7 +194,7 @@ public class CameraToolsTests
     [TestCase("\"NaN\"")]
     public async Task AnAngleThatIsntAWholeNumber_IsRefused_AndTheCameraIsNeverAsked(string degrees)
     {
-        var camera = new HeldCamera(stopsAt: 0);
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
         camera.LetGo();
         await using var mcp = await ServedAsync(camera);
         var arguments = new Dictionary<string, object?> { ["degrees"] = JsonElement.Parse(degrees) };
@@ -196,7 +213,7 @@ public class CameraToolsTests
     [Test]
     public async Task APanWhileTurning_IsRefused_NamingTheTurn()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         var first = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
@@ -219,7 +236,7 @@ public class CameraToolsTests
     [Test]
     public async Task APanPastTheRangeWhileTurning_IsRefusedForTheRange()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         var first = PanAsync(mcp.Client, 30);
         await camera.Turning.WaitAsync(Patience);
@@ -241,7 +258,7 @@ public class CameraToolsTests
     [Test]
     public async Task ACancelledPan_StopsTheCamera_WhereItReached()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
 
         var cancelled = await CancelAPanAsync(mcp.Client, camera);
@@ -249,7 +266,7 @@ public class CameraToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(cancelled, Is.InstanceOf<OperationCanceledException>());
-            Assert.That(camera.Degrees, Is.EqualTo(12));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(12, 0)));
         });
     }
 
@@ -257,7 +274,7 @@ public class CameraToolsTests
     [Test]
     public async Task AfterACancelledPan_TheCameraTakesTheNext()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var mcp = await ServedAsync(camera);
         await CancelAPanAsync(mcp.Client, camera);
         camera.LetGo();
@@ -268,7 +285,7 @@ public class CameraToolsTests
         {
             Assert.That(next.IsError, Is.Not.True);
             Assert.That(TextOf(next), Is.EqualTo("20"));
-            Assert.That(camera.Degrees, Is.EqualTo(20));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, 0)));
         });
     }
 

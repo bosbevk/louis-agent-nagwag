@@ -17,18 +17,18 @@ internal sealed class UncheckableCamera : ICamera
     public FailingHealthDriver Health { get; } = new(DevicePart.CameraModule, DevicePart.HeadPosition);
 
     /// <inheritdoc />
-    public int Degrees => _camera.Degrees;
+    public AimAngles Aim => _camera.Aim;
 
     /// <inheritdoc />
-    public AngleRange Reach => _camera.Reach;
+    public AimReach Reach => _camera.Reach;
 
     /// <summary>Answers as the test's driver does.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Health.CheckHealthAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task PanToAsync(int degrees, CancellationToken cancellationToken) =>
-        _camera.PanToAsync(degrees, cancellationToken);
+    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken) =>
+        _camera.AimAtAsync(aim, cancellationToken);
 
     /// <inheritdoc />
     public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>

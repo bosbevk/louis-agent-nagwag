@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Aim;
 using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting;
@@ -169,7 +170,7 @@ public class DeviceServiceTests
     [Test]
     public async Task APanCancelledOverHttp_StopsTheCamera_WhereItReached()
     {
-        var camera = new HeldCamera(stopsAt: 12);
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0));
         await using var scenario = new CameraScenario(camera);
         await scenario.StartInDetectionAsync();
         using var cancel = new CancellationTokenSource();
@@ -184,7 +185,7 @@ public class DeviceServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(thrown, Is.InstanceOf<OperationCanceledException>());
-            Assert.That(camera.Degrees, Is.EqualTo(12));
+            Assert.That(camera.Aim, Is.EqualTo(new AimAngles(12, 0)));
         });
     }
 
