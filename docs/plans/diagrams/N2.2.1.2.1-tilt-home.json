@@ -1,0 +1,26 @@
+{
+  "kind": "sequence",
+  "title": "N2.2.1.2.1: from Fault back to a sweep, home first",
+  "caption": "Fault ends the state's lease, which stops any move under way where it reached, and nothing turns the head while the camera is in Fault or Boot. Only once every required part is ok again, the head's position among them, does Boot let the camera into Watching. Watching's work then aims the head home, pan 0 and tilt 0 in one call, skipped when the head is already there, and sweeps the pan at tilt 0 only after that aim succeeded. A failed aim is the work's failure, rested and tried again by the supervisor, and the sweep never starts after it.",
+  "sequence": {
+    "participants": [
+      { "id": "C", "icon": "settings", "tone": "green", "label": "CameraController" },
+      { "id": "W", "icon": "play", "tone": "green", "label": "OngoingWork" },
+      { "id": "S", "icon": "exchange", "tone": "green", "label": "Sweep" },
+      { "id": "T", "icon": "settings", "tone": "green", "label": "HeadTurns" },
+      { "id": "M", "icon": "chip", "tone": "teal", "label": "The head (IAimMount)" }
+    ],
+    "steps": [
+      { "step": "note", "over": [ "C" ], "text": "Fault: the lease ends, a move under way stops where it reached; no work runs" },
+      { "step": "note", "over": [ "C" ], "text": "every required part ok again, the head's position too: Fault to Boot to Watching" },
+      { "step": "message", "from": "C", "to": "W", "text": "Start(Watching, ticket)" },
+      { "step": "message", "from": "W", "to": "S", "text": "RunAsync(ticket, lease)" },
+      { "step": "message", "from": "S", "to": "T", "text": "AimAtAsync(AimAngles.Home), unless already home" },
+      { "step": "message", "from": "T", "to": "M", "text": "AimAtAsync((0, 0)), within the settings' reach, the camera held" },
+      { "step": "reply", "from": "M", "to": "T", "text": "stopped at (0, 0)" },
+      { "step": "reply", "from": "T", "to": "S", "text": "home" },
+      { "step": "message", "from": "S", "to": "T", "text": "each dwell: AimAtAsync((pan + step, 0)), turning back at the pan range's end" },
+      { "step": "note", "over": [ "W" ], "text": "a failed aim: reported, rested, run again from home; the sweep never starts after it" }
+    ]
+  }
+}

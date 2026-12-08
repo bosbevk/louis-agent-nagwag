@@ -1,0 +1,21 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.1 at a glance",
+  "caption": "The camera's head gains its second axis. One contract moves pan and tilt together within one reach of two ranges, the settings may narrow each range and never widen it, a caller tilts with camera_set_tilt while the pan stays, and the controller brings the head home before it sweeps, never moving a head whose position it can't trust.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "settings", "title": "N2.2.1.2.1 Tilt", "look": "highlight", "text": "One two-axis head, in seven steps." } ] },
+      { "cards": [
+        { "id": "c1", "icon": "code", "title": "The contract", "text": "IAimMount, AimAngles with Home, AimReach of two AngleRanges; the pretend camera first." },
+        { "id": "c2", "icon": "file", "title": "The settings", "text": "Camera:Pan and Camera:Tilt, each checked on its own, inside the head's reach, holding 0." },
+        { "id": "c3", "icon": "exchange", "title": "The tools", "text": "camera_set_tilt beside camera_set_pan, each moving one axis and keeping the other." },
+        { "id": "c4", "icon": "home", "title": "The controller", "text": "Watching aims home first, then sweeps at tilt 0; Recovery returns to (0, 0); Fault moves nothing." }
+      ] },
+      { "cards": [
+        { "id": "n1", "icon": "info", "title": "Three picks", "text": "Tilt's sign, the contract's names, home first: 8 December 2026." },
+        { "id": "n2", "icon": "chip", "title": "On the bench, part 7", "text": "Tilt +10 raises the view; InvertTiltAxis set by commissioning." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" } ]
+  }
+}
