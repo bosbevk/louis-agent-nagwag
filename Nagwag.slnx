@@ -36,6 +36,8 @@
   <Folder Name="/.claude/agents/">
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
+    <File Path=".claude/agents/investigator.md" />
+    <File Path=".claude/agents/plan-reviewer.md" />
   </Folder>
   <Folder Name="/.claude/skills/check-a-doc/">
     <File Path=".claude/skills/check-a-doc/SKILL.md" />
