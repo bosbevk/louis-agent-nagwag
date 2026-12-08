@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 499" width="944" height="499" role="img" aria-label="Nagwag.Storage at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 535" width="944" height="535" role="img" aria-label="Nagwag.Storage at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Storage at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,66 +198,95 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="499" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="535" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Storage at a glance</text>
     <text class="pic-group" x="880" y="14" text-anchor="end">Overview</text>
     <rect class="mrq-rule" x="0" y="26" width="896" height="1" rx="0" />
     <g class="crd-cards" transform="translate(0 38)">
-      <rect class="crd-rail-glow" x="134.5" y="150" width="627" height="8" rx="0" />
-      <rect class="crd-rail" x="134.5" y="153.3" width="627" height="1.5" rx="0" />
+      <rect class="crd-rail-glow" x="19.8" y="150" width="856.5" height="8" rx="0" />
+      <rect class="crd-rail" x="19.8" y="153.3" width="856.5" height="1.5" rx="0" />
       <path class="crd-line" d="M448 138V154" />
       <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M218.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M218.5 154V186" />
-      <path class="crd-line" d="M677.5 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M677.5 154V186" />
+      <path class="crd-line" d="M103.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M103.8 154V186" />
+      <path class="crd-line" d="M333.3 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M333.3 154V186" />
+      <path class="crd-line" d="M562.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M562.8 154V186" />
+      <path class="crd-line" d="M792.3 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M792.3 154V186" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="218.5" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="677.5" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="103.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="333.3" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="562.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="792.3" cy="154" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Nagwag.Storage</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">A library for durable state storage. It references nothing of Nagwag's.</text>
-      <rect class="mrq-glass" x="0" y="186" width="437" height="114" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="381" height="1.6" rx="0" />
+      <rect class="mrq-glass" x="0" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </g>
+      <text class="crd-name" x="64" y="227" text-anchor="start">The port</text>
+      <text class="pic-text" x="18" y="262" text-anchor="start">IStoragePlatform opens a</text>
+      <text class="pic-text" x="18" y="280" text-anchor="start">folder, locked;</text>
+      <text class="pic-text" x="18" y="298" text-anchor="start">IStorageFolder works in it</text>
+      <text class="pic-text" x="18" y="316" text-anchor="start">by simple names.</text>
+      <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-edge" x="257.5" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="247.5" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(255.5 212) scale(0.75)">
+        <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+      </g>
+      <text class="crd-name" x="293.5" y="227" text-anchor="start">LinuxFolder</text>
+      <text class="pic-text" x="247.5" y="262" text-anchor="start">openat, flock, renameat,</text>
+      <text class="pic-text" x="247.5" y="280" text-anchor="start">unlinkat, fsync, all on the</text>
+      <text class="pic-text" x="247.5" y="298" text-anchor="start">folder's own handle.</text>
+      <rect class="mrq-glass" x="459" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(485 212) scale(0.75)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="crd-name" x="64" y="227" text-anchor="start">LibC</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Opens a folder, syncs a file or a folder, and throws the kernel's</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">errno when one fails.</text>
-      <rect class="mrq-glass" x="459" y="186" width="437" height="114" rx="14" />
-      <rect class="mrq-edge" x="487" y="185.5" width="381" height="1.6" rx="0" />
-      <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(485 212) scale(0.75)">
-        <path d="M14 3v4a1 1 0 0 0 1 1h4" />
-        <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
-        <path d="M9 9l1 0" />
-        <path d="M9 13l6 0" />
-        <path d="M9 17l6 0" />
+      <text class="crd-name" x="523" y="227" text-anchor="start">FolderFileSystem</text>
+      <text class="pic-text" x="477" y="262" text-anchor="start">The folder's file system,</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">and for ext whether it has a</text>
+      <text class="pic-text" x="477" y="298" text-anchor="start">journal.</text>
+      <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(714.5 212) scale(0.75)">
+        <path d="M7 8l-4 4l4 4" />
+        <path d="M17 8l4 4l-4 4" />
+        <path d="M14 4l-4 16" />
       </g>
-      <text class="crd-name" x="523" y="227" text-anchor="start">FolderHandle</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">An open folder, closed through libc even if nobody remembers to.</text>
+      <text class="crd-name" x="752.5" y="227" text-anchor="start">LibC</text>
+      <text class="pic-text" x="706.5" y="262" text-anchor="start">Every Linux call, each</text>
+      <text class="pic-text" x="706.5" y="280" text-anchor="start">failure thrown with its</text>
+      <text class="pic-text" x="706.5" y="298" text-anchor="start">errno.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="364" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="400" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="386" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="422" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="414" width="896" height="37" rx="8" />
-  <g class="note-icon" transform="translate(12 424) scale(0.6667)">
+  <rect class="notebar" x="0" y="450" width="896" height="37" rx="8" />
+  <g class="note-icon" transform="translate(12 460) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="436">
+  <text class="notes" x="38" y="472">
     <tspan class="note-head">Durable state storage:</tspan>
-    <tspan class="note-rest">today the checked Linux calls the durable write is built on.</tspan>
+    <tspan class="note-rest">today the checked Linux calls and the folder the durable write will work in.</tspan>
   </text>
 </svg>

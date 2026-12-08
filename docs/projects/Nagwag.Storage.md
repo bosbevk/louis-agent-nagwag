@@ -3,7 +3,7 @@
 > **Explanation.** How the durable state storage library works today, and where to look in it. **Elsewhere:** what
 > it is still to become is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md).
 
-![Nagwag.Storage at a glance: durable state storage, today the checked Linux calls, LibC and FolderHandle](diagrams/Nagwag.Storage.svg)
+![Nagwag.Storage at a glance: durable state storage, today the port, the Linux folder, the folder's file system and the checked Linux calls](diagrams/Nagwag.Storage.svg)
 
 Nagwag.Storage provides durable file-replacement primitives for application state. It does not store, manage or
 retrieve camera frames or other media.
@@ -17,9 +17,10 @@ Some of what Nagwag remembers must survive a power cut whole. If the camera's li
 after the power comes back; if the siren's board is armed, it has to wake up armed. A file written the ordinary way
 can be left half old and half new by a cut at the wrong moment, or reported as saved when the disk never got it.
 
-This library is where that is made safe. Today it holds the bottom layer only: the Linux calls that put a file's
+This library is where that is made safe. Today it holds the bottom layers only: the Linux calls that put a file's
 bytes and a folder's list of names on the disk, each one checked, so a sync that fails can never pass for one that
-worked. The replace that is built on them comes in the next steps of its plan.
+worked, and the locked folder a replace will work in, with the file system it is on. The replace itself, built on
+them, comes in the next steps of its plan.
 
 ## How it works
 
@@ -49,11 +50,63 @@ is disposed, or when it is collected if nobody disposed it. No raw descriptor ap
 
 Unsafe code, which the generated calls need, is switched on in this project alone, and no native handle leaves it.
 
+### 4. One folder, opened and locked
+
+A replace will touch two names, a temporary file and its target, and both must be in the same folder, looked up
+once. So everything happens through one opened folder. `IStoragePlatform.OpenFolder` opens it and gives back an
+`IStorageFolder`, which makes, writes, syncs, renames and removes files by their simple names relative to that
+folder's own handle, and syncs the folder itself. Disposing it closes the folder. That pair of interfaces is the
+port: the one place the library meets the operating system, kept internal. `LinuxPlatform` and its `LinuxFolder` are
+the Linux side of it, and the next step adds a test-only one beside them.
+
+On Linux the folder is opened with `openat` from the current folder, and locked at once with
+`flock(LOCK_EX | LOCK_NB)`. The lock is on the folder, not on the temporary file, because `flock` ties a lock to the
+open file and not its name: after a rename the temporary name is free again, and a lock on the old file would no
+longer stop a second writer making a new one there. The folder stays the same file for the whole replace, so a
+second writer is refused with `EWOULDBLOCK` (errno 11) from its open until the first closes the folder, rename or
+not. The lock is a backstop: each target still has one writer at a time by its caller's own rule.
+
+Inside, the temporary file is opened with `openat` relative to the folder, to write, made if it is missing and
+emptied if a stray is there (`O_CREAT | O_TRUNC`), so a longer stray left by a power cut is cut to the new content.
+It is opened with `O_NOFOLLOW` too, so a link planted at its name is refused with `ELOOP` (errno 40) and never
+followed. That flag's number differs between the two machines Nagwag runs on, `0x20000` on x86-64 and `0x8000` on
+arm64, and `LibC` picks it by the process's architecture. Its mode is 0666 before the service's umask, as .NET's own
+files are. `renameat` with the folder's handle on both sides puts one name over the other in a single step, and
+`unlinkat` removes a name.
+
+### 5. Which file system the folder is on
+
+A rename only lasts through a power cut on a file system that keeps its folders consistent, so the folder is asked
+what it is on, through its own handle. `fstatfs` gives the file system's number, statfs's first field, such as
+`0xEF53` for the ext family or `0x9fa0` for `/proc`, and `IStorageFolder.FileSystem` hands it back as a
+`FolderFileSystem`, which a later step's rule reads.
+
+The ext family needs a second look, because ext2, ext3 and ext4 share that one number and ext2 has no journal. So
+for `0xEF53` the folder reads its device's numbers with `statx`, follows `/sys/dev/block/<major>:<minor>` to the
+device's name, and reads the ext4 driver's `/sys/fs/ext4/<device>/journal_task`. That file has a trap:
+`FolderFileSystem.FromJournalTask` reads it by this table, since `0` is a journal whose thread is out of sight, as
+it is from inside a container, not a missing one.
+
+| `journal_task` reads | It means |
+| --- | --- |
+| A positive number | A journal, its thread in sight |
+| `0` | A journal, its thread out of sight |
+| `<none>` | No journal |
+| Nothing, no file, or anything else | Unknown, which counts as no journal |
+
+`journal_task` is in the kernel's testing ABI, which userspace may rely on while it can still change, so an answer
+that isn't in the table is never guessed at.
+
 ## Structure
 
 | File | What it is |
 |---|---|
-| `Platform/LibC.cs` | The checked Linux calls: open a folder, sync a file, sync a folder, close a descriptor |
+| `FolderFileSystem.cs` | The file system a folder is on, and for the ext family whether it has a journal, read from `journal_task` |
+| `Platform/IStoragePlatform.cs` | The port: opens a folder, locked |
+| `Platform/IStorageFolder.cs` | The port's folder: makes, writes, syncs, renames and removes files by simple names, and syncs itself |
+| `Platform/LinuxPlatform.cs` | Opens a folder on Linux and locks it with `flock` |
+| `Platform/LinuxFolder.cs` | The folder on Linux, every call relative to its handle, and its file system read through it and `/sys` |
+| `Platform/LibC.cs` | The checked Linux calls: `openat`, `flock`, `fstatfs`, `statx`, `renameat`, `unlinkat`, `fsync` and `close` |
 | `Platform/FolderHandle.cs` | An open folder, closed through libc |
 
 ## Configuration
@@ -70,8 +123,15 @@ that checks its answer and throws the errno. A test against the kernel's real an
 `tests/Nagwag.Storage.Tests` holds them. `Platform/LibCTests` runs on Linux only, against the kernel's own answers,
 and skips on Windows saying why. It holds that a file sync on `/dev/null` and a folder sync on `/proc` each throw
 errno 22, that `Flush(true)` on that same `/dev/null` returns as if it had synced, that a folder that isn't there
-throws errno 2 when it is opened, and that a real file and a real folder sync without a word. GitHub's check runs
-them on Linux.
+throws errno 2 when it is opened, and that a real file and a real folder sync without a word.
+
+`Platform/LinuxFolderTests` runs on Linux only too. It holds that a link at the temporary name is refused with errno
+40 and what it points to is untouched, which pins `O_NOFOLLOW`'s number; that a second open of a held folder is
+refused with errno 11, still after the first one's rename, until the first closes; that a longer stray is cut to the
+new content; that a rename replaces its target and one whose source is missing fails with errno 2; that a removal
+takes the name away; that `/proc` reads `0x9fa0`; and that an ext folder reads as journaled, saying its type and
+journal either way, so each run shows what its machine had. `FolderFileSystemTests` runs everywhere and holds the
+`journal_task` table, row by row. GitHub's check runs them all on Linux.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw
@@ -79,8 +139,8 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 
 ## Limits and plans
 
-It runs on Linux only, and today it holds the checked calls, not yet the replace. What comes next is in
-[its plan](../plans/N2.2.1.2.2-the-durable-write.md) and [the work log](../work-log.md).
+It runs on Linux only, and today it holds the checked calls and the locked folder, not yet the replace. What comes
+next is in [its plan](../plans/N2.2.1.2.2-the-durable-write.md) and [the work log](../work-log.md).
 
 ## Related docs
 

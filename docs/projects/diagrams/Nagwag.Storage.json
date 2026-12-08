@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Storage at a glance",
-  "caption": "Durable state storage: today the checked Linux calls the durable write is built on.",
+  "caption": "Durable state storage: today the checked Linux calls and the folder the durable write will work in.",
   "cards": {
     "rows": [
       {
@@ -18,23 +18,49 @@
       {
         "cards": [
           {
-            "id": "libc",
-            "icon": "checks",
-            "title": "LibC",
-            "text": "Opens a folder, syncs a file or a folder, and throws the kernel's errno when one fails."
+            "id": "port",
+            "icon": "exchange",
+            "title": "The port",
+            "text": "IStoragePlatform opens a folder, locked; IStorageFolder works in it by simple names."
           },
           {
-            "id": "handle",
-            "icon": "file",
-            "title": "FolderHandle",
-            "text": "An open folder, closed through libc even if nobody remembers to."
+            "id": "linux",
+            "icon": "folder",
+            "title": "LinuxFolder",
+            "text": "openat, flock, renameat, unlinkat, fsync, all on the folder's own handle."
+          },
+          {
+            "id": "fs",
+            "icon": "checks",
+            "title": "FolderFileSystem",
+            "text": "The folder's file system, and for ext whether it has a journal."
+          },
+          {
+            "id": "libc",
+            "icon": "code",
+            "title": "LibC",
+            "text": "Every Linux call, each failure thrown with its errno."
           }
         ]
       }
     ],
     "links": [
-      { "from": "top", "to": "libc" },
-      { "from": "top", "to": "handle" }
+      {
+        "from": "top",
+        "to": "port"
+      },
+      {
+        "from": "top",
+        "to": "linux"
+      },
+      {
+        "from": "top",
+        "to": "fs"
+      },
+      {
+        "from": "top",
+        "to": "libc"
+      }
     ]
   }
 }

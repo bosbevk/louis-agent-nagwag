@@ -393,7 +393,12 @@ The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests
 kernel's own answers, and skip on Windows saying why. They hold that a file sync on `/dev/null` and a folder sync on
 `/proc` each throw the kernel's `EINVAL`, errno 22, that .NET's own `Flush(true)` on that same `/dev/null` returns as
 if it had synced, which is why the library makes its own syncs, that a folder that isn't there throws `ENOENT`,
-errno 2, when it is opened, and that a real file and a real folder sync without a word. Run them with
+errno 2, when it is opened, and that a real file and a real folder sync without a word. Its `LinuxFolderTests`,
+Linux-only too, hold the folder's own calls: a link at the temporary name refused with `ELOOP`, a second writer
+refused with `EWOULDBLOCK` until the first closes the folder, a longer stray cut to the new content, a rename that
+replaces and one with no source that fails, `/proc` read as `0x9fa0`, and an ext folder read as journaled. Its
+`FolderFileSystemTests` run everywhere and hold the ext4 driver's `journal_task` table: a number, `0` included, is a
+journal, and `<none>` or anything else counts as none. Run them with
 `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET 11 container; GitHub's check runs them on Linux.
 
 The other projects get theirs as their parts fill them.
