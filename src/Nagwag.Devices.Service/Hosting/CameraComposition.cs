@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Emulators.Presence;
@@ -19,12 +20,19 @@ public static class CameraComposition
 {
     /// <summary>The camera's service builder, with these arguments, its parts and this board's flow.</summary>
     public static DeviceServiceBuilder Compose(string[] args, IEventFlow flow) =>
+        Compose(args, flow, new PretendLightsHardware());
+
+    /// <summary>
+    /// The same composition over the lights' hardware given; only the service's tests may give their own, so a program
+    /// always composes the pretend lights.
+    /// </summary>
+    internal static DeviceServiceBuilder Compose(string[] args, IEventFlow flow, ILightsHardware lightsHardware) =>
         DeviceServiceBuilder.Create(DeviceProfile.Camera, args)
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor())
             .WithSpeaker(new PretendSpeaker())
             .WithInfraredLights(inputs =>
-                new InfraredLightsDriver(new PretendLightsHardware(), inputs.History, inputs.Journal, inputs.Time))
+                new InfraredLightsDriver(lightsHardware, inputs.History, inputs.Journal, inputs.Time))
             .WithEventFlow(flow);
 }

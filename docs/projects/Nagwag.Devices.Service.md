@@ -53,8 +53,9 @@ and the settings come after it, to look things up.
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
 presence sensor, thermal sensor and speaker and hands them to `DeviceServiceBuilder`, with the lights' protecting
-driver, `InfraredLightsDriver`, over the pretend lights' hardware. The program gives it only the
-board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
+driver, `InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its
+caller, so the service's own tests can watch it, while a program can only take the pretend lights. The program gives
+it only the board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
 tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from the
 other. Inside it, the service is put together in three moves: `Create` with the device's profile and the
 program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the
@@ -1183,7 +1184,7 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
-| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights their settings, the `ProtectionLog` and the driver the factory makes; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` in a `finally`; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
@@ -1804,8 +1805,8 @@ there, read the same back in Watching, and stamped Recovery with the generation 
 `CameraCompositionTests` builds the service from `CameraComposition`, as both programs do, and holds that every
 device tool is served and that the controller opens the flow it was handed, and that it fits the lights, which, with
 no history folder named, the camera's first check reads unavailable for `protection_lockout` while the camera starts
-and watches. With a history made by installation in a fake folder, the composed camera qualifies its lights, which
-answer ok, and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it
+and watches. With a history made by installation in a fake folder, the composed camera, its own lights' line over
+hardware the test watches, qualifies its lights, which answer ok, and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it
 inhibited. `WallsTests` holds that neither the service nor the pretend devices references `IRecommissions` or calls
 the lights' *on*, read from each compiled assembly's type and member references, and a caught case in the test's own
 file shows each scan finding one.

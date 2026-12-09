@@ -86,12 +86,10 @@ public class CameraCompositionTests
         {
             await InstallAsync(folder, platform);
 
-            // The composition's own lights, given again over hardware the test can watch.
+            // The composition's own lights, over hardware the test can watch.
             var hardware = new PretendLightsHardware();
             await using var service = CameraComposition.Compose(
-                    CompleteCamera.Arguments([$"--Lights:HistoryFolder={folder}"]), new PretendEventFlow())
-                .WithInfraredLights(inputs =>
-                    new InfraredLightsDriver(hardware, inputs.History, inputs.Journal, inputs.Time))
+                    CompleteCamera.Arguments([$"--Lights:HistoryFolder={folder}"]), new PretendEventFlow(), hardware)
                 .WithHistoryWriter(platform.CreateWriter)
                 .WithWebHost(web => web.UseTestServer())
                 .Build();
