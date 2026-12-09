@@ -425,7 +425,8 @@ The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a readi
 measured, and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a
 bench of the pretend lights, the durable write's fake and a fake clock: how it qualifies against its history, and how
 its write-ahead marker makes a start after the lights may have been on a lockout; and how its safety loop and the
-watchdog over it assert the inhibit the moment monitoring is lost while the lights may be on. Run them with
+watchdog over it assert the inhibit the moment monitoring is lost while the lights may be on; and how an over-current
+trips them, saved so a restart keeps it counted. Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

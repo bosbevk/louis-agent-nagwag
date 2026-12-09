@@ -5,6 +5,7 @@ using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Loop;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.InfraredLights.Protection;
 
 namespace Nagwag.Devices.Drivers.InfraredLights;
 
@@ -25,6 +26,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly HistoryStore _store;
     private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
+    private readonly LightsSwitch _switch;
     private readonly LightsMonitor _monitor;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
@@ -35,7 +37,9 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _store = new HistoryStore(location);
         _state = new ProtectionState(_store);
         _journal = journal;
-        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver);
+        _switch = new LightsSwitch(hardware);
+        var overCurrent = new OverCurrentProtection(hardware, _switch, _state);
+        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, overCurrent.InspectAsync);
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
@@ -52,9 +56,9 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            await RunAsync(() => EstablishOffAsync(cancellationToken));
+            await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
             await RunAsync(() => _monitor.ReadFirstAsync(cancellationToken));
-            ReadHistory(notes);
+            ReadHistory(notes, cancellationToken);
 
             // A start the caller gave up on counts for nothing, however well it went, and starts no loop.
             cancellationToken.ThrowIfCancellationRequested();
@@ -104,7 +108,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            await RunAsync(() => EstablishOffAsync(cancellationToken));
+            await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
 
             // The marker is cleared only once the output is proved dark; a save that fails leaves it set.
             var history = _state.History;
@@ -137,7 +141,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             if (_store.HasAny)
                 return RecommissioningAnswer.Failed;
 
-            await EstablishOffAsync(cancellationToken);
+            await _switch.EstablishOffAsync(cancellationToken);
             var installed = ProtectionHistory.Installed;
             _store.Save(new CommitRecord(installed.Generation, Committed: false));
             _store.Save(installed);
@@ -158,7 +162,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     public ValueTask DisposeAsync() => _monitor.DisposeAsync();
 
     /// <summary>Reads the history a start may trust, and holds the lockout it finds or its failure means.</summary>
-    private void ReadHistory(List<ProtectionNote> notes)
+    private void ReadHistory(List<ProtectionNote> notes, CancellationToken cancellationToken)
     {
         if (!_store.TryReadTrusted(out var history, out var failure))
         {
@@ -167,6 +171,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         }
 
         _state.Trust(history);
+        _monitor.Resume(history.RunningTime);
         if (history.Lockout is { } held)
         {
             _state.LockOut(held, notes);
@@ -178,25 +183,14 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         {
             _state.LockOut(ProtectionCause.InterruptedSession, notes);
             _state.SaveProtecting(history with { Lockout = ProtectionCause.InterruptedSession }, notes);
-        }
-    }
-
-    /// <summary>Switches the output off and proves it dark by reading it back.</summary>
-    private async Task EstablishOffAsync(CancellationToken cancellationToken)
-    {
-        LightsOutput output;
-        try
-        {
-            await _hardware.SwitchAsync(LightsOutput.Off, cancellationToken);
-            output = await _hardware.ReadOutputAsync(cancellationToken);
-        }
-        catch (Exception failure) when (failure is not OperationCanceledException)
-        {
-            throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
+            return;
         }
 
-        if (output != LightsOutput.Off)
-            throw new PartFailedException(DevicePart.InfraredLights, PartReason.HardwareFault);
+        // One over-current clears here, still counted; never for a start its caller has given up on.
+        if (!history.OverCurrentLatched)
+            return;
+        cancellationToken.ThrowIfCancellationRequested();
+        _state.SaveProtecting(history with { OverCurrentLatched = false }, notes);
     }
 
     /// <summary>Runs a call on the hardware, keeping a fault it reports as the lights' health.</summary>

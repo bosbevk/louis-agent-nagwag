@@ -53,12 +53,8 @@ internal sealed class ProtectionState(HistoryStore store)
     /// <summary>The lights' health, as the driver holds it now.</summary>
     public PartHealth Health => _health;
 
-    /// <summary>Keeps the history a start may trust.</summary>
-    public void Trust(ProtectionHistory history)
-    {
-        lock (_gate)
-            _history = history;
-    }
+    /// <summary>Keeps the history a start may trust, or the one just saved.</summary>
+    public void Trust(ProtectionHistory history) => Change(() => _history = history);
 
     /// <summary>Marks qualification finished in time.</summary>
     public void MarkQualified() => Change(() => _qualified = true);
@@ -145,12 +141,13 @@ internal sealed class ProtectionState(HistoryStore store)
 
     /// <summary>Works out the lights' health from what is held, for the check to answer at once.</summary>
     private void Publish() =>
-        _health = (_lockout, _fault, _qualified, _monitoringLost) switch
+        _health = (_lockout, _fault, _qualified, _history, _monitoringLost) switch
         {
-            ({ }, _, _, _) => Unavailable(PartReason.ProtectionLockout),
-            (_, { } fault, _, _) => Unavailable(fault.Reason),
-            (_, _, false, _) => NotQualified,
-            (_, _, _, true) => Unavailable(PartReason.NoResponse),
+            ({ }, _, _, _, _) => Unavailable(PartReason.ProtectionLockout),
+            (_, { } fault, _, _, _) => Unavailable(fault.Reason),
+            (_, _, false, _, _) => NotQualified,
+            (_, _, _, { OverCurrentLatched: true }, _) => Unavailable(PartReason.OverCurrent),
+            (_, _, _, _, true) => Unavailable(PartReason.NoResponse),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };
 

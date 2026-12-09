@@ -161,6 +161,26 @@ mark and on's check are made under one lock, together with the history the marke
 before the check makes on refuse, and one that fires after it finds the lights may be on and asserts the inhibit.
 Whichever finishes first, the output reads dark.
 
+### 12. Over-current
+
+Each pass the loop trusts is handed to `OverCurrentProtection`, in `InfraredLights/Protection/`, under the same turn.
+While the lights may be on, a current above the limit trips them. The output goes dark first, through `LightsSwitch`,
+which switches it off and proves it by its read-back, the same way qualification and off do. An output that can't be
+proved off is inhibited for good instead, and keeps its marker.
+
+Then the trip is saved, before anything can clear it. The history keeps each trip as a `TripRecord`, its `TripKind`
+and the running time it happened at, and drops the trips that have left the window since, so a restart keeps every
+trip still inside it. The save latches the over-current and keeps the marker set. So whichever file a failed save
+leaves on the disk, the file before it or the trip's own, the next start finds the marker and locks out. Only once
+that save holds, and the output was proved off, does a second save clear the marker. A trip that brings the window's
+count of over-currents to the limit's trips to lockout saves that lockout with it. A save that fails is a lockout at
+once, cause a failed save, as for every save protection needs.
+
+While the latch holds, the lights are unavailable for `over_current`, and on is refused. A single over-current clears
+at the next qualification, with a save that keeps its trip counted, and only if the token of that qualification is
+still live. A lockout from repeated over-current holds across every restart, until recommissioning, which comes later
+in N2.2.1.2.3.
+
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
@@ -183,7 +203,11 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
-| `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, and `Lockout`; `Installed`, the first generation |
+| `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `Lockout`, `OverCurrentLatched`, `RunningTime` and `Trips`; `Installed`, the first generation; `WithTrip` and `CountOf` |
+| `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
+| `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
+| `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, and `TryEstablishOffAsync` |
+| `InfraredLights/Protection/OverCurrentProtection.cs` | The over-current trip, from each pass's reading |
 | `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
 | `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `Save` for each file, and `HasAny`; the names `HistoryName` and `CommitName` |
 | `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
@@ -214,7 +238,11 @@ lights off lost monitoring refuses on, saving nothing, until passes complete aga
 the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the
 watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing left lit.
 `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, a loop that
-throws and ends among them. The port's contract tests run with the pretend devices'
+throws and ends among them. `OverCurrentTests` holds that an over-current trips on the loop alone, with no health
+check, dark and showing over-current with on refused; that one clears at the next qualification; that the window's
+last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder sync, is a
+lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output off
+asserts the inhibit and keeps the marker. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -223,8 +251,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-but nothing trips yet: the over-current and heat trips, the exposure record, the stop and recommissioning proper come
-next, in N2.2.1.2.3. Every limit
+and trips them on over-current: the heat trip, the exposure record, the stop and recommissioning proper come next, in
+N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

@@ -15,19 +15,25 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private readonly SemaphoreSlim _turn;
     private readonly TimeProvider _time;
     private readonly Action<List<ProtectionNote>> _deliver;
+    private readonly Func<LightsReading, RunningTime, List<ProtectionNote>, CancellationToken, Task> _inspect;
     private readonly LoopWatchdog _watchdog;
     private readonly SafetyLoop _loop;
     private DateTimeOffset? _lastPass;
 
-    /// <summary>A monitor over this hardware, taking the driver's turn for each pass.</summary>
+    /// <summary>
+    /// A monitor over this hardware, taking the driver's turn for each pass and handing each trusted reading to the
+    /// protection.
+    /// </summary>
     public LightsMonitor(ILightsHardware hardware, ProtectionState state, SemaphoreSlim turn, TimeProvider time,
-        Action<List<ProtectionNote>> deliver)
+        Action<List<ProtectionNote>> deliver,
+        Func<LightsReading, RunningTime, List<ProtectionNote>, CancellationToken, Task> inspect)
     {
         _hardware = hardware;
         _state = state;
         _turn = turn;
         _time = time;
         _deliver = deliver;
+        _inspect = inspect;
         _watchdog = new LoopWatchdog(time, hardware.Limits.StaleAge, () => _loop!.HasEnded, Lose);
         _loop = new SafetyLoop(time, hardware.Limits.SamplingPeriod, PassAsync);
     }
@@ -51,6 +57,9 @@ internal sealed class LightsMonitor : IAsyncDisposable
 
         Stamp();
     }
+
+    /// <summary>Carries on the running time the history kept, so a restart keeps every trip in its window.</summary>
+    public void Resume(RunningTime saved) => RunningTime = saved;
 
     /// <summary>Starts the loop and its watchdog.</summary>
     public void Start()
@@ -82,6 +91,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
 
             Stamp();
             _state.MarkMonitored();
+            await _inspect(reading, RunningTime, notes, cancellationToken);
         }
         finally
         {

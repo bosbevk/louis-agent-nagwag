@@ -51,8 +51,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # port ILightsHardware with its LightsLimits, LightsReading
                                # of two Measurements, and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
-                               # (History/), its notes (Notes/) and its safety loop and
-                               # watchdog (Loop/)
+                               # (History/), its notes (Notes/), its safety loop and
+                               # watchdog (Loop/) and its trips (Protection/)
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
