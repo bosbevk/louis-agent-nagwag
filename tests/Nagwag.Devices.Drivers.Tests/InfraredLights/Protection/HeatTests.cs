@@ -52,7 +52,8 @@ public sealed class HeatTests
         Assert.Multiple(async () =>
         {
             Assert.That(hot, Is.EqualTo(Overheated()));
-            Assert.That(_bench.Journal.Causes, Is.EqualTo(new[] { ProtectionCause.AmbientHold }));
+            Assert.That(_bench.Journal.Causes.Where(cause => cause != ProtectionCause.Installed),
+                Is.EqualTo(new[] { ProtectionCause.AmbientHold }));
             Assert.That(await File.ReadAllBytesAsync(_bench.HistoryPath), Is.EqualTo(saved));
             Assert.That(await LightsBench.HealthOf(_driver), Is.EqualTo(Ok()));
         });

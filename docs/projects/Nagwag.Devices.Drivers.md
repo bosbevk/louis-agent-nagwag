@@ -112,13 +112,16 @@ caller holding the lights through the contract can't reach it. `Recommissioning`
 turn, so its saves never overlap another save of the lights. It answers a `RecommissioningAnswer` and notes what it
 came to. It never lights the LEDs.
 
-From a folder that holds nothing of the lights at all, it is installation, the one way a history is made: the output
-proved off, then the commit record saved as the first generation, pending, then the first history, then the record
-again as committed. An audit file counts as something, so a folder holding only one is never installed again.
+Whatever the folder holds, it starts the same way. With no folder named it fails, writing nothing. The output is
+proved off, and the hardware is checked safe: a reading in time, its temperature and current measured and neither
+above its limit. Hardware that isn't safe is refused, noted as a failed recommissioning, with nothing written.
 
-Otherwise it runs in a fixed order. The output is proved off, and the hardware is checked safe: a reading in time, its
-temperature and current measured and neither above its limit. Hardware that isn't safe is refused, noted as a failed
-recommissioning, with nothing written. Then the history file, whatever it holds, is kept byte for byte in an audit
+From a folder that holds nothing of the lights at all, it is then installation, the one way a history is made: the
+commit record saved as the first generation, pending, then the first history, then the record again as committed.
+The running driver takes the new history up at once, forgetting its lockout as a recommissioning does, and it is
+noted as installed. An audit file counts as something, so a folder holding only one is never installed again.
+
+Otherwise the history file, whatever it holds, is kept byte for byte in an audit
 file named for the generation it replaces, `lights-history.{generation}.audit.json`. Then a new generation is saved:
 one past the newest generation anything in the folder speaks of, an audit's included, so a generation never repeats.
 It is off, with nothing latched or locked and no trips; cooling after use is open unless the board reads cool; and
@@ -315,7 +318,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/Commissioning/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/Commissioning/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
-| `InfraredLights/Commissioning/Recommissioning.cs` | `RunAsync`, under the driver's turn: installation, or the check, the audit, the pending record, the new generation and its commit, answering done, failed or uncertain |
+| `InfraredLights/Commissioning/Recommissioning.cs` | `RunAsync`, under the driver's turn: the folder named and the hardware checked, then installation, taken up at once, or the audit, the pending record, the new generation and its commit, answering done, failed or uncertain |
 | `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime`, `Trips` and `Exposure`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
@@ -382,7 +385,9 @@ lights are ok with no reason once cooled, the record kept; that the record survi
 rises; that a save that keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at
 the rating records nothing; and that the reading qualification takes is recorded. `RecommissioningTests` holds that a
 recommissioning clears an interrupted session, an unreadable history, repeated over-current and repeated heat, now
-and after a restart, with the LEDs off and the old history whole in its audit file; that the running driver may
+and after a restart, with the LEDs off and the old history whole in its audit file; that installation on a running
+driver clears it at once, noted as installed; that installation on hot hardware, or hardware drawing past its limit,
+writes nothing; that with no folder named it fails, throwing nothing; that the running driver may
 switch on at once; that unsafe hardware is refused with nothing written; that a failed audit save, at any stage,
 makes no history save; that a failed new generation leaves the lockout; that a folder holding only an audit file is a
 lockout and is never installed again; that an older generation's history put back is a lockout; and that

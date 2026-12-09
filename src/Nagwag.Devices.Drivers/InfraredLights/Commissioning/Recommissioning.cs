@@ -9,7 +9,7 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 /// <summary>
 /// A person's reset of the lights' protection, under the driver's turn and in a fixed order: the output off, the
 /// hardware checked safe, the old history kept in an audit file, a new generation saved, and only then every lockout
-/// cleared. From an empty folder it is installation. It never lights the LEDs.
+/// cleared. From an empty folder it is installation, after the same check. It never lights the LEDs.
 /// </summary>
 internal sealed class Recommissioning(
     ILightsHardware hardware, LightsSwitch lightsSwitch, HistoryStore store, ProtectionState state, TimeProvider time)
@@ -19,13 +19,14 @@ internal sealed class Recommissioning(
     {
         try
         {
-            if (!store.HasAny)
-                return await InstallAsync(cancellationToken);
-
-            // Nothing is written for hardware that isn't safe.
+            // Nothing is written with no folder to write to, nor for hardware that isn't safe.
+            if (!store.IsNamed)
+                return Failed(notes);
             var reading = await SafeReadingAsync(cancellationToken);
             if (reading is null)
                 return Failed(notes);
+            if (!store.HasAny)
+                return Install(notes);
 
             var replaced = store.LastGeneration();
             store.SaveAudit(replaced);
@@ -65,15 +66,17 @@ internal sealed class Recommissioning(
     }
 
     /// <summary>
-    /// The one way a history is made: the output off, then the first generation, pending, then committed.
+    /// The one way a history is made, once the hardware checked safe: the first generation, pending, then committed,
+    /// then taken up by the running driver.
     /// </summary>
-    private async Task<RecommissioningAnswer> InstallAsync(CancellationToken cancellationToken)
+    private RecommissioningAnswer Install(List<ProtectionNote> notes)
     {
-        await lightsSwitch.EstablishOffAsync(cancellationToken);
         var installed = ProtectionHistory.Installed;
         store.Save(new CommitRecord(installed.Generation, Committed: false));
         store.Save(installed);
         store.Save(new CommitRecord(installed.Generation, Committed: true));
+        state.Recommissioned(installed);
+        notes.Add(new ProtectionNote(ProtectionCause.Installed));
         return RecommissioningAnswer.Done;
     }
 

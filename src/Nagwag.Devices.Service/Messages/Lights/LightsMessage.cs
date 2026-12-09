@@ -53,6 +53,9 @@ public enum LightsMessage
     [Description("The lights' driver lost sight of their hardware, so they are held off.")]
     MonitoringLost,
 
+    [Description("The lights had no history, so a first one was installed after their check, and their lockout is cleared.")]
+    Installed,
+
     [Description("The lights were recommissioned, and their lockout is cleared.")]
     Recommissioned,
 

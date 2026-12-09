@@ -21,6 +21,9 @@ public sealed class HistoryStore(HistoryLocation location)
 
     private DurableWriter? _writer;
 
+    /// <summary>Whether a folder was named for the history at all.</summary>
+    public bool IsNamed => location.IsNamed;
+
     /// <summary>
     /// Whether the folder holds anything of the lights at all, an audit file included, so only a truly empty folder
     /// is installed.

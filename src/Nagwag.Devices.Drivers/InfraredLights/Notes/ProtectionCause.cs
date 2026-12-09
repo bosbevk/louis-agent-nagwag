@@ -47,6 +47,9 @@ public enum ProtectionCause
     /// <summary>The driver lost sight of its hardware: a read failed, hung or went stale.</summary>
     [WireName("monitoring_lost")] MonitoringLost,
 
+    /// <summary>No history was found, so a person's recommissioning installed the first one, and cleared the lockout.</summary>
+    [WireName("installed")] Installed,
+
     /// <summary>A person's recommissioning cleared the lockout.</summary>
     [WireName("recommissioned")] Recommissioned,
 

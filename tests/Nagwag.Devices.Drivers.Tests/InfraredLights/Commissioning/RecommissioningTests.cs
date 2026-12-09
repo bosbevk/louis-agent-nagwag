@@ -54,6 +54,69 @@ public sealed class RecommissioningTests
         });
     }
 
+    /// <summary>
+    /// Installation on a running driver, locked out for want of a history, clears it at once, LEDs dark, and is noted
+    /// as an installation.
+    /// </summary>
+    [Test]
+    public async Task InstallingOnARunningDriver_ClearsItAtOnce()
+    {
+        var driver = _bench.NewDriver();
+        await driver.QualifyAsync(CancellationToken.None);
+
+        var answer = await LightsBench.RecommissionAsync(driver);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.Installed), Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// Installation checks the hardware as recommissioning does: too hot, or drawing past the limit while off, it
+    /// fails, writes nothing and leaves the lockout.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task InstallingOnUnsafeHardware_WritesNothing(bool hot)
+    {
+        var driver = _bench.NewDriver();
+        await driver.QualifyAsync(CancellationToken.None);
+        if (hot)
+            _bench.Hardware.Warm(Hot);
+        else
+            _bench.Hardware.Leak(_bench.Hardware.Limits.CurrentLimitAmps * 2);
+
+        var answer = await LightsBench.RecommissionAsync(driver);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Failed));
+            Assert.That(Directory.EnumerateFileSystemEntries(_bench.Folder), Is.Empty);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.ProtectionLockout));
+        });
+    }
+
+    /// <summary>With no folder named, installation fails, writes nothing and throws nothing.</summary>
+    [Test]
+    public async Task InstallingWithNoFolderNamed_Fails()
+    {
+        var location = new HistoryLocation("", _bench.Platform.CreateWriter);
+        await using var driver = new InfraredLightsDriver(_bench.Hardware, location, _bench.Journal, _bench.Time);
+        await driver.QualifyAsync(CancellationToken.None);
+
+        var answer = await LightsBench.RecommissionAsync(driver);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Failed));
+            Assert.That(Directory.EnumerateFileSystemEntries(_bench.Folder), Is.Empty);
+        });
+    }
+
     /// <summary>The running driver is clear at once, and may switch the lights on.</summary>
     [Test]
     public async Task TheRunningDriver_IsClearAtOnce()
