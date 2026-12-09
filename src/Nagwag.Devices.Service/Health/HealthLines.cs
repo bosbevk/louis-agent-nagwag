@@ -115,6 +115,6 @@ internal static class HealthLines
     }
 
     /// <summary>The parts by their wire names, in the order given.</summary>
-    private static string Named(IReadOnlyCollection<DevicePart> parts) =>
+    public static string Named(IReadOnlyCollection<DevicePart> parts) =>
         string.Join(", ", parts.Select(part => part.Wire()));
 }

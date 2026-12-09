@@ -63,9 +63,11 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
 src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
                                # (parts 2, 7, 8 and 13); today a web program serving the
                                # camera's tools over MCP at /mcp, on loopback only, with its
-                               # composition (Hosting/), guards (Guards/), settings
+                               # composition (Hosting/), with the start's qualification
+                               # (Hosting/Qualification/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
-                               # (Control/), gate (Gate/) and the lights' log (Lights/);
+                               # (Control/), gate (Gate/) and the lights' fitting, log
+                               # and inhibit (Lights/);
                                # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)

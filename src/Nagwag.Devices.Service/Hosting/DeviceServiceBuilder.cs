@@ -6,10 +6,15 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Lights;
+using Nagwag.Storage;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Start;
@@ -46,6 +51,7 @@ public sealed class DeviceServiceBuilder
     private readonly DeviceProfile _profile;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private readonly FittedParts _parts = new();
+    private Func<DurableWriter> _historyWriter = DurableWriter.Create;
 
     /// <summary>A builder for a device of this profile, reading the program's settings.</summary>
     private DeviceServiceBuilder(WebApplicationBuilder web, DeviceProfile profile)
@@ -95,6 +101,27 @@ public sealed class DeviceServiceBuilder
     public DeviceServiceBuilder WithEventFlow(IEventFlow flow)
     {
         _parts.FitEventFlow(flow);
+        return this;
+    }
+
+    /// <summary>
+    /// The infrared lights, behind the driver that protects them, made by this once the service's log, settings and
+    /// clock exist. The driver is made before the start's checks and touches nothing until it is qualified.
+    /// </summary>
+    public DeviceServiceBuilder WithInfraredLights<TLights>(Func<LightsInputs, TLights> make)
+        where TLights : IInfraredLights, IQualifies
+    {
+        _parts.FitInfraredLights(services => make(LightsInputsIn(services)));
+        return this;
+    }
+
+    /// <summary>
+    /// Gives the lights' history another writer, such as a test's fake folder. Only this project and its tests can
+    /// call it, so the program always writes through the durable write of the machine it runs on.
+    /// </summary>
+    internal DeviceServiceBuilder WithHistoryWriter(Func<DurableWriter> writer)
+    {
+        _historyWriter = writer;
         return this;
     }
 
@@ -194,5 +221,17 @@ public sealed class DeviceServiceBuilder
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
         return new DeviceService(app);
+    }
+
+    /// <summary>
+    /// What the lights' driver is made with: the service's log for its notes, the history folder its settings name
+    /// with the writer for it, asked for only once qualification saves, and the device's clock.
+    /// </summary>
+    private LightsInputs LightsInputsIn(IServiceProvider services)
+    {
+        var folder = services.GetRequiredService<IOptions<LightsOptions>>().Value.HistoryFolder;
+        var history = new HistoryLocation(folder, _historyWriter);
+        return new LightsInputs(services.GetRequiredService<ProtectionLog>(), history,
+            services.GetRequiredService<TimeProvider>());
     }
 }
