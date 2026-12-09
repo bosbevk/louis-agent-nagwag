@@ -150,7 +150,8 @@ reader, the camera's, and a connection is a cancellation source that `Drop` canc
 
 The lights are pretended one level lower than the other parts. Their protection lives in a driver written once in
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), over a small hardware port, so what is pretended here is only
-the hardware: `PretendLightsHardware`, in `Lights/`, fills that port. It starts dark at room temperature, and
+the hardware: `PretendLightsHardware`, in `Lights/`, fills that port, and the camera's service fits the driver over
+it. It starts dark at room temperature, and
 switches, reads back and reads at once. A test warms its board with `Warm`, sets the current it draws while lit with
 `Draw`, stops it measuring the temperature with `StopMeasuringTemperature`, and asks `IsLit`, which is true only
 while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until the test lets

@@ -49,10 +49,11 @@ and the settings come after it, to look things up.
 
 ### 1. Starting on loopback, and shut until it's checked
 
-![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
+![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
-presence sensor, thermal sensor and speaker and hands them to `DeviceServiceBuilder`. The program gives it only the
+presence sensor, thermal sensor and speaker and hands them to `DeviceServiceBuilder`, with the lights' protecting
+driver, `InfraredLightsDriver`, over the pretend lights' hardware. The program gives it only the
 board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
 tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from the
 other. Inside it, the service is put together in three moves: `Create` with the device's profile and the
@@ -69,7 +70,7 @@ The profile, `DeviceProfile`, says what a kind of device is made of. It gives ea
 policy: required, optional, or not monitored. Not monitored means the device has the part, but no driver answers for
 it yet. The camera's profile requires its camera module, its frame store, its head's position and its speaker. It
 needs presence from the radar or the heat sensor, either will do, and takes the thermal sensor and the infrared
-lights as optional, so the lights failing never takes the camera down; until a driver is given for them they read
+lights as optional, so the lights failing never takes the camera down; a device given no driver for them reads them
 not fitted. Its two power supplies, its sonar, its microphones and its link to the siren's board are not monitored.
 A part's policy is written in the profile, never worked out from whether a driver exists. So a driver that comes later
 doesn't make its part required just by arriving; its policy changes in the profile, on purpose.
@@ -155,7 +156,9 @@ once the service's own parts exist, with a `LightsInputs`: the service's `Protec
 history folder `Lights:HistoryFolder` names, with the writer for it, and the device's clock. The driver is made
 before the address check and touches nothing until it qualifies; it asks for its writer only then. The program's
 writer is `DurableWriter.Create`, and `WithHistoryWriter`, internal like `WithWebHost`, lets a test give another, so
-the program can't reach it.
+the program can't reach it. `Lights:HistoryFolder` is empty in `appsettings.json`, and an empty folder names no
+history: the driver asks for no writer, makes no history and locks the lights out, so the camera starts with its
+lights unavailable for `protection_lockout`, which its first check in Boot reads.
 
 Once refused, the service holds the lights dark first, through `LightsInhibit`, which asserts the driver's inhibit
 through `PartCalls` and waits for no other call; a device with no lights has nothing to hold. Then it stops whatever
@@ -163,6 +166,8 @@ its caller does. The stop doesn't take the caller's cancellation token, so a cal
 short or swap the refusal for a cancellation. The host's own shutdown timeout still bounds it. If the inhibit or the
 stop fails, the caller still gets the refusal, with the failure as its inner exception, or both under an
 `AggregateException`. A refused start qualifies nothing.
+
+![Nagwag.Devices.Service, its start and its stop: StartAndStop registers the start's qualification, the lights' inhibit and the orderly stop, each with its checked deadline; the service runs the qualification, which reaches each driver through the part calls and holds a late one in the health register, asserts the inhibit on a refused or failed start, and ends its run with the orderly stop, which asserts the inhibit, stops lights that qualified and waits for abandoned attempts, in its own messages](diagrams/Nagwag.Devices.Service-start-and-stop.svg)
 
 The service's stop has an order of its own too. `RunAsync` waits for the host's shutdown, and in a `finally` around
 that wait runs `OrderlyStop`, so it runs after the host's own stop has taken down the web server and the controller,
@@ -1167,12 +1172,12 @@ the resources it guards.
 
 This is the place to look things up.
 
-![Nagwag.Devices.Service, its types: the program, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
-| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, with the board's flow it is handed; the program and the failing host both build from it |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights their settings, the `ProtectionLog` and the driver the factory makes; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` in a `finally`; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
@@ -1342,6 +1347,14 @@ host has stopped, 10 seconds, read as `IOptions<OrderlyStopOptions>` and checked
 | Setting | Default | What it is |
 |---|---|---|
 | `OrderlyStop:Deadline` | `00:00:10` | How long the lights' stop and the abandoned attempts are waited for, together, from 1 millisecond to about 49.7 days |
+
+The `Lights` section holds where the lights keep their protection history, read as `IOptions<LightsOptions>`. It is
+empty by default, which names no folder: the lights are then locked out and unavailable, no history is made, and the
+camera still starts. A folder named there must hold a history made by installation before the lights can be used.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Lights:HistoryFolder` | `""` | The folder of the lights' protection history; empty names none |
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -1780,7 +1793,8 @@ and in the whole service through `CameraScenario`. A resource is known only by i
 `Health` or `CameraFrame` is refused, and one served as `health` is read. And a picture taken in Recovery is read
 there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
 `CameraCompositionTests` builds the service from `CameraComposition`, as both programs do, and holds that every
-device tool is served and that the controller opens the flow it was handed.
+device tool is served and that the controller opens the flow it was handed, and that it fits the lights, which, with
+no history folder named, the camera's first check reads unavailable for `protection_lockout` while the camera starts.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, and a controller that fails stops the whole service, its
 `StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Its run then fails with that same

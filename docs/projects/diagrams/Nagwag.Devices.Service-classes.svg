@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 3396 5617" width="3396" height="5617" role="img" aria-label="Nagwag.Devices.Service: its types" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 3788 6557" width="3788" height="6557" role="img" aria-label="Nagwag.Devices.Service: its types" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Service: its types</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -201,650 +201,694 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="3396" height="5617" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="3788" height="6557" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a1698 190 0 1 0 3396 0a1698 190 0 1 0 -3396 0Z" />
+    <path class="mrq-light" d="M-24 74a1894 190 0 1 0 3788 0a1894 190 0 1 0 -3788 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Service: its types</text>
-    <text class="pic-group" x="3332" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="3348" height="1" rx="0" />
+    <text class="pic-group" x="3724" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="3740" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M273 2641L345 2641" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 521L1891 521Q1915 521 1915 545L1915 818.5Q1915 842.5 1939 842.5L2023 842.5L2457 842.5L2523 842.5Q2547 842.5 2547 866.5L2547 1115Q2547 1139 2571 1139L2637 1139" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2457 945L2505 945Q2529 945 2529 969L2529 1097Q2529 1121 2553 1121L2637 1121" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2457 1157L2637 1157" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2184Q1951 2208 1975 2208L2023 2208" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L693 2641Q705 2641 705 2629L705 1384Q705 1360 729 1360L777 1360L1155 1360L1365 1360" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L693 2641Q705 2641 705 2629L705 1605Q705 1581 729 1581L777 1581" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L693 2641Q705 2641 705 2653L705 3253Q705 3277 729 3277L777 3277" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2429L1215 2429Q1239 2429 1239 2453L1239 3889Q1239 3913 1263 3913L1365 3913L1715 3913L2023 3913" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3277L1197 3277Q1221 3277 1221 3301L1221 3907Q1221 3931 1245 3931L1365 3931L1715 3931L2023 3931" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 3277L1765 3277Q1789 3277 1789 3301L1789 3871Q1789 3895 1813 3895L2023 3895" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2005L1269 2005Q1293 2005 1293 2029L1293 3474Q1293 3498 1317 3498L1365 3498L1715 3498L2023 3498" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2005L1269 2005Q1293 2005 1293 2029L1293 2193Q1293 2217 1317 2217L1365 2217" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 2217L1819 2217Q1843 2217 1843 2241L1843 3456Q1843 3480 1867 3480L2023 3480" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L693 2641Q705 2641 705 2653L705 5170Q705 5194 729 5194L777 5194L1155 5194L1365 5194" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L693 2641Q705 2641 705 2653L705 3465Q705 3489 729 3489L777 3489" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3489L1179 3489Q1203 3489 1203 3513L1203 5152Q1203 5176 1227 5176L1365 5176" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3489L1365 3489L1715 3489L1747 3489Q1771 3489 1771 3513L1771 4110Q1771 4134 1795 4134L2023 4134" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 2217L1819 2217Q1843 2217 1843 2241L1843 4092Q1843 4116 1867 4116L2023 4116" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M681 2641L777 2641L1155 2641L1233 2641Q1257 2641 1257 2617L1257 1596Q1257 1572 1281 1572L1365 1572" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2429L1215 2429Q1239 2429 1239 2405L1239 1402Q1239 1378 1263 1378L1365 1378" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2429L1215 2429Q1239 2429 1239 2405L1239 1614Q1239 1590 1263 1590L1365 1590" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 309L1909 309Q1933 309 1933 333L1933 486.5Q1933 510.5 1957 510.5L2023 510.5L2457 510.5L2637 510.5L2980 510.5L2995 510.5Q3010 510.5 3010 525.5L3010 1769Q3010 1784 3025 1784L3040 1784" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2980 3489L2995 3489Q3010 3489 3010 3474L3010 1817Q3010 1802 3025 1802L3040 1802" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 945L1873 945Q1897 945 1897 969L1897 3668Q1897 3692 1921 3692L2023 3692" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2853L1365 2853L1715 2853L1783 2853Q1807 2853 1807 2877L1807 3686Q1807 3710 1831 3710L2023 3710" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 2853L1251 2853Q1275 2853 1275 2877L1275 3144Q1275 3168 1299 3168L1365 3168L1715 3168L2023 3168L2457 3168L2523 3168Q2547 3168 2547 3192L2547 4110Q2547 4134 2571 4134L2637 4134" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2457 3701L2505 3701Q2529 3701 2529 3725L2529 4092Q2529 4116 2553 4116L2637 4116" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2457 3065L2637 3065" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3065L1365 3065" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3065L1233 3065Q1257 3065 1257 3089L1257 3677Q1257 3701 1281 3701L1365 3701" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3065L1233 3065Q1257 3065 1257 3041L1257 3015Q1257 2991 1281 2991L1365 2991L1715 2991L1747 2991Q1771 2991 1771 3015L1771 3041Q1771 3065 1795 3065L2023 3065" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3065L1233 3065Q1257 3065 1257 3089L1257 4422Q1257 4446 1281 4446L1365 4446L1715 4446L1747 4446Q1771 4446 1771 4470L1771 4719Q1771 4743 1795 4743L2023 4743" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1155 3065L1233 3065Q1257 3065 1257 3089L1257 4101Q1257 4125 1281 4125L1365 4125" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 4761L2023 4761" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 309L1909 309Q1933 309 1933 333L1933 2987Q1933 3011 1957 3011L2023 3011" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 3023Q1951 3047 1975 3047L2023 3047" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1715 521L1891 521Q1915 521 1915 545L1915 3005Q1915 3029 1939 3029L2023 3029" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M681 2641L693 2641Q705 2641 705 2629L705 2453Q705 2429 729 2429L777 2429" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M681 2641L693 2641Q705 2641 705 2629L705 2453Q705 2429 729 2429L777 2429" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 333Q1293 309 1317 309L1365 309" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 333Q1293 309 1317 309L1365 309" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 1817Q1293 1793 1317 1793L1365 1793" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 1817Q1293 1793 1317 1793L1365 1793" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 545Q1293 521 1317 521L1365 521" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 545Q1293 521 1317 521L1365 521" />
-      <path class="cls-line creates" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2820Q1951 2844 1975 2844L2023 2844" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2820Q1951 2844 1975 2844L2023 2844" />
-      <path class="cls-line creates" d="M1155 2005L1365 2005L1715 2005L1837 2005Q1861 2005 1861 2029L1861 2202Q1861 2226 1885 2226L2023 2226" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1365 2005L1715 2005L1837 2005Q1861 2005 1861 2029L1861 2202Q1861 2226 1885 2226L2023 2226" />
-      <path class="cls-line creates" d="M2457 2217L2637 2217" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M2457 2217L2637 2217" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 2029L1293 3244Q1293 3268 1317 3268L1365 3268" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 2029L1293 3244Q1293 3268 1317 3268L1365 3268" />
-      <path class="cls-line creates" d="M2457 3277L2541 3277Q2565 3277 2565 3301L2565 3465Q2565 3489 2589 3489L2637 3489" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M2457 3277L2541 3277Q2565 3277 2565 3301L2565 3465Q2565 3489 2589 3489L2637 3489" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 748Q1293 724 1317 724L1365 724L1715 724L1946.5 724Q1951 724 1951 728.5L1951 728.5Q1951 733 1955.5 733L2023 733" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 748Q1293 724 1317 724L1365 724L1715 724L1946.5 724Q1951 724 1951 728.5L1951 728.5Q1951 733 1955.5 733L2023 733" />
-      <path class="cls-line creates" d="M1155 2005L1365 2005L1715 2005L1855 2005Q1879 2005 1879 1981L1879 1826Q1879 1802 1903 1802L2023 1802" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1365 2005L1715 2005L1855 2005Q1879 2005 1879 1981L1879 1826Q1879 1802 1903 1802L2023 1802" />
-      <path class="cls-line creates" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 969Q1293 945 1317 945L1365 945" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 2005L1269 2005Q1293 2005 1293 1981L1293 969Q1293 945 1317 945L1365 945" />
-      <path class="cls-line creates" d="M1715 309L1909 309Q1933 309 1933 333L1933 497Q1933 521 1957 521L2023 521L2457 521L2505 521Q2529 521 2529 545L2529 691Q2529 715 2553 715L2637 715" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1715 309L1909 309Q1933 309 1933 333L1933 497Q1933 521 1957 521L2023 521L2457 521L2505 521Q2529 521 2529 545L2529 691Q2529 715 2553 715L2637 715" />
-      <path class="cls-line creates" d="M681 2641L693 2641Q705 2641 705 2653L705 2829Q705 2853 729 2853L777 2853" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M681 2641L693 2641Q705 2641 705 2653L705 2829Q705 2853 729 2853L777 2853" />
-      <path class="cls-line creates" d="M681 2641L777 2641L1155 2641L1365 2641L1715 2641L1801 2641Q1825 2641 1825 2665L1825 3262Q1825 3286 1849 3286L2023 3286" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M681 2641L777 2641L1155 2641L1365 2641L1715 2641L1801 2641Q1825 2641 1825 2665L1825 3262Q1825 3286 1849 3286L2023 3286" />
-      <path class="cls-line creates" d="M681 2641L693 2641Q705 2641 705 2653L705 3041Q705 3065 729 3065L777 3065" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M681 2641L693 2641Q705 2641 705 2653L705 3041Q705 3065 729 3065L777 3065" />
-      <path class="cls-line creates" d="M1155 3065L1233 3065Q1257 3065 1257 3089L1257 4737Q1257 4761 1281 4761L1365 4761" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1155 3065L1233 3065Q1257 3065 1257 3089L1257 4737Q1257 4761 1281 4761L1365 4761" />
-      <path class="cls-line holds" d="M1715 521L1891 521Q1915 521 1915 545L1915 912Q1915 936 1939 936L2023 936" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 521L1891 521Q1915 521 1915 545L1915 912Q1915 936 1939 936L2023 936" />
-      <path class="cls-line holds" d="M1715 521L1891 521Q1915 521 1915 545L1915 1133Q1915 1157 1939 1157L2023 1157" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 521L1891 521Q1915 521 1915 545L1915 1133Q1915 1157 1939 1157L2023 1157" />
-      <path class="cls-line holds" d="M1715 521L1891 521Q1915 521 1915 545L1915 1557Q1915 1581 1939 1581L2023 1581" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 521L1891 521Q1915 521 1915 545L1915 1557Q1915 1581 1939 1581L2023 1581" />
-      <path class="cls-line holds" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2405Q1951 2429 1975 2429L2023 2429" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2405Q1951 2429 1975 2429L2023 2429" />
-      <path class="cls-line holds" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2608Q1951 2632 1975 2632L2023 2632" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 1793L1927 1793Q1951 1793 1951 1817L1951 2608Q1951 2632 1975 2632L2023 2632" />
-      <path class="cls-line holds" d="M1715 2217L1819 2217Q1843 2217 1843 2193L1843 2038Q1843 2014 1867 2014L2023 2014" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 2217L1819 2217Q1843 2217 1843 2193L1843 2038Q1843 2014 1867 2014L2023 2014" />
-      <path class="cls-line holds" d="M1715 309L2023 309" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 309L2023 309" />
-      <path class="cls-line holds" d="M1715 309L1909 309Q1933 309 1933 333L1933 1972Q1933 1996 1957 1996L2023 1996" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 309L1909 309Q1933 309 1933 333L1933 1972Q1933 1996 1957 1996L2023 1996" />
-      <path class="cls-line holds" d="M1715 309L1909 309Q1933 309 1933 333L1933 3244Q1933 3268 1957 3268L2023 3268" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 309L1909 309Q1933 309 1933 333L1933 3244Q1933 3268 1957 3268L2023 3268" />
-      <path class="cls-line holds" d="M1715 309L1909 309Q1933 309 1933 333L1933 691Q1933 715 1957 715L2023 715" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 309L1909 309Q1933 309 1933 333L1933 691Q1933 715 1957 715L2023 715" />
-      <path class="cls-line holds" d="M1715 309L1909 309Q1933 309 1933 333L1933 1742Q1933 1766 1957 1766L2023 1766" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 309L1909 309Q1933 309 1933 333L1933 1742Q1933 1766 1957 1766L2023 1766" />
-      <path class="cls-line holds" d="M2457 3277L2637 3277" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M2457 3277L2637 3277" />
-      <path class="cls-line holds" d="M681 2641L693 2641Q705 2641 705 2629L705 2029Q705 2005 729 2005L777 2005" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M681 2641L693 2641Q705 2641 705 2629L705 2029Q705 2005 729 2005L777 2005" />
-      <path class="cls-line holds" d="M1715 945L1873 945Q1897 945 1897 921L1897 775Q1897 751 1921 751L2023 751" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 945L1873 945Q1897 945 1897 921L1897 775Q1897 751 1921 751L2023 751" />
-      <path class="cls-line holds" d="M1715 945L1873 945Q1897 945 1897 969L1897 1760Q1897 1784 1921 1784L2023 1784" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1715 945L1873 945Q1897 945 1897 969L1897 1760Q1897 1784 1921 1784L2023 1784" />
-      <path class="cls-line holds" d="M2457 733L2637 733" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M2457 733L2637 733" />
-      <rect class="pic-pill cls-chip uses" x="279" y="2632" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="297" y="2644" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="712.5" y="2420" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="741" y="2432" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="1300.5" y="300" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1329" y="312" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="1965.5" y="927" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1987" y="939" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1969" y="833.5" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1987" y="845.5" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="1965.5" y="2420" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1987" y="2432" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip creates" x="1958.5" y="2835" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1987" y="2847" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip uses" x="1969" y="2199" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1987" y="2211" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="2464.5" y="2208" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="2493" y="2220" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip uses" x="723" y="1351" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="741" y="1363" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip uses" x="1179" y="2420" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1197" y="2432" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip uses" x="1311" y="3489" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1329" y="3501" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="1757.5" y="2208" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1779" y="2220" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="1965.5" y="300" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1987" y="312" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1969" y="501.5" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1987" y="513.5" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="2579.5" y="3268" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="2601" y="3280" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip creates" x="2572.5" y="3480" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="2601" y="3492" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="719.5" y="1996" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="741" y="2008" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1788" y="936" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1806" y="948" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="2475" y="724" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="2496.5" y="736" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip creates" x="1958.5" y="512" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1987" y="524" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip uses" x="2475" y="3056" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="2493" y="3068" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip uses" x="1311" y="3056" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1329" y="3068" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="1300.5" y="4752" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1329" y="4764" text-anchor="middle">creates</text>
-      <rect class="cls-cover" x="0" y="2565" width="273" height="152" rx="14" />
-      <rect class="mrq-glass" x="0" y="2565" width="273" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="2583" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2601.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="2593" text-anchor="start">Program</text>
-      <text class="pic-note" x="52" y="2609" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2629H259" />
-      <text class="cls-member" x="14" y="2647" text-anchor="start">the four pretend parts, then Create</text>
-      <text class="cls-member" x="14" y="2661" text-anchor="start">for the camera's profile,</text>
-      <text class="cls-member" x="14" y="2675" text-anchor="start">WithCamera, WithPresenceSensor,</text>
-      <text class="cls-member" x="14" y="2689" text-anchor="start">WithThermalSensor, WithSpeaker,</text>
-      <text class="cls-member" x="14" y="2703" text-anchor="start">Build, RunAsync</text>
-      <rect class="cls-cover" x="345" y="2544" width="336" height="194" rx="14" />
-      <rect class="mrq-glass" x="345" y="2544" width="336" height="194" rx="14" />
-      <rect class="cls-badge tone-green" x="359" y="2562" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="373" y="2580.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="397" y="2572" text-anchor="start">DeviceServiceBuilder</text>
-      <text class="pic-note" x="397" y="2588" text-anchor="start">class</text>
-      <path class="cls-divide" d="M359 2608H667" />
-      <text class="cls-member" x="359" y="2626" text-anchor="start">Create(profile, args)</text>
-      <text class="cls-member" x="359" y="2640" text-anchor="start">WithCamera(camera)</text>
-      <text class="cls-member" x="359" y="2654" text-anchor="start">WithPresenceSensor(presence)</text>
-      <text class="cls-member" x="359" y="2668" text-anchor="start">WithThermalSensor(thermal)</text>
-      <text class="cls-member" x="359" y="2682" text-anchor="start">WithSpeaker(speaker)</text>
-      <text class="cls-member" x="359" y="2696" text-anchor="start">WithEventFlow(flow)</text>
-      <text class="cls-member" x="359" y="2710" text-anchor="start">WithWebHost(change), internal, for the tests</text>
-      <text class="cls-member" x="359" y="2724" text-anchor="start">Build()</text>
-      <rect class="cls-cover" x="777" y="1533" width="378" height="96" rx="14" />
-      <rect class="mrq-glass" x="777" y="1533" width="378" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="1551" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="1569.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="1561" text-anchor="start">OriginGuard</text>
-      <text class="pic-note" x="829" y="1577" text-anchor="start">class</text>
-      <path class="cls-divide" d="M791 1597H1141" />
-      <text class="cls-member" x="791" y="1615" text-anchor="start">InvokeAsync(context)</text>
-      <rect class="cls-cover" x="777" y="1929" width="378" height="152" rx="14" />
-      <rect class="mrq-glass" x="777" y="1929" width="378" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="1947" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="1965.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="1957" text-anchor="start">FittedParts</text>
-      <text class="pic-note" x="829" y="1973" text-anchor="start">class</text>
-      <path class="cls-divide" d="M791 1993H1141" />
-      <text class="cls-member" x="791" y="2011" text-anchor="start">Parts, CameraLacksEventFlow</text>
-      <text class="cls-member" x="791" y="2025" text-anchor="start">FitCamera, FitPresenceSensor,</text>
-      <text class="cls-member" x="791" y="2039" text-anchor="start">FitThermalSensor, FitSpeaker,</text>
-      <text class="cls-member" x="791" y="2053" text-anchor="start">FitEventFlow</text>
-      <text class="cls-member" x="791" y="2067" text-anchor="start">Register(services, profile)</text>
-      <rect class="cls-cover" x="777" y="2367" width="378" height="124" rx="14" />
-      <rect class="mrq-glass" x="777" y="2367" width="378" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="2385" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="2403.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="2395" text-anchor="start">DeviceService</text>
-      <text class="pic-note" x="829" y="2411" text-anchor="start">class</text>
-      <path class="cls-divide" d="M791 2431H1141" />
-      <text class="cls-member" x="791" y="2449" text-anchor="start">StartAsync()</text>
-      <text class="cls-member" x="791" y="2463" text-anchor="start">RunAsync()</text>
-      <text class="cls-member" x="791" y="2477" text-anchor="start">DisposeAsync()</text>
-      <rect class="cls-cover" x="777" y="2804" width="378" height="98" rx="14" />
-      <rect class="mrq-glass" x="777" y="2804" width="378" height="98" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="2816" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="2834.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="2835" text-anchor="start">ReadGate</text>
-      <path class="cls-divide" d="M791 2856H1141" />
-      <text class="cls-member" x="791" y="2874" text-anchor="start">Guard(next): the read filter</text>
-      <text class="cls-member" x="791" y="2888" text-anchor="start">Allows(resource, state): a picture in every state</text>
-      <rect class="cls-cover" x="777" y="3009" width="378" height="112" rx="14" />
-      <rect class="mrq-glass" x="777" y="3009" width="378" height="112" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="3021" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="3039.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="3040" text-anchor="start">ToolGate</text>
-      <path class="cls-divide" d="M791 3061H1141" />
-      <text class="cls-member" x="791" y="3079" text-anchor="start">Guard(next): the call filter</text>
-      <text class="cls-member" x="791" y="3093" text-anchor="start">-TryAdmit(call, out tool, out ticket, out refused)</text>
-      <text class="cls-member" x="791" y="3107" text-anchor="start">-Settle(tool, ticket, begun, failure, token)</text>
-      <rect class="cls-cover" x="777" y="3222" width="378" height="110" rx="14" />
-      <rect class="mrq-glass" x="777" y="3222" width="378" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="3240" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="3258.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="3250" text-anchor="start">StartupGate</text>
-      <text class="pic-note" x="829" y="3266" text-anchor="start">class</text>
-      <path class="cls-divide" d="M791 3286H1141" />
-      <text class="cls-member" x="791" y="3304" text-anchor="start">InvokeAsync(context, next)</text>
-      <text class="cls-member" x="791" y="3318" text-anchor="start">503 until the signal is open</text>
-      <rect class="cls-cover" x="777" y="3441" width="378" height="96" rx="14" />
-      <rect class="mrq-glass" x="777" y="3441" width="378" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="791" y="3459" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="805" y="3477.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="829" y="3469" text-anchor="start">DeviceOptionsValidator</text>
-      <text class="pic-note" x="829" y="3485" text-anchor="start">class</text>
-      <path class="cls-divide" d="M791 3505H1141" />
-      <text class="cls-member" x="791" y="3523" text-anchor="start">Validate(name, options)</text>
-      <rect class="cls-cover" x="1365" y="233" width="350" height="152" rx="14" />
-      <rect class="mrq-glass" x="1365" y="233" width="350" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="251" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="269.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="261" text-anchor="start">CameraTools</text>
-      <text class="pic-note" x="1417" y="277" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 297H1701" />
-      <text class="cls-member" x="1379" y="315" text-anchor="start">ServerTools</text>
-      <text class="cls-member" x="1379" y="329" text-anchor="start">SetPanAsync(degrees, call, token)</text>
-      <text class="cls-member" x="1379" y="343" text-anchor="start">SetTiltAsync(degrees, call, token)</text>
-      <text class="cls-member" x="1379" y="357" text-anchor="start">-MoveAsync(axis, tool, degrees, call, token)</text>
-      <text class="cls-member" x="1379" y="371" text-anchor="start">CaptureFrameAsync(call, token)</text>
-      <rect class="cls-cover" x="1365" y="466" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1365" y="466" width="350" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="484" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="502.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="494" text-anchor="start">SpeechTools</text>
-      <text class="pic-note" x="1417" y="510" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 530H1701" />
-      <text class="cls-member" x="1379" y="548" text-anchor="start">ServerTools</text>
-      <text class="cls-member" x="1379" y="562" text-anchor="start">SpeakAsync(text, call, token)</text>
-      <rect class="cls-cover" x="1365" y="890" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1365" y="890" width="350" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="908" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="926.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="918" text-anchor="start">FrameResource</text>
-      <text class="pic-note" x="1417" y="934" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 954H1701" />
-      <text class="cls-member" x="1379" y="972" text-anchor="start">IsMatch(uri)</text>
-      <text class="cls-member" x="1379" y="986" text-anchor="start">ReadAsync(request, token)</text>
-      <rect class="cls-cover" x="1365" y="1314" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1365" y="1314" width="350" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="1332" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="1350.5" text-anchor="middle">S</text>
-      <text class="pic-name" x="1417" y="1342" text-anchor="start">LoopbackGuard</text>
-      <text class="pic-note" x="1417" y="1358" text-anchor="start">static</text>
-      <path class="cls-divide" d="M1379 1378H1701" />
-      <text class="cls-member" x="1379" y="1396" text-anchor="start">TryFindOpeningSetting(configuration)</text>
-      <text class="cls-member" x="1379" y="1410" text-anchor="start">TryFindOutsideAddress(addresses)</text>
-      <rect class="cls-cover" x="1365" y="1519" width="350" height="124" rx="14" />
-      <rect class="mrq-glass" x="1365" y="1519" width="350" height="124" rx="14" />
-      <rect class="mrq-edge" x="1389" y="1518.5" width="302" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1379" y="1537" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="1555.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1417" y="1547" text-anchor="start">DeviceServiceStartMessage</text>
-      <text class="pic-note" x="1417" y="1563" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1379 1583H1701" />
-      <text class="cls-member" x="1379" y="1601" text-anchor="start">RequiredPartMissing, RequiredCapabilityMissing</text>
-      <text class="cls-member" x="1379" y="1615" text-anchor="start">OpeningSetting, AddressNotLoopback</text>
-      <text class="cls-member" x="1379" y="1629" text-anchor="start">NoAddressToCheck</text>
-      <rect class="cls-cover" x="1365" y="1724" width="350" height="138" rx="14" />
-      <rect class="mrq-glass" x="1365" y="1724" width="350" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="1742" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="1760.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="1752" text-anchor="start">SensorTools</text>
-      <text class="pic-note" x="1417" y="1768" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 1788H1701" />
-      <text class="cls-member" x="1379" y="1806" text-anchor="start">ServerTools, one per sensor given</text>
-      <text class="cls-member" x="1379" y="1820" text-anchor="start">GetPresenceAsync(call, token)</text>
-      <text class="cls-member" x="1379" y="1834" text-anchor="start">each half kept by PresenceEvidence</text>
-      <text class="cls-member" x="1379" y="1848" text-anchor="start">GetHotspotsAsync(call, token)</text>
-      <rect class="cls-cover" x="1365" y="2169" width="350" height="96" rx="14" />
-      <rect class="mrq-glass" x="1365" y="2169" width="350" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="2187" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="2205.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="2197" text-anchor="start">CameraOptionsValidator</text>
-      <text class="pic-note" x="1417" y="2213" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 2233H1701" />
-      <text class="cls-member" x="1379" y="2251" text-anchor="start">Validate(name, options)</text>
-      <rect class="cls-cover" x="1365" y="3009" width="350" height="112" rx="14" />
-      <rect class="mrq-glass" x="1365" y="3009" width="350" height="112" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="3021" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="3039.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="3040" text-anchor="start">CallPermissions</text>
-      <path class="cls-divide" d="M1379 3061H1701" />
-      <text class="cls-member" x="1379" y="3079" text-anchor="start">Camera: none always allowed</text>
-      <text class="cls-member" x="1379" y="3093" text-anchor="start">AlwaysAllowed</text>
-      <text class="cls-member" x="1379" y="3107" text-anchor="start">Allows(state, tool)</text>
-      <rect class="cls-cover" x="1365" y="3215" width="350" height="124" rx="14" />
-      <rect class="mrq-glass" x="1365" y="3215" width="350" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="3233" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="3251.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="3243" text-anchor="start">CameraController</text>
-      <text class="pic-note" x="1417" y="3259" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1379 3279H1701" />
-      <text class="cls-member" x="1379" y="3297" text-anchor="start">a background service: the camera's</text>
-      <text class="cls-member" x="1379" y="3311" text-anchor="start">states, once the signal is open</text>
-      <text class="cls-member" x="1379" y="3325" text-anchor="start">the controller picture shows it</text>
-      <rect class="cls-cover" x="1365" y="3653" width="350" height="96" rx="14" />
-      <rect class="mrq-glass" x="1365" y="3653" width="350" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="3671" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="3689.5" text-anchor="middle">S</text>
-      <text class="pic-name" x="1417" y="3681" text-anchor="start">ToolNeeds</text>
-      <text class="pic-note" x="1417" y="3697" text-anchor="start">static</text>
-      <path class="cls-divide" d="M1379 3717H1701" />
-      <text class="cls-member" x="1379" y="3735" text-anchor="start">For(tool): one CapabilityRule per need</text>
-      <rect class="cls-cover" x="1365" y="4070" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1365" y="4070" width="350" height="110" rx="14" />
-      <rect class="mrq-edge" x="1389" y="4069.5" width="302" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1379" y="4088" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="4106.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1417" y="4098" text-anchor="start">GateLogMessage</text>
-      <text class="pic-note" x="1417" y="4114" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1379 4134H1701" />
-      <text class="cls-member" x="1379" y="4152" text-anchor="start">ArgumentsNotRead, CallCutOff</text>
-      <text class="cls-member" x="1379" y="4166" text-anchor="start">ToolPartFailed, ToolFailed</text>
-      <rect class="cls-cover" x="1365" y="4712" width="350" height="98" rx="14" />
-      <rect class="mrq-glass" x="1365" y="4712" width="350" height="98" rx="14" />
-      <rect class="cls-badge tone-green" x="1379" y="4724" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="4742.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1417" y="4743" text-anchor="start">ToolFailedException</text>
-      <path class="cls-divide" d="M1379 4764H1701" />
-      <text class="cls-member" x="1379" y="4782" text-anchor="start">McpException, one fixed message</text>
-      <text class="cls-member" x="1379" y="4796" text-anchor="start">no inner exception</text>
-      <rect class="cls-cover" x="1365" y="5130" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1365" y="5130" width="350" height="110" rx="14" />
-      <rect class="mrq-edge" x="1389" y="5129.5" width="302" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1379" y="5148" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1393" y="5166.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1417" y="5158" text-anchor="start">DeviceOptions</text>
-      <text class="pic-note" x="1417" y="5174" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1379 5194H1701" />
-      <text class="cls-member" x="1379" y="5212" text-anchor="start">Id = "camera"</text>
-      <text class="cls-member" x="1379" y="5226" text-anchor="start">Area, no default</text>
-      <rect class="cls-cover" x="2023" y="261" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="261" width="434" height="96" rx="14" />
-      <rect class="mrq-edge" x="2047" y="260.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="279" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="297.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="289" text-anchor="start">AngleRange</text>
-      <text class="pic-note" x="2075" y="305" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 325H2443" />
-      <text class="cls-member" x="2037" y="343" text-anchor="start">Allows(degrees)</text>
-      <rect class="cls-cover" x="2023" y="664" width="434" height="138" rx="14" />
-      <rect class="mrq-glass" x="2023" y="664" width="434" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="682" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="700.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2075" y="692" text-anchor="start">FrameStore</text>
-      <text class="pic-note" x="2075" y="708" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2037 728H2443" />
-      <text class="cls-member" x="2037" y="746" text-anchor="start">Limits</text>
-      <text class="cls-member" x="2037" y="760" text-anchor="start">TryKeep(frame, stamp, out id)</text>
-      <text class="cls-member" x="2037" y="774" text-anchor="start">TryFind(id, out frame)</text>
-      <text class="cls-member" x="2037" y="788" text-anchor="start">TryFindStamp(id, out stamp)</text>
-      <rect class="cls-cover" x="2023" y="883" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="883" width="434" height="124" rx="14" />
-      <rect class="mrq-edge" x="2047" y="882.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="901" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="919.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="911" text-anchor="start">SpeechLimits</text>
-      <text class="pic-note" x="2075" y="927" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 947H2443" />
-      <text class="cls-member" x="2037" y="965" text-anchor="start">MaxCharacters 200, Deadline 15 s</text>
-      <text class="cls-member" x="2037" y="979" text-anchor="start">Cooldown 5 s, VolumePercent 70</text>
-      <text class="cls-member" x="2037" y="993" text-anchor="start">TryAccept(text, out refusal)</text>
-      <rect class="cls-cover" x="2023" y="1102" width="434" height="110" rx="14" />
-      <rect class="mrq-glass" x="2023" y="1102" width="434" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="1120" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="1138.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2075" y="1130" text-anchor="start">SpeechTurn</text>
-      <text class="pic-note" x="2075" y="1146" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2037 1166H2443" />
-      <text class="cls-member" x="2037" y="1184" text-anchor="start">TryTake(ticket, token, out joined, out refusal)</text>
-      <text class="cls-member" x="2037" y="1198" text-anchor="start">Free()</text>
-      <rect class="cls-cover" x="2023" y="1533" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="1533" width="434" height="96" rx="14" />
-      <rect class="mrq-edge" x="2047" y="1532.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="1551" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="1569.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="2075" y="1561" text-anchor="start">ISpeaker</text>
-      <text class="pic-note" x="2075" y="1577" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M2037 1597H2443" />
-      <text class="cls-member" x="2037" y="1615" text-anchor="start">SpeakAsync(text, volume, token)</text>
-      <rect class="cls-cover" x="2023" y="1731" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="1731" width="434" height="124" rx="14" />
-      <rect class="mrq-edge" x="2047" y="1730.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="1749" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="1767.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="1759" text-anchor="start">FrameAddress</text>
-      <text class="pic-note" x="2075" y="1775" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 1795H2443" />
-      <text class="cls-member" x="2037" y="1813" text-anchor="start">Template</text>
-      <text class="cls-member" x="2037" y="1827" text-anchor="start">Write(id)</text>
-      <text class="cls-member" x="2037" y="1841" text-anchor="start">TryRead(uri, out id)</text>
-      <rect class="cls-cover" x="2023" y="1950" width="434" height="110" rx="14" />
-      <rect class="mrq-glass" x="2023" y="1950" width="434" height="110" rx="14" />
-      <rect class="mrq-edge" x="2047" y="1949.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="1968" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="1986.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="2075" y="1978" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="2075" y="1994" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M2037 2014H2443" />
-      <text class="cls-member" x="2037" y="2032" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
-      <text class="cls-member" x="2037" y="2046" text-anchor="start">CaptureAsync(token)</text>
-      <rect class="cls-cover" x="2023" y="2148" width="434" height="138" rx="14" />
-      <rect class="mrq-glass" x="2023" y="2148" width="434" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="2166" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="2184.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2075" y="2176" text-anchor="start">PresenceEvidence</text>
-      <text class="pic-note" x="2075" y="2192" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2037 2212H2443" />
-      <text class="cls-member" x="2037" y="2230" text-anchor="start">TrustNow(): before the read</text>
-      <text class="cls-member" x="2037" y="2244" text-anchor="start">KeepTrustedHalves(before, reading): PresenceReply</text>
-      <text class="cls-member" x="2037" y="2258" text-anchor="start">each half only when its sensor was ok and seen</text>
-      <text class="cls-member" x="2037" y="2272" text-anchor="start">before and after, with the same trust version</text>
-      <rect class="cls-cover" x="2023" y="2381" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="2381" width="434" height="96" rx="14" />
-      <rect class="mrq-edge" x="2047" y="2380.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="2399" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="2417.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="2075" y="2409" text-anchor="start">IPresenceSensor</text>
-      <text class="pic-note" x="2075" y="2425" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M2037 2445H2443" />
-      <text class="cls-member" x="2037" y="2463" text-anchor="start">ReadAsync(token): PresenceReading</text>
-      <rect class="cls-cover" x="2023" y="2593" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="2593" width="434" height="96" rx="14" />
-      <rect class="mrq-edge" x="2047" y="2592.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="2611" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="2629.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="2075" y="2621" text-anchor="start">IThermalSensor</text>
-      <text class="pic-note" x="2075" y="2637" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M2037 2657H2443" />
-      <text class="cls-member" x="2037" y="2675" text-anchor="start">FindHotspotsAsync(token)</text>
-      <rect class="cls-cover" x="2023" y="2805" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="2805" width="434" height="96" rx="14" />
-      <rect class="mrq-edge" x="2047" y="2804.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="2823" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="2841.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="2833" text-anchor="start">ThermalReading</text>
-      <text class="pic-note" x="2075" y="2849" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 2869H2443" />
-      <text class="cls-member" x="2037" y="2887" text-anchor="start">Hotspots</text>
-      <rect class="cls-cover" x="2023" y="2989" width="434" height="152" rx="14" />
-      <rect class="mrq-glass" x="2023" y="2989" width="434" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="3007" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3025.5" text-anchor="middle">S</text>
-      <text class="pic-name" x="2075" y="3017" text-anchor="start">AdmittedCall</text>
-      <text class="pic-note" x="2075" y="3033" text-anchor="start">static</text>
-      <path class="cls-divide" d="M2037 3053H2443" />
-      <text class="cls-member" x="2037" y="3071" text-anchor="start">Admit(call, ticket)</text>
-      <text class="cls-member" x="2037" y="3085" text-anchor="start">TicketOf(call)</text>
-      <text class="cls-member" x="2037" y="3099" text-anchor="start">TryFindTicket(call, tool, out ticket, out refusal): marks</text>
-      <text class="cls-member" x="2037" y="3113" text-anchor="start">  it begun first</text>
-      <text class="cls-member" x="2037" y="3127" text-anchor="start">HasBegun(call)</text>
-      <rect class="cls-cover" x="2023" y="3215" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="3215" width="434" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="3233" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3251.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2075" y="3243" text-anchor="start">CameraWork</text>
-      <text class="pic-note" x="2075" y="3259" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2037 3279H2443" />
-      <text class="cls-member" x="2037" y="3297" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
-      <text class="cls-member" x="2037" y="3311" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
-      <text class="cls-member" x="2037" y="3325" text-anchor="start">Free()</text>
-      <rect class="cls-cover" x="2023" y="3420" width="434" height="138" rx="14" />
-      <rect class="mrq-glass" x="2023" y="3420" width="434" height="138" rx="14" />
-      <rect class="mrq-edge" x="2047" y="3419.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="3438" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3456.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2075" y="3448" text-anchor="start">CameraOptions</text>
-      <text class="pic-note" x="2075" y="3464" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2037 3484H2443" />
-      <text class="cls-member" x="2037" y="3502" text-anchor="start">Pan: AngleRangeOptions</text>
-      <text class="cls-member" x="2037" y="3516" text-anchor="start">Tilt: AngleRangeOptions</text>
-      <text class="cls-member" x="2037" y="3530" text-anchor="start">ToReach(): AimReach</text>
-      <text class="cls-member" x="2037" y="3544" text-anchor="start">KeysOf(axis): AxisKeys</text>
-      <rect class="cls-cover" x="2023" y="3653" width="434" height="96" rx="14" />
-      <rect class="mrq-glass" x="2023" y="3653" width="434" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="3671" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3689.5" text-anchor="middle">S</text>
-      <text class="pic-name" x="2075" y="3681" text-anchor="start">ResourceNotFound</text>
-      <text class="pic-note" x="2075" y="3697" text-anchor="start">static</text>
-      <path class="cls-divide" d="M2037 3717H2443" />
-      <text class="cls-member" x="2037" y="3735" text-anchor="start">For(uri, version): the SDK's own not-found</text>
-      <rect class="cls-cover" x="2023" y="3851" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="3851" width="434" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="2037" y="3869" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="3887.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2075" y="3879" text-anchor="start">StartupSignal</text>
-      <text class="pic-note" x="2075" y="3895" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2037 3915H2443" />
-      <text class="cls-member" x="2037" y="3933" text-anchor="start">IsOpen</text>
-      <text class="cls-member" x="2037" y="3947" text-anchor="start">Open(), internal, for the service alone</text>
-      <text class="cls-member" x="2037" y="3961" text-anchor="start">WaitUntilOpenAsync(token)</text>
-      <rect class="cls-cover" x="2023" y="4063" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="2023" y="4063" width="434" height="124" rx="14" />
-      <rect class="mrq-edge" x="2047" y="4062.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="4081" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="4099.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="2075" y="4091" text-anchor="start">SettingsMessage</text>
-      <text class="pic-note" x="2075" y="4107" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M2037 4127H2443" />
-      <text class="cls-member" x="2037" y="4145" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutHome</text>
-      <text class="cls-member" x="2037" y="4159" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
-      <text class="cls-member" x="2037" y="4173" text-anchor="start">AreaMissing, AreaNotPlain</text>
-      <rect class="cls-cover" x="2023" y="4692" width="434" height="138" rx="14" />
-      <rect class="mrq-glass" x="2023" y="4692" width="434" height="138" rx="14" />
-      <rect class="mrq-edge" x="2047" y="4691.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2037" y="4710" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2051" y="4728.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="2075" y="4720" text-anchor="start">GateMessage</text>
-      <text class="pic-note" x="2075" y="4736" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M2037 4756H2443" />
-      <text class="cls-member" x="2037" y="4774" text-anchor="start">NotAdmitted, StateRefused, NotATool</text>
-      <text class="cls-member" x="2037" y="4788" text-anchor="start">PartsNotOk, PartNotOk</text>
-      <text class="cls-member" x="2037" y="4802" text-anchor="start">ArgumentsUnreadable</text>
-      <text class="cls-member" x="2037" y="4816" text-anchor="start">StateChangedDuringCall, ToolFailed</text>
-      <rect class="cls-cover" x="2637" y="678" width="343" height="110" rx="14" />
-      <rect class="mrq-glass" x="2637" y="678" width="343" height="110" rx="14" />
-      <rect class="mrq-edge" x="2661" y="677.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="696" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="714.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2689" y="706" text-anchor="start">FrameStamp</text>
-      <text class="pic-note" x="2689" y="722" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2651 742H2966" />
-      <text class="cls-member" x="2651" y="760" text-anchor="start">State, Generation: from the admitting ticket</text>
-      <text class="cls-member" x="2651" y="774" text-anchor="start">Of(ticket)</text>
-      <rect class="cls-cover" x="2637" y="1102" width="343" height="110" rx="14" />
-      <rect class="mrq-glass" x="2637" y="1102" width="343" height="110" rx="14" />
-      <rect class="mrq-edge" x="2661" y="1101.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="1120" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="1138.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="2689" y="1130" text-anchor="start">SpeechToolMessage</text>
-      <text class="pic-note" x="2689" y="1146" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M2651 1166H2966" />
-      <text class="cls-member" x="2651" y="1184" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
-      <text class="cls-member" x="2651" y="1198" text-anchor="start">Speaking, CoolingDown, CutOff, Spoken</text>
-      <rect class="cls-cover" x="2637" y="2162" width="343" height="110" rx="14" />
-      <rect class="mrq-glass" x="2637" y="2162" width="343" height="110" rx="14" />
-      <rect class="mrq-edge" x="2661" y="2161.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="2180" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="2198.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2689" y="2190" text-anchor="start">PresenceReply</text>
-      <text class="pic-note" x="2689" y="2206" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2651 2226H2966" />
-      <text class="cls-member" x="2651" y="2244" text-anchor="start">Radar, Heat, LeftOut, Unseen,</text>
-      <text class="cls-member" x="2651" y="2258" text-anchor="start">ChangedDuringRead</text>
-      <rect class="cls-cover" x="2637" y="2996" width="343" height="138" rx="14" />
-      <rect class="mrq-glass" x="2637" y="2996" width="343" height="138" rx="14" />
-      <rect class="mrq-edge" x="2661" y="2995.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="3014" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="3032.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2689" y="3024" text-anchor="start">StateTicket</text>
-      <text class="pic-note" x="2689" y="3040" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2651 3060H2966" />
-      <text class="cls-member" x="2651" y="3078" text-anchor="start">Generation</text>
-      <text class="cls-member" x="2651" y="3092" text-anchor="start">State: OperatingState</text>
-      <text class="cls-member" x="2651" y="3106" text-anchor="start">Since: when the state began</text>
-      <text class="cls-member" x="2651" y="3120" text-anchor="start">Lease: CancellationToken</text>
-      <rect class="cls-cover" x="2637" y="3215" width="343" height="124" rx="14" />
-      <rect class="mrq-glass" x="2637" y="3215" width="343" height="124" rx="14" />
-      <rect class="mrq-edge" x="2661" y="3214.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="3233" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="3251.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2689" y="3243" text-anchor="start">CameraJob</text>
-      <text class="pic-note" x="2689" y="3259" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2651 3279H2966" />
-      <text class="cls-member" x="2651" y="3297" text-anchor="start">Capture</text>
-      <text class="cls-member" x="2651" y="3311" text-anchor="start">AimAt(aim), Move(axis, degrees)</text>
-      <text class="cls-member" x="2651" y="3325" text-anchor="start">Aiming(aim), Moving(axis, degrees), Capturing</text>
-      <rect class="cls-cover" x="2637" y="3434" width="343" height="110" rx="14" />
-      <rect class="mrq-glass" x="2637" y="3434" width="343" height="110" rx="14" />
-      <rect class="mrq-edge" x="2661" y="3433.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="3452" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="3470.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="2689" y="3462" text-anchor="start">CameraBusy</text>
-      <text class="pic-note" x="2689" y="3478" text-anchor="start">record</text>
-      <path class="cls-divide" d="M2651 3498H2966" />
-      <text class="cls-member" x="2651" y="3516" text-anchor="start">UnderWay</text>
-      <text class="cls-member" x="2651" y="3530" text-anchor="start">Refusal()</text>
-      <rect class="cls-cover" x="2637" y="4077" width="343" height="96" rx="14" />
-      <rect class="mrq-glass" x="2637" y="4077" width="343" height="96" rx="14" />
-      <rect class="mrq-edge" x="2661" y="4076.5" width="295" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="2651" y="4095" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2665" y="4113.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="2689" y="4105" text-anchor="start">ReadMessage</text>
-      <text class="pic-note" x="2689" y="4121" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M2651 4141H2966" />
-      <text class="cls-member" x="2651" y="4159" text-anchor="start">ResourceNotFound, NoReadRule</text>
-      <rect class="cls-cover" x="3040" y="1724" width="308" height="138" rx="14" />
-      <rect class="mrq-glass" x="3040" y="1724" width="308" height="138" rx="14" />
-      <rect class="mrq-edge" x="3064" y="1723.5" width="260" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="3054" y="1742" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3068" y="1760.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="3092" y="1752" text-anchor="start">CameraToolMessage</text>
-      <text class="pic-note" x="3092" y="1768" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M3054 1788H3334" />
-      <text class="cls-member" x="3054" y="1806" text-anchor="start">AimPastLimit, CameraAimed, CameraTurning</text>
-      <text class="cls-member" x="3054" y="1820" text-anchor="start">CameraAiming</text>
-      <text class="cls-member" x="3054" y="1834" text-anchor="start">CameraCapturing, StateChanged</text>
-      <text class="cls-member" x="3054" y="1848" text-anchor="start">FrameTooLarge, FrameTaken</text>
+      <path class="cls-line uses" d="M245 2991L317 2991" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M653 2991L749 2991" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 1410.5Q2343 1434.5 2367 1434.5L2433 1434.5L2867 1434.5L2915 1434.5Q2939 1434.5 2939 1458.5L2939 1509Q2939 1533 2963 1533L3029 1533" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2867 1311L2933 1311Q2957 1311 2957 1335L2957 1491Q2957 1515 2981 1515L3029 1515" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2867 1551L3029 1551" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 2718Q2325 2742 2349 2742L2433 2742" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 366Q1151 342 1175 342L1223 342L1601 342L1811 342" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 2535Q1151 2511 1175 2511L1223 2511" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3687Q1151 3711 1175 3711L1223 3711" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 2751L1661 2751Q1685 2751 1685 2775L1685 4407Q1685 4431 1709 4431L1811 4431L2161 4431L2433 4431" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3711L1643 3711Q1667 3711 1667 3735L1667 4425Q1667 4449 1691 4449L1811 4449L2161 4449L2433 4449" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 3951L2211 3951Q2235 3951 2235 3975L2235 4389Q2235 4413 2259 4413L2433 4413" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 2991L1811 2991L2161 2991L2247 2991Q2271 2991 2271 3015L2271 4176Q2271 4200 2295 4200L2433 4200" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 2784Q1703 2760 1727 2760L1811 2760" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 2751L2265 2751Q2289 2751 2289 2775L2289 4158Q2289 4182 2313 4182L2433 4182" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 6096Q1151 6120 1175 6120L1223 6120L1601 6120L1811 6120" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3927Q1151 3951 1175 3951L1223 3951" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3951L1625 3951Q1649 3951 1649 3975L1649 6078Q1649 6102 1673 6102L1811 6102" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3951L1625 3951Q1649 3951 1649 3975L1649 4054Q1649 4078 1673 4078L1811 4078L2161 4078L2193 4078Q2217 4078 2217 4102L2217 4896Q2217 4920 2241 4920L2433 4920" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 2751L2265 2751Q2289 2751 2289 2775L2289 4878Q2289 4902 2313 4902L2433 4902" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 606Q1151 582 1175 582L1223 582L1601 582L1811 582" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 2751L1661 2751Q1685 2751 1685 2727L1685 384Q1685 360 1709 360L1811 360" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 2751L1661 2751Q1685 2751 1685 2727L1685 624Q1685 600 1709 600L1811 600" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 1071L2337 1071Q2361 1071 2361 1047L2361 844.5Q2361 820.5 2385 820.5L2433 820.5L2867 820.5L3029 820.5L3372 820.5L3387 820.5Q3402 820.5 3402 805.5L3402 615Q3402 600 3417 600L3432 600" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M3372 351L3387 351Q3402 351 3402 366L3402 567Q3402 582 3417 582L3432 582" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 1791L2283 1791Q2307 1791 2307 1815L2307 3918Q2307 3942 2331 3942L2433 3942" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3231L1811 3231L2161 3231L2229 3231Q2253 3231 2253 3255L2253 3936Q2253 3960 2277 3960L2433 3960" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3231L1715 3231Q1739 3231 1739 3255L1739 3327Q1739 3351 1763 3351L1811 3351L2161 3351L2433 3351L2867 3351L2933 3351Q2957 3351 2957 3375L2957 4176Q2957 4200 2981 4200L3029 4200" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2867 3951L2915 3951Q2939 3951 2939 3975L2939 4158Q2939 4182 2963 4182L3029 4182" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2867 2991L3029 2991" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3471L1811 3471" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3471L1697 3471Q1721 3471 1721 3495L1721 4167Q1721 4191 1745 4191L1811 4191" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3471L1697 3471Q1721 3471 1721 3447L1721 3042Q1721 3018 1745 3018L1811 3018L2161 3018L2433 3018" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3471L1697 3471Q1721 3471 1721 3495L1721 5616Q1721 5640 1745 5640L1811 5640L2161 5640L2433 5640" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1601 3471L1697 3471Q1721 3471 1721 3495L1721 4887Q1721 4911 1745 4911L1811 4911" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 5391L2193 5391Q2217 5391 2217 5415L2217 5598Q2217 5622 2241 5622L2433 5622" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 2940Q2361 2964 2385 2964L2433 2964" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 2976Q2325 3000 2349 3000L2433 3000" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 2958Q2343 2982 2367 2982L2433 2982" marker-end="url(#open)" />
+      <path class="cls-line creates" d="M653 2991L665 2991Q677 2991 677 3003L677 5856Q677 5880 701 5880L749 5880L1127 5880L1223 5880L1601 5880L1811 5880" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M653 2991L665 2991Q677 2991 677 3003L677 5856Q677 5880 701 5880L749 5880L1127 5880L1223 5880L1601 5880L1811 5880" />
+      <path class="cls-line creates" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 1575Q1151 1551 1175 1551L1223 1551" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 1575Q1151 1551 1175 1551L1223 1551" />
+      <path class="cls-line creates" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 2775Q1151 2751 1175 2751L1223 2751" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 2775Q1151 2751 1175 2751L1223 2751" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1095Q1703 1071 1727 1071L1811 1071" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1095Q1703 1071 1727 1071L1811 1071" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 2535Q1703 2511 1727 2511L1811 2511" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 2535Q1703 2511 1727 2511L1811 2511" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1335Q1703 1311 1727 1311L1811 1311" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1335Q1703 1311 1727 1311L1811 1311" />
+      <path class="cls-line creates" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3687Q2325 3711 2349 3711L2433 3711" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3687Q2325 3711 2349 3711L2433 3711" />
+      <path class="cls-line creates" d="M1601 2991L1811 2991L2161 2991L2211 2991Q2235 2991 2235 2967L2235 2784Q2235 2760 2259 2760L2433 2760" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1811 2991L2161 2991L2211 2991Q2235 2991 2235 2967L2235 2784Q2235 2760 2259 2760L2433 2760" />
+      <path class="cls-line creates" d="M2867 2751L3029 2751" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M2867 2751L3029 2751" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 3015L1703 3918Q1703 3942 1727 3942L1811 3942" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 3015L1703 3918Q1703 3942 1727 3942L1811 3942" />
+      <path class="cls-line creates" d="M2867 111L2915 111Q2939 111 2939 135L2939 327Q2939 351 2963 351L3029 351" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M2867 111L2915 111Q2939 111 2939 135L2939 327Q2939 351 2963 351L3029 351" />
+      <path class="cls-line creates" d="M1601 2991L1811 2991L2161 2991L2193 2991Q2217 2991 2217 2967L2217 1113Q2217 1089 2241 1089L2433 1089" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1811 2991L2161 2991L2193 2991Q2217 2991 2217 2967L2217 1113Q2217 1089 2241 1089L2433 1089" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 2304Q1703 2280 1727 2280L1811 2280L2161 2280L2320.5 2280Q2325 2280 2325 2284.5L2325 2284.5Q2325 2289 2329.5 2289L2433 2289" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 2304Q1703 2280 1727 2280L1811 2280L2161 2280L2320.5 2280Q2325 2280 2325 2284.5L2325 2284.5Q2325 2289 2329.5 2289L2433 2289" />
+      <path class="cls-line creates" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1815Q1703 1791 1727 1791L1811 1791" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 2967L1703 1815Q1703 1791 1727 1791L1811 1791" />
+      <path class="cls-line creates" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 1134Q2361 1158 2385 1158L2433 1158L2867 1158L2915 1158Q2939 1158 2939 1134L2939 1113Q2939 1089 2963 1089L3029 1089" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 1134Q2361 1158 2385 1158L2433 1158L2867 1158L2915 1158Q2939 1158 2939 1134L2939 1113Q2939 1089 2963 1089L3029 1089" />
+      <path class="cls-line creates" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3207Q1151 3231 1175 3231L1223 3231" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3207Q1151 3231 1175 3231L1223 3231" />
+      <path class="cls-line creates" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 126Q1151 102 1175 102L1223 102L1601 102L1811 102L2161 102L2433 102" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1127 2991L1139 2991Q1151 2991 1151 2979L1151 126Q1151 102 1175 102L1223 102L1601 102L1811 102L2161 102L2433 102" />
+      <path class="cls-line creates" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3447Q1151 3471 1175 3471L1223 3471" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1127 2991L1139 2991Q1151 2991 1151 3003L1151 3447Q1151 3471 1175 3471L1223 3471" />
+      <path class="cls-line creates" d="M1601 3471L1697 3471Q1721 3471 1721 3495L1721 5367Q1721 5391 1745 5391L1811 5391" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1601 3471L1697 3471Q1721 3471 1721 3495L1721 5367Q1721 5391 1745 5391L1811 5391" />
+      <path class="cls-line holds" d="M1601 2991L1679 2991Q1703 2991 1703 3015L1703 5838Q1703 5862 1727 5862L1811 5862" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1601 2991L1679 2991Q1703 2991 1703 3015L1703 5838Q1703 5862 1727 5862L1811 5862" />
+      <path class="cls-line holds" d="M2161 1311L2433 1311" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1311L2433 1311" />
+      <path class="cls-line holds" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 1527Q2343 1551 2367 1551L2433 1551" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 1527Q2343 1551 2367 1551L2433 1551" />
+      <path class="cls-line holds" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 2007Q2343 2031 2367 2031L2433 2031" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1311L2319 1311Q2343 1311 2343 1335L2343 2007Q2343 2031 2367 2031L2433 2031" />
+      <path class="cls-line holds" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3198Q2325 3222 2349 3222L2433 3222" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3198Q2325 3222 2349 3222L2433 3222" />
+      <path class="cls-line holds" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3447Q2325 3471 2349 3471L2433 3471" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 2511L2301 2511Q2325 2511 2325 2535L2325 3447Q2325 3471 2349 3471L2433 3471" />
+      <path class="cls-line holds" d="M2161 2751L2265 2751Q2289 2751 2289 2727L2289 2544Q2289 2520 2313 2520L2433 2520" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 2751L2265 2751Q2289 2751 2289 2727L2289 2544Q2289 2520 2313 2520L2433 2520" />
+      <path class="cls-line holds" d="M2161 1071L2337 1071Q2361 1071 2361 1047L2361 615Q2361 591 2385 591L2433 591" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1071L2337 1071Q2361 1071 2361 1047L2361 615Q2361 591 2385 591L2433 591" />
+      <path class="cls-line holds" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 2478Q2361 2502 2385 2502L2433 2502" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 2478Q2361 2502 2385 2502L2433 2502" />
+      <path class="cls-line holds" d="M2161 1071L2337 1071Q2361 1071 2361 1047L2361 144Q2361 120 2385 120L2433 120" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1071L2337 1071Q2361 1071 2361 1047L2361 144Q2361 120 2385 120L2433 120" />
+      <path class="cls-line holds" d="M2161 1071L2433 1071" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1071L2433 1071" />
+      <path class="cls-line holds" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 2229Q2361 2253 2385 2253L2433 2253" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1071L2337 1071Q2361 1071 2361 1095L2361 2229Q2361 2253 2385 2253L2433 2253" />
+      <path class="cls-line holds" d="M2867 111L3029 111" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2867 111L3029 111" />
+      <path class="cls-line holds" d="M1127 2991L1223 2991" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1127 2991L1223 2991" />
+      <path class="cls-line holds" d="M2161 1791L2283 1791Q2307 1791 2307 1767L2307 1131Q2307 1107 2331 1107L2433 1107" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1791L2283 1791Q2307 1791 2307 1767L2307 1131Q2307 1107 2331 1107L2433 1107" />
+      <path class="cls-line holds" d="M2161 1791L2283 1791Q2307 1791 2307 1815L2307 2247Q2307 2271 2331 2271L2433 2271" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2161 1791L2283 1791Q2307 1791 2307 1815L2307 2247Q2307 2271 2331 2271L2433 2271" />
+      <path class="cls-line holds" d="M2867 1071L3029 1071" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2867 1071L3029 1071" />
+      <rect class="pic-pill cls-chip uses" x="251" y="2982" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="269" y="2994" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="695" y="2982" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="713" y="2994" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="684.5" y="5871" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="713" y="5883" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="1158.5" y="1542" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1187" y="1554" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="1753.5" y="5853" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1775" y="5865" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="1746.5" y="1062" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1775" y="1074" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="2375.5" y="1302" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2397" y="1314" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="2379" y="1425.5" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2397" y="1437.5" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="2375.5" y="3213" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2397" y="3225" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="2368.5" y="3702" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2397" y="3714" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="2379" y="2733" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2397" y="2745" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="2874.5" y="2742" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2903" y="2754" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="1169" y="333" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1187" y="345" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="1625" y="2742" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1643" y="2754" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="1757" y="2982" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1775" y="2994" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="2203.5" y="2742" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2225" y="2754" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="2375.5" y="582" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2397" y="594" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="2379" y="811.5" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2397" y="823.5" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="2971.5" y="102" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2993" y="114" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="2964.5" y="342" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2993" y="354" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="1165.5" y="2982" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1187" y="2994" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="2216" y="1782" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2234" y="1794" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="2885" y="1062" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2906.5" y="1074" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="2368.5" y="1149" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="2397" y="1161" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="2885" y="2982" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2903" y="2994" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="1757" y="3462" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1775" y="3474" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="1746.5" y="5382" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1775" y="5394" text-anchor="middle">creates</text>
+      <rect class="cls-cover" x="0" y="2929" width="245" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="2929" width="245" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2947" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2965.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2957" text-anchor="start">Program</text>
+      <text class="pic-note" x="52" y="2973" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2993H231" />
+      <text class="cls-member" x="14" y="3011" text-anchor="start">the pretend event flow,</text>
+      <text class="cls-member" x="14" y="3025" text-anchor="start">then CameraComposition.Compose,</text>
+      <text class="cls-member" x="14" y="3039" text-anchor="start">Build, RunAsync</text>
+      <rect class="cls-cover" x="317" y="2929" width="336" height="124" rx="14" />
+      <rect class="mrq-glass" x="317" y="2929" width="336" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="331" y="2947" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="345" y="2965.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="369" y="2957" text-anchor="start">CameraComposition</text>
+      <text class="pic-note" x="369" y="2973" text-anchor="start">static</text>
+      <path class="cls-divide" d="M331 2993H639" />
+      <text class="cls-member" x="331" y="3011" text-anchor="start">Compose(args, flow): Create for the camera,</text>
+      <text class="cls-member" x="331" y="3025" text-anchor="start">the four pretend parts, the lights' driver</text>
+      <text class="cls-member" x="331" y="3039" text-anchor="start">over the pretend hardware, the flow</text>
+      <rect class="cls-cover" x="749" y="2880" width="378" height="222" rx="14" />
+      <rect class="mrq-glass" x="749" y="2880" width="378" height="222" rx="14" />
+      <rect class="cls-badge tone-green" x="763" y="2898" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="777" y="2916.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="801" y="2908" text-anchor="start">DeviceServiceBuilder</text>
+      <text class="pic-note" x="801" y="2924" text-anchor="start">class</text>
+      <path class="cls-divide" d="M763 2944H1113" />
+      <text class="cls-member" x="763" y="2962" text-anchor="start">Create(profile, args)</text>
+      <text class="cls-member" x="763" y="2976" text-anchor="start">WithCamera(camera)</text>
+      <text class="cls-member" x="763" y="2990" text-anchor="start">WithPresenceSensor(presence)</text>
+      <text class="cls-member" x="763" y="3004" text-anchor="start">WithThermalSensor(thermal)</text>
+      <text class="cls-member" x="763" y="3018" text-anchor="start">WithSpeaker(speaker)</text>
+      <text class="cls-member" x="763" y="3032" text-anchor="start">WithEventFlow(flow)</text>
+      <text class="cls-member" x="763" y="3046" text-anchor="start">WithInfraredLights(make: LightsInputs to lights)</text>
+      <text class="cls-member" x="763" y="3060" text-anchor="start">WithWebHost(change), internal, for the tests</text>
+      <text class="cls-member" x="763" y="3074" text-anchor="start">WithHistoryWriter(writer), internal, for the tests</text>
+      <text class="cls-member" x="763" y="3088" text-anchor="start">Build()</text>
+      <rect class="cls-cover" x="1223" y="1489" width="378" height="124" rx="14" />
+      <rect class="mrq-glass" x="1223" y="1489" width="378" height="124" rx="14" />
+      <rect class="mrq-edge" x="1247" y="1488.5" width="330" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1237" y="1507" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="1525.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1275" y="1517" text-anchor="start">LightsInputs</text>
+      <text class="pic-note" x="1275" y="1533" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1237 1553H1587" />
+      <text class="cls-member" x="1237" y="1571" text-anchor="start">Journal: the ProtectionLog</text>
+      <text class="cls-member" x="1237" y="1585" text-anchor="start">History: Lights:HistoryFolder and its writer</text>
+      <text class="cls-member" x="1237" y="1599" text-anchor="start">Time</text>
+      <rect class="cls-cover" x="1223" y="2463" width="378" height="96" rx="14" />
+      <rect class="mrq-glass" x="1223" y="2463" width="378" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="2481" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="2499.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="2491" text-anchor="start">OriginGuard</text>
+      <text class="pic-note" x="1275" y="2507" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1237 2527H1587" />
+      <text class="cls-member" x="1237" y="2545" text-anchor="start">InvokeAsync(context)</text>
+      <rect class="cls-cover" x="1223" y="2689" width="378" height="124" rx="14" />
+      <rect class="mrq-glass" x="1223" y="2689" width="378" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="2707" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="2725.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="2717" text-anchor="start">DeviceService</text>
+      <text class="pic-note" x="1275" y="2733" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1237 2753H1587" />
+      <text class="cls-member" x="1237" y="2771" text-anchor="start">StartAsync()</text>
+      <text class="cls-member" x="1237" y="2785" text-anchor="start">RunAsync()</text>
+      <text class="cls-member" x="1237" y="2799" text-anchor="start">DisposeAsync()</text>
+      <rect class="cls-cover" x="1223" y="2915" width="378" height="152" rx="14" />
+      <rect class="mrq-glass" x="1223" y="2915" width="378" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="2933" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="2951.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="2943" text-anchor="start">FittedParts</text>
+      <text class="pic-note" x="1275" y="2959" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1237 2979H1587" />
+      <text class="cls-member" x="1237" y="2997" text-anchor="start">Parts, CameraLacksEventFlow</text>
+      <text class="cls-member" x="1237" y="3011" text-anchor="start">FitCamera, FitPresenceSensor,</text>
+      <text class="cls-member" x="1237" y="3025" text-anchor="start">FitThermalSensor, FitSpeaker,</text>
+      <text class="cls-member" x="1237" y="3039" text-anchor="start">FitInfraredLights, FitEventFlow</text>
+      <text class="cls-member" x="1237" y="3053" text-anchor="start">Register(services, profile)</text>
+      <rect class="cls-cover" x="1223" y="3182" width="378" height="98" rx="14" />
+      <rect class="mrq-glass" x="1223" y="3182" width="378" height="98" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="3194" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="3212.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="3213" text-anchor="start">ReadGate</text>
+      <path class="cls-divide" d="M1237 3234H1587" />
+      <text class="cls-member" x="1237" y="3252" text-anchor="start">Guard(next): the read filter</text>
+      <text class="cls-member" x="1237" y="3266" text-anchor="start">Allows(resource, state): a picture in every state</text>
+      <rect class="cls-cover" x="1223" y="3415" width="378" height="112" rx="14" />
+      <rect class="mrq-glass" x="1223" y="3415" width="378" height="112" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="3427" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="3445.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="3446" text-anchor="start">ToolGate</text>
+      <path class="cls-divide" d="M1237 3467H1587" />
+      <text class="cls-member" x="1237" y="3485" text-anchor="start">Guard(next): the call filter</text>
+      <text class="cls-member" x="1237" y="3499" text-anchor="start">-TryAdmit(call, out tool, out ticket, out refused)</text>
+      <text class="cls-member" x="1237" y="3513" text-anchor="start">-Settle(tool, ticket, begun, failure, token)</text>
+      <rect class="cls-cover" x="1223" y="3656" width="378" height="110" rx="14" />
+      <rect class="mrq-glass" x="1223" y="3656" width="378" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="3674" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="3692.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="3684" text-anchor="start">StartupGate</text>
+      <text class="pic-note" x="1275" y="3700" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1237 3720H1587" />
+      <text class="cls-member" x="1237" y="3738" text-anchor="start">InvokeAsync(context, next)</text>
+      <text class="cls-member" x="1237" y="3752" text-anchor="start">503 until the signal is open</text>
+      <rect class="cls-cover" x="1223" y="3903" width="378" height="96" rx="14" />
+      <rect class="mrq-glass" x="1223" y="3903" width="378" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="1237" y="3921" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1251" y="3939.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1275" y="3931" text-anchor="start">DeviceOptionsValidator</text>
+      <text class="pic-note" x="1275" y="3947" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1237 3967H1587" />
+      <text class="cls-member" x="1237" y="3985" text-anchor="start">Validate(name, options)</text>
+      <rect class="cls-cover" x="1811" y="296" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="296" width="350" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="314" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="332.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="1863" y="324" text-anchor="start">LoopbackGuard</text>
+      <text class="pic-note" x="1863" y="340" text-anchor="start">static</text>
+      <path class="cls-divide" d="M1825 360H2147" />
+      <text class="cls-member" x="1825" y="378" text-anchor="start">TryFindOpeningSetting(configuration)</text>
+      <text class="cls-member" x="1825" y="392" text-anchor="start">TryFindOutsideAddress(addresses)</text>
+      <rect class="cls-cover" x="1811" y="529" width="350" height="124" rx="14" />
+      <rect class="mrq-glass" x="1811" y="529" width="350" height="124" rx="14" />
+      <rect class="mrq-edge" x="1835" y="528.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1825" y="547" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="565.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1863" y="557" text-anchor="start">DeviceServiceStartMessage</text>
+      <text class="pic-note" x="1863" y="573" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1825 593H2147" />
+      <text class="cls-member" x="1825" y="611" text-anchor="start">RequiredPartMissing, RequiredCapabilityMissing</text>
+      <text class="cls-member" x="1825" y="625" text-anchor="start">OpeningSetting, AddressNotLoopback</text>
+      <text class="cls-member" x="1825" y="639" text-anchor="start">NoAddressToCheck</text>
+      <rect class="cls-cover" x="1811" y="995" width="350" height="152" rx="14" />
+      <rect class="mrq-glass" x="1811" y="995" width="350" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="1013" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="1031.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="1023" text-anchor="start">CameraTools</text>
+      <text class="pic-note" x="1863" y="1039" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 1059H2147" />
+      <text class="cls-member" x="1825" y="1077" text-anchor="start">ServerTools</text>
+      <text class="cls-member" x="1825" y="1091" text-anchor="start">SetPanAsync(degrees, call, token)</text>
+      <text class="cls-member" x="1825" y="1105" text-anchor="start">SetTiltAsync(degrees, call, token)</text>
+      <text class="cls-member" x="1825" y="1119" text-anchor="start">-MoveAsync(axis, tool, degrees, call, token)</text>
+      <text class="cls-member" x="1825" y="1133" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <rect class="cls-cover" x="1811" y="1256" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="1256" width="350" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="1274" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="1292.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="1284" text-anchor="start">SpeechTools</text>
+      <text class="pic-note" x="1863" y="1300" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 1320H2147" />
+      <text class="cls-member" x="1825" y="1338" text-anchor="start">ServerTools</text>
+      <text class="cls-member" x="1825" y="1352" text-anchor="start">SpeakAsync(text, call, token)</text>
+      <rect class="cls-cover" x="1811" y="1736" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="1736" width="350" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="1754" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="1772.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="1764" text-anchor="start">FrameResource</text>
+      <text class="pic-note" x="1863" y="1780" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 1800H2147" />
+      <text class="cls-member" x="1825" y="1818" text-anchor="start">IsMatch(uri)</text>
+      <text class="cls-member" x="1825" y="1832" text-anchor="start">ReadAsync(request, token)</text>
+      <rect class="cls-cover" x="1811" y="2442" width="350" height="138" rx="14" />
+      <rect class="mrq-glass" x="1811" y="2442" width="350" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="2460" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="2478.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="2470" text-anchor="start">SensorTools</text>
+      <text class="pic-note" x="1863" y="2486" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 2506H2147" />
+      <text class="cls-member" x="1825" y="2524" text-anchor="start">ServerTools, one per sensor given</text>
+      <text class="cls-member" x="1825" y="2538" text-anchor="start">GetPresenceAsync(call, token)</text>
+      <text class="cls-member" x="1825" y="2552" text-anchor="start">each half kept by PresenceEvidence</text>
+      <text class="cls-member" x="1825" y="2566" text-anchor="start">GetHotspotsAsync(call, token)</text>
+      <rect class="cls-cover" x="1811" y="2703" width="350" height="96" rx="14" />
+      <rect class="mrq-glass" x="1811" y="2703" width="350" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="2721" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="2739.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="2731" text-anchor="start">CameraOptionsValidator</text>
+      <text class="pic-note" x="1863" y="2747" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 2767H2147" />
+      <text class="cls-member" x="1825" y="2785" text-anchor="start">Validate(name, options)</text>
+      <rect class="cls-cover" x="1811" y="3415" width="350" height="112" rx="14" />
+      <rect class="mrq-glass" x="1811" y="3415" width="350" height="112" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="3427" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="3445.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="3446" text-anchor="start">CallPermissions</text>
+      <path class="cls-divide" d="M1825 3467H2147" />
+      <text class="cls-member" x="1825" y="3485" text-anchor="start">Camera: none always allowed</text>
+      <text class="cls-member" x="1825" y="3499" text-anchor="start">AlwaysAllowed</text>
+      <text class="cls-member" x="1825" y="3513" text-anchor="start">Allows(state, tool)</text>
+      <rect class="cls-cover" x="1811" y="3889" width="350" height="124" rx="14" />
+      <rect class="mrq-glass" x="1811" y="3889" width="350" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="3907" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="3925.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="3917" text-anchor="start">CameraController</text>
+      <text class="pic-note" x="1863" y="3933" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1825 3953H2147" />
+      <text class="cls-member" x="1825" y="3971" text-anchor="start">a background service: the camera's</text>
+      <text class="cls-member" x="1825" y="3985" text-anchor="start">states, once the signal is open</text>
+      <text class="cls-member" x="1825" y="3999" text-anchor="start">the controller picture shows it</text>
+      <rect class="cls-cover" x="1811" y="4143" width="350" height="96" rx="14" />
+      <rect class="mrq-glass" x="1811" y="4143" width="350" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="4161" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="4179.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="1863" y="4171" text-anchor="start">ToolNeeds</text>
+      <text class="pic-note" x="1863" y="4187" text-anchor="start">static</text>
+      <path class="cls-divide" d="M1825 4207H2147" />
+      <text class="cls-member" x="1825" y="4225" text-anchor="start">For(tool): one CapabilityRule per need</text>
+      <rect class="cls-cover" x="1811" y="4856" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="4856" width="350" height="110" rx="14" />
+      <rect class="mrq-edge" x="1835" y="4855.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1825" y="4874" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="4892.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1863" y="4884" text-anchor="start">GateLogMessage</text>
+      <text class="pic-note" x="1863" y="4900" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1825 4920H2147" />
+      <text class="cls-member" x="1825" y="4938" text-anchor="start">ArgumentsNotRead, CallCutOff</text>
+      <text class="cls-member" x="1825" y="4952" text-anchor="start">ToolPartFailed, ToolFailed</text>
+      <rect class="cls-cover" x="1811" y="5342" width="350" height="98" rx="14" />
+      <rect class="mrq-glass" x="1811" y="5342" width="350" height="98" rx="14" />
+      <rect class="cls-badge tone-green" x="1825" y="5354" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="5372.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1863" y="5373" text-anchor="start">ToolFailedException</text>
+      <path class="cls-divide" d="M1825 5394H2147" />
+      <text class="cls-member" x="1825" y="5412" text-anchor="start">McpException, one fixed message</text>
+      <text class="cls-member" x="1825" y="5426" text-anchor="start">no inner exception</text>
+      <rect class="cls-cover" x="1811" y="5816" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="5816" width="350" height="110" rx="14" />
+      <rect class="mrq-edge" x="1835" y="5815.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1825" y="5834" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="5852.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1863" y="5844" text-anchor="start">IInfraredLights</text>
+      <text class="pic-note" x="1863" y="5860" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1825 5880H2147" />
+      <text class="cls-member" x="1825" y="5898" text-anchor="start">the lights' driver, also IQualifies:</text>
+      <text class="cls-member" x="1825" y="5912" text-anchor="start">AssertInhibit(), +StopAsync(token)</text>
+      <rect class="cls-cover" x="1811" y="6056" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1811" y="6056" width="350" height="110" rx="14" />
+      <rect class="mrq-edge" x="1835" y="6055.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1825" y="6074" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1839" y="6092.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1863" y="6084" text-anchor="start">DeviceOptions</text>
+      <text class="pic-note" x="1863" y="6100" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1825 6120H2147" />
+      <text class="cls-member" x="1825" y="6138" text-anchor="start">Id = "camera"</text>
+      <text class="cls-member" x="1825" y="6152" text-anchor="start">Area, no default</text>
+      <rect class="cls-cover" x="2433" y="49" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="2433" y="49" width="434" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="67" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="85.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2485" y="77" text-anchor="start">CameraWork</text>
+      <text class="pic-note" x="2485" y="93" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2447 113H2853" />
+      <text class="cls-member" x="2447" y="131" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
+      <text class="cls-member" x="2447" y="145" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
+      <text class="cls-member" x="2447" y="159" text-anchor="start">Free()</text>
+      <rect class="cls-cover" x="2433" y="543" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="543" width="434" height="96" rx="14" />
+      <rect class="mrq-edge" x="2457" y="542.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="561" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="579.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2485" y="571" text-anchor="start">AngleRange</text>
+      <text class="pic-note" x="2485" y="587" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2447 607H2853" />
+      <text class="cls-member" x="2447" y="625" text-anchor="start">Allows(degrees)</text>
+      <rect class="cls-cover" x="2433" y="1002" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="2433" y="1002" width="434" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="1020" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="1038.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2485" y="1030" text-anchor="start">FrameStore</text>
+      <text class="pic-note" x="2485" y="1046" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2447 1066H2853" />
+      <text class="cls-member" x="2447" y="1084" text-anchor="start">Limits</text>
+      <text class="cls-member" x="2447" y="1098" text-anchor="start">TryKeep(frame, stamp, out id)</text>
+      <text class="cls-member" x="2447" y="1112" text-anchor="start">TryFind(id, out frame)</text>
+      <text class="cls-member" x="2447" y="1126" text-anchor="start">TryFindStamp(id, out stamp)</text>
+      <rect class="cls-cover" x="2433" y="1249" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="2433" y="1249" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="2457" y="1248.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="1267" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="1285.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2485" y="1277" text-anchor="start">SpeechLimits</text>
+      <text class="pic-note" x="2485" y="1293" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2447 1313H2853" />
+      <text class="cls-member" x="2447" y="1331" text-anchor="start">MaxCharacters 200, Deadline 15 s</text>
+      <text class="cls-member" x="2447" y="1345" text-anchor="start">Cooldown 5 s, VolumePercent 70</text>
+      <text class="cls-member" x="2447" y="1359" text-anchor="start">TryAccept(text, out refusal)</text>
+      <rect class="cls-cover" x="2433" y="1496" width="434" height="110" rx="14" />
+      <rect class="mrq-glass" x="2433" y="1496" width="434" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="1514" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="1532.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2485" y="1524" text-anchor="start">SpeechTurn</text>
+      <text class="pic-note" x="2485" y="1540" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2447 1560H2853" />
+      <text class="cls-member" x="2447" y="1578" text-anchor="start">TryTake(ticket, token, out joined, out refusal)</text>
+      <text class="cls-member" x="2447" y="1592" text-anchor="start">Free()</text>
+      <rect class="cls-cover" x="2433" y="1983" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="1983" width="434" height="96" rx="14" />
+      <rect class="mrq-edge" x="2457" y="1982.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="2001" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="2019.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="2485" y="2011" text-anchor="start">ISpeaker</text>
+      <text class="pic-note" x="2485" y="2027" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M2447 2047H2853" />
+      <text class="cls-member" x="2447" y="2065" text-anchor="start">SpeakAsync(text, volume, token)</text>
+      <rect class="cls-cover" x="2433" y="2209" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="2433" y="2209" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="2457" y="2208.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="2227" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="2245.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2485" y="2237" text-anchor="start">FrameAddress</text>
+      <text class="pic-note" x="2485" y="2253" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2447 2273H2853" />
+      <text class="cls-member" x="2447" y="2291" text-anchor="start">Template</text>
+      <text class="cls-member" x="2447" y="2305" text-anchor="start">Write(id)</text>
+      <text class="cls-member" x="2447" y="2319" text-anchor="start">TryRead(uri, out id)</text>
+      <rect class="cls-cover" x="2433" y="2456" width="434" height="110" rx="14" />
+      <rect class="mrq-glass" x="2433" y="2456" width="434" height="110" rx="14" />
+      <rect class="mrq-edge" x="2457" y="2455.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="2474" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="2492.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="2485" y="2484" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="2485" y="2500" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M2447 2520H2853" />
+      <text class="cls-member" x="2447" y="2538" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
+      <text class="cls-member" x="2447" y="2552" text-anchor="start">CaptureAsync(token)</text>
+      <rect class="cls-cover" x="2433" y="2682" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="2433" y="2682" width="434" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="2700" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="2718.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2485" y="2710" text-anchor="start">PresenceEvidence</text>
+      <text class="pic-note" x="2485" y="2726" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2447 2746H2853" />
+      <text class="cls-member" x="2447" y="2764" text-anchor="start">TrustNow(): before the read</text>
+      <text class="cls-member" x="2447" y="2778" text-anchor="start">KeepTrustedHalves(before, reading): PresenceReply</text>
+      <text class="cls-member" x="2447" y="2792" text-anchor="start">each half only when its sensor was ok and seen</text>
+      <text class="cls-member" x="2447" y="2806" text-anchor="start">before and after, with the same trust version</text>
+      <rect class="cls-cover" x="2433" y="2915" width="434" height="152" rx="14" />
+      <rect class="mrq-glass" x="2433" y="2915" width="434" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="2933" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="2951.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="2485" y="2943" text-anchor="start">AdmittedCall</text>
+      <text class="pic-note" x="2485" y="2959" text-anchor="start">static</text>
+      <path class="cls-divide" d="M2447 2979H2853" />
+      <text class="cls-member" x="2447" y="2997" text-anchor="start">Admit(call, ticket)</text>
+      <text class="cls-member" x="2447" y="3011" text-anchor="start">TicketOf(call)</text>
+      <text class="cls-member" x="2447" y="3025" text-anchor="start">TryFindTicket(call, tool, out ticket, out refusal): marks</text>
+      <text class="cls-member" x="2447" y="3039" text-anchor="start">  it begun first</text>
+      <text class="cls-member" x="2447" y="3053" text-anchor="start">HasBegun(call)</text>
+      <rect class="cls-cover" x="2433" y="3183" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="3183" width="434" height="96" rx="14" />
+      <rect class="mrq-edge" x="2457" y="3182.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="3201" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="3219.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="2485" y="3211" text-anchor="start">IPresenceSensor</text>
+      <text class="pic-note" x="2485" y="3227" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M2447 3247H2853" />
+      <text class="cls-member" x="2447" y="3265" text-anchor="start">ReadAsync(token): PresenceReading</text>
+      <rect class="cls-cover" x="2433" y="3423" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="3423" width="434" height="96" rx="14" />
+      <rect class="mrq-edge" x="2457" y="3422.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="3441" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="3459.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="2485" y="3451" text-anchor="start">IThermalSensor</text>
+      <text class="pic-note" x="2485" y="3467" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M2447 3487H2853" />
+      <text class="cls-member" x="2447" y="3505" text-anchor="start">FindHotspotsAsync(token)</text>
+      <rect class="cls-cover" x="2433" y="3663" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="3663" width="434" height="96" rx="14" />
+      <rect class="mrq-edge" x="2457" y="3662.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="3681" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="3699.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2485" y="3691" text-anchor="start">ThermalReading</text>
+      <text class="pic-note" x="2485" y="3707" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2447 3727H2853" />
+      <text class="cls-member" x="2447" y="3745" text-anchor="start">Hotspots</text>
+      <rect class="cls-cover" x="2433" y="3903" width="434" height="96" rx="14" />
+      <rect class="mrq-glass" x="2433" y="3903" width="434" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="3921" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="3939.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="2485" y="3931" text-anchor="start">ResourceNotFound</text>
+      <text class="pic-note" x="2485" y="3947" text-anchor="start">static</text>
+      <path class="cls-divide" d="M2447 3967H2853" />
+      <text class="cls-member" x="2447" y="3985" text-anchor="start">For(uri, version): the SDK's own not-found</text>
+      <rect class="cls-cover" x="2433" y="4122" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="2433" y="4122" width="434" height="138" rx="14" />
+      <rect class="mrq-edge" x="2457" y="4121.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="4140" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="4158.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="2485" y="4150" text-anchor="start">CameraOptions</text>
+      <text class="pic-note" x="2485" y="4166" text-anchor="start">record</text>
+      <path class="cls-divide" d="M2447 4186H2853" />
+      <text class="cls-member" x="2447" y="4204" text-anchor="start">Pan: AngleRangeOptions</text>
+      <text class="cls-member" x="2447" y="4218" text-anchor="start">Tilt: AngleRangeOptions</text>
+      <text class="cls-member" x="2447" y="4232" text-anchor="start">ToReach(): AimReach</text>
+      <text class="cls-member" x="2447" y="4246" text-anchor="start">KeysOf(axis): AxisKeys</text>
+      <rect class="cls-cover" x="2433" y="4369" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="2433" y="4369" width="434" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="2447" y="4387" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="4405.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2485" y="4397" text-anchor="start">StartupSignal</text>
+      <text class="pic-note" x="2485" y="4413" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2447 4433H2853" />
+      <text class="cls-member" x="2447" y="4451" text-anchor="start">IsOpen</text>
+      <text class="cls-member" x="2447" y="4465" text-anchor="start">Open(), internal, for the service alone</text>
+      <text class="cls-member" x="2447" y="4479" text-anchor="start">WaitUntilOpenAsync(token)</text>
+      <rect class="cls-cover" x="2433" y="4849" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="2433" y="4849" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="2457" y="4848.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="4867" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="4885.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="2485" y="4877" text-anchor="start">SettingsMessage</text>
+      <text class="pic-note" x="2485" y="4893" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M2447 4913H2853" />
+      <text class="cls-member" x="2447" y="4931" text-anchor="start">CameraRangeBackwards, CameraRangeWithoutHome</text>
+      <text class="cls-member" x="2447" y="4945" text-anchor="start">CameraRangeBeyondReach, DeviceIdNotPlain</text>
+      <text class="cls-member" x="2447" y="4959" text-anchor="start">AreaMissing, AreaNotPlain</text>
+      <rect class="cls-cover" x="2433" y="5562" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="2433" y="5562" width="434" height="138" rx="14" />
+      <rect class="mrq-edge" x="2457" y="5561.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="2447" y="5580" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2461" y="5598.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="2485" y="5590" text-anchor="start">GateMessage</text>
+      <text class="pic-note" x="2485" y="5606" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M2447 5626H2853" />
+      <text class="cls-member" x="2447" y="5644" text-anchor="start">NotAdmitted, StateRefused, NotATool</text>
+      <text class="cls-member" x="2447" y="5658" text-anchor="start">PartsNotOk, PartNotOk</text>
+      <text class="cls-member" x="2447" y="5672" text-anchor="start">ArgumentsUnreadable</text>
+      <text class="cls-member" x="2447" y="5686" text-anchor="start">StateChangedDuringCall, ToolFailed</text>
+      <rect class="cls-cover" x="3029" y="49" width="343" height="124" rx="14" />
+      <rect class="mrq-glass" x="3029" y="49" width="343" height="124" rx="14" />
+      <rect class="mrq-edge" x="3053" y="48.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="67" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="85.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3081" y="77" text-anchor="start">CameraJob</text>
+      <text class="pic-note" x="3081" y="93" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3043 113H3358" />
+      <text class="cls-member" x="3043" y="131" text-anchor="start">Capture</text>
+      <text class="cls-member" x="3043" y="145" text-anchor="start">AimAt(aim), Move(axis, degrees)</text>
+      <text class="cls-member" x="3043" y="159" text-anchor="start">Aiming(aim), Moving(axis, degrees), Capturing</text>
+      <rect class="cls-cover" x="3029" y="296" width="343" height="110" rx="14" />
+      <rect class="mrq-glass" x="3029" y="296" width="343" height="110" rx="14" />
+      <rect class="mrq-edge" x="3053" y="295.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="314" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="332.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3081" y="324" text-anchor="start">CameraBusy</text>
+      <text class="pic-note" x="3081" y="340" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3043 360H3358" />
+      <text class="cls-member" x="3043" y="378" text-anchor="start">UnderWay</text>
+      <text class="cls-member" x="3043" y="392" text-anchor="start">Refusal()</text>
+      <rect class="cls-cover" x="3029" y="1016" width="343" height="110" rx="14" />
+      <rect class="mrq-glass" x="3029" y="1016" width="343" height="110" rx="14" />
+      <rect class="mrq-edge" x="3053" y="1015.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="1034" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="1052.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3081" y="1044" text-anchor="start">FrameStamp</text>
+      <text class="pic-note" x="3081" y="1060" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3043 1080H3358" />
+      <text class="cls-member" x="3043" y="1098" text-anchor="start">State, Generation: from the admitting ticket</text>
+      <text class="cls-member" x="3043" y="1112" text-anchor="start">Of(ticket)</text>
+      <rect class="cls-cover" x="3029" y="1496" width="343" height="110" rx="14" />
+      <rect class="mrq-glass" x="3029" y="1496" width="343" height="110" rx="14" />
+      <rect class="mrq-edge" x="3053" y="1495.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="1514" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="1532.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="3081" y="1524" text-anchor="start">SpeechToolMessage</text>
+      <text class="pic-note" x="3081" y="1540" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M3043 1560H3358" />
+      <text class="cls-member" x="3043" y="1578" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
+      <text class="cls-member" x="3043" y="1592" text-anchor="start">Speaking, CoolingDown, CutOff, Spoken</text>
+      <rect class="cls-cover" x="3029" y="2696" width="343" height="110" rx="14" />
+      <rect class="mrq-glass" x="3029" y="2696" width="343" height="110" rx="14" />
+      <rect class="mrq-edge" x="3053" y="2695.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="2714" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="2732.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3081" y="2724" text-anchor="start">PresenceReply</text>
+      <text class="pic-note" x="3081" y="2740" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3043 2760H3358" />
+      <text class="cls-member" x="3043" y="2778" text-anchor="start">Radar, Heat, LeftOut, Unseen,</text>
+      <text class="cls-member" x="3043" y="2792" text-anchor="start">ChangedDuringRead</text>
+      <rect class="cls-cover" x="3029" y="2922" width="343" height="138" rx="14" />
+      <rect class="mrq-glass" x="3029" y="2922" width="343" height="138" rx="14" />
+      <rect class="mrq-edge" x="3053" y="2921.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="2940" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="2958.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3081" y="2950" text-anchor="start">StateTicket</text>
+      <text class="pic-note" x="3081" y="2966" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3043 2986H3358" />
+      <text class="cls-member" x="3043" y="3004" text-anchor="start">Generation</text>
+      <text class="cls-member" x="3043" y="3018" text-anchor="start">State: OperatingState</text>
+      <text class="cls-member" x="3043" y="3032" text-anchor="start">Since: when the state began</text>
+      <text class="cls-member" x="3043" y="3046" text-anchor="start">Lease: CancellationToken</text>
+      <rect class="cls-cover" x="3029" y="4143" width="343" height="96" rx="14" />
+      <rect class="mrq-glass" x="3029" y="4143" width="343" height="96" rx="14" />
+      <rect class="mrq-edge" x="3053" y="4142.5" width="295" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3043" y="4161" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3057" y="4179.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="3081" y="4171" text-anchor="start">ReadMessage</text>
+      <text class="pic-note" x="3081" y="4187" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M3043 4207H3358" />
+      <text class="cls-member" x="3043" y="4225" text-anchor="start">ResourceNotFound, NoReadRule</text>
+      <rect class="cls-cover" x="3432" y="522" width="308" height="138" rx="14" />
+      <rect class="mrq-glass" x="3432" y="522" width="308" height="138" rx="14" />
+      <rect class="mrq-edge" x="3456" y="521.5" width="260" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3446" y="540" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3460" y="558.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="3484" y="550" text-anchor="start">CameraToolMessage</text>
+      <text class="pic-note" x="3484" y="566" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M3446 586H3726" />
+      <text class="cls-member" x="3446" y="604" text-anchor="start">AimPastLimit, CameraAimed, CameraTurning</text>
+      <text class="cls-member" x="3446" y="618" text-anchor="start">CameraAiming</text>
+      <text class="cls-member" x="3446" y="632" text-anchor="start">CameraCapturing, StateChanged</text>
+      <text class="cls-member" x="3446" y="646" text-anchor="start">FrameTooLarge, FrameTaken</text>
     </g>
-    <g class="cls-legend" transform="translate(0 5352)">
-      <rect class="mrq-rule" x="0" y="0" width="3348" height="1" rx="0" />
+    <g class="cls-legend" transform="translate(0 6292)">
+      <rect class="mrq-rule" x="0" y="0" width="3740" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -873,35 +917,35 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="1203.8" y="52.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="3332" y="5374" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="3724" y="6314" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="5430" width="3348" height="139" rx="8" />
-  <g class="note-icon" transform="translate(12 5440) scale(0.6667)">
+  <rect class="notebar" x="0" y="6370" width="3740" height="139" rx="8" />
+  <g class="note-icon" transform="translate(12 6380) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="5452">
-    <tspan class="note-head">The program asks the builder for the service, with the camera's profile and the parts it has. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings:</tspan>
-    <tspan class="note-rest">for a camera its range as CameraOptions checked by CameraOptionsValidator, the</tspan>
+  <text class="notes" x="38" y="6392">
+    <tspan class="note-head">The program hands CameraComposition the board's flow, and the composition asks the builder for the service, with the camera's profile and the parts it has, the lights among them as a factory the container calls with LightsInputs, which makes the lights' driver over the pretend hardware. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by</tspan>
   </text>
-  <text class="notes" x="38" y="5469">
-    <tspan class="note-rest">frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health,</tspan>
+  <text class="notes" x="38" y="6409">
+    <tspan class="note-head">DeviceOptionsValidator. FittedParts registers what each part brings:</tspan>
+    <tspan class="note-rest">for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence</tspan>
   </text>
-  <text class="notes" x="38" y="5486">
-    <tspan class="note-rest">in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, and only then opens StartupSignal, which the gate reads and the controller waits for. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and</tspan>
+  <text class="notes" x="38" y="6426">
+    <tspan class="note-rest">through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the</tspan>
   </text>
-  <text class="notes" x="38" y="5503">
-    <tspan class="note-rest">the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part meeting it is ok, and either refuses in GateMessage's words or lets the</tspan>
+  <text class="notes" x="38" y="6443">
+    <tspan class="note-rest">controller waits for it. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part</tspan>
   </text>
-  <text class="notes" x="38" y="5520">
-    <tspan class="note-rest">call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in</tspan>
+  <text class="notes" x="38" y="6460">
+    <tspan class="note-rest">meeting it is ok, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its</tspan>
   </text>
-  <text class="notes" x="38" y="5537">
-    <tspan class="note-rest">GateLogMessage's words; once it began, a call cut off by a change of state is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a</tspan>
+  <text class="notes" x="38" y="6477">
+    <tspan class="note-rest">arguments, logged in GateLogMessage's words; once it began, a call cut off by a change of state is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture be read in every state, and</tspan>
   </text>
-  <text class="notes" x="38" y="5554">
-    <tspan class="note-rest">picture be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadMessage, which FrameResource answers an address that finds no picture with too.</tspan>
+  <text class="notes" x="38" y="6494">
+    <tspan class="note-rest">answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadMessage, which FrameResource answers an address that finds no picture with too.</tspan>
   </text>
 </svg>

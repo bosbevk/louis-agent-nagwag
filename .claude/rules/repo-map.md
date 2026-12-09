@@ -64,7 +64,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (parts 2, 7, 8 and 13); today a web program serving the
                                # camera's tools over MCP at /mcp, on loopback only, with its
                                # composition (Hosting/), with the start's qualification
-                               # (Hosting/Qualification/), guards (Guards/), settings
+                               # (Hosting/Qualification/), the orderly stop
+                               # (Hosting/Stopping/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
                                # (Control/), gate (Gate/) and the lights' fitting, log
                                # and inhibit (Lights/);

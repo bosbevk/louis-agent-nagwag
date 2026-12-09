@@ -1,0 +1,125 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Devices.Service: its start and its stop",
+  "caption": "StartAndStop registers StartupQualification, LightsInhibit and OrderlyStop, each deadline checked as the service starts. DeviceService, once its addresses check, runs StartupQualification, which asks each driver that must prove itself through PartCalls within Qualification:Deadline, side by side, holds a driver that misses it as timed out in the HealthRegister, and remembers which qualified. A start refused or failed asserts LightsInhibit, which reaches the lights through PartCalls and waits for no other call. RunAsync ends, in a finally, with OrderlyStop: the inhibit first, then, only for lights that qualified, their StopAsync through PartCalls, then the abandoned attempts, all within OrderlyStop:Deadline; it logs each failure and never throws.",
+  "classes": {
+    "types": [
+      {
+        "id": "service",
+        "name": "DeviceService",
+        "kind": "class",
+        "members": [
+          "+StartAsync(): the address check, then qualification",
+          "+RunAsync(): OrderlyStop in a finally"
+        ]
+      },
+      {
+        "id": "startAndStop",
+        "name": "StartAndStop",
+        "kind": "static",
+        "members": [
+          "+Register(services, qualifying)"
+        ]
+      },
+      {
+        "id": "qualification",
+        "name": "StartupQualification",
+        "kind": "class",
+        "members": [
+          "+RunAsync(token)",
+          "+HasQualified(driver)",
+          "+AbandonedEndedAsync()"
+        ]
+      },
+      {
+        "id": "qualificationOptions",
+        "name": "QualificationOptions",
+        "kind": "record",
+        "members": [
+          "+Deadline = 10 s, checked by WaitLimits"
+        ]
+      },
+      {
+        "id": "inhibit",
+        "name": "LightsInhibit",
+        "kind": "class",
+        "members": [
+          "+AssertAsync(): holds the lights dark"
+        ]
+      },
+      {
+        "id": "orderlyStop",
+        "name": "OrderlyStop",
+        "kind": "class",
+        "members": [
+          "+RunAsync(): logs each failure, never throws"
+        ]
+      },
+      {
+        "id": "stopOptions",
+        "name": "OrderlyStopOptions",
+        "kind": "record",
+        "members": [
+          "+Deadline = 10 s, checked by WaitLimits"
+        ]
+      },
+      {
+        "id": "calls",
+        "name": "PartCalls",
+        "kind": "class",
+        "members": [
+          "+RunAsync(parts, call, token)",
+          "  the one way to a driver"
+        ]
+      },
+      {
+        "id": "register",
+        "name": "HealthRegister",
+        "kind": "class",
+        "members": [
+          "+HoldTimedOut(parts)"
+        ]
+      },
+      {
+        "id": "lights",
+        "name": "IInfraredLights",
+        "kind": "interface",
+        "members": [
+          "also IQualifies: +QualifyAsync(token)",
+          "+AssertInhibit()",
+          "+StopAsync(token)"
+        ]
+      },
+      {
+        "id": "stopSaid",
+        "name": "StopMessage",
+        "kind": "enum",
+        "members": [
+          "StopDeadlineOutsideLimits, InhibitFailed",
+          "LightsStopFailed, AbandonedNeverCompleted"
+        ]
+      }
+    ],
+    "relations": [
+      { "from": "startAndStop", "to": "qualification", "kind": "creates" },
+      { "from": "startAndStop", "to": "inhibit", "kind": "creates" },
+      { "from": "startAndStop", "to": "orderlyStop", "kind": "creates" },
+      { "from": "service", "to": "qualification", "kind": "uses" },
+      { "from": "service", "to": "inhibit", "kind": "uses" },
+      { "from": "service", "to": "orderlyStop", "kind": "uses" },
+      { "from": "qualification", "to": "qualificationOptions", "kind": "uses" },
+      { "from": "qualification", "to": "calls", "kind": "uses" },
+      { "from": "qualification", "to": "register", "kind": "uses" },
+      { "from": "inhibit", "to": "calls", "kind": "uses" },
+      { "from": "inhibit", "to": "lights", "kind": "holds" },
+      { "from": "orderlyStop", "to": "stopOptions", "kind": "uses" },
+      { "from": "orderlyStop", "to": "inhibit", "kind": "uses" },
+      { "from": "orderlyStop", "to": "qualification", "kind": "uses" },
+      { "from": "orderlyStop", "to": "calls", "kind": "uses" },
+      { "from": "orderlyStop", "to": "lights", "kind": "uses" },
+      { "from": "orderlyStop", "to": "stopSaid", "kind": "uses" },
+      { "from": "calls", "to": "register", "kind": "uses" },
+      { "from": "calls", "to": "lights", "kind": "uses" }
+    ]
+  }
+}
