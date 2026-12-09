@@ -1,0 +1,24 @@
+{
+  "kind": "flow",
+  "type": "package",
+  "title": "Where N2.2.1.2.3's work lives, and what references what",
+  "caption": "Nagwag.Devices.Drivers is new, in step 2: the lights' driver and its hardware port. It references the contract and Nagwag.Storage, and nothing else of ours. The pretend devices reference it only to fill the port; the service references it only where the camera is put together, in CameraComposition. The contract still references nothing of ours, so the brain never sees the port or recommissioning.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "service", "label": "Nagwag.Devices.Service\nthe start, the stop, the hold, the journal's log", "icon": "server", "tone": "green" },
+      { "id": "emu", "label": "Nagwag.Devices.Emulators\nthe pretend lights' hardware", "icon": "box", "tone": "green" },
+      { "id": "drivers", "label": "Nagwag.Devices.Drivers (new, step 2)\nthe lights' driver and its port", "icon": "shield", "tone": "green" },
+      { "id": "contract", "label": "Nagwag.Devices.Contract\nIInfraredLights, IQualifies, three new reasons", "icon": "file", "tone": "teal" },
+      { "id": "storage", "label": "Nagwag.Storage\nthe durable write", "icon": "database", "tone": "amber" }
+    ],
+    "edges": [
+      { "from": "service", "to": "drivers", "word": "in CameraComposition only" },
+      { "from": "service", "to": "emu" },
+      { "from": "emu", "to": "drivers", "word": "fills the port" },
+      { "from": "drivers", "to": "contract" },
+      { "from": "drivers", "to": "storage" },
+      { "from": "emu", "to": "contract" }
+    ]
+  }
+}

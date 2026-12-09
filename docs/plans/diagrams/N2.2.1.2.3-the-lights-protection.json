@@ -1,0 +1,21 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.3 at a glance",
+  "caption": "The camera's 940 nm lights get a driver that protects them, in a new library, over a small hardware port whose pretend twin runs every test. Its latches and their history live in a file that survives a restart; the service qualifies it in its start, stops it safely, and logs what it notes. Nothing can switch the lights on yet: that is N2.2.1.2.4.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "shield", "title": "N2.2.1.2.3 The lights' protection", "look": "highlight", "text": "One driver that protects the lights, across restarts too; twelve steps." } ] },
+      { "cards": [
+        { "id": "c1", "icon": "chip", "title": "One driver, a hardware port", "text": "Nagwag.Devices.Drivers; the pretend hardware is the twin at the port." },
+        { "id": "c2", "icon": "database", "title": "Its history on file", "text": "Latches, trips, the marker, cooling after use, exposure, through Nagwag.Storage." },
+        { "id": "c3", "icon": "checks", "title": "Trips and lockouts", "text": "Over-current and heat; four lockouts only a person clears by recommissioning." },
+        { "id": "c4", "icon": "server", "title": "In the service", "text": "Qualified within its deadline, stopped inhibit first, its notes logged." }
+      ] },
+      { "cards": [
+        { "id": "n1", "icon": "info", "title": "Thirteen picks", "text": "All of 9 December 2026, under Your answers." },
+        { "id": "n2", "icon": "chip", "title": "On the bench, part 7", "text": "The real adapter, the LED's limits, the fail-dark, a hot day's enclosure." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" } ]
+  }
+}

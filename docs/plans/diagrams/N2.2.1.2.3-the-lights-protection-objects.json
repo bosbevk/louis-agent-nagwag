@@ -1,0 +1,26 @@
+{
+  "kind": "flow",
+  "type": "object",
+  "title": "N2.2.1.2.3: what the running camera holds for its lights",
+  "caption": "CameraComposition makes one driver over the pretend hardware and hands it the service's ProtectionLog as its journal; the driver asks for its writer only in qualification, never in its constructor. The driver holds the history it last saved, its latch in memory and the running time it has seen, and every save takes its one turn. The service holds the driver only as the lights and as a qualification, never as recommissioning; the register keeps a hold of its own beside each part's health.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      { "id": "service", "label": "the device service", "icon": "server", "tone": "green" },
+      { "id": "driver", "label": "the lights' driver\nits latch, its running time, one turn", "icon": "shield", "tone": "green" },
+      { "id": "saved", "label": "the history last saved", "icon": "file", "tone": "amber", "shape": "data" },
+      { "id": "hardware", "label": "the pretend hardware\nits output, its heat, its current", "icon": "chip", "tone": "green" },
+      { "id": "writer", "label": "a DurableWriter\nasked for in qualification", "icon": "database", "tone": "amber" },
+      { "id": "log", "label": "the ProtectionLog", "icon": "book", "tone": "green" },
+      { "id": "register", "label": "the health register\nwith its holds", "icon": "checks", "tone": "green" }
+    ],
+    "edges": [
+      { "from": "service", "to": "driver", "word": "as the lights and a qualification" },
+      { "from": "service", "to": "register" },
+      { "from": "driver", "to": "saved" },
+      { "from": "driver", "to": "hardware" },
+      { "from": "driver", "to": "writer" },
+      { "from": "driver", "to": "log", "word": "its notes" }
+    ]
+  }
+}

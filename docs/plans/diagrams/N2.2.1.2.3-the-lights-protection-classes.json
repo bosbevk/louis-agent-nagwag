@@ -1,0 +1,36 @@
+{
+  "kind": "classes",
+  "title": "N2.2.1.2.3: the lights' types",
+  "caption": "The contract gains the lights' everyday interface and the qualification every such driver offers. The driver, in Nagwag.Devices.Drivers, implements both, and recommissioning explicitly, so nothing that holds it as the lights can call it. It reaches the hardware only through ILightsHardware, which the pretend lights fill today and part 7's adapter later, keeps its history through a DurableWriter, and sends what it notes to an IProtectionJournal the service implements. Each new type names the step that builds it.",
+  "classes": {
+    "types": [
+      { "id": "lights", "name": "IInfraredLights", "kind": "interface", "members": [ "extends IReportsHealth (step 1)", "+TurnOnAsync(token)", "+TurnOffAsync(token)", "+AssertInhibit()", "+StopAsync(token)" ] },
+      { "id": "qualifies", "name": "IQualifies", "kind": "interface", "members": [ "(step 1)", "+QualifyAsync(token)" ] },
+      { "id": "recommission", "name": "IRecommissions", "kind": "interface", "members": [ "(step 7)", "+RecommissionAsync(token)" ] },
+      { "id": "driver", "name": "InfraredLightsDriver", "kind": "class", "members": [ "(steps 3 to 7)", "one turn for every save", "IRecommissions, explicitly" ] },
+      { "id": "port", "name": "ILightsHardware", "kind": "interface", "members": [ "(step 2)", "+EstablishOff() / EstablishOn()", "+AssertInhibit()", "+ReadOutput()", "+ReadCurrent() / ReadTemperature()" ] },
+      { "id": "pretend", "name": "PretendLightsHardware", "kind": "class", "members": [ "(step 2)", "+Warm(degrees) / Draw(milliamps)", "+IsLit" ] },
+      { "id": "history", "name": "ProtectionHistory", "kind": "record", "members": [ "(step 3)", "+Generation, +Latches", "+Trips in the window", "+MayBeOn, +CoolingAfterUse", "+Exposure (step 6)" ] },
+      { "id": "journal", "name": "IProtectionJournal", "kind": "interface", "members": [ "(step 3)", "+Note(ProtectionNote)" ] },
+      { "id": "note", "name": "ProtectionNote", "kind": "record", "members": [ "(step 3)", "+Cause: ProtectionCause", "+Failure, if any" ] },
+      { "id": "writer", "name": "DurableWriter", "kind": "class", "members": [ "Nagwag.Storage, as it is", "+Replace(target, content)" ] },
+      { "id": "log", "name": "ProtectionLog", "kind": "class", "members": [ "the service (step 11)", "one cleaned line per note" ] },
+      { "id": "qualification", "name": "StartupQualification", "kind": "class", "members": [ "the service (step 9)", "side by side, walks away at the deadline", "keeps the abandoned attempts" ] },
+      { "id": "holds", "name": "PartHolds", "kind": "class", "members": [ "the service (step 8)", "driver_timed_out, for the start" ] }
+    ],
+    "relations": [
+      { "from": "driver", "to": "lights", "kind": "implements" },
+      { "from": "driver", "to": "qualifies", "kind": "implements" },
+      { "from": "driver", "to": "recommission", "kind": "implements" },
+      { "from": "pretend", "to": "port", "kind": "implements" },
+      { "from": "log", "to": "journal", "kind": "implements" },
+      { "from": "driver", "to": "port", "kind": "holds" },
+      { "from": "driver", "to": "writer", "kind": "holds" },
+      { "from": "driver", "to": "journal", "kind": "holds" },
+      { "from": "driver", "to": "history", "kind": "uses" },
+      { "from": "driver", "to": "note", "kind": "creates" },
+      { "from": "qualification", "to": "qualifies", "kind": "uses" },
+      { "from": "qualification", "to": "holds", "kind": "uses" }
+    ]
+  }
+}
