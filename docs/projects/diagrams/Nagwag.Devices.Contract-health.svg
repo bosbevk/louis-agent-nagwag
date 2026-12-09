@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1640 1456" width="1640" height="1456" role="img" aria-label="Nagwag.Devices.Contract: each part's health" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1683 1554" width="1683" height="1554" role="img" aria-label="Nagwag.Devices.Contract: each part's health" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Contract: each part's health</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -201,230 +201,243 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1640" height="1456" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1683" height="1554" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a820 190 0 1 0 1640 0a820 190 0 1 0 -1640 0Z" />
+    <path class="mrq-light" d="M-24 74a841.5 190 0 1 0 1683 0a841.5 190 0 1 0 -1683 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Contract: each part's health</text>
-    <text class="pic-group" x="1576" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1592" height="1" rx="0" />
+    <text class="pic-group" x="1619" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1635" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line creates" d="M704 416L818 416" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M704 416L818 416" />
-      <path class="cls-line inherits" d="M273 246L305 246Q329 246 329 270L329 374Q329 398 353 398L389 398" marker-end="url(#triangle-violet)" />
-      <path class="pic-march" d="M273 246L305 246Q329 246 329 270L329 374Q329 398 353 398L389 398" />
-      <path class="cls-line inherits" d="M273 416L389 416" marker-end="url(#triangle-violet)" />
-      <path class="pic-march" d="M273 416L389 416" />
-      <path class="cls-line inherits" d="M273 586L305 586Q329 586 329 562L329 458Q329 434 353 434L389 434" marker-end="url(#triangle-violet)" />
-      <path class="pic-march" d="M273 586L305 586Q329 586 329 562L329 458Q329 434 353 434L389 434" />
-      <path class="cls-line inherits" d="M273 756L323 756Q347 756 347 732L347 473Q347 452 368 452L389 452" marker-end="url(#triangle-violet)" />
-      <path class="pic-march" d="M273 756L323 756Q347 756 347 732L347 473Q347 452 368 452L389 452" />
-      <path class="cls-line holds" d="M1175 416L1291 416" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1175 416L1291 416" />
-      <path class="cls-line holds" d="M1175 416L1225 416Q1249 416 1249 440L1249 556Q1249 577 1270 577L1291 577" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1175 416L1225 416Q1249 416 1249 440L1249 556Q1249 577 1270 577L1291 577" />
-      <path class="cls-line holds" d="M1175 416L1225 416Q1249 416 1249 392L1249 276Q1249 255 1270 255L1291 255" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1175 416L1225 416Q1249 416 1249 392L1249 276Q1249 255 1270 255L1291 255" />
-      <path class="cls-line holds" d="M273 76L389 76L704 76L818 76L1175 76L1243 76Q1267 76 1267 100L1267 386Q1267 398 1279 398L1291 398" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 76L389 76L704 76L818 76L1175 76L1243 76Q1267 76 1267 100L1267 386Q1267 398 1279 398L1291 398" />
-      <path class="cls-line holds" d="M273 76L305 76Q329 76 329 100L329 213Q329 237 353 237L389 237L704 237L818 237L1175 237L1291 237" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 76L305 76Q329 76 329 100L329 213Q329 237 353 237L389 237L704 237L818 237L1175 237L1291 237" />
-      <path class="cls-line holds" d="M273 926L389 926" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 926L389 926" />
-      <path class="cls-line holds" d="M273 926L341 926Q365 926 365 902L365 598Q365 586 377 586L389 586L704 586L752 586Q776 586 776 562L776 455Q776 434 797 434L818 434" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 926L341 926Q365 926 365 902L365 598Q365 586 377 586L389 586L704 586L752 586Q776 586 776 562L776 455Q776 434 797 434L818 434" />
-      <path class="cls-line holds" d="M273 926L341 926Q365 926 365 950L365 1084Q365 1096 377 1096L389 1096" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 926L341 926Q365 926 365 950L365 1084Q365 1096 377 1096L389 1096" />
-      <path class="cls-line holds" d="M704 1096L818 1096" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M704 1096L818 1096" />
-      <path class="cls-line holds" d="M273 926L341 926Q365 926 365 902L365 777Q365 765 377 765L389 765" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M273 926L341 926Q365 926 365 902L365 777Q365 765 377 765L389 765" />
-      <path class="cls-line holds" d="M704 756L818 756" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M704 756L818 756" />
-      <path class="cls-line holds" d="M704 756L770 756Q794 756 794 732L794 598Q794 586 806 586L818 586L1175 586L1207 586Q1231 586 1231 562L1231 458Q1231 434 1255 434L1291 434" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M704 756L770 756Q794 756 794 732L794 598Q794 586 806 586L818 586L1175 586L1207 586Q1231 586 1231 562L1231 458Q1231 434 1255 434L1291 434" />
-      <rect class="pic-pill cls-chip inherits" x="283" y="237" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="301" y="249" text-anchor="middle">is a</text>
-      <rect class="pic-pill cls-chip creates" x="711.5" y="407" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="740" y="419" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="1193" y="407" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1214.5" y="419" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="297.5" y="917" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="319" y="929" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="722" y="1087" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="743.5" y="1099" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="727.5" y="747" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="749" y="759" text-anchor="middle">holds</text>
-      <rect class="cls-cover" x="0" y="14" width="273" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="14" width="273" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="32" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="50.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="42" text-anchor="start">PartFailedException</text>
-      <text class="pic-note" x="52" y="58" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 78H259" />
-      <text class="cls-member" x="14" y="96" text-anchor="start">Part, Reason, Detail</text>
-      <text class="cls-member" x="14" y="110" text-anchor="start">the detail for the log alone</text>
-      <text class="cls-member" x="14" y="124" text-anchor="start">a hardware fault, and nothing else</text>
-      <rect class="cls-cover" x="0" y="191" width="273" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="191" width="273" height="110" rx="14" />
-      <rect class="mrq-edge" x="24" y="190.5" width="225" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="209" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="227.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="219" text-anchor="start">IAimMount</text>
-      <text class="pic-note" x="52" y="235" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 255H259" />
-      <text class="cls-member" x="14" y="273" text-anchor="start">ICamera inherits it</text>
-      <text class="cls-member" x="14" y="287" text-anchor="start">head position ok once 0 is known</text>
-      <rect class="cls-cover" x="0" y="368" width="273" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="368" width="273" height="96" rx="14" />
-      <rect class="mrq-edge" x="24" y="367.5" width="225" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="386" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="404.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="396" text-anchor="start">IPresenceSensor</text>
-      <text class="pic-note" x="52" y="412" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 432H259" />
-      <text class="cls-member" x="14" y="450" text-anchor="start">the radar and the heat sensor apart</text>
-      <rect class="cls-cover" x="0" y="538" width="273" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="538" width="273" height="96" rx="14" />
-      <rect class="mrq-edge" x="24" y="537.5" width="225" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="556" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="574.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="566" text-anchor="start">IThermalSensor</text>
-      <text class="pic-note" x="52" y="582" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 602H259" />
-      <text class="cls-member" x="14" y="620" text-anchor="start">the thermal sensor</text>
-      <rect class="cls-cover" x="0" y="708" width="273" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="708" width="273" height="96" rx="14" />
-      <rect class="mrq-edge" x="24" y="707.5" width="225" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="726" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="744.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="736" text-anchor="start">ISpeaker</text>
-      <text class="pic-note" x="52" y="752" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 772H259" />
-      <text class="cls-member" x="14" y="790" text-anchor="start">the speaker</text>
-      <rect class="cls-cover" x="0" y="857" width="273" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="857" width="273" height="138" rx="14" />
-      <rect class="mrq-edge" x="24" y="856.5" width="225" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="875" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="893.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="52" y="885" text-anchor="start">HealthReply</text>
-      <text class="pic-note" x="52" y="901" text-anchor="start">record</text>
-      <path class="cls-divide" d="M14 921H259" />
-      <text class="cls-member" x="14" y="939" text-anchor="start">State: OperatingState</text>
-      <text class="cls-member" x="14" y="953" text-anchor="start">Readiness, Parts</text>
-      <text class="cls-member" x="14" y="967" text-anchor="start">HeldWork?, Monitoring</text>
-      <text class="cls-member" x="14" y="981" text-anchor="start">one snapshot of the whole device</text>
-      <rect class="cls-cover" x="389" y="361" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="389" y="361" width="315" height="110" rx="14" />
-      <rect class="mrq-edge" x="413" y="360.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="403" y="379" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="417" y="397.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="441" y="389" text-anchor="start">IReportsHealth</text>
-      <text class="pic-note" x="441" y="405" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M403 425H690" />
-      <text class="cls-member" x="403" y="443" text-anchor="start">CheckHealthAsync(token): PartHealth list</text>
-      <text class="cls-member" x="403" y="457" text-anchor="start">one for each part it holds; only asks</text>
-      <rect class="cls-cover" x="389" y="694" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="389" y="694" width="315" height="124" rx="14" />
-      <rect class="mrq-edge" x="413" y="693.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="403" y="712" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="417" y="730.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="441" y="722" text-anchor="start">MonitoringFault</text>
-      <text class="pic-note" x="441" y="738" text-anchor="start">record</text>
-      <path class="cls-divide" d="M403 758H690" />
-      <text class="cls-member" x="403" y="776" text-anchor="start">Monitor: MonitoringKind</text>
-      <text class="cls-member" x="403" y="790" text-anchor="start">Parts: DevicePart list</text>
-      <text class="cls-member" x="403" y="804" text-anchor="start">beside the parts' last health</text>
-      <rect class="cls-cover" x="389" y="864" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="389" y="864" width="315" height="124" rx="14" />
-      <rect class="mrq-edge" x="413" y="863.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="403" y="882" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="417" y="900.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="441" y="892" text-anchor="start">Readiness</text>
-      <text class="pic-note" x="441" y="908" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M403 928H690" />
-      <text class="cls-member" x="403" y="946" text-anchor="start">Waiting = waiting</text>
-      <text class="cls-member" x="403" y="960" text-anchor="start">Ready = ready</text>
-      <text class="cls-member" x="403" y="974" text-anchor="start">Lost = lost</text>
-      <rect class="cls-cover" x="389" y="1034" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="389" y="1034" width="315" height="124" rx="14" />
-      <rect class="mrq-edge" x="413" y="1033.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="403" y="1052" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="417" y="1070.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="441" y="1062" text-anchor="start">HeldWork</text>
-      <text class="pic-note" x="441" y="1078" text-anchor="start">record</text>
-      <path class="cls-divide" d="M403 1098H690" />
-      <text class="cls-member" x="403" y="1116" text-anchor="start">State: OperatingState</text>
-      <text class="cls-member" x="403" y="1130" text-anchor="start">Error: WorkFailure</text>
-      <text class="cls-member" x="403" y="1144" text-anchor="start">software, no part's fault</text>
-      <rect class="cls-cover" x="818" y="354" width="357" height="124" rx="14" />
-      <rect class="mrq-glass" x="818" y="354" width="357" height="124" rx="14" />
-      <rect class="mrq-edge" x="842" y="353.5" width="309" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="832" y="372" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="390.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="870" y="382" text-anchor="start">PartHealth</text>
-      <text class="pic-note" x="870" y="398" text-anchor="start">record</text>
-      <path class="cls-divide" d="M832 418H1161" />
-      <text class="cls-member" x="832" y="436" text-anchor="start">Part, Condition, Reason</text>
-      <text class="cls-member" x="832" y="450" text-anchor="start">a reason exactly when not ok</text>
-      <text class="cls-member" x="832" y="464" text-anchor="start">Ok(part)</text>
-      <rect class="cls-cover" x="818" y="701" width="357" height="110" rx="14" />
-      <rect class="mrq-glass" x="818" y="701" width="357" height="110" rx="14" />
-      <rect class="mrq-edge" x="842" y="700.5" width="309" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="832" y="719" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="737.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="870" y="729" text-anchor="start">MonitoringKind</text>
-      <text class="pic-note" x="870" y="745" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M832 765H1161" />
-      <text class="cls-member" x="832" y="783" text-anchor="start">PresenceSampling = presence_sampling_failed</text>
-      <text class="cls-member" x="832" y="797" text-anchor="start">HealthCheck = health_check_failed</text>
-      <rect class="cls-cover" x="818" y="1041" width="357" height="110" rx="14" />
-      <rect class="mrq-glass" x="818" y="1041" width="357" height="110" rx="14" />
-      <rect class="mrq-edge" x="842" y="1040.5" width="309" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="832" y="1059" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="1077.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="870" y="1069" text-anchor="start">WorkFailure</text>
-      <text class="pic-note" x="870" y="1085" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M832 1105H1161" />
-      <text class="cls-member" x="832" y="1123" text-anchor="start">CameraOperationFailed = camera_operation_failed</text>
-      <text class="cls-member" x="832" y="1137" text-anchor="start">ControllerWorkFailed = controller_work_failed</text>
-      <rect class="cls-cover" x="1291" y="170" width="301" height="152" rx="14" />
-      <rect class="mrq-glass" x="1291" y="170" width="301" height="152" rx="14" />
-      <rect class="mrq-edge" x="1315" y="169.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1305" y="188" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1319" y="206.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1343" y="198" text-anchor="start">PartReason</text>
-      <text class="pic-note" x="1343" y="214" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1305 234H1578" />
-      <text class="cls-member" x="1305" y="252" text-anchor="start">NotCheckedYet, NotFitted</text>
-      <text class="cls-member" x="1305" y="266" text-anchor="start">NotMonitored, NoDriver</text>
-      <text class="cls-member" x="1305" y="280" text-anchor="start">NoResponse, BadReadings</text>
-      <text class="cls-member" x="1305" y="294" text-anchor="start">PositionLost, Overheated</text>
-      <text class="cls-member" x="1305" y="308" text-anchor="start">HardwareFault</text>
-      <rect class="cls-cover" x="1291" y="347" width="301" height="138" rx="14" />
-      <rect class="mrq-glass" x="1291" y="347" width="301" height="138" rx="14" />
-      <rect class="mrq-edge" x="1315" y="346.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1305" y="365" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1319" y="383.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1343" y="375" text-anchor="start">DevicePart</text>
-      <text class="pic-note" x="1343" y="391" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1305 411H1578" />
-      <text class="cls-member" x="1305" y="429" text-anchor="start">CameraModule, FrameStore, HeadPosition</text>
-      <text class="cls-member" x="1305" y="443" text-anchor="start">ServoSupply, CoreSupply, BoardLink</text>
-      <text class="cls-member" x="1305" y="457" text-anchor="start">Radar, HeatSensor, ThermalSensor, Sonar</text>
-      <text class="cls-member" x="1305" y="471" text-anchor="start">InfraredLights, Microphones, Speaker</text>
-      <rect class="cls-cover" x="1291" y="531" width="301" height="110" rx="14" />
-      <rect class="mrq-glass" x="1291" y="531" width="301" height="110" rx="14" />
-      <rect class="mrq-edge" x="1315" y="530.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1305" y="549" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1319" y="567.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1343" y="559" text-anchor="start">PartCondition</text>
-      <text class="pic-note" x="1343" y="575" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1305 595H1578" />
-      <text class="cls-member" x="1305" y="613" text-anchor="start">Ok, Degraded, Unavailable</text>
-      <text class="cls-member" x="1305" y="627" text-anchor="start">NotFitted, NotMonitored</text>
+      <path class="cls-line creates" d="M747 451L861 451" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M747 451L861 451" />
+      <path class="cls-line inherits" d="M280 267L312 267Q336 267 336 291L336 391Q336 415 360 415L432 415" marker-end="url(#triangle-violet)" />
+      <path class="pic-march" d="M280 267L312 267Q336 267 336 291L336 391Q336 415 360 415L432 415" />
+      <path class="cls-line inherits" d="M280 451L327 451Q336 451 336 442L336 442Q336 433 345 433L432 433" marker-end="url(#triangle-violet)" />
+      <path class="pic-march" d="M280 451L327 451Q336 451 336 442L336 442Q336 433 345 433L432 433" />
+      <path class="cls-line inherits" d="M280 635L330 635Q354 635 354 611L354 475Q354 451 378 451L432 451" marker-end="url(#triangle-violet)" />
+      <path class="pic-march" d="M280 635L330 635Q354 635 354 611L354 475Q354 451 378 451L432 451" />
+      <path class="cls-line inherits" d="M280 819L348 819Q372 819 372 795L372 493Q372 469 396 469L432 469" marker-end="url(#triangle-violet)" />
+      <path class="pic-march" d="M280 819L348 819Q372 819 372 795L372 493Q372 469 396 469L432 469" />
+      <path class="cls-line inherits" d="M280 1003L366 1003Q390 1003 390 979L390 508Q390 487 411 487L432 487" marker-end="url(#triangle-violet)" />
+      <path class="pic-march" d="M280 1003L366 1003Q390 1003 390 979L390 508Q390 487 411 487L432 487" />
+      <path class="cls-line holds" d="M1218 451L1334 451" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1218 451L1334 451" />
+      <path class="cls-line holds" d="M1218 451L1268 451Q1292 451 1292 475L1292 605Q1292 626 1313 626L1334 626" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1218 451L1268 451Q1292 451 1292 475L1292 605Q1292 626 1313 626L1334 626" />
+      <path class="cls-line holds" d="M1218 451L1268 451Q1292 451 1292 427L1292 297Q1292 276 1313 276L1334 276" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1218 451L1268 451Q1292 451 1292 427L1292 297Q1292 276 1313 276L1334 276" />
+      <path class="cls-line holds" d="M280 83L432 83L747 83L861 83L1218 83L1286 83Q1310 83 1310 107L1310 421Q1310 433 1322 433L1334 433" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 83L432 83L747 83L861 83L1218 83L1286 83Q1310 83 1310 107L1310 421Q1310 433 1322 433L1334 433" />
+      <path class="cls-line holds" d="M280 83L312 83Q336 83 336 107L336 234Q336 258 360 258L432 258L747 258L861 258L1218 258L1334 258" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 83L312 83Q336 83 336 107L336 234Q336 258 360 258L432 258L747 258L861 258L1218 258L1334 258" />
+      <path class="cls-line holds" d="M280 1187L384 1187Q408 1187 408 1163L408 1024Q408 1012 420 1012L432 1012" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 1187L384 1187Q408 1187 408 1163L408 1024Q408 1012 420 1012L432 1012" />
+      <path class="cls-line holds" d="M280 1187L384 1187Q408 1187 408 1163L408 647Q408 635 420 635L432 635L747 635L795 635Q819 635 819 611L819 490Q819 469 840 469L861 469" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 1187L384 1187Q408 1187 408 1163L408 647Q408 635 420 635L432 635L747 635L795 635Q819 635 819 611L819 490Q819 469 840 469L861 469" />
+      <path class="cls-line holds" d="M280 1187L432 1187" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 1187L432 1187" />
+      <path class="cls-line holds" d="M747 1187L861 1187" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M747 1187L861 1187" />
+      <path class="cls-line holds" d="M280 1187L384 1187Q408 1187 408 1163L408 840Q408 828 420 828L432 828" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M280 1187L384 1187Q408 1187 408 1163L408 840Q408 828 420 828L432 828" />
+      <path class="cls-line holds" d="M747 819L861 819" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M747 819L861 819" />
+      <path class="cls-line holds" d="M747 819L813 819Q837 819 837 795L837 647Q837 635 849 635L861 635L1218 635L1250 635Q1274 635 1274 611L1274 493Q1274 469 1298 469L1334 469" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M747 819L813 819Q837 819 837 795L837 647Q837 635 849 635L861 635L1218 635L1250 635Q1274 635 1274 611L1274 493Q1274 469 1298 469L1334 469" />
+      <rect class="pic-pill cls-chip inherits" x="290" y="258" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="308" y="270" text-anchor="middle">is a</text>
+      <rect class="pic-pill cls-chip creates" x="754.5" y="442" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="783" y="454" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="1236" y="442" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1257.5" y="454" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="322.5" y="1178" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="344" y="1190" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="765" y="1178" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="786.5" y="1190" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="770.5" y="810" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="792" y="822" text-anchor="middle">holds</text>
+      <rect class="cls-cover" x="0" y="21" width="280" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="21" width="280" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="39" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="57.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="49" text-anchor="start">PartFailedException</text>
+      <text class="pic-note" x="52" y="65" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 85H266" />
+      <text class="cls-member" x="14" y="103" text-anchor="start">Part, Reason, Detail</text>
+      <text class="cls-member" x="14" y="117" text-anchor="start">the detail for the log alone</text>
+      <text class="cls-member" x="14" y="131" text-anchor="start">a hardware fault, and nothing else</text>
+      <rect class="cls-cover" x="0" y="212" width="280" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="212" width="280" height="110" rx="14" />
+      <rect class="mrq-edge" x="24" y="211.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="230" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="248.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="240" text-anchor="start">IAimMount</text>
+      <text class="pic-note" x="52" y="256" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 276H266" />
+      <text class="cls-member" x="14" y="294" text-anchor="start">ICamera inherits it</text>
+      <text class="cls-member" x="14" y="308" text-anchor="start">head position ok once 0 is known</text>
+      <rect class="cls-cover" x="0" y="403" width="280" height="96" rx="14" />
+      <rect class="mrq-glass" x="0" y="403" width="280" height="96" rx="14" />
+      <rect class="mrq-edge" x="24" y="402.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="421" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="439.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="431" text-anchor="start">IPresenceSensor</text>
+      <text class="pic-note" x="52" y="447" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 467H266" />
+      <text class="cls-member" x="14" y="485" text-anchor="start">the radar and the heat sensor apart</text>
+      <rect class="cls-cover" x="0" y="587" width="280" height="96" rx="14" />
+      <rect class="mrq-glass" x="0" y="587" width="280" height="96" rx="14" />
+      <rect class="mrq-edge" x="24" y="586.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="605" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="623.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="615" text-anchor="start">IThermalSensor</text>
+      <text class="pic-note" x="52" y="631" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 651H266" />
+      <text class="cls-member" x="14" y="669" text-anchor="start">the thermal sensor</text>
+      <rect class="cls-cover" x="0" y="771" width="280" height="96" rx="14" />
+      <rect class="mrq-glass" x="0" y="771" width="280" height="96" rx="14" />
+      <rect class="mrq-edge" x="24" y="770.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="789" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="807.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="799" text-anchor="start">ISpeaker</text>
+      <text class="pic-note" x="52" y="815" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 835H266" />
+      <text class="cls-member" x="14" y="853" text-anchor="start">the speaker</text>
+      <rect class="cls-cover" x="0" y="948" width="280" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="948" width="280" height="110" rx="14" />
+      <rect class="mrq-edge" x="24" y="947.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="966" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="984.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="976" text-anchor="start">IInfraredLights</text>
+      <text class="pic-note" x="52" y="992" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 1012H266" />
+      <text class="cls-member" x="14" y="1030" text-anchor="start">the 940 nm lights, protected</text>
+      <text class="cls-member" x="14" y="1044" text-anchor="start">AssertInhibit(): dark until the end</text>
+      <rect class="cls-cover" x="0" y="1118" width="280" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="1118" width="280" height="138" rx="14" />
+      <rect class="mrq-edge" x="24" y="1117.5" width="232" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="1136" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1154.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="52" y="1146" text-anchor="start">HealthReply</text>
+      <text class="pic-note" x="52" y="1162" text-anchor="start">record</text>
+      <path class="cls-divide" d="M14 1182H266" />
+      <text class="cls-member" x="14" y="1200" text-anchor="start">State: OperatingState</text>
+      <text class="cls-member" x="14" y="1214" text-anchor="start">Readiness, Parts</text>
+      <text class="cls-member" x="14" y="1228" text-anchor="start">HeldWork?, Monitoring</text>
+      <text class="cls-member" x="14" y="1242" text-anchor="start">one snapshot of the whole device</text>
+      <rect class="cls-cover" x="432" y="396" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="432" y="396" width="315" height="110" rx="14" />
+      <rect class="mrq-edge" x="456" y="395.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="446" y="414" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="460" y="432.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="484" y="424" text-anchor="start">IReportsHealth</text>
+      <text class="pic-note" x="484" y="440" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M446 460H733" />
+      <text class="cls-member" x="446" y="478" text-anchor="start">CheckHealthAsync(token): PartHealth list</text>
+      <text class="cls-member" x="446" y="492" text-anchor="start">one for each part it holds; only asks</text>
+      <rect class="cls-cover" x="432" y="757" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="432" y="757" width="315" height="124" rx="14" />
+      <rect class="mrq-edge" x="456" y="756.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="446" y="775" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="460" y="793.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="484" y="785" text-anchor="start">MonitoringFault</text>
+      <text class="pic-note" x="484" y="801" text-anchor="start">record</text>
+      <path class="cls-divide" d="M446 821H733" />
+      <text class="cls-member" x="446" y="839" text-anchor="start">Monitor: MonitoringKind</text>
+      <text class="cls-member" x="446" y="853" text-anchor="start">Parts: DevicePart list</text>
+      <text class="cls-member" x="446" y="867" text-anchor="start">beside the parts' last health</text>
+      <rect class="cls-cover" x="432" y="941" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="432" y="941" width="315" height="124" rx="14" />
+      <rect class="mrq-edge" x="456" y="940.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="446" y="959" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="460" y="977.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="484" y="969" text-anchor="start">Readiness</text>
+      <text class="pic-note" x="484" y="985" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M446 1005H733" />
+      <text class="cls-member" x="446" y="1023" text-anchor="start">Waiting = waiting</text>
+      <text class="cls-member" x="446" y="1037" text-anchor="start">Ready = ready</text>
+      <text class="cls-member" x="446" y="1051" text-anchor="start">Lost = lost</text>
+      <rect class="cls-cover" x="432" y="1125" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="432" y="1125" width="315" height="124" rx="14" />
+      <rect class="mrq-edge" x="456" y="1124.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="446" y="1143" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="460" y="1161.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="484" y="1153" text-anchor="start">HeldWork</text>
+      <text class="pic-note" x="484" y="1169" text-anchor="start">record</text>
+      <path class="cls-divide" d="M446 1189H733" />
+      <text class="cls-member" x="446" y="1207" text-anchor="start">State: OperatingState</text>
+      <text class="cls-member" x="446" y="1221" text-anchor="start">Error: WorkFailure</text>
+      <text class="cls-member" x="446" y="1235" text-anchor="start">software, no part's fault</text>
+      <rect class="cls-cover" x="861" y="389" width="357" height="124" rx="14" />
+      <rect class="mrq-glass" x="861" y="389" width="357" height="124" rx="14" />
+      <rect class="mrq-edge" x="885" y="388.5" width="309" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="875" y="407" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="889" y="425.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="913" y="417" text-anchor="start">PartHealth</text>
+      <text class="pic-note" x="913" y="433" text-anchor="start">record</text>
+      <path class="cls-divide" d="M875 453H1204" />
+      <text class="cls-member" x="875" y="471" text-anchor="start">Part, Condition, Reason</text>
+      <text class="cls-member" x="875" y="485" text-anchor="start">a reason exactly when not ok</text>
+      <text class="cls-member" x="875" y="499" text-anchor="start">Ok(part)</text>
+      <rect class="cls-cover" x="861" y="764" width="357" height="110" rx="14" />
+      <rect class="mrq-glass" x="861" y="764" width="357" height="110" rx="14" />
+      <rect class="mrq-edge" x="885" y="763.5" width="309" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="875" y="782" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="889" y="800.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="913" y="792" text-anchor="start">MonitoringKind</text>
+      <text class="pic-note" x="913" y="808" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M875 828H1204" />
+      <text class="cls-member" x="875" y="846" text-anchor="start">PresenceSampling = presence_sampling_failed</text>
+      <text class="cls-member" x="875" y="860" text-anchor="start">HealthCheck = health_check_failed</text>
+      <rect class="cls-cover" x="861" y="1132" width="357" height="110" rx="14" />
+      <rect class="mrq-glass" x="861" y="1132" width="357" height="110" rx="14" />
+      <rect class="mrq-edge" x="885" y="1131.5" width="309" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="875" y="1150" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="889" y="1168.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="913" y="1160" text-anchor="start">WorkFailure</text>
+      <text class="pic-note" x="913" y="1176" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M875 1196H1204" />
+      <text class="cls-member" x="875" y="1214" text-anchor="start">CameraOperationFailed = camera_operation_failed</text>
+      <text class="cls-member" x="875" y="1228" text-anchor="start">ControllerWorkFailed = controller_work_failed</text>
+      <rect class="cls-cover" x="1334" y="184" width="301" height="166" rx="14" />
+      <rect class="mrq-glass" x="1334" y="184" width="301" height="166" rx="14" />
+      <rect class="mrq-edge" x="1358" y="183.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1348" y="202" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1362" y="220.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1386" y="212" text-anchor="start">PartReason</text>
+      <text class="pic-note" x="1386" y="228" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1348 248H1621" />
+      <text class="cls-member" x="1348" y="266" text-anchor="start">NotCheckedYet, NotFitted</text>
+      <text class="cls-member" x="1348" y="280" text-anchor="start">NotMonitored, NoDriver</text>
+      <text class="cls-member" x="1348" y="294" text-anchor="start">NoResponse, BadReadings</text>
+      <text class="cls-member" x="1348" y="308" text-anchor="start">PositionLost, Overheated</text>
+      <text class="cls-member" x="1348" y="322" text-anchor="start">HardwareFault, OverCurrent</text>
+      <text class="cls-member" x="1348" y="336" text-anchor="start">ProtectionLockout, DriverTimedOut</text>
+      <rect class="cls-cover" x="1334" y="382" width="301" height="138" rx="14" />
+      <rect class="mrq-glass" x="1334" y="382" width="301" height="138" rx="14" />
+      <rect class="mrq-edge" x="1358" y="381.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1348" y="400" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1362" y="418.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1386" y="410" text-anchor="start">DevicePart</text>
+      <text class="pic-note" x="1386" y="426" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1348 446H1621" />
+      <text class="cls-member" x="1348" y="464" text-anchor="start">CameraModule, FrameStore, HeadPosition</text>
+      <text class="cls-member" x="1348" y="478" text-anchor="start">ServoSupply, CoreSupply, BoardLink</text>
+      <text class="cls-member" x="1348" y="492" text-anchor="start">Radar, HeatSensor, ThermalSensor, Sonar</text>
+      <text class="cls-member" x="1348" y="506" text-anchor="start">InfraredLights, Microphones, Speaker</text>
+      <rect class="cls-cover" x="1334" y="580" width="301" height="110" rx="14" />
+      <rect class="mrq-glass" x="1334" y="580" width="301" height="110" rx="14" />
+      <rect class="mrq-edge" x="1358" y="579.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1348" y="598" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1362" y="616.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1386" y="608" text-anchor="start">PartCondition</text>
+      <text class="pic-note" x="1386" y="624" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1348 644H1621" />
+      <text class="cls-member" x="1348" y="662" text-anchor="start">Ok, Degraded, Unavailable</text>
+      <text class="cls-member" x="1348" y="676" text-anchor="start">NotFitted, NotMonitored</text>
     </g>
-    <g class="cls-legend" transform="translate(0 1242)">
-      <rect class="mrq-rule" x="0" y="0" width="1592" height="1" rx="0" />
+    <g class="cls-legend" transform="translate(0 1340)">
+      <rect class="mrq-rule" x="0" y="0" width="1635" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -450,26 +463,26 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="1084.4" y="52.5" text-anchor="start">creates</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1576" y="1264" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1619" y="1362" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1320" width="1592" height="88" rx="8" />
-  <g class="note-icon" transform="translate(12 1330) scale(0.6667)">
+  <rect class="notebar" x="0" y="1418" width="1635" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 1428) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="1342">
-    <tspan class="note-head">Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that</tspan>
+  <text class="notes" x="38" y="1440">
+    <tspan class="note-head">Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok</tspan>
   </text>
-  <text class="notes" x="38" y="1359">
-    <tspan class="note-head">isn't ok always carries its reason, one of the nine PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware</tspan>
+  <text class="notes" x="38" y="1457">
+    <tspan class="note-head">always carries its reason, one of the twelve PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault and</tspan>
   </text>
-  <text class="notes" x="38" y="1376">
-    <tspan class="note-head">fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>
-    <tspan class="note-rest">its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed,</tspan>
+  <text class="notes" x="38" y="1474">
+    <tspan class="note-head">nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>
+    <tspan class="note-rest">its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's</tspan>
   </text>
-  <text class="notes" x="38" y="1393">
-    <tspan class="note-rest">never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health.</tspan>
+  <text class="notes" x="38" y="1491">
+    <tspan class="note-rest">text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health.</tspan>
   </text>
 </svg>

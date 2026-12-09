@@ -27,10 +27,14 @@ public class DeviceProfileTests
     public void TheCamera_RequiresIt(DevicePart part) =>
         Assert.That(DeviceProfile.Camera.PolicyOf(part), Is.EqualTo(PartPolicy.Required));
 
-    /// <summary>The radar, the heat sensor and the thermal sensor are optional, each on its own.</summary>
+    /// <summary>
+    /// The radar, the heat sensor, the thermal sensor and the infrared lights are optional, each on its own, so the
+    /// lights' failure never takes the camera down.
+    /// </summary>
     [TestCase(DevicePart.Radar)]
     [TestCase(DevicePart.HeatSensor)]
     [TestCase(DevicePart.ThermalSensor)]
+    [TestCase(DevicePart.InfraredLights)]
     public void TheCamera_TakesItAsOptional(DevicePart part) =>
         Assert.That(DeviceProfile.Camera.PolicyOf(part), Is.EqualTo(PartPolicy.Optional));
 
@@ -38,7 +42,6 @@ public class DeviceProfileTests
     [TestCase(DevicePart.ServoSupply)]
     [TestCase(DevicePart.CoreSupply)]
     [TestCase(DevicePart.Sonar)]
-    [TestCase(DevicePart.InfraredLights)]
     [TestCase(DevicePart.Microphones)]
     [TestCase(DevicePart.BoardLink)]
     public void TheCamera_DoesNotMonitorIt(DevicePart part) =>

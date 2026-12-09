@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the nine PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the twelve PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health.",
   "classes": {
     "types": [
       {
@@ -47,6 +47,15 @@
         ]
       },
       {
+        "id": "lights",
+        "name": "IInfraredLights",
+        "kind": "interface",
+        "members": [
+          "  the 940 nm lights, protected",
+          "+AssertInhibit(): dark until the end"
+        ]
+      },
+      {
         "id": "health",
         "name": "PartHealth",
         "kind": "record",
@@ -65,7 +74,8 @@
           "NotMonitored, NoDriver",
           "NoResponse, BadReadings",
           "PositionLost, Overheated",
-          "HardwareFault"
+          "HardwareFault, OverCurrent",
+          "ProtectionLockout, DriverTimedOut"
         ]
       },
       {
@@ -163,6 +173,7 @@
       { "from": "presence", "to": "reports", "kind": "inherits" },
       { "from": "thermal", "to": "reports", "kind": "inherits" },
       { "from": "speaker", "to": "reports", "kind": "inherits" },
+      { "from": "lights", "to": "reports", "kind": "inherits" },
       { "from": "reports", "to": "health", "kind": "creates" },
       { "from": "health", "to": "part", "kind": "holds" },
       { "from": "health", "to": "condition", "kind": "holds" },

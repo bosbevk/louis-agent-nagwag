@@ -68,8 +68,9 @@ parts, and a new part changes `FittedParts` without touching the order.
 The profile, `DeviceProfile`, says what a kind of device is made of. It gives each of the hardware's thirteen parts a
 policy: required, optional, or not monitored. Not monitored means the device has the part, but no driver answers for
 it yet. The camera's profile requires its camera module, its frame store, its head's position and its speaker. It
-needs presence from the radar or the heat sensor, either will do, and takes the thermal sensor as optional. Its two
-power supplies, its sonar, its infrared lights, its microphones and its link to the siren's board are not monitored.
+needs presence from the radar or the heat sensor, either will do, and takes the thermal sensor and the infrared
+lights as optional, so the lights failing never takes the camera down; until a driver is given for them they read
+not fitted. Its two power supplies, its sonar, its microphones and its link to the siren's board are not monitored.
 A part's policy is written in the profile, never worked out from whether a driver exists. So a driver that comes later
 doesn't make its part required just by arriving; its policy changes in the profile, on purpose.
 
