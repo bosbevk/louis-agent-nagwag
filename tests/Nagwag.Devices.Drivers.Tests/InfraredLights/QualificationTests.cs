@@ -35,6 +35,47 @@ public sealed class QualificationTests
     }
 
     /// <summary>
+    /// An output stuck on at the start fails qualification as a fault of the hardware, and the inhibit darkens it at
+    /// once, with no loop to wait for.
+    /// </summary>
+    [Test]
+    public async Task AnOutputStuckOnAtTheStart_IsInhibited()
+    {
+        await _bench.InstallAsync();
+        _bench.Hardware.StickOn();
+        var driver = _bench.NewDriver();
+
+        var qualifying = () => driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(qualifying, Throws.TypeOf<PartFailedException>()
+                .With.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.HardwareFault));
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.HardwareFault));
+        });
+    }
+
+    /// <summary>A read-back that fails at the start can't prove the lights dark, so the inhibit is asserted.</summary>
+    [Test]
+    public async Task AReadBackThatFailsAtTheStart_IsInhibited()
+    {
+        await _bench.InstallAsync();
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+        var driver = _bench.NewDriver();
+
+        var qualifying = () => driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(qualifying, Throws.TypeOf<PartFailedException>()
+                .With.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.NoResponse));
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+        });
+    }
+
+    /// <summary>
     /// With no history, the lights are locked out, the cause noted once, and the start makes no history of its own.
     /// </summary>
     [Test]

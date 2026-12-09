@@ -28,6 +28,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
     private readonly LightsSwitch _switch;
+    private readonly DarkCheck _dark;
     private readonly OverCurrentProtection _overCurrent;
     private readonly HeatProtection _heat;
     private readonly ExposureWatch _exposure;
@@ -42,7 +43,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _store = new HistoryStore(location);
         _state = new ProtectionState(_store);
         _journal = journal;
-        _switch = new LightsSwitch(hardware);
+        _switch = new LightsSwitch(hardware, _state);
+        _dark = new DarkCheck(hardware, _state, time);
         var recorder = new TripRecorder(hardware, _switch, _state);
         _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
         _heat = new HeatProtection(hardware, recorder, _state);
@@ -170,10 +172,13 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _state.SaveProtecting(history with { OverCurrentLatched = false }, notes);
     }
 
-    /// <summary>Hands one pass's reading to each protection, under the pass's turn, over-current first.</summary>
+    /// <summary>
+    /// Hands one pass's reading to each protection, under the pass's turn: the dark check first, then over-current.
+    /// </summary>
     private async Task InspectAsync(LightsReading reading, RunningTime now, List<ProtectionNote> notes,
         CancellationToken cancellationToken)
     {
+        await _dark.InspectAsync(reading, notes, cancellationToken);
         await _overCurrent.InspectAsync(reading, now, notes, cancellationToken);
         await _heat.InspectAsync(reading, now, notes, cancellationToken);
         _exposure.Inspect(reading, now, notes);

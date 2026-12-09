@@ -44,6 +44,12 @@ public enum LightsMessage
     [Description("The lights' board passed the LEDs' rated temperature; the exposure is recorded.")]
     Exposure,
 
+    [Description("""
+                 The lights read back on, or drew current, while they were meant to be dark: their inhibit is
+                 asserted, and they stay locked out until a person recommissions them.
+                 """)]
+    LitWhileOff,
+
     [Description("The lights' driver lost sight of their hardware, so they are held off.")]
     MonitoringLost,
 

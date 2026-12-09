@@ -32,6 +32,7 @@ public sealed class ProtectionLogTests
     /// <summary>A lockout is an error, a trip or a hold a warning, and a recommissioning information.</summary>
     [TestCase(ProtectionCause.InterruptedSession, LogLevel.Error)]
     [TestCase(ProtectionCause.SaveFailed, LogLevel.Error)]
+    [TestCase(ProtectionCause.LitWhileOff, LogLevel.Error)]
     [TestCase(ProtectionCause.HeatTrip, LogLevel.Warning)]
     [TestCase(ProtectionCause.AmbientHold, LogLevel.Warning)]
     [TestCase(ProtectionCause.RecommissioningUncertain, LogLevel.Warning)]

@@ -9,12 +9,14 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
 public sealed record LightsLimits
 {
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
-    public LightsLimits(double currentLimitAmps, double heatTripCelsius, double clearingCelsius,
-        TimeSpan clearingHold, int tripsToLockout, TimeSpan tripWindow, double ledRatingCelsius,
-        TimeSpan samplingPeriod, TimeSpan readDeadline, TimeSpan staleAge)
+    public LightsLimits(double currentLimitAmps, double darkCurrentAmps, double heatTripCelsius,
+        double clearingCelsius, TimeSpan clearingHold, int tripsToLockout, TimeSpan tripWindow,
+        double ledRatingCelsius, TimeSpan samplingPeriod, TimeSpan readDeadline, TimeSpan staleAge)
     {
         if (!double.IsFinite(currentLimitAmps) || currentLimitAmps <= 0)
             throw new ArgumentOutOfRangeException(nameof(currentLimitAmps));
+        if (!double.IsFinite(darkCurrentAmps) || darkCurrentAmps <= 0 || darkCurrentAmps >= currentLimitAmps)
+            throw new ArgumentOutOfRangeException(nameof(darkCurrentAmps));
         if (!double.IsFinite(heatTripCelsius)) throw new ArgumentOutOfRangeException(nameof(heatTripCelsius));
         if (!double.IsFinite(ledRatingCelsius)) throw new ArgumentOutOfRangeException(nameof(ledRatingCelsius));
         if (!double.IsFinite(clearingCelsius) || clearingCelsius >= heatTripCelsius)
@@ -29,6 +31,7 @@ public sealed record LightsLimits
         if (staleAge <= samplingPeriod + readDeadline) throw new ArgumentOutOfRangeException(nameof(staleAge));
 
         CurrentLimitAmps = currentLimitAmps;
+        DarkCurrentAmps = darkCurrentAmps;
         HeatTripCelsius = heatTripCelsius;
         ClearingCelsius = clearingCelsius;
         ClearingHold = clearingHold;
@@ -42,6 +45,9 @@ public sealed record LightsLimits
 
     /// <summary>The current above which the lights trip.</summary>
     public double CurrentLimitAmps { get; }
+
+    /// <summary>The most current an output that is off may draw; more means it is lit, or leaking, when it shouldn't be.</summary>
+    public double DarkCurrentAmps { get; }
 
     /// <summary>The board temperature above which the lights trip, or hold for the weather.</summary>
     public double HeatTripCelsius { get; }

@@ -44,12 +44,14 @@ proves the same on the real bus, at process death and at power loss.
 
 ### 3. Limits travel with the hardware
 
-`LightsLimits` holds the current limit, the heat trip and the clearing temperature below it, how long the board must
+`LightsLimits` holds the current limit, the dark current, the most an output that is off may draw, the heat trip and
+the clearing temperature below it, how long the board must
 stay cool before a trip clears, how many trips in a window of running time lock the lights out, the LED's rated
 temperature, how often the driver reads, how long one read may take, and how old the last full read may be before
 monitoring counts as lost. The hardware states them, so the service never picks them. Limits that don't hold together
 are refused, naming the one at fault: a clearing temperature at or above the trip, a stale age no longer than a
-period and a read's deadline, a trip count below one, or a current limit at or below zero.
+period and a read's deadline, a trip count below one, a current limit at or below zero, or a dark current at or below
+zero or at or above the current limit.
 
 ### 4. A reading is a number or nothing
 
@@ -62,7 +64,9 @@ that wasn't measured is neither above nor below any limit, and asking its value 
 
 `PretendLightsHardware`, in the pretend devices' `Lights/`, fills the port with no LEDs behind it. A test warms its
 board, makes it draw current, holds or fails a call to stand for hardware that won't answer, and asks whether it is
-really lit. Its limits are provisional, reasoned values until part 7 measures the real parts, with the LED's rating
+really lit. It can also be given two faults a real board may have: an output stuck on, as a shorted switch, which
+ignores off, reads back on and draws its current until the inhibit darkens it, and a leak, current that flows while
+the output is off. Its limits are provisional, reasoned values until part 7 measures the real parts, with the LED's rating
 taken from its data sheet.
 
 The port's own contract tests are one generic NUnit fixture, `LightsHardwareContract`, in the pretend devices'
@@ -89,7 +93,8 @@ program that names no folder never needs a writer at all.
 Before the lights may be used, the service asks the driver to qualify, through the contract's `IQualifies`. The
 driver takes its one turn, switches the output off and reads it back, so it never trusts anything while the LEDs might
 be lit. A read-back that isn't off, or hardware that doesn't answer, is a fault of the lights, thrown as the
-contract's `PartFailedException`. Then it reads its history. A start trusts the history only when the commit record
+contract's `PartFailedException`, and the driver asserts the inhibit before it throws, so an output it can't prove dark
+is darkened anyway, with no loop yet to watch it. Then it reads its history. A start trusts the history only when the commit record
 is committed and names the history's own generation. With no folder, no history, a history that doesn't check, or a
 record that is missing or doesn't check, the lights are locked out, cause history unreadable. A record that is still
 pending, or names another generation, is a lockout too, cause recommissioning unconfirmed. A lockout saved in the
@@ -153,7 +158,7 @@ The lights must never be lit while the disk says they are off, so the history ca
 `MayBeOn`. On takes the turn and refuses, as a `PartFailedException`, a driver that hasn't qualified, is locked out,
 holds a fault or has asserted its inhibit. Otherwise it saves the history with the marker set, and only then switches
 the output on. Off switches the output off and reads it back, and only once it is proved dark does it save the
-history with the marker cleared.
+history with the marker cleared. An off that can't prove it dark asserts the inhibit, for good, and keeps the marker.
 
 A start that finds the marker set knows the lights may have been on when the program stopped, perhaps through a
 power cut, and so it locks them out, cause an interrupted session, and saves that lockout so it holds at the next
@@ -194,12 +199,24 @@ mark and on's check are made under one lock, together with the history the marke
 before the check makes on refuse, and one that fires after it finds the lights may be on and asserts the inhibit.
 Whichever finishes first, the output reads dark.
 
-### 12. Over-current
+### 12. Dark when they should be
 
-Each pass the loop trusts is handed to `OverCurrentProtection`, in `InfraredLights/Protection/`, under the same turn.
+The marker says whether the lights may be on, and the protections below lean on it: with it clear, a hot board is
+the weather and a current goes unwatched. So while it is clear, each pass the loop trusts first goes to `DarkCheck`,
+in `InfraredLights/Protection/`, under the same turn, which reads the output back, within a read's deadline, to be
+sure the lights really are dark. An output that reads back on, perhaps a switch that failed shorted, or one that draws
+more than the dark current, is a fault of the hardware. The inhibit is asserted at once, the lights show
+`hardware_fault`, the fault is noted once as lit while off, and, when there is a history, a lockout of that cause is
+saved, so a person recommissions them before they may go on again. It counts no trip, and the next pass finds nothing
+new to do. A read-back that fails or hangs while the lights are dark loses sight of them, as a failed read does:
+monitoring lost is noted and on is refused until a pass completes, but nothing is inhibited, since nothing is lit.
+
+### 13. Over-current
+
+After the dark check, each pass goes to `OverCurrentProtection`, in the same folder, under the same turn.
 While the lights may be on, a current above the limit trips them. The output goes dark first, through `LightsSwitch`,
 which switches it off and proves it by its read-back, the same way qualification and off do. An output that can't be
-proved off is inhibited for good instead, and keeps its marker.
+proved off is inhibited for good by the switch itself instead, and keeps its marker.
 
 Then the trip is saved, before anything can clear it. The history keeps each trip as a `TripRecord`, its `TripKind`
 and the running time it happened at, and drops the trips that have left the window since, so a restart keeps every
@@ -215,7 +232,7 @@ While the latch holds, the lights are unavailable for `over_current`, and on is 
 at the next qualification, with a save that keeps its trip counted, and only if the token of that qualification is
 still live. A lockout from repeated over-current holds across every restart, until a person recommissions the lights.
 
-### 13. Heat, and cooling after use
+### 14. Heat, and cooling after use
 
 A board that is too hot is held off by `HeatProtection`, beside over-current in the same pass, and also on the first
 reading qualification takes. What it does depends on whether the lights may be the cause. They may be while the
@@ -236,7 +253,7 @@ saves it with cooling closed. A hot first reading then finds the latch, and neve
 count too many when the program stopped during cooling with no trip at all, which only brings a lockout sooner. A save
 that fails to close cooling leaves it open on the disk, so the next start counts it the same way.
 
-### 14. The exposure record
+### 15. The exposure record
 
 An LED's life shortens above its rated temperature, so whoever looks after the lights should know how often and how
 long that happened, whether the lights were lit or dark. `ExposureWatch` keeps it, on every reading, in the history's
@@ -253,7 +270,7 @@ one exposure. It is a record for diagnosis, never a latch, so that loss is accep
 The loop stamps each pass as of when its read began, never when it finished. So the running time a pass adds, and the
 age the watchdog checks, are the same however long the read took, and never later than what it read.
 
-### 15. The stop
+### 16. The stop
 
 When the program stops, the service asserts the inhibit first, and then asks the lights for their orderly stop,
 `StopAsync`, within its own bound. From the moment it is asked, the driver admits no new *on*, whatever happens next.
@@ -293,7 +310,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime`, `Trips` and `Exposure`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
-| `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, and `TryEstablishOffAsync` |
+| `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, the inhibit asserted when it can't be, and `TryEstablishOffAsync` |
+| `InfraredLights/Protection/DarkCheck.cs` | While the marker is clear, the output read back and its current checked against the dark current: lit while off is inhibited, a hardware fault and a saved lockout |
 | `InfraredLights/Protection/OverCurrentProtection.cs` | The over-current trip, from each pass's reading |
 | `InfraredLights/Protection/HeatProtection.cs` | The heat trip, the ambient hold, cooling after use, clearing after the hold, and `CountInterruptedCooling` at the start |
 | `InfraredLights/Protection/ExposureWatch.cs` | The exposure record, saved at an exposure's start and end, and owed, holding the lights, while a save fails |
@@ -302,7 +320,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
 | `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `TryReadHistory`, `Save` for each file, `SaveAudit`, `LastGeneration` and `HasAny`, an audit counted; the names `HistoryName`, `CommitName` and `AuditName(generation)` |
 | `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
-| `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lost monitoring and recommissioning's answers |
+| `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lights lit while off, lost monitoring and recommissioning's answers, each with the wire name the history saves |
 | `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
 | `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
 
@@ -311,19 +329,21 @@ after its turn is let go and its state is saved, and a journal that throws chang
 `Nagwag.Devices.Drivers.Tests` holds `MeasurementTests`, that NaN and either infinity are refused, naming `value`,
 that a reading not taken is neither above nor below a limit and has no value, and that a reading compares strictly;
 and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
-current limit of zero are each refused, naming the limit. The driver's own tests sit in folders that mirror its
-source: `Protection/` for over-current, heat and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
+current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit.
+The driver's own tests sit in folders that mirror its source: `Protection/` for the dark check, over-current, heat
+and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
 for the loop's parts, and `Bench/` for what they share. `QualificationTests` runs the driver on `LightsBench`, the
 pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
 an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
-are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved off first; that a
+are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved off first, and
+that an output stuck on, or a read-back that fails, fails qualification with the inhibit asserted; that a
 qualification whose token is cancelled throws and leaves the driver unqualified; that the health check answers while
 qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. `MarkerTests`
 holds that on and off switch the lights; that a clean off, saved, means no lockout at the next start; that a start
 with the marker set is an interrupted session, through yet another start, written on the disk by its wire name; that
-a failed save before on never lights
-the LEDs; that a failed save after off keeps the marker set; that a file a power cut brings back after an uncertain
+a failed save before on never lights the LEDs; that an off that can't prove the output dark asserts the inhibit; that
+a failed save after off keeps the marker set; that a file a power cut brings back after an uncertain
 save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out.
 `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
 longer measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with
@@ -342,7 +362,10 @@ comes, never locks out; that heat while lit is a counted trip that clears dark a
 repeated heat is a lockout a restart keeps; that heat after off is a trip before the first cool reading and an
 ambient hold after it; that a restart with cooling open counts one trip, cool or hot, and clears it after the hold;
 that a trip lost in the cooling tail is still counted; and that a failed save closing cooling leaves it open.
-`ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
+`DarkTests` holds that an output stuck on after a clean off is found on the next pass, inhibited, a hardware fault
+noted once, no trip counted, and saved as a lockout that holds at the next start; that with no history it is still
+inhibited; that a leak above the dark current is found the same way and one at it changes nothing; and that a read-back
+that fails while dark loses monitoring with no inhibit. `ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
 lights are ok with no reason once cooled, the record kept; that the record survives a new driver and its peak only
 rises; that a save that keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at
 the rating records nothing; and that the reading qualification takes is recorded. `RecommissioningTests` holds that a
@@ -369,7 +392,7 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-trips or holds them on over-current and heat, keeps their exposure record, is recommissioned with a durable
+checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record, is recommissioned with a durable
 commit and stops in order. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).

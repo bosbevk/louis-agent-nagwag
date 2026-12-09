@@ -104,6 +104,24 @@ public sealed class MarkerTests
         });
     }
 
+    /// <summary>An off that can't prove the output dark asserts the inhibit, so a stuck output goes dark anyway.</summary>
+    [Test]
+    public async Task AnOffThatCantProveDark_AssertsTheInhibit()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+        _bench.Hardware.StickOn();
+
+        var turningOff = () => driver.TurnOffAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turningOff, Throws.TypeOf<PartFailedException>());
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+        });
+    }
+
     /// <summary>
     /// A failed save after off keeps the output off, the lights unavailable, and the marker set, so the next start is
     /// an interrupted session.

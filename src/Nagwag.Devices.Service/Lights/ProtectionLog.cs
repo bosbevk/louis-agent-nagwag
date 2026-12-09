@@ -40,6 +40,7 @@ public sealed class ProtectionLog(ILogger<ProtectionLog> logger) : IProtectionJo
         ProtectionCause.CoolingInterrupted => (LightsMessage.CoolingInterrupted, LogLevel.Warning),
         ProtectionCause.AmbientHold => (LightsMessage.AmbientHold, LogLevel.Warning),
         ProtectionCause.Exposure => (LightsMessage.Exposure, LogLevel.Warning),
+        ProtectionCause.LitWhileOff => (LightsMessage.LitWhileOff, LogLevel.Error),
         ProtectionCause.MonitoringLost => (LightsMessage.MonitoringLost, LogLevel.Warning),
         ProtectionCause.Recommissioned => (LightsMessage.Recommissioned, LogLevel.Information),
         ProtectionCause.RecommissioningFailed => (LightsMessage.RecommissioningFailed, LogLevel.Warning),

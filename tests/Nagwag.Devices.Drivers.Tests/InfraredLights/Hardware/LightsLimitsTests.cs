@@ -30,10 +30,21 @@ public sealed class LightsLimitsTests
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("currentLimitAmps"));
         });
 
+    /// <summary>A dark current of nothing, or one up at the current limit, couldn't tell a lit output from a dark one.</summary>
+    [Test]
+    public void ADarkCurrentOfZero_OrAtTheLimit_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(darkCurrentAmps: 0),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("darkCurrentAmps"));
+            Assert.That(() => Limits(darkCurrentAmps: 1),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("darkCurrentAmps"));
+        });
+
     /// <summary>Limits with one value changed from a set that holds.</summary>
     private static LightsLimits Limits(double currentLimitAmps = 1, double clearingCelsius = 55,
-        int tripsToLockout = 3, TimeSpan? staleAge = null) =>
-        new(currentLimitAmps, heatTripCelsius: 70, clearingCelsius, TimeSpan.FromSeconds(60), tripsToLockout,
+        int tripsToLockout = 3, TimeSpan? staleAge = null, double darkCurrentAmps = 0.05) =>
+        new(currentLimitAmps, darkCurrentAmps, heatTripCelsius: 70, clearingCelsius, TimeSpan.FromSeconds(60), tripsToLockout,
             TimeSpan.FromHours(24), ledRatingCelsius: 85, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2),
             staleAge ?? TimeSpan.FromSeconds(5));
 }

@@ -17,12 +17,8 @@ internal sealed class TripRecorder(ILightsHardware hardware, LightsSwitch lights
         List<ProtectionNote> notes, CancellationToken cancellationToken)
     {
         // Dark first. An output that can't be proved off is inhibited, for good, and keeps its marker.
+        // An output that can't be proved off is inhibited by the switch itself.
         var provedOff = await lightsSwitch.TryEstablishOffAsync(cancellationToken);
-        if (!provedOff)
-        {
-            state.MarkInhibited();
-            hardware.AssertInhibit();
-        }
 
         // The trip is saved with the marker still set, so whichever file a failed save leaves, a start locks out.
         if (!Save(state.History!, kind, cause, now, notes))

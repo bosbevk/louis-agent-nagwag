@@ -41,6 +41,9 @@ public enum ProtectionCause
     /// <summary>The board passed the LED's rated temperature: recorded, never a trip.</summary>
     [WireName("exposure")] Exposure,
 
+    /// <summary>The output read back on, or drew current, while it was meant to be dark: a fault and a lockout.</summary>
+    [WireName("lit_while_off")] LitWhileOff,
+
     /// <summary>The driver lost sight of its hardware: a read failed, hung or went stale.</summary>
     [WireName("monitoring_lost")] MonitoringLost,
 

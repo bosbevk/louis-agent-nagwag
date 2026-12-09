@@ -22,6 +22,8 @@ public sealed class PretendLightsHardware : ILightsHardware
     private readonly HashSet<LightsCall> _failing = [];
     private volatile bool _inhibited;
     private bool _switchedOn;
+    private bool _stuckOn;
+    private double _leakAmps;
     private double _drawAmps = DrawWhenLitAmps;
     private double _boardCelsius = RoomCelsius;
     private bool _measuresTemperature = true;
@@ -30,7 +32,7 @@ public sealed class PretendLightsHardware : ILightsHardware
     /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's 85 °C.
     /// </summary>
     public static LightsLimits ProvisionalLimits { get; } = new(
-        currentLimitAmps: 1.0, heatTripCelsius: 70, clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60),
+        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60),
         tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
         samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(2),
         staleAge: TimeSpan.FromSeconds(5));
@@ -63,6 +65,23 @@ public sealed class PretendLightsHardware : ILightsHardware
     {
         lock (_gate)
             _drawAmps = amps;
+    }
+
+    /// <summary>Sticks the output on from now on, as a shorted switch: off is ignored, and only the inhibit darkens it.</summary>
+    public void StickOn()
+    {
+        lock (_gate)
+        {
+            _stuckOn = true;
+            _switchedOn = true;
+        }
+    }
+
+    /// <summary>Makes current flow while the output is off, as a leak past the switch.</summary>
+    public void Leak(double amps)
+    {
+        lock (_gate)
+            _leakAmps = amps;
     }
 
     /// <summary>From now on the board's temperature isn't measured.</summary>
@@ -116,15 +135,15 @@ public sealed class PretendLightsHardware : ILightsHardware
     private void Apply(LightsOutput output)
     {
         lock (_gate)
-            _switchedOn = output == LightsOutput.On;
+            _switchedOn = _stuckOn || output == LightsOutput.On;
     }
 
-    /// <summary>What the board reads at this moment: its draw only while it gives light.</summary>
+    /// <summary>What the board reads at this moment: its draw while it gives light, and any leak while it doesn't.</summary>
     private LightsReading ReadNow()
     {
         lock (_gate)
         {
-            var current = Measurement.Of(_switchedOn && !_inhibited ? _drawAmps : 0);
+            var current = Measurement.Of(_switchedOn && !_inhibited ? _drawAmps : _leakAmps);
             var board = _measuresTemperature ? Measurement.Of(_boardCelsius) : Measurement.NotMeasured;
             return new LightsReading(current, board);
         }

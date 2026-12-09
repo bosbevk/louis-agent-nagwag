@@ -5,12 +5,13 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 
 /// <summary>
 /// Switches the lights' output off and proves it by reading it back, the one way the driver trusts that they are dark.
+/// An output it can't prove dark is inhibited, for good, before the fault is reported.
 /// </summary>
-internal sealed class LightsSwitch(ILightsHardware hardware)
+internal sealed class LightsSwitch(ILightsHardware hardware, ProtectionState state)
 {
     /// <summary>
     /// Switches the output off and proves it dark; hardware that doesn't answer, or reads back on, is a fault of the
-    /// lights.
+    /// lights, and the inhibit darkens them anyway.
     /// </summary>
     public async Task EstablishOffAsync(CancellationToken cancellationToken)
     {
@@ -22,11 +23,11 @@ internal sealed class LightsSwitch(ILightsHardware hardware)
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
-            throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
+            throw Inhibited(PartReason.NoResponse);
         }
 
         if (output != LightsOutput.Off)
-            throw new PartFailedException(DevicePart.InfraredLights, PartReason.HardwareFault);
+            throw Inhibited(PartReason.HardwareFault);
     }
 
     /// <summary>Tries to switch the output off and prove it dark, answering whether it could.</summary>
@@ -41,5 +42,13 @@ internal sealed class LightsSwitch(ILightsHardware hardware)
         {
             return false;
         }
+    }
+
+    /// <summary>Asserts the inhibit, then gives the fault to report, so the lights are dark whatever the caller does.</summary>
+    private PartFailedException Inhibited(PartReason reason)
+    {
+        state.MarkInhibited();
+        hardware.AssertInhibit();
+        return new PartFailedException(DevicePart.InfraredLights, reason);
     }
 }

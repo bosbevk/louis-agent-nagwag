@@ -87,11 +87,12 @@ public sealed class OverCurrentTests
     [Test]
     public async Task RepeatedOverCurrent_IsALockout_ThatARestartKeeps()
     {
+        // Each restart stops the driver before it, as the program does: one driver watches the hardware at a time.
         var driver = await _bench.InstalledAndQualifiedAsync();
         for (var trip = 1; trip <= _bench.Hardware.Limits.TripsToLockout; trip++)
         {
             if (trip > 1)
-                driver = await QualifiedAgainAsync();
+                driver = await _bench.RestartAsync(driver);
             await LitAsync(driver);
             await TripAsync(trip);
         }
