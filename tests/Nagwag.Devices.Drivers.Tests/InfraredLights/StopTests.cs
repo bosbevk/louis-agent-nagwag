@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
@@ -22,7 +23,8 @@ public sealed class StopTests
 
     /// <summary>
     /// Letting the driver go waits for a pass stuck in a switch that never answers only a read's deadline on the
-    /// device's clock, then walks away, so the program can always end.
+    /// device's clock, then walks away, so the program can always end; the pass, when its switch answers at last,
+    /// only finishes its trip, leaving the lights dark and the trip saved.
     /// </summary>
     [Test]
     public async Task LettingGo_WalksAwayFromAPassStuckInASwitch()
@@ -40,9 +42,18 @@ public sealed class StopTests
             _bench.Time.Advance(TimeSpan.FromMilliseconds(500));
             return lettingGo.IsCompleted;
         });
-        held.Release();
+        var walkedAway = lettingGo.IsCompletedSuccessfully;
 
-        Assert.That(lettingGo.IsCompletedSuccessfully, Is.True);
+        // The pass walked away from carries on once its switch answers; its notes come only after its save is done.
+        held.Release();
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(ProtectionCause.OverCurrentTrip));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(walkedAway, Is.True);
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.SavedHistory().Trips, Is.Not.Empty);
+        });
     }
 
     /// <summary>A stop after on leaves the lights dark, the marker cleared, and the next start ok.</summary>

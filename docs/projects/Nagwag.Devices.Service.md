@@ -192,7 +192,11 @@ and an abandoned attempt still running at the bound, and the run throws them. Af
 run fails with `OrderlyStopFailedException`, what failed beneath it; after a host that failed, an
 `AggregateException` holds the host's failure first and the stop's beside it; with a clean stop the host's own
 failure comes through as it was thrown. So whoever runs the program sees a fault whenever the lights weren't left
-held dark, even when the rest of the service stopped well. The inhibit, once asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
+held dark, even when the rest of the service stopped well. The reverse doesn't hold, though: a failed stop says the
+device couldn't prove its stop, not that the hardware is dark or that the work it walked away from has ended. An
+abandoned qualification or a pass walked away from may still be running when the program ends; what keeps the LEDs
+dark then is the inhibit already asserted and, on the real board, part 7's independent cutoff. The inhibit, once
+asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
 
 A start that fails once qualification has begun, a stop of the program during it included, takes the same road: the
 app is stopped first, as the refusal does, and then `OrderlyStop` runs, so the lights are inhibited and an abandoned

@@ -83,7 +83,9 @@ sits a second small file, `lights-commit.json`, the `CommitRecord`: the generati
 whether that generation's commit is confirmed on the disk.
 
 Each file is saved sealed, by `SealedFile`: the record's JSON is kept as text beside a SHA-256 of exactly those
-bytes. A file that was changed, cut short or isn't one at all reads as no record, never as a different one. A choice
+bytes. A file that was changed, cut short or isn't one at all reads as no record, never as a different one. The
+checksum is an integrity check against corruption, a torn write or a failing card, not a key: someone who can write
+to the card can write a new body and its checksum too, and keeping them out is part 7's local access. A choice
 in it, a lockout's cause or a trip's kind, is written by its wire name, such as `interrupted_session` or
 `over_current`, never by its name in the code. The writer is asked of the `HistoryLocation` only the first time a save is needed, never when the driver is made, so a
 program that names no folder never needs a writer at all.
@@ -402,7 +404,8 @@ back pending and ok, never lit, when committed; and that a cut before any of the
 `StopTests` holds that a stop after *on* leaves the lights dark, the marker cleared and the next start ok; that once
 stopped, *on* is refused; that a driver that never qualified saves nothing; and that a stop whose turn isn't free in
 time saves nothing and keeps the marker; and that letting the driver go walks away from a pass stuck in a switch
-after a read's deadline. The port's
+after a read's deadline, and that the pass, when its switch answers at last, only finishes its trip, the lights dark
+and the trip saved. The port's
 contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
