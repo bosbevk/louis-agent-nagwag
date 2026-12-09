@@ -110,7 +110,7 @@ public sealed class DarkTests
     /// A read-back that fails while the lights are dark loses sight of them, refusing on, but asserts no inhibit.
     /// </summary>
     [Test]
-    public async Task AReadBackThatFailsWhileDark_LosesMonitoring_WithNoInhibit()
+    public async Task AReadBackThatFailsOnceWhileDark_LosesMonitoring_WithNoInhibit()
     {
         var driver = await DarkAgainAsync();
         _bench.Hardware.Fail(LightsCall.ReadOutput);
@@ -124,6 +124,58 @@ public sealed class DarkTests
             Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.MonitoringLost));
         });
     }
+
+    /// <summary>
+    /// Read-backs that keep failing while the lights are dark, for longer than the stale age, assert the inhibit, so a
+    /// bus that is really gone fails closed.
+    /// </summary>
+    [Test]
+    public async Task ReadBacksThatKeepFailingPastTheStaleAge_AssertTheInhibit()
+    {
+        var driver = await DarkAgainAsync();
+
+        await FailedReadBacksAsync(StalePeriods() + 2);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+            Assert.That((await LightsBench.HealthOf(driver)).Condition, Is.EqualTo(PartCondition.Unavailable));
+        });
+    }
+
+    /// <summary>
+    /// Read-backs that fail for less than the stale age, then answer, assert no inhibit, and the next failures start
+    /// the count again.
+    /// </summary>
+    [Test]
+    public async Task ReadBacksThatRecoverInTime_AssertNoInhibit_AndStartTheCountAgain()
+    {
+        var driver = await DarkAgainAsync();
+
+        await FailedReadBacksAsync(StalePeriods() - 1);
+        await _bench.PassAsync();
+        await FailedReadBacksAsync(StalePeriods() - 1);
+        await _bench.PassAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+        });
+    }
+
+    /// <summary>Runs passes whose output read-back fails, one after another.</summary>
+    private async Task FailedReadBacksAsync(int passes)
+    {
+        for (var pass = 0; pass < passes; pass++)
+        {
+            _bench.Hardware.Fail(LightsCall.ReadOutput);
+            await _bench.PassAsync();
+        }
+    }
+
+    /// <summary>The whole sampling periods in the stale age.</summary>
+    private int StalePeriods() => (int)(_bench.Hardware.Limits.StaleAge / _bench.Hardware.Limits.SamplingPeriod);
 
     /// <summary>A driver that was lit and switched off cleanly, so the marker is clear again.</summary>
     private async Task<InfraredLightsDriver> DarkAgainAsync()

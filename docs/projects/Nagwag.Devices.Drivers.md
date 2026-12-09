@@ -221,7 +221,10 @@ more than the dark current, is a fault of the hardware. The inhibit is asserted 
 `hardware_fault`, the fault is noted once as lit while off, and, when there is a history, a lockout of that cause is
 saved, so a person recommissions them before they may go on again. It counts no trip, and the next pass finds nothing
 new to do. A read-back that fails or hangs while the lights are dark loses sight of them, as a failed read does:
-monitoring lost is noted and on is refused until a pass completes, but nothing is inhibited, since nothing is lit.
+monitoring lost is noted and on is refused until a pass completes. One glitch inhibits nothing, since nothing is lit
+and the inhibit lasts until the program ends. But read-backs that keep failing for longer than the stale age,
+measured on the steady clock from the first failure in a row, assert the inhibit, so a bus that is really gone fails
+closed; a read-back that answers starts the count again.
 
 ### 13. Over-current
 
@@ -387,8 +390,9 @@ ambient hold after it; that a restart with cooling open counts one trip, cool or
 that a trip lost in the cooling tail is still counted; and that a failed save closing cooling leaves it open.
 `DarkTests` holds that an output stuck on after a clean off is found on the next pass, inhibited, a hardware fault
 noted once, no trip counted, and saved as a lockout that holds at the next start; that with no history it is still
-inhibited; that a leak above the dark current is found the same way and one at it changes nothing; and that a read-back
-that fails while dark loses monitoring with no inhibit. `ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
+inhibited; that a leak above the dark current is found the same way and one at it changes nothing; that a read-back
+that fails once while dark loses monitoring with no inhibit; that read-backs failing past the stale age assert the
+inhibit; and that read-backs that recover in time assert none and start the count again. `ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
 lights are ok with no reason once cooled, the record kept; that the record survives a new driver and its peak only
 rises; that a save that keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at
 the rating records nothing; and that the reading qualification takes is recorded. `RecommissioningTests` holds that a
