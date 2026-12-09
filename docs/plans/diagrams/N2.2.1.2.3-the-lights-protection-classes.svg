@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 928 2168" width="928" height="2168" role="img" aria-label="N2.2.1.2.3: the lights' types" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1219 2703" width="1219" height="2703" role="img" aria-label="N2.2.1.2.3: the lights' types" xmlns="http://www.w3.org/2000/svg">
   <title>N2.2.1.2.3: the lights' types</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -204,198 +204,227 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="928" height="2168" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1219" height="2703" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a464 190 0 1 0 928 0a464 190 0 1 0 -928 0Z" />
+    <path class="mrq-light" d="M-24 74a609.5 190 0 1 0 1219 0a609.5 190 0 1 0 -1219 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">N2.2.1.2.3: the lights' types</text>
-    <text class="pic-group" x="864" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="880" height="1" rx="0" />
+    <text class="pic-group" x="1155" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1171" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M308 819L412.5 819Q436.5 819 436.5 795L436.5 659Q436.5 635 460.5 635L565 635" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M308 1555L565 1555" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M308 1555L412.5 1555Q436.5 1555 436.5 1579L436.5 1715Q436.5 1739 460.5 1739L565 1739" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M308 819L565 819" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M308 819L565 819" />
-      <path class="cls-line implements" d="M308 819L412.5 819Q436.5 819 436.5 795L436.5 107Q436.5 83 460.5 83L565 83" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 1513Q436.5 1537 460.5 1537L565 1537" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M308 819L412.5 819Q436.5 819 436.5 795L436.5 291Q436.5 267 460.5 267L565 267" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M308 1187L565 1187" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M308 1371L565 1371" marker-end="url(#triangle-violet)" />
-      <path class="cls-line holds" d="M308 819L412.5 819Q436.5 819 436.5 795L436.5 475Q436.5 451 460.5 451L565 451" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M308 819L412.5 819Q436.5 819 436.5 795L436.5 475Q436.5 451 460.5 451L565 451" />
-      <path class="cls-line holds" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 1145Q436.5 1169 460.5 1169L565 1169" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 1145Q436.5 1169 460.5 1169L565 1169" />
-      <path class="cls-line holds" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 979Q436.5 1003 460.5 1003L565 1003" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 979Q436.5 1003 460.5 1003L565 1003" />
-      <path class="cls-line holds" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 1329Q436.5 1353 460.5 1353L565 1353" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M308 819L412.5 819Q436.5 819 436.5 843L436.5 1329Q436.5 1353 460.5 1353L565 1353" />
-      <rect class="pic-pill cls-chip implements" x="461.8" y="74" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="500.8" y="86" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="333.3" y="1178" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="372.3" y="1190" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="333.3" y="1362" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="372.3" y="1374" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="479.3" y="442" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="500.8" y="454" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="482.8" y="626" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="500.8" y="638" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="472.3" y="810" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="500.8" y="822" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip uses" x="354.3" y="1546" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="372.3" y="1558" text-anchor="middle">uses</text>
-      <rect class="cls-cover" x="0" y="750" width="308" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="750" width="308" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="768" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="786.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="778" text-anchor="start">InfraredLightsDriver</text>
-      <text class="pic-note" x="52" y="794" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 814H294" />
-      <text class="cls-member" x="14" y="832" text-anchor="start">(steps 3a to 7b)</text>
-      <text class="cls-member" x="14" y="846" text-anchor="start">one turn for every save</text>
-      <text class="cls-member" x="14" y="860" text-anchor="start">health from memory</text>
-      <text class="cls-member" x="14" y="874" text-anchor="start">IRecommissions, explicitly</text>
-      <rect class="cls-cover" x="0" y="1125" width="308" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="1125" width="308" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1143" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1161.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1153" text-anchor="start">PretendLightsHardware</text>
-      <text class="pic-note" x="52" y="1169" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 1189H294" />
-      <text class="cls-member" x="14" y="1207" text-anchor="start">(step 2)</text>
-      <text class="cls-member" x="14" y="1221" text-anchor="start">Warm(degrees) / Draw(milliamps)</text>
-      <text class="cls-member" x="14" y="1235" text-anchor="start">IsLit</text>
-      <rect class="cls-cover" x="0" y="1316" width="308" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="1316" width="308" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1334" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1352.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1344" text-anchor="start">ProtectionLog</text>
-      <text class="pic-note" x="52" y="1360" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 1380H294" />
-      <text class="cls-member" x="14" y="1398" text-anchor="start">the service (step 8)</text>
-      <text class="cls-member" x="14" y="1412" text-anchor="start">one cleaned line per note</text>
-      <rect class="cls-cover" x="0" y="1493" width="308" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="1493" width="308" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1511" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1529.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1521" text-anchor="start">StartupQualification</text>
-      <text class="pic-note" x="52" y="1537" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 1557H294" />
-      <text class="cls-member" x="14" y="1575" text-anchor="start">the service (step 9)</text>
-      <text class="cls-member" x="14" y="1589" text-anchor="start">side by side, walks away at the deadline</text>
-      <text class="cls-member" x="14" y="1603" text-anchor="start">keeps the abandoned attempts</text>
-      <rect class="cls-cover" x="565" y="7" width="315" height="152" rx="14" />
-      <rect class="mrq-glass" x="565" y="7" width="315" height="152" rx="14" />
-      <rect class="mrq-edge" x="589" y="6.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="25" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="43.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="617" y="35" text-anchor="start">IInfraredLights</text>
-      <text class="pic-note" x="617" y="51" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M579 71H866" />
-      <text class="cls-member" x="579" y="89" text-anchor="start">extends IReportsHealth (step 1)</text>
-      <text class="cls-member" x="579" y="103" text-anchor="start">TurnOnAsync(token)</text>
-      <text class="cls-member" x="579" y="117" text-anchor="start">TurnOffAsync(token)</text>
-      <text class="cls-member" x="579" y="131" text-anchor="start">AssertInhibit()</text>
-      <text class="cls-member" x="579" y="145" text-anchor="start">StopAsync(token)</text>
-      <rect class="cls-cover" x="565" y="212" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="565" y="212" width="315" height="110" rx="14" />
-      <rect class="mrq-edge" x="589" y="211.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="230" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="248.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="617" y="240" text-anchor="start">IRecommissions</text>
-      <text class="pic-note" x="617" y="256" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M579 276H866" />
-      <text class="cls-member" x="579" y="294" text-anchor="start">(steps 3a, 7a)</text>
-      <text class="cls-member" x="579" y="308" text-anchor="start">RecommissionAsync(token)</text>
-      <rect class="cls-cover" x="565" y="389" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="565" y="389" width="315" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="579" y="407" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="425.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="617" y="417" text-anchor="start">SafetyLoop</text>
-      <text class="pic-note" x="617" y="433" text-anchor="start">class</text>
-      <path class="cls-divide" d="M579 453H866" />
-      <text class="cls-member" x="579" y="471" text-anchor="start">(step 4)</text>
-      <text class="cls-member" x="579" y="485" text-anchor="start">at the port's period</text>
-      <text class="cls-member" x="579" y="499" text-anchor="start">on a TimeProvider</text>
-      <rect class="cls-cover" x="565" y="552" width="315" height="166" rx="14" />
-      <rect class="mrq-glass" x="565" y="552" width="315" height="166" rx="14" />
-      <rect class="mrq-edge" x="589" y="551.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="570" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="588.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="617" y="580" text-anchor="start">ProtectionHistory</text>
-      <text class="pic-note" x="617" y="596" text-anchor="start">record</text>
-      <path class="cls-divide" d="M579 616H866" />
-      <text class="cls-member" x="579" y="634" text-anchor="start">(step 3a)</text>
-      <text class="cls-member" x="579" y="648" text-anchor="start">Generation, +Latches</text>
-      <text class="cls-member" x="579" y="662" text-anchor="start">Trips in the window</text>
-      <text class="cls-member" x="579" y="676" text-anchor="start">MayBeOn, +CoolingAfterUse</text>
-      <text class="cls-member" x="579" y="690" text-anchor="start">Exposure (step 6)</text>
-      <text class="cls-member" x="579" y="704" text-anchor="start">its SHA-256</text>
-      <rect class="cls-cover" x="565" y="757" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="565" y="757" width="315" height="124" rx="14" />
-      <rect class="mrq-edge" x="589" y="756.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="775" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="793.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="617" y="785" text-anchor="start">ProtectionNote</text>
-      <text class="pic-note" x="617" y="801" text-anchor="start">record</text>
-      <path class="cls-divide" d="M579 821H866" />
-      <text class="cls-member" x="579" y="839" text-anchor="start">(step 3a)</text>
-      <text class="cls-member" x="579" y="853" text-anchor="start">Cause: ProtectionCause</text>
-      <text class="cls-member" x="579" y="867" text-anchor="start">Failure, if any</text>
-      <rect class="cls-cover" x="565" y="948" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="565" y="948" width="315" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="579" y="966" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="984.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="617" y="976" text-anchor="start">DurableWriter</text>
-      <text class="pic-note" x="617" y="992" text-anchor="start">class</text>
-      <path class="cls-divide" d="M579 1012H866" />
-      <text class="cls-member" x="579" y="1030" text-anchor="start">Nagwag.Storage, as it is</text>
-      <text class="cls-member" x="579" y="1044" text-anchor="start">Replace(target, content)</text>
-      <rect class="cls-cover" x="565" y="1104" width="315" height="166" rx="14" />
-      <rect class="mrq-glass" x="565" y="1104" width="315" height="166" rx="14" />
-      <rect class="mrq-edge" x="589" y="1103.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="1122" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="1140.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="617" y="1132" text-anchor="start">ILightsHardware</text>
-      <text class="pic-note" x="617" y="1148" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M579 1168H866" />
-      <text class="cls-member" x="579" y="1186" text-anchor="start">(step 2)</text>
-      <text class="cls-member" x="579" y="1200" text-anchor="start">Limits: LightsLimits</text>
-      <text class="cls-member" x="579" y="1214" text-anchor="start">EstablishOff() / EstablishOn()</text>
-      <text class="cls-member" x="579" y="1228" text-anchor="start">AssertInhibit(), never released</text>
-      <text class="cls-member" x="579" y="1242" text-anchor="start">ReadOutput()</text>
-      <text class="cls-member" x="579" y="1256" text-anchor="start">ReadCurrent() / ReadTemperature()</text>
-      <rect class="cls-cover" x="565" y="1316" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="565" y="1316" width="315" height="110" rx="14" />
-      <rect class="mrq-edge" x="589" y="1315.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="1334" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="1352.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="617" y="1344" text-anchor="start">IProtectionJournal</text>
-      <text class="pic-note" x="617" y="1360" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M579 1380H866" />
-      <text class="cls-member" x="579" y="1398" text-anchor="start">(step 3a)</text>
-      <text class="cls-member" x="579" y="1412" text-anchor="start">Note(ProtectionNote)</text>
-      <rect class="cls-cover" x="565" y="1500" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="565" y="1500" width="315" height="110" rx="14" />
-      <rect class="mrq-edge" x="589" y="1499.5" width="267" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="579" y="1518" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="1536.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="617" y="1528" text-anchor="start">IQualifies</text>
-      <text class="pic-note" x="617" y="1544" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M579 1564H866" />
-      <text class="cls-member" x="579" y="1582" text-anchor="start">(step 1)</text>
-      <text class="cls-member" x="579" y="1596" text-anchor="start">QualifyAsync(token)</text>
-      <rect class="cls-cover" x="565" y="1684" width="315" height="110" rx="14" />
-      <rect class="mrq-glass" x="565" y="1684" width="315" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="579" y="1702" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="593" y="1720.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="617" y="1712" text-anchor="start">TimedOutParts</text>
-      <text class="pic-note" x="617" y="1728" text-anchor="start">class</text>
-      <path class="cls-divide" d="M579 1748H866" />
-      <text class="cls-member" x="579" y="1766" text-anchor="start">the service (step 8)</text>
-      <text class="cls-member" x="579" y="1780" text-anchor="start">driver_timed_out, until the program stops</text>
+      <path class="cls-line uses" d="M308 1003L518 1003" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 1003L398 1003Q422 1003 422 979L422 843Q422 819 446 819L518 819" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M833 635L857 635Q881 635 881 659L881 1525Q881 1537 893 1537L905 1537" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 2107L518 2107" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 2107L380 2107Q404 2107 404 2131L404 2267Q404 2291 428 2291L518 2291" marker-end="url(#open)" />
+      <path class="cls-line creates" d="M308 1003L398 1003Q422 1003 422 1027L422 1163Q422 1187 446 1187L518 1187" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 1027L422 1163Q422 1187 446 1187L518 1187" />
+      <path class="cls-line implements" d="M308 1003L398 1003Q422 1003 422 979L422 107Q422 83 446 83L518 83" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M308 1003L398 1003Q422 1003 422 1027L422 2065Q422 2089 446 2089L518 2089" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M308 1003L398 1003Q422 1003 422 979L422 291Q422 267 446 267L518 267" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M308 1923L380 1923Q404 1923 404 1899L404 1597Q404 1573 428 1573L518 1573L833 1573L905 1573" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M308 1739L518 1739" marker-end="url(#triangle-violet)" />
+      <path class="cls-line holds" d="M308 1003L398 1003Q422 1003 422 979L422 475Q422 451 446 451L518 451" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 979L422 475Q422 451 446 451L518 451" />
+      <path class="cls-line holds" d="M308 1003L398 1003Q422 1003 422 1027L422 1531Q422 1555 446 1555L518 1555L833 1555L905 1555" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 1027L422 1531Q422 1555 446 1555L518 1555L833 1555L905 1555" />
+      <path class="cls-line holds" d="M308 1003L398 1003Q422 1003 422 1027L422 1347Q422 1371 446 1371L518 1371" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 1027L422 1347Q422 1371 446 1371L518 1371" />
+      <path class="cls-line holds" d="M308 1003L398 1003Q422 1003 422 1027L422 1697Q422 1721 446 1721L518 1721" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 1027L422 1697Q422 1721 446 1721L518 1721" />
+      <path class="cls-line holds" d="M308 1003L398 1003Q422 1003 422 979L422 659Q422 635 446 635L518 635" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 1003L398 1003Q422 1003 422 979L422 659Q422 635 446 635L518 635" />
+      <rect class="pic-pill cls-chip implements" x="431" y="74" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="470" y="86" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="317" y="1914" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="356" y="1926" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="317" y="1730" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="356" y="1742" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="448.5" y="442" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="470" y="454" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="452" y="994" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="470" y="1006" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="839" y="626" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="857" y="638" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="441.5" y="1178" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="470" y="1190" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="338" y="2098" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="356" y="2110" text-anchor="middle">uses</text>
+      <rect class="cls-cover" x="0" y="934" width="308" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="934" width="308" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="952" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="970.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="962" text-anchor="start">InfraredLightsDriver</text>
+      <text class="pic-note" x="52" y="978" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 998H294" />
+      <text class="cls-member" x="14" y="1016" text-anchor="start">(steps 3a to 7b)</text>
+      <text class="cls-member" x="14" y="1030" text-anchor="start">one turn for every save</text>
+      <text class="cls-member" x="14" y="1044" text-anchor="start">health from memory</text>
+      <text class="cls-member" x="14" y="1058" text-anchor="start">IRecommissions, explicitly</text>
+      <rect class="cls-cover" x="0" y="1684" width="308" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="1684" width="308" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="1702" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1720.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="1712" text-anchor="start">ProtectionLog</text>
+      <text class="pic-note" x="52" y="1728" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 1748H294" />
+      <text class="cls-member" x="14" y="1766" text-anchor="start">the service (step 8)</text>
+      <text class="cls-member" x="14" y="1780" text-anchor="start">one cleaned line per note</text>
+      <rect class="cls-cover" x="0" y="1861" width="308" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="1861" width="308" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="1879" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1897.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="1889" text-anchor="start">PretendLightsHardware</text>
+      <text class="pic-note" x="52" y="1905" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 1925H294" />
+      <text class="cls-member" x="14" y="1943" text-anchor="start">(step 2)</text>
+      <text class="cls-member" x="14" y="1957" text-anchor="start">Warm(degrees) / Draw(milliamps)</text>
+      <text class="cls-member" x="14" y="1971" text-anchor="start">IsLit</text>
+      <rect class="cls-cover" x="0" y="2045" width="308" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="2045" width="308" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2063" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2081.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2073" text-anchor="start">StartupQualification</text>
+      <text class="pic-note" x="52" y="2089" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2109H294" />
+      <text class="cls-member" x="14" y="2127" text-anchor="start">the service (step 9)</text>
+      <text class="cls-member" x="14" y="2141" text-anchor="start">side by side, walks away at the deadline</text>
+      <text class="cls-member" x="14" y="2155" text-anchor="start">keeps the abandoned attempts</text>
+      <rect class="cls-cover" x="518" y="7" width="315" height="152" rx="14" />
+      <rect class="mrq-glass" x="518" y="7" width="315" height="152" rx="14" />
+      <rect class="mrq-edge" x="542" y="6.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="25" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="43.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="570" y="35" text-anchor="start">IInfraredLights</text>
+      <text class="pic-note" x="570" y="51" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M532 71H819" />
+      <text class="cls-member" x="532" y="89" text-anchor="start">extends IReportsHealth (step 1)</text>
+      <text class="cls-member" x="532" y="103" text-anchor="start">TurnOnAsync(token)</text>
+      <text class="cls-member" x="532" y="117" text-anchor="start">TurnOffAsync(token)</text>
+      <text class="cls-member" x="532" y="131" text-anchor="start">AssertInhibit()</text>
+      <text class="cls-member" x="532" y="145" text-anchor="start">StopAsync(token)</text>
+      <rect class="cls-cover" x="518" y="212" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="518" y="212" width="315" height="110" rx="14" />
+      <rect class="mrq-edge" x="542" y="211.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="230" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="248.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="570" y="240" text-anchor="start">IRecommissions</text>
+      <text class="pic-note" x="570" y="256" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M532 276H819" />
+      <text class="cls-member" x="532" y="294" text-anchor="start">(steps 3a, 7a)</text>
+      <text class="cls-member" x="532" y="308" text-anchor="start">RecommissionAsync(token)</text>
+      <rect class="cls-cover" x="518" y="382" width="315" height="138" rx="14" />
+      <rect class="mrq-glass" x="518" y="382" width="315" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="532" y="400" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="418.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="570" y="410" text-anchor="start">SafetyLoop</text>
+      <text class="pic-note" x="570" y="426" text-anchor="start">class</text>
+      <path class="cls-divide" d="M532 446H819" />
+      <text class="cls-member" x="532" y="464" text-anchor="start">(step 4a)</text>
+      <text class="cls-member" x="532" y="478" text-anchor="start">at the port's period</text>
+      <text class="cls-member" x="532" y="492" text-anchor="start">on a TimeProvider</text>
+      <text class="cls-member" x="532" y="506" text-anchor="start">each read under its deadline</text>
+      <rect class="cls-cover" x="518" y="573" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="518" y="573" width="315" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="532" y="591" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="609.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="570" y="601" text-anchor="start">LoopWatchdog</text>
+      <text class="pic-note" x="570" y="617" text-anchor="start">class</text>
+      <path class="cls-divide" d="M532 637H819" />
+      <text class="cls-member" x="532" y="655" text-anchor="start">(step 4a)</text>
+      <text class="cls-member" x="532" y="669" text-anchor="start">takes no turn</text>
+      <text class="cls-member" x="532" y="683" text-anchor="start">stale pass: assert the inhibit</text>
+      <rect class="cls-cover" x="518" y="750" width="315" height="138" rx="14" />
+      <rect class="mrq-glass" x="518" y="750" width="315" height="138" rx="14" />
+      <rect class="mrq-edge" x="542" y="749.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="768" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="786.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="570" y="778" text-anchor="start">CommitRecord</text>
+      <text class="pic-note" x="570" y="794" text-anchor="start">record</text>
+      <path class="cls-divide" d="M532 814H819" />
+      <text class="cls-member" x="532" y="832" text-anchor="start">(steps 3a, 7b)</text>
+      <text class="cls-member" x="532" y="846" text-anchor="start">Generation</text>
+      <text class="cls-member" x="532" y="860" text-anchor="start">Pending or committed</text>
+      <text class="cls-member" x="532" y="874" text-anchor="start">its SHA-256</text>
+      <rect class="cls-cover" x="518" y="920" width="315" height="166" rx="14" />
+      <rect class="mrq-glass" x="518" y="920" width="315" height="166" rx="14" />
+      <rect class="mrq-edge" x="542" y="919.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="938" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="956.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="570" y="948" text-anchor="start">ProtectionHistory</text>
+      <text class="pic-note" x="570" y="964" text-anchor="start">record</text>
+      <path class="cls-divide" d="M532 984H819" />
+      <text class="cls-member" x="532" y="1002" text-anchor="start">(step 3a)</text>
+      <text class="cls-member" x="532" y="1016" text-anchor="start">Generation, +Latches</text>
+      <text class="cls-member" x="532" y="1030" text-anchor="start">Trips in the window</text>
+      <text class="cls-member" x="532" y="1044" text-anchor="start">MayBeOn, +CoolingAfterUse</text>
+      <text class="cls-member" x="532" y="1058" text-anchor="start">Exposure (step 6)</text>
+      <text class="cls-member" x="532" y="1072" text-anchor="start">its SHA-256</text>
+      <rect class="cls-cover" x="518" y="1125" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="518" y="1125" width="315" height="124" rx="14" />
+      <rect class="mrq-edge" x="542" y="1124.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="1143" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="1161.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="570" y="1153" text-anchor="start">ProtectionNote</text>
+      <text class="pic-note" x="570" y="1169" text-anchor="start">record</text>
+      <path class="cls-divide" d="M532 1189H819" />
+      <text class="cls-member" x="532" y="1207" text-anchor="start">(step 3a)</text>
+      <text class="cls-member" x="532" y="1221" text-anchor="start">Cause: ProtectionCause</text>
+      <text class="cls-member" x="532" y="1235" text-anchor="start">Failure, if any</text>
+      <rect class="cls-cover" x="518" y="1316" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="518" y="1316" width="315" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="532" y="1334" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="1352.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="570" y="1344" text-anchor="start">DurableWriter</text>
+      <text class="pic-note" x="570" y="1360" text-anchor="start">class</text>
+      <path class="cls-divide" d="M532 1380H819" />
+      <text class="cls-member" x="532" y="1398" text-anchor="start">Nagwag.Storage, as it is</text>
+      <text class="cls-member" x="532" y="1412" text-anchor="start">Replace(target, content)</text>
+      <rect class="cls-cover" x="518" y="1684" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="518" y="1684" width="315" height="110" rx="14" />
+      <rect class="mrq-edge" x="542" y="1683.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="1702" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="1720.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="570" y="1712" text-anchor="start">IProtectionJournal</text>
+      <text class="pic-note" x="570" y="1728" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M532 1748H819" />
+      <text class="cls-member" x="532" y="1766" text-anchor="start">(step 3a)</text>
+      <text class="cls-member" x="532" y="1780" text-anchor="start">Note(ProtectionNote)</text>
+      <rect class="cls-cover" x="518" y="2052" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="518" y="2052" width="315" height="110" rx="14" />
+      <rect class="mrq-edge" x="542" y="2051.5" width="267" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="532" y="2070" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="2088.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="570" y="2080" text-anchor="start">IQualifies</text>
+      <text class="pic-note" x="570" y="2096" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M532 2116H819" />
+      <text class="cls-member" x="532" y="2134" text-anchor="start">(step 1)</text>
+      <text class="cls-member" x="532" y="2148" text-anchor="start">QualifyAsync(token)</text>
+      <rect class="cls-cover" x="518" y="2236" width="315" height="110" rx="14" />
+      <rect class="mrq-glass" x="518" y="2236" width="315" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="532" y="2254" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="546" y="2272.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="570" y="2264" text-anchor="start">TimedOutParts</text>
+      <text class="pic-note" x="570" y="2280" text-anchor="start">class</text>
+      <path class="cls-divide" d="M532 2300H819" />
+      <text class="cls-member" x="532" y="2318" text-anchor="start">the service (step 8)</text>
+      <text class="cls-member" x="532" y="2332" text-anchor="start">driver_timed_out, until the program stops</text>
+      <rect class="cls-cover" x="905" y="1472" width="266" height="166" rx="14" />
+      <rect class="mrq-glass" x="905" y="1472" width="266" height="166" rx="14" />
+      <rect class="mrq-edge" x="929" y="1471.5" width="218" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="919" y="1490" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="933" y="1508.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="957" y="1500" text-anchor="start">ILightsHardware</text>
+      <text class="pic-note" x="957" y="1516" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M919 1536H1157" />
+      <text class="cls-member" x="919" y="1554" text-anchor="start">(step 2)</text>
+      <text class="cls-member" x="919" y="1568" text-anchor="start">Limits: LightsLimits</text>
+      <text class="cls-member" x="919" y="1582" text-anchor="start">EstablishOff() / EstablishOn()</text>
+      <text class="cls-member" x="919" y="1596" text-anchor="start">AssertInhibit(), never released</text>
+      <text class="cls-member" x="919" y="1610" text-anchor="start">ReadOutput()</text>
+      <text class="cls-member" x="919" y="1624" text-anchor="start">ReadCurrent() / ReadTemperature()</text>
     </g>
-    <g class="cls-legend" transform="translate(0 1892)">
-      <rect class="mrq-rule" x="0" y="0" width="880" height="1" rx="0" />
+    <g class="cls-legend" transform="translate(0 2444)">
+      <rect class="mrq-rule" x="0" y="0" width="1171" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -412,39 +441,36 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="602.6" y="52.5" text-anchor="start">a class</text>
       <path class="cls-line holds" d="M678.8 48H728.8" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <text class="pic-means" x="738.8" y="52.5" text-anchor="start">holds</text>
-      <path class="cls-line implements" d="M0 76H50" marker-end="url(#triangle-violet)" />
-      <text class="pic-means" x="60" y="80.5" text-anchor="start">implements</text>
-      <path class="cls-line creates" d="M156 76H206" marker-end="url(#arrow-blue)" />
-      <text class="pic-means" x="216" y="80.5" text-anchor="start">creates</text>
-      <path class="cls-line uses" d="M292.2 76H342.2" marker-end="url(#open)" />
-      <text class="pic-means" x="352.2" y="80.5" text-anchor="start">uses</text>
+      <path class="cls-line implements" d="M801.8 48H851.8" marker-end="url(#triangle-violet)" />
+      <text class="pic-means" x="861.8" y="52.5" text-anchor="start">implements</text>
+      <path class="cls-line creates" d="M957.8 48H1007.8" marker-end="url(#arrow-blue)" />
+      <text class="pic-means" x="1017.8" y="52.5" text-anchor="start">creates</text>
+      <path class="cls-line uses" d="M0 76H50" marker-end="url(#open)" />
+      <text class="pic-means" x="60" y="80.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="864" y="1914" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1155" y="2466" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1998" width="880" height="122" rx="8" />
-  <g class="note-icon" transform="translate(12 2008) scale(0.6667)">
+  <rect class="notebar" x="0" y="2550" width="1171" height="105" rx="8" />
+  <g class="note-icon" transform="translate(12 2560) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="2020">
-    <tspan class="note-rest">The contract gains the lights' everyday interface and the qualification every such driver offers. The driver, in</tspan>
+  <text class="notes" x="38" y="2572">
+    <tspan class="note-rest">The contract gains the lights' everyday interface and the qualification every such driver offers. The driver, in Nagwag.Devices.Drivers, implements both,</tspan>
   </text>
-  <text class="notes" x="38" y="2037">
-    <tspan class="note-rest">Nagwag.Devices.Drivers, implements both, and recommissioning explicitly, so nothing that holds it as the lights can</tspan>
+  <text class="notes" x="38" y="2589">
+    <tspan class="note-rest">and recommissioning explicitly, so nothing that holds it as the lights can call it. It runs its own safety loop under a watchdog that asserts the inhibit</tspan>
   </text>
-  <text class="notes" x="38" y="2054">
-    <tspan class="note-rest">call it. It runs its own safety loop, reaches the hardware only through ILightsHardware, which states the limits of</tspan>
+  <text class="notes" x="38" y="2606">
+    <tspan class="note-rest">when the loop stalls, trusts its history only for the generation a committed CommitRecord names, reaches the hardware only through ILightsHardware, which</tspan>
   </text>
-  <text class="notes" x="38" y="2071">
-    <tspan class="note-rest">its fitted parts and which the pretend lights fill today and part 7's adapter later, keeps its history through a</tspan>
+  <text class="notes" x="38" y="2623">
+    <tspan class="note-rest">states the limits of its fitted parts and which the pretend lights fill today and part 7's adapter later, keeps its history through a DurableWriter, and</tspan>
   </text>
-  <text class="notes" x="38" y="2088">
-    <tspan class="note-rest">DurableWriter, and sends what it notes to an IProtectionJournal the service implements. Each new type names the</tspan>
-  </text>
-  <text class="notes" x="38" y="2105">
-    <tspan class="note-rest">step that builds it.</tspan>
+  <text class="notes" x="38" y="2640">
+    <tspan class="note-rest">sends what it notes to an IProtectionJournal the service implements. Each new type names the step that builds it.</tspan>
   </text>
 </svg>

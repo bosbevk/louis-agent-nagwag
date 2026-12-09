@@ -227,7 +227,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">N2.2.1.2.3 The lights' protection</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">One driver that protects the lights, across restarts too; one child, sixteen commits.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">One driver that protects the lights, across restarts too; one child, seventeen commits.</text>
       <rect class="mrq-glass" x="0" y="186" width="207.5" height="199" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -293,7 +293,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 9h.01" />
         <path d="M11 12h1v4h1" />
       </g>
-      <text class="crd-name quiet" x="50" y="445" text-anchor="start">Twenty-eight picks</text>
+      <text class="crd-name quiet" x="50" y="445" text-anchor="start">Thirty-three picks</text>
       <text class="pic-text" x="20" y="471" text-anchor="start">All of 9 December 2026, under Your answers.</text>
       <rect class="crd-quiet" x="459" y="411" width="437" height="91" rx="14" />
       <g class="crd-icon quiet" transform="translate(479 431) scale(0.75)">

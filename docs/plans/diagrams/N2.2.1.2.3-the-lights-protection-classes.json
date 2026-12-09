@@ -1,14 +1,16 @@
 {
   "kind": "classes",
   "title": "N2.2.1.2.3: the lights' types",
-  "caption": "The contract gains the lights' everyday interface and the qualification every such driver offers. The driver, in Nagwag.Devices.Drivers, implements both, and recommissioning explicitly, so nothing that holds it as the lights can call it. It runs its own safety loop, reaches the hardware only through ILightsHardware, which states the limits of its fitted parts and which the pretend lights fill today and part 7's adapter later, keeps its history through a DurableWriter, and sends what it notes to an IProtectionJournal the service implements. Each new type names the step that builds it.",
+  "caption": "The contract gains the lights' everyday interface and the qualification every such driver offers. The driver, in Nagwag.Devices.Drivers, implements both, and recommissioning explicitly, so nothing that holds it as the lights can call it. It runs its own safety loop under a watchdog that asserts the inhibit when the loop stalls, trusts its history only for the generation a committed CommitRecord names, reaches the hardware only through ILightsHardware, which states the limits of its fitted parts and which the pretend lights fill today and part 7's adapter later, keeps its history through a DurableWriter, and sends what it notes to an IProtectionJournal the service implements. Each new type names the step that builds it.",
   "classes": {
     "types": [
       { "id": "lights", "name": "IInfraredLights", "kind": "interface", "members": [ "extends IReportsHealth (step 1)", "+TurnOnAsync(token)", "+TurnOffAsync(token)", "+AssertInhibit()", "+StopAsync(token)" ] },
       { "id": "qualifies", "name": "IQualifies", "kind": "interface", "members": [ "(step 1)", "+QualifyAsync(token)" ] },
       { "id": "recommission", "name": "IRecommissions", "kind": "interface", "members": [ "(steps 3a, 7a)", "+RecommissionAsync(token)" ] },
       { "id": "driver", "name": "InfraredLightsDriver", "kind": "class", "members": [ "(steps 3a to 7b)", "one turn for every save", "health from memory", "IRecommissions, explicitly" ] },
-      { "id": "loop", "name": "SafetyLoop", "kind": "class", "members": [ "(step 4)", "at the port's period", "on a TimeProvider" ] },
+      { "id": "loop", "name": "SafetyLoop", "kind": "class", "members": [ "(step 4a)", "at the port's period", "on a TimeProvider", "each read under its deadline" ] },
+      { "id": "watchdog", "name": "LoopWatchdog", "kind": "class", "members": [ "(step 4a)", "takes no turn", "stale pass: assert the inhibit" ] },
+      { "id": "record", "name": "CommitRecord", "kind": "record", "members": [ "(steps 3a, 7b)", "+Generation", "+Pending or committed", "its SHA-256" ] },
       { "id": "port", "name": "ILightsHardware", "kind": "interface", "members": [ "(step 2)", "+Limits: LightsLimits", "+EstablishOff() / EstablishOn()", "+AssertInhibit(), never released", "+ReadOutput()", "+ReadCurrent() / ReadTemperature()" ] },
       { "id": "pretend", "name": "PretendLightsHardware", "kind": "class", "members": [ "(step 2)", "+Warm(degrees) / Draw(milliamps)", "+IsLit" ] },
       { "id": "history", "name": "ProtectionHistory", "kind": "record", "members": [ "(step 3a)", "+Generation, +Latches", "+Trips in the window", "+MayBeOn, +CoolingAfterUse", "+Exposure (step 6)", "its SHA-256" ] },
@@ -30,6 +32,9 @@
       { "from": "driver", "to": "writer", "kind": "holds" },
       { "from": "driver", "to": "journal", "kind": "holds" },
       { "from": "driver", "to": "history", "kind": "uses" },
+      { "from": "driver", "to": "record", "kind": "uses" },
+      { "from": "driver", "to": "watchdog", "kind": "holds" },
+      { "from": "watchdog", "to": "port", "kind": "uses" },
       { "from": "driver", "to": "note", "kind": "creates" },
       { "from": "qualification", "to": "qualifies", "kind": "uses" },
       { "from": "qualification", "to": "timedout", "kind": "uses" }
