@@ -3,7 +3,9 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Control;
@@ -13,6 +15,8 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
+using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
@@ -32,6 +36,7 @@ internal sealed class FittedParts
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
     private IEventFlow? _flow;
+    private Func<IServiceProvider, IInfraredLights>? _lights;
 
     /// <summary>Every part fitted so far: the parts of every driver given.</summary>
     public IReadOnlySet<DevicePart> Parts => Fittings().SelectMany(fitting => fitting.Parts).ToHashSet();
@@ -58,6 +63,9 @@ internal sealed class FittedParts
     /// <summary>Fits the flow the camera reads its events' outcomes and the alert's controls from.</summary>
     public void FitEventFlow(IEventFlow flow) => _flow = flow;
 
+    /// <summary>Fits the infrared lights, made by the container once the service's log and settings exist.</summary>
+    public void FitInfraredLights(Func<IServiceProvider, IInfraredLights> make) => _lights = make;
+
     /// <summary>
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
     /// this device's profile.
@@ -72,8 +80,32 @@ internal sealed class FittedParts
             AddSensors(services);
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
+        if (_lights is { } lights)
+            AddLights(services, lights);
         AddHealth(services, profile);
+        StartAndStop.Register(services, QualifyingIn);
     }
+
+    /// <summary>
+    /// Holds the lights, made by the factory given, with the log their notes go to and the settings that say where
+    /// their history lives; and the inhibit, which a device with no lights answers with nothing.
+    /// </summary>
+    private static void AddLights(IServiceCollection services, Func<IServiceProvider, IInfraredLights> lights)
+    {
+        services.AddOptions<LightsOptions>().BindConfiguration(LightsOptions.Section);
+        services.AddSingleton<ProtectionLog>();
+        services.AddSingleton(lights);
+    }
+
+    /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>
+    private IReadOnlyList<QualifyingDriver> QualifyingIn(IServiceProvider services) =>
+    [
+        .. Fittings()
+            .Select(fitting => fitting.DriverIn(services) is IQualifies driver
+                ? new QualifyingDriver(driver, fitting.Parts)
+                : null)
+            .OfType<QualifyingDriver>()
+    ];
 
     /// <summary>
     /// Serves the camera: its range checked against its reach, its pictures' store, address and resource, and its
@@ -194,7 +226,9 @@ internal sealed class FittedParts
             new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
             new(_presence is not null, _ => _presence!, IPresenceSensor.Parts),
             new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
-            new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker])
+            new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker]),
+            new(_lights is not null, services => services.GetRequiredService<IInfraredLights>(),
+                [DevicePart.InfraredLights])
         ];
         return all.Where(fitting => fitting.IsGiven);
     }

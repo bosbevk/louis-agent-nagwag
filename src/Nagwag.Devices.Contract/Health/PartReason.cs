@@ -21,7 +21,7 @@ public enum PartReason
     /// <summary>The hardware is fitted, but no driver can use it.</summary>
     [WireName("no_driver")] NoDriver,
 
-    /// <summary>The hardware didn't answer.</summary>
+    /// <summary>The hardware didn't answer its driver.</summary>
     [WireName("no_response")] NoResponse,
 
     /// <summary>What it read failed its checks.</summary>
@@ -34,5 +34,16 @@ public enum PartReason
     [WireName("overheated")] Overheated,
 
     /// <summary>Any other fault the hardware reports.</summary>
-    [WireName("hardware_fault")] HardwareFault
+    [WireName("hardware_fault")] HardwareFault,
+
+    /// <summary>Its driver tripped on too much current, and holds it off until the trip clears.</summary>
+    [WireName("over_current")] OverCurrent,
+
+    /// <summary>
+    /// Its driver locked it out after repeated trips or lost evidence, until a person recommissions it.
+    /// </summary>
+    [WireName("protection_lockout")] ProtectionLockout,
+
+    /// <summary>Its driver didn't answer within the deadline the device service set.</summary>
+    [WireName("driver_timed_out")] DriverTimedOut
 }

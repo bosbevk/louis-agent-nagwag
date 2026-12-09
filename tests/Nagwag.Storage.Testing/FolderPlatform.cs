@@ -15,7 +15,8 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly HashSet<string> _openFolders = [];
-    private readonly HashSet<FolderCall> _failing = [];
+    private readonly Dictionary<FolderCall, int> _failing = [];
+    private readonly Dictionary<string, byte[]?> _unsynced = [];
     private readonly ManualResetEventSlim _held = new();
     private readonly ManualResetEventSlim _released = new();
     private FolderCall? _holding;
@@ -26,12 +27,16 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
     /// <summary>A writer that works through this pretend operating system.</summary>
     public DurableWriter CreateWriter() => new(this);
 
-    /// <summary>The next time this call is made, it fails as a failure of I/O.</summary>
-    public void FailAt(FolderCall call)
+    /// <summary>
+    /// The n-th time from now that this call is made, the next one by default, it fails as a failure of I/O; the
+    /// others of its kind go through.
+    /// </summary>
+    public void FailAt(FolderCall call, int nth = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(nth, 1);
         lock (_gate)
         {
-            _failing.Add(call);
+            _failing[call] = nth;
         }
     }
 
@@ -49,6 +54,26 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
 
     /// <summary>Lets the held writer go on.</summary>
     public void Release() => _released.Set();
+
+    /// <summary>
+    /// Stands for a power cut: each target renamed over since its folder last synced goes back to what it held
+    /// before, or away if it held nothing, as a disk that never got the rename would leave it.
+    /// </summary>
+    public void CutPower()
+    {
+        lock (_gate)
+        {
+            foreach (var (target, before) in _unsynced)
+            {
+                if (before is null)
+                    File.Delete(target);
+                else
+                    File.WriteAllBytes(target, before);
+            }
+
+            _unsynced.Clear();
+        }
+    }
 
     /// <summary>Lets go of the two signals a hold waits on.</summary>
     public void Dispose()
@@ -92,6 +117,29 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         }
     }
 
+    /// <summary>
+    /// Keeps what a target held before a rename replaces it, unless an earlier rename since its folder's last sync
+    /// already did, so a power cut can bring it back.
+    /// </summary>
+    internal void BeforeRename(string target)
+    {
+        lock (_gate)
+        {
+            if (!_unsynced.ContainsKey(target))
+                _unsynced[target] = File.Exists(target) ? File.ReadAllBytes(target) : null;
+        }
+    }
+
+    /// <summary>Forgets the renames in this folder once it has synced: a power cut can no longer undo them.</summary>
+    internal void Synced(string folder)
+    {
+        lock (_gate)
+        {
+            foreach (var target in _unsynced.Keys.Where(target => Path.GetDirectoryName(target) == folder).ToList())
+                _unsynced.Remove(target);
+        }
+    }
+
     /// <summary>Lets the folder go when its writer closes it.</summary>
     internal void Close(string folder)
     {
@@ -116,12 +164,27 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         }
     }
 
-    /// <summary>Takes the failure set on this call, if there is one, so it fails only once.</summary>
+    /// <summary>
+    /// Counts this call down toward the failure set on its kind, and takes the failure when the count reaches it, so
+    /// it fails only once.
+    /// </summary>
     private bool TakeFailure(FolderCall call)
     {
         lock (_gate)
         {
-            return _failing.Remove(call);
+            if (!_failing.TryGetValue(call, out var left))
+            {
+                return false;
+            }
+
+            if (left > 1)
+            {
+                _failing[call] = left - 1;
+                return false;
+            }
+
+            _failing.Remove(call);
+            return true;
         }
     }
 }

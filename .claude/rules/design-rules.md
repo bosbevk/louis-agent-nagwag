@@ -88,8 +88,9 @@ join this list when Louis picks what the app and the wall display show.
 - Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
 - Our devices run one C# device service, and another maker's device sits behind a C# gateway of ours:
   [record 0003][n0003].
-- A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded:
-  [record 0004][n0004].
+- A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded;
+  the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
+  whoever asked and whether or not the service runs: [record 0004][n0004].
 - A filter in code runs before the agent judges, and with no model every event that passed wakes the house:
   [record 0005][n0005].
 - The agent first only looks and gives a verdict code checks, and acts only in a second turn that the sensors must

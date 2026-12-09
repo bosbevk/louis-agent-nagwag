@@ -175,7 +175,13 @@ Linux's `flock` refuses it, so two writers meet the same refusal they would on t
 
 A test can tell it to fail any one call, each named by `FolderCall`, with `FailAt`, or to stop at one with `HoldAt`,
 wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`; once let go, the hold can be set
-again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done. Its
+again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done.
+
+It can also stand for a power cut, with `CutPower`. Since the fake skips the real syncs, it remembers instead what
+each rename replaced until that folder's sync goes through. A power cut puts each of those files back as it was, or
+takes it away if there was none before, the way a disk that never got the rename could leave it. A rename whose
+folder sync went through stays. That lets a caller's test prove that a file brought back by a power cut never says
+less than it should. Its
 `CreateWriter()` gives the same `DurableWriter` that runs on Linux, through the writer's internal constructor, so the
 stage tests run on Windows in Rider too. The writer's internals are open to two friends only: this library and the
 storage's own tests. The file system the fake reports is an internal type of the storage, so the fake's own
@@ -259,8 +265,11 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 
 ## Limits and plans
 
-It runs on Linux on x86-64 and arm64 only. Nothing in `src/` uses it yet: its first user is the pretend lights'
-history, in the part after it, which also settles how the device service reaches it. The arm64 numbers, `O_DIRECTORY`
+It runs on Linux on x86-64 and arm64 only. Its first user is the infrared lights' driver, in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), which saves the lights' protection history through it. The
+device service hands that driver `DurableWriter.Create` as the source of its writer, asked for only when the driver
+first saves, in the folder the setting `Lights:HistoryFolder` names. That setting is empty by default, and then no
+writer is asked for and no history is made, so the camera starts on Windows too, its lights unavailable. The arm64 numbers, `O_DIRECTORY`
 above all, are proved by the same Linux tests when part 7 brings the Raspberry Pi to the bench. The tests here prove
 each stage's failure and what it leaves, but not what a real power cut leaves on a real card: that is part 7's
 power-cut gate, which cuts the camera's power during and just after a replace, again and again, and holds that the

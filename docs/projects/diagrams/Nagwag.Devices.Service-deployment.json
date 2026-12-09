@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "deployment",
   "title": "Nagwag.Devices.Service: where it runs today",
-  "caption": "One developer's machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The camera, the presence sensor, the thermal sensor and the speaker are the pretend ones, in the same process.",
+  "caption": "One developer's machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The camera, the presence sensor, the thermal sensor and the speaker are the pretend ones, in the same process, and so is the lights' hardware, behind the lights' protecting driver.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -12,6 +12,7 @@
       { "id": "presence", "label": "PretendPresenceSensor\nin the same process", "icon": "box", "tone": "green" },
       { "id": "thermal", "label": "PretendThermalSensor\nin the same process", "icon": "box", "tone": "green" },
       { "id": "speaker", "label": "PretendSpeaker\nin the same process", "icon": "box", "tone": "green" },
+      { "id": "lights", "label": "InfraredLightsDriver\nover PretendLightsHardware\nin the same process", "icon": "box", "tone": "green" },
       { "id": "other", "label": "Another machine\non the network", "icon": "world", "tone": "red" }
     ],
     "edges": [
@@ -20,6 +21,7 @@
       { "from": "service", "to": "presence", "word": "IPresenceSensor" },
       { "from": "service", "to": "thermal", "word": "IThermalSensor" },
       { "from": "service", "to": "speaker", "word": "ISpeaker" },
+      { "from": "service", "to": "lights", "word": "IInfraredLights" },
       { "from": "other", "to": "service", "word": "no address to reach", "style": "dashed" }
     ]
   }

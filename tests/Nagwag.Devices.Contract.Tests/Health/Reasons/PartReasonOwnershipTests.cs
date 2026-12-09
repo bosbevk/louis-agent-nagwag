@@ -4,8 +4,8 @@ using Nagwag.Devices.Contract.Health.Reasons;
 namespace Nagwag.Devices.Contract.Tests.Health.Reasons;
 
 /// <summary>
-/// Every one of the nine reasons has its owner written in: the four the register says from the device's setup and
-/// its own checks, and the five a driver says of its hardware; a number that is no reason has none.
+/// Every one of the twelve reasons has its owner written in: the five the register says from the device's setup and
+/// its own checks, and the seven a driver says of its hardware; a number that is no reason has none.
 /// </summary>
 public class PartReasonOwnershipTests
 {
@@ -19,6 +19,9 @@ public class PartReasonOwnershipTests
     [TestCase(PartReason.PositionLost, PartReasonOwner.Driver)]
     [TestCase(PartReason.Overheated, PartReasonOwner.Driver)]
     [TestCase(PartReason.HardwareFault, PartReasonOwner.Driver)]
+    [TestCase(PartReason.OverCurrent, PartReasonOwner.Driver)]
+    [TestCase(PartReason.ProtectionLockout, PartReasonOwner.Driver)]
+    [TestCase(PartReason.DriverTimedOut, PartReasonOwner.Register)]
     public void EachReason_HasItsOwner(PartReason reason, PartReasonOwner owner) =>
         Assert.Multiple(() =>
         {

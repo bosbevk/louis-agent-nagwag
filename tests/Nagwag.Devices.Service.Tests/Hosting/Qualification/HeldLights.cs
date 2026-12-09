@@ -1,0 +1,96 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Qualification;
+
+namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
+
+/// <summary>
+/// Lights whose qualification waits for the test and never honours its token, as a hung driver wouldn't, so a test can
+/// see the start walk away at its deadline; and which keep, in order, what was asked of them.
+/// </summary>
+internal sealed class HeldLights : IInfraredLights, IQualifies
+{
+    private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Lock _gate = new();
+    private readonly List<string> _asked = [];
+
+    /// <summary>Lights that qualify at once, when the test doesn't hold them.</summary>
+    public HeldLights(bool held = true)
+    {
+        if (!held)
+            _released.SetResult();
+    }
+
+    /// <summary>What was asked of the lights, in order: "qualify", "qualified", "inhibit", "stop".</summary>
+    public IReadOnlyList<string> Asked
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _asked];
+        }
+    }
+
+    /// <summary>The token the last qualification was given.</summary>
+    public CancellationToken QualificationToken { get; private set; }
+
+    /// <summary>A fault the qualification throws once released, when the test gives one.</summary>
+    public PartFailedException? Fault { get; init; }
+
+    /// <summary>Lets a held qualification end.</summary>
+    public void Release() => _released.TrySetResult();
+
+    /// <summary>Waits for the test, never for its token, then qualifies or throws the fault.</summary>
+    public async Task QualifyAsync(CancellationToken cancellationToken)
+    {
+        QualificationToken = cancellationToken;
+        Note("qualify");
+        await _released.Task;
+        if (Fault is { } fault)
+            throw fault;
+        Note("qualified");
+    }
+
+    /// <summary>Whether the inhibit throws, as a bus that didn't answer, once it is noted.</summary>
+    public bool InhibitFails { get; init; }
+
+    /// <summary>Notes the inhibit, then throws when the test says it fails.</summary>
+    public void AssertInhibit()
+    {
+        Note("inhibit");
+        if (InhibitFails)
+            throw new IOException("the inhibit's own bus");
+    }
+
+    /// <summary>Whether a health check hangs, never honouring its token.</summary>
+    public bool CheckHangs { get; init; }
+
+    /// <summary>Ok, whenever asked, or never, when the test says the check hangs.</summary>
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        CheckHangs
+            ? new TaskCompletionSource<IReadOnlyList<PartHealth>>().Task
+            : Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.InfraredLights)]);
+
+    /// <summary>Not asked in these tests.</summary>
+    public Task TurnOnAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>Not asked in these tests.</summary>
+    public Task TurnOffAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>Whether the stop hangs, never honouring its token.</summary>
+    public bool StopHangs { get; init; }
+
+    /// <summary>Notes the stop, then ends, or hangs when the test says so.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Note("stop");
+        return StopHangs ? new TaskCompletionSource().Task : Task.CompletedTask;
+    }
+
+    /// <summary>Keeps what was asked.</summary>
+    private void Note(string asked)
+    {
+        lock (_gate)
+            _asked.Add(asked);
+    }
+}

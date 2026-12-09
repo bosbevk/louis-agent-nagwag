@@ -3,7 +3,8 @@
   <!-- The program that runs on a camera or a spotlight and offers its tools over MCP, at /mcp over Streamable HTTP:
        the same tools on a pretend device or a real one. Today it serves the camera's pan tool, on the pretend camera,
        to this machine alone. It takes the MCP SDK and its ASP.NET Core transport, and the framework only as released
-       packages from its feed (decision record 0015): its wire names and its message texts. -->
+       packages from its feed (decision record 0015): its wire names and its message texts. It references the drivers
+       and the durable write itself, since it builds the lights' driver and its writer, and the pretend devices. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Service</RootNamespace>
   </PropertyGroup>
@@ -15,7 +16,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
+    <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
   <!-- Its tests alone may change the web host the builder makes, such as to serve the service in memory; a program

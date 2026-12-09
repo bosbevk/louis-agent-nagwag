@@ -1,0 +1,3 @@
+name = 'plan-reviewer'
+description = "Reviews a plan in Nagwag's docs/plans before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's records and finding what it leaves out."
+developer_instructions = 'Read the role at .claude/agents/plan-reviewer.md from the repository root and follow its workflow using available Codex capabilities.'

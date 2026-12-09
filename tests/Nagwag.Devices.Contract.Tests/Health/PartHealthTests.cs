@@ -34,16 +34,17 @@ public class PartHealthTests
     }
 
     /// <summary>
-    /// The reasons are the device's own nine codes, each with the name it travels by, so a tenth must be named here
-    /// too.
+    /// The reasons are the device's own twelve codes, each with the name it travels by, so a thirteenth must be named
+    /// here too.
     /// </summary>
     [Test]
-    public void TheReasons_AreTheNineCodes_EachByItsName() =>
+    public void TheReasons_AreTheTwelveCodes_EachByItsName() =>
         Assert.That(Enum.GetValues<PartReason>().Select(reason => reason.Wire()),
             Is.EqualTo(new[]
             {
                 "not_checked_yet", "not_fitted", "not_monitored", "no_driver", "no_response", "bad_readings",
-                "position_lost", "overheated", "hardware_fault"
+                "position_lost", "overheated", "hardware_fault", "over_current", "protection_lockout",
+                "driver_timed_out"
             }));
 
     /// <summary>

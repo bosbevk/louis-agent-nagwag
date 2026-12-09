@@ -5,6 +5,8 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
+using Nagwag.Devices.Service.Health.Parts;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Health.Trust;
 using Nagwag.Devices.Service.Messages.Start;
 
@@ -24,12 +26,9 @@ namespace Nagwag.Devices.Service.Health;
 public sealed class HealthRegister
 {
     private readonly Lock _gate = new();
-    private readonly DeviceProfile _profile;
     private readonly IReadOnlyList<Source> _sources;
     private readonly ILogger<HealthRegister> _logger;
-    private readonly Dictionary<DevicePart, PartHealth> _parts = [];
-    private readonly Dictionary<DevicePart, long> _written = [];
-    private readonly HashSet<DevicePart> _answered = [];
+    private readonly KnownParts _known;
     private readonly MonitoringState _monitoring = new();
     private readonly TrustVersions _trust;
 
@@ -49,17 +48,14 @@ public sealed class HealthRegister
             throw new ArgumentException(MessageText.Template(DeviceServiceStartMessage.SourcesDontMatch),
                 nameof(sources));
 
-        _profile = profile;
         _sources = [.. sources];
         _logger = logger;
-        var fitted = sources.SelectMany(source => source.Parts).ToHashSet();
-        foreach (var part in Enum.GetValues<DevicePart>())
-            _parts[part] = profile.StartingHealth(part, fitted.Contains(part));
+        _known = new KnownParts(profile, sources.SelectMany(source => source.Parts).ToHashSet());
         _trust = new TrustVersions(IsTrusted);
     }
 
     /// <summary>Every part of the hardware as it stands now, in the inventory's order.</summary>
-    public IReadOnlyList<PartHealth> Parts => Locked(PartsNow);
+    public IReadOnlyList<PartHealth> Parts => Locked(() => _known.All);
 
     /// <summary>
     /// The camera's own work its controller has stopped trying, if any. It stands apart from the parts: a software
@@ -68,7 +64,7 @@ public sealed class HealthRegister
     internal HeldWork? HeldWork => Locked(() => _heldWork);
 
     /// <summary>Whether everything the profile needs is working, by what has answered so far.</summary>
-    public Readiness Readiness => Locked(ReadinessNow);
+    public Readiness Readiness => Locked(() => _known.Readiness);
 
     /// <summary>
     /// Announces the device's readiness each time it changes, with a revision that tells a later change from an
@@ -83,31 +79,43 @@ public sealed class HealthRegister
     /// <summary>
     /// Asks every driver how its parts are doing, keeps what each answers when it answers for exactly its own parts,
     /// and answers the readiness that leaves, with its revision. A driver that can't be asked, or answers wrong,
-    /// leaves its parts as they were, shown as unseen, and the others are still asked.
+    /// leaves its parts as they were, shown as unseen, and the others are still asked. A driver whose parts are held
+    /// as timed out is never asked again.
     /// </summary>
     public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
         for (var driver = 0; driver < _sources.Count; driver++)
-            await CheckAsync(driver, cancellationToken);
+        {
+            var parts = _sources[driver].Parts;
+            if (!Locked(() => _known.HoldsAny(parts)))
+                await CheckAsync(driver, cancellationToken);
+        }
 
-        return Locked(() => new ReadinessReport(ReadinessNow(), _revision));
+        return Locked(() => new ReadinessReport(_known.Readiness, _revision));
     }
+
+    /// <summary>
+    /// Holds these parts unavailable as driver_timed_out until the program stops, since their driver missed its
+    /// deadline, and answers whether that changed a part. Nothing a driver says later lifts or replaces the hold.
+    /// </summary>
+    public bool HoldTimedOut(IReadOnlyCollection<DevicePart> parts) =>
+        Settle(null, NextVersion(), [.. parts.Select(TimedOutParts.HealthOf)], seen: [], holding: true).PartsChanged;
 
     /// <summary>
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
     /// of watching that fails, as they stand together. Nothing is asked of a driver.
     /// </summary>
     public HealthReply Report(OperatingState state) =>
-        Locked(() => new HealthReply(state, ReadinessNow(), PartsNow(), _heldWork, _monitoring.Faults()));
+        Locked(() => new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults()));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
     /// with why.
     /// </summary>
     public CapabilityCheck Check(CapabilityRule rule) =>
-        Locked(() => rule.AnyOf.Any(IsOk)
+        Locked(() => rule.AnyOf.Any(_known.IsOk)
             ? new CapabilityCheck(true, [])
-            : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _parts[part])]));
+            : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _known[part])]));
 
     /// <summary>
     /// Marks a part given to the device unavailable at once, with why, as a driver's fault says, and answers whether
@@ -205,6 +213,8 @@ public sealed class HealthRegister
         var settled = Settle(driver, asked, taken ? answers : [], seen: taken ? source.Parts : []);
         if (settled.SightChanged && taken)
             _logger.LogInformation("{Answers}", HealthLines.CheckAnswers(source.Parts));
+        foreach (var change in settled.Changed.Where(change => change.IsWorthALine))
+            Log(HealthLines.PartAnswered(change.Now));
         if (settled.SightChanged && !whole)
             _logger.LogWarning("{Wrong}", HealthLines.CheckAnsweredWrong(source.Parts, answers));
         if (settled.SightChanged && whole && setupClaim is { } claim)
@@ -250,34 +260,30 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Applies news in one step: each answer kept unless its part has had a newer write since the news was asked for,
-    /// and, for a driver's check that is still its newest, the parts it saw seen and the driver's others unseen. A
-    /// check a newer one overtook changes nothing. A change of readiness is announced once the gate is let go.
+    /// or is held, or, when holding, each part held as timed out; and, for a driver's check that is still its newest,
+    /// the parts it saw seen and the driver's others unseen. A check a newer one overtook changes nothing. A change of
+    /// readiness is announced once the gate is let go.
     /// </summary>
     private Settled Settle(
-        int? driver, long asked, IReadOnlyList<PartHealth> answers, IReadOnlyCollection<DevicePart> seen)
+        int? driver, long asked, IReadOnlyList<PartHealth> answers, IReadOnlyCollection<DevicePart> seen,
+        bool holding = false)
     {
         ReadinessReport? changed;
         Settled settled;
         lock (_gate)
         {
             if (driver is { } checking && !_monitoring.IsNewestCheck(checking, asked))
-                return new Settled(false, false);
+                return new Settled([], false);
 
-            var before = ReadinessNow();
-            var partsChanged = false;
-            foreach (var answer in answers.Where(answer => IsAnsweredFor(answer.Part) && IsNewer(answer.Part, asked)))
-            {
-                partsChanged |= _parts[answer.Part] != answer;
-                _parts[answer.Part] = answer;
-                _written[answer.Part] = asked;
-                _answered.Add(answer.Part);
-            }
+            var before = _known.Readiness;
+            var partsChanged = _known.Apply(answers, asked, holding);
 
             var sightChanged = driver is { } answered &&
                                _monitoring.MarkSeenOnly(MonitoringKind.HealthCheck, _sources[answered].Parts, seen);
             _trust.Follow();
             settled = new Settled(partsChanged, sightChanged);
-            changed = ReadinessNow() == before ? null : new ReadinessReport(ReadinessNow(), ++_revision);
+            var now = _known.Readiness;
+            changed = now == before ? null : new ReadinessReport(now, ++_revision);
         }
 
         // Whoever listens hears of the change once the gate is let go, so it can ask the register anything.
@@ -303,30 +309,14 @@ public sealed class HealthRegister
             return read();
     }
 
-    /// <summary>Every part as it stands, in the inventory's order.</summary>
-    private IReadOnlyList<PartHealth> PartsNow() => [.. Enum.GetValues<DevicePart>().Select(part => _parts[part])];
-
-    /// <summary>News asked for at this version is newer than the part's last write.</summary>
-    private bool IsNewer(DevicePart part, long asked) => asked > _written.GetValueOrDefault(part);
-
-    /// <summary>A part is answered for by a driver when it was given and its profile monitors it.</summary>
-    private bool IsAnsweredFor(DevicePart part) =>
-        _profile.PolicyOf(part) != PartPolicy.NotMonitored && _parts[part].Condition != PartCondition.NotFitted;
-
-    /// <summary>The readiness the profile gives the parts as they stand, and which of them have answered.</summary>
-    private Readiness ReadinessNow() => _profile.ReadinessOf(_parts, _answered);
-
-    /// <summary>A part whose driver last said it is ok.</summary>
-    private bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
-
     /// <summary>A part is trusted while it is ok and its health check can see it.</summary>
-    private bool IsTrusted(DevicePart part) => PartTrust.Counts(_parts[part], IsSeen(part));
+    private bool IsTrusted(DevicePart part) => PartTrust.Counts(_known[part], IsSeen(part));
 
     /// <summary>Whether the health check can see this part now.</summary>
     private bool IsSeen(DevicePart part) => _monitoring.Sees(MonitoringKind.HealthCheck, part);
 
     /// <summary>How far this part can be trusted now, with the version its trust has reached.</summary>
-    private PartTrust TrustNowOf(DevicePart part) => new(_parts[part], IsSeen(part), _trust.VersionOf(part));
+    private PartTrust TrustNowOf(DevicePart part) => new(_known[part], IsSeen(part), _trust.VersionOf(part));
 
     /// <summary>
     /// Marks whether this way of watching can see these parts, moves the trust version of each part the mark changed,
@@ -365,6 +355,10 @@ public sealed class HealthRegister
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>
     public sealed record CapabilityCheck(bool IsMet, IReadOnlyList<PartHealth> Failing);
 
-    /// <summary>What a result did: whether it changed a part, and whether it changed what is seen.</summary>
-    private sealed record Settled(bool PartsChanged, bool SightChanged);
+    /// <summary>What a result did: the parts it changed, and whether it changed what is seen.</summary>
+    private sealed record Settled(IReadOnlyList<PartChange> Changed, bool SightChanged)
+    {
+        /// <summary>Whether it changed a part.</summary>
+        public bool PartsChanged => Changed.Count > 0;
+    }
 }

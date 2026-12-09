@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The drivers' tests: each driver over its pretend hardware and the durable write's fake, on a fake clock. They
+       run offline and reference the drivers, the pretend devices that fill their ports, and the fake, which holds no
+       tests. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Drivers.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
+    <ProjectReference Include="..\Nagwag.Storage.Testing\Nagwag.Storage.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

@@ -1,7 +1,11 @@
+using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Nagwag.Devices.Service.Guards;
+using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -26,8 +30,9 @@ public sealed class DeviceService : IAsyncDisposable
     internal IServiceProvider Services => _app.Services;
 
     /// <summary>
-    /// Starts the service, and opens its gate only if it listens on the loopback address alone; otherwise it stops it
-    /// again, even if the caller has given up.
+    /// Starts the service, qualifies the drivers that must prove themselves, and opens its gate only if it listens on
+    /// the loopback address alone; otherwise it holds the lights dark and stops it again, even if the caller has given
+    /// up.
     /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
@@ -39,35 +44,107 @@ public sealed class DeviceService : IAsyncDisposable
         var refusal = RefusalOf(addresses);
         if (refusal is null)
         {
-            // Only now, with the addresses checked, may a request get past the gate, and the camera start its work.
+            // Only with the addresses checked are the drivers qualified, each within its deadline, and only then may
+            // a request get past the gate and the camera start its work. A stop of the program ends the wait.
+            var stopping = _app.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+            using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping);
+            await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
         }
 
-        // A failed check stops the service whether or not its caller still waits, so the stop never takes the
-        // caller's token; the host's own shutdown timeout still bounds it. A stop that fails goes beneath the
-        // refusal, never in its place.
-        try
+        // A failed check holds the lights dark first, then stops the service whether or not its caller still waits,
+        // so the stop never takes the caller's token; the host's own shutdown timeout still bounds it. An inhibit or
+        // a stop that fails goes beneath the refusal, never in its place.
+        List<Exception> beneath = [];
+        await TryAsync(() => _app.Services.GetRequiredService<LightsInhibit>().AssertAsync(), beneath);
+        await TryAsync(() => _app.StopAsync(CancellationToken.None), beneath);
+        throw beneath.Count switch
         {
-            await _app.StopAsync(CancellationToken.None);
-        }
-        catch (Exception stopFailure)
-        {
-            throw new InvalidOperationException(refusal, stopFailure);
-        }
-
-        throw new InvalidOperationException(refusal);
+            0 => new InvalidOperationException(refusal),
+            1 => new InvalidOperationException(refusal, beneath[0]),
+            _ => new InvalidOperationException(refusal, new AggregateException(beneath))
+        };
     }
 
-    /// <summary>Starts the service and runs it until the program is asked to stop.</summary>
+    /// <summary>
+    /// Starts the service and runs it until the program is asked to stop, then runs the device's own orderly stop,
+    /// even when the host's stop rethrows a part that failed. The caller hears the host's failure, and any of the
+    /// stop's beside it, so a stop that didn't finish ends the program with a failure even after a clean host.
+    /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         await StartAsync(cancellationToken);
-        await _app.WaitForShutdownAsync(cancellationToken);
+        ExceptionDispatchInfo? hostFailure = null;
+        try
+        {
+            await _app.WaitForShutdownAsync(cancellationToken);
+        }
+        catch (Exception failure)
+        {
+            // Kept, never thrown from a finally: the device's stop runs first, and then the two are told together.
+            hostFailure = ExceptionDispatchInfo.Capture(failure);
+        }
+
+        var ours = await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
+        ThrowIfStopFailed(hostFailure, ours);
     }
 
     /// <summary>Stops the service if it runs, and lets its server go.</summary>
     public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    /// <summary>
+    /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then
+    /// runs the device's orderly stop, and the caller hears the start's failure, with a failed app stop and any of the
+    /// stop's beside it.
+    /// </summary>
+    private async Task QualifyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _app.Services.GetRequiredService<StartupQualification>().RunAsync(cancellationToken);
+        }
+        catch (Exception failure)
+        {
+            List<Exception> beside = [];
+            await TryAsync(() => _app.StopAsync(CancellationToken.None), beside);
+            beside.AddRange(await _app.Services.GetRequiredService<OrderlyStop>().RunAsync());
+            if (beside.Count == 0)
+                throw;
+            throw new AggregateException([failure, .. beside]);
+        }
+    }
+
+    /// <summary>
+    /// Throws what the run came to: the host's failure as it was thrown when the stop was clean, the host's first and
+    /// the stop's beside it when both failed, and the stop's own failure after a clean host; nothing when all was
+    /// clean.
+    /// </summary>
+    private static void ThrowIfStopFailed(ExceptionDispatchInfo? hostFailure, IReadOnlyList<Exception> ours)
+    {
+        if (ours.Count == 0)
+        {
+            hostFailure?.Throw();
+            return;
+        }
+
+        if (hostFailure is not null)
+            throw new AggregateException([hostFailure.SourceException, .. ours]);
+        throw new OrderlyStopFailedException(ours.Count == 1 ? ours[0] : new AggregateException(ours));
+    }
+
+    /// <summary>Runs one step of a refusal, keeping its failure to go beneath the refusal.</summary>
+    private static async Task TryAsync(Func<Task> step, List<Exception> failures)
+    {
+        try
+        {
+            await step();
+        }
+        catch (Exception failure)
+        {
+            failures.Add(failure);
+        }
+    }
 
     /// <summary>
     /// Why the service mustn't run on these addresses, or nothing when they are loopback only. No address at all

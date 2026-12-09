@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The drivers: the code that protects a device's hardware, written once over a small hardware port, so the code
+       that runs on the farm is the code every test runs. A pretend device fills the port in Nagwag.Devices.Emulators,
+       and part 7 adds the real one. It references the contract and the durable write, and nothing else of ours. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Drivers</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+    <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
+  </ItemGroup>
+
+  <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />
+  </ItemGroup>
+
+</Project>

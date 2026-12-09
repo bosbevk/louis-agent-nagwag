@@ -1,7 +1,7 @@
 namespace Nagwag.Devices.Contract.Health.Reasons;
 
 /// <summary>
-/// Which reasons are the health register's alone and which a driver may give, each of the nine named here, so a new
+/// Which reasons are the health register's alone and which a driver may give, each of the twelve named here, so a new
 /// reason has no owner until it is written in.
 /// </summary>
 public static class PartReasonOwnership
@@ -18,6 +18,9 @@ public static class PartReasonOwnership
         PartReason.PositionLost => PartReasonOwner.Driver,
         PartReason.Overheated => PartReasonOwner.Driver,
         PartReason.HardwareFault => PartReasonOwner.Driver,
+        PartReason.OverCurrent => PartReasonOwner.Driver,
+        PartReason.ProtectionLockout => PartReasonOwner.Driver,
+        PartReason.DriverTimedOut => PartReasonOwner.Register,
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null)
     };
 

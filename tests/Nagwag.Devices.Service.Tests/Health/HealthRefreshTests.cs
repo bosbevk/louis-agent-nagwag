@@ -208,6 +208,7 @@ public class HealthRefreshTests
         var answered = new HealthCheckAnsweredSetupHoles(
             "camera_module, head_position", "head_position", said.Wire(), reason.Wire());
         var warning = MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
+        var cameraDown = HealthLines.PartAnswered(Down(DevicePart.CameraModule));
         Assert.Multiple(() =>
         {
             Assert.That(setAside, Is.EqualTo(FittedParts.Select(PartHealth.Ok)));
@@ -217,7 +218,7 @@ public class HealthRefreshTests
                 Is.EqualTo(PartHealth.Ok(DevicePart.HeadPosition)));
             Assert.That(UnseenIn(register), Is.Empty);
             Assert.That(_log.Lines,
-                Is.EqualTo(new[] { (LogLevel.Warning, warning), (LogLevel.Information, CheckAnswers()) }));
+                Is.EqualTo(new[] { (LogLevel.Warning, warning), (LogLevel.Information, CheckAnswers()), cameraDown }));
         });
     }
 

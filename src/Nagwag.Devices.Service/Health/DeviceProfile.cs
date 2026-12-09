@@ -37,7 +37,8 @@ public sealed class DeviceProfile
 
     /// <summary>
     /// The camera of Rev L: its module, its frame store, its head's position and its speaker required, presence from
-    /// the radar or the heat sensor, the thermal sensor welcome, and the parts no driver answers for yet named.
+    /// the radar or the heat sensor, the thermal sensor and the infrared lights welcome, and the parts no driver
+    /// answers for yet named.
     /// </summary>
     public static DeviceProfile Camera { get; } = new(
         new Dictionary<DevicePart, PartPolicy>
@@ -51,7 +52,7 @@ public sealed class DeviceProfile
             [DevicePart.HeatSensor] = PartPolicy.Optional,
             [DevicePart.ThermalSensor] = PartPolicy.Optional,
             [DevicePart.Sonar] = PartPolicy.NotMonitored,
-            [DevicePart.InfraredLights] = PartPolicy.NotMonitored,
+            [DevicePart.InfraredLights] = PartPolicy.Optional,
             [DevicePart.Microphones] = PartPolicy.NotMonitored,
             [DevicePart.Speaker] = PartPolicy.Required,
             [DevicePart.BoardLink] = PartPolicy.NotMonitored
