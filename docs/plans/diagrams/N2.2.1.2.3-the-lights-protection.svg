@@ -293,7 +293,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 9h.01" />
         <path d="M11 12h1v4h1" />
       </g>
-      <text class="crd-name quiet" x="50" y="445" text-anchor="start">Thirty-three picks</text>
+      <text class="crd-name quiet" x="50" y="445" text-anchor="start">Thirty-six picks</text>
       <text class="pic-text" x="20" y="471" text-anchor="start">All of 9 December 2026, under Your answers.</text>
       <rect class="crd-quiet" x="459" y="411" width="437" height="91" rx="14" />
       <g class="crd-icon quiet" transform="translate(479 431) scale(0.75)">
