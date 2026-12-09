@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its start and its stop",
-  "caption": "StartAndStop registers StartupQualification, LightsInhibit and OrderlyStop, each deadline checked as the service starts. DeviceService, once its addresses check, runs StartupQualification, which asks each driver that must prove itself through PartCalls within Qualification:Deadline, side by side, holds a driver that misses it as timed out in the HealthRegister, and remembers which qualified. A start refused or failed asserts LightsInhibit, which reaches the lights through PartCalls and waits for no other call. RunAsync ends, in a finally, with OrderlyStop: the inhibit first, then, only for lights that qualified, their StopAsync through PartCalls, then the abandoned attempts, all within OrderlyStop:Deadline; it logs each failure and never throws.",
+  "caption": "StartAndStop registers StartupQualification, LightsInhibit and OrderlyStop, each deadline checked as the service starts. DeviceService, once its addresses check, runs StartupQualification, which asks each driver that must prove itself through PartCalls within Qualification:Deadline, side by side, holds a driver that misses it as timed out in the HealthRegister, and remembers which qualified. A start refused or failed asserts LightsInhibit, which reaches the lights through PartCalls and waits for no other call. RunAsync ends, after the host's stop, failed or not, with OrderlyStop: the inhibit first, then, only for lights that qualified, their StopAsync through PartCalls, then the abandoned attempts, all within OrderlyStop:Deadline; it logs each failure and hands them back, and the run throws them beside the host's own.",
   "classes": {
     "types": [
       {
