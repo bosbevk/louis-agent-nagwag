@@ -1,0 +1,201 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Storage.Testing;
+
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+
+/// <summary>
+/// A driver qualifies against its history: with the output proved off first, a history that is missing, unreadable,
+/// tampered with or not committed locks the lights out, and only installation ever makes one.
+/// </summary>
+public sealed class QualificationTests
+{
+    private LightsBench _bench = null!;
+
+    /// <summary>A fresh bench for each test.</summary>
+    [SetUp]
+    public void MakeTheBench() => _bench = new LightsBench();
+
+    /// <summary>Takes the bench away again.</summary>
+    [TearDown]
+    public void RemoveTheBench() => _bench.Dispose();
+
+    /// <summary>An installed history qualifies the lights as ok, named as the lights.</summary>
+    [Test]
+    public async Task AnInstalledHistory_QualifiesOk()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+
+        Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+    }
+
+    /// <summary>
+    /// With no history, the lights are locked out, the cause noted once, and the start makes no history of its own.
+    /// </summary>
+    [Test]
+    public async Task AMissingHistory_IsAFullLockout_AndNoHistoryIsMade()
+    {
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+            Assert.That(_bench.Journal.Causes, Is.EqualTo(new[] { ProtectionCause.HistoryUnreadable }));
+            Assert.That(Directory.EnumerateFileSystemEntries(_bench.Folder), Is.Empty);
+        });
+    }
+
+    /// <summary>A history that isn't even a history, written over the real one, locks the lights out.</summary>
+    [Test]
+    public async Task ACorruptHistory_IsAFullLockout()
+    {
+        await _bench.InstallAsync();
+        await File.WriteAllTextAsync(_bench.HistoryPath, "not a history");
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+    }
+
+    /// <summary>A history whose checksum doesn't match its body locks the lights out.</summary>
+    [Test]
+    public async Task AHistoryWhoseChecksumDoesntMatch_IsAFullLockout()
+    {
+        await _bench.InstallAsync();
+        await File.WriteAllTextAsync(_bench.HistoryPath, Tampered(await File.ReadAllTextAsync(_bench.HistoryPath)));
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+    }
+
+    /// <summary>A missing or unreadable commit record locks the lights out, whatever the history says.</summary>
+    [TestCase("")]
+    [TestCase("not a record")]
+    public async Task AMissingOrUnreadableCommitRecord_IsAFullLockout(string record)
+    {
+        await _bench.InstallAsync();
+        if (record.Length == 0)
+            File.Delete(_bench.CommitPath);
+        else
+            await File.WriteAllTextAsync(_bench.CommitPath, record);
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+    }
+
+    /// <summary>
+    /// An installation whose commit never reached the disk, its third save failed, leaves a pending record, and a
+    /// start reads it as a lockout, cause recommissioning unconfirmed.
+    /// </summary>
+    [Test]
+    public async Task APendingCommitRecord_IsAFullLockout()
+    {
+        _bench.Platform.FailAt(FolderCall.Rename, 3);
+        var installer = _bench.NewDriver();
+        var answer = await ((IRecommissions)installer).RecommissionAsync(CancellationToken.None);
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Failed));
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+            Assert.That(_bench.Journal.Causes, Is.EqualTo(new[] { ProtectionCause.RecommissioningUnconfirmed }));
+        });
+    }
+
+    /// <summary>The output is switched off and proved dark before anything else, even if it was left lit.</summary>
+    [Test]
+    public async Task TheOutput_IsProvedOffFirst()
+    {
+        await _bench.InstallAsync();
+        await _bench.Hardware.SwitchAsync(LightsOutput.On, CancellationToken.None);
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.That(_bench.Hardware.IsLit, Is.False);
+    }
+
+    /// <summary>
+    /// A qualification whose token is cancelled before it ends leaves the driver unqualified, so its success counts
+    /// for nothing.
+    /// </summary>
+    [Test]
+    public async Task ACancelledQualification_LeavesItUnqualified()
+    {
+        await _bench.InstallAsync();
+        var driver = _bench.NewDriver();
+        using var stop = new CancellationTokenSource();
+        var held = _bench.Hardware.Hold(LightsCall.ReadOutput);
+
+        var qualifying = driver.QualifyAsync(stop.Token);
+        await held.Reached.WaitAsync(LightsBench.Wait);
+        await stop.CancelAsync();
+        held.Release();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(async () => await qualifying.WaitAsync(LightsBench.Wait),
+                Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(driver.IsQualified, Is.False);
+            Assert.That((await LightsBench.HealthOf(driver)).Condition, Is.EqualTo(PartCondition.Unavailable));
+        });
+    }
+
+    /// <summary>The health check answers from memory at once, while qualification holds the driver's turn.</summary>
+    [Test]
+    public async Task TheHealthCheck_AnswersWhileTheTurnIsHeld()
+    {
+        await _bench.InstallAsync();
+        var driver = _bench.NewDriver();
+        var held = _bench.Hardware.Hold(LightsCall.Switch);
+        var qualifying = driver.QualifyAsync(CancellationToken.None);
+        await held.Reached.WaitAsync(LightsBench.Wait);
+
+        var health = await driver.CheckHealthAsync(CancellationToken.None).WaitAsync(LightsBench.Wait);
+
+        held.Release();
+        await qualifying.WaitAsync(LightsBench.Wait);
+        Assert.That(health.Single().Part, Is.EqualTo(DevicePart.InfraredLights));
+    }
+
+    /// <summary>A journal that throws can't weaken protection: the lockout holds and the output stays dark.</summary>
+    [Test]
+    public async Task AJournalThatThrows_LeavesTheLockout()
+    {
+        _bench.Journal.Throws = true;
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+        });
+    }
+
+    /// <summary>The lights' health while locked out.</summary>
+    private static PartHealth Locked() =>
+        new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout);
+
+    /// <summary>The file with its checksum changed and its body left as it was.</summary>
+    private static string Tampered(string sealedFile)
+    {
+        const string checksumKey = "\"sha256\":\"";
+        var start = sealedFile.IndexOf(checksumKey, StringComparison.Ordinal) + checksumKey.Length;
+        return $"{sealedFile[..start]}{new string('0', 64)}{sealedFile[(start + 64)..]}";
+    }
+}

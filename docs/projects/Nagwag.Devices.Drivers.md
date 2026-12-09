@@ -15,9 +15,10 @@ code that stops them must be the code that runs on the farm, not a copy that onl
 written once, against a small port for its hardware, and the pretend hardware and the real board each fill that port.
 The tests run the very driver that will ship, on Windows and in CI, long before the real board is on the bench.
 
-Today the library holds the lights' hardware port, its limits and its readings. The story below walks through the
-port, then the pretend hardware that fills it, then the contract tests every hardware must pass. The table after it
-is the place to look things up.
+Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
+`InfraredLightsDriver`, with the history it keeps. The story below walks through the port, then the pretend hardware
+that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it
+qualifies at the start, and how it answers its health. The table after it is the place to look things up.
 
 ## How it works
 
@@ -66,6 +67,54 @@ The port's own contract tests are one generic NUnit fixture, `LightsHardwareCont
 tests. It runs over a rig, which gives it the port, whether the LEDs are really lit, and a way to hold a call. Today
 it runs on the pretend lights, and at part 7 the real board joins as a second rig on the bench.
 
+### 6. A history that survives a restart
+
+The lights' protection must remember a lockout across a power cut, so the driver keeps it on the disk.
+`ProtectionHistory`, in `InfraredLights/History/`, holds the generation the last recommissioning gave it, the
+write-ahead marker that says the lights may be on, and the lockout that holds, if any. `HistoryStore` saves it whole
+through `Nagwag.Storage`'s durable write, as `lights-history.json` in the folder a `HistoryLocation` names. Beside it
+sits a second small file, `lights-commit.json`, the `CommitRecord`: the generation the history must hold, and
+whether that generation's commit is confirmed on the disk.
+
+Each file is saved sealed, by `SealedFile`: the record's JSON is kept as text beside a SHA-256 of exactly those
+bytes. A file that was changed, cut short or isn't one at all reads as no record, never as a different one. The
+writer is asked of the `HistoryLocation` only the first time a save is needed, never when the driver is made, so a
+program that names no folder never needs a writer at all.
+
+### 7. Qualifying at the start
+
+Before the lights may be used, the service asks the driver to qualify, through the contract's `IQualifies`. The
+driver takes its one turn, switches the output off and reads it back, so it never trusts anything while the LEDs might
+be lit. A read-back that isn't off, or hardware that doesn't answer, is a fault of the lights, thrown as the
+contract's `PartFailedException`. Then it reads its history. A start trusts the history only when the commit record
+is committed and names the history's own generation. With no folder, no history, a history that doesn't check, or a
+record that is missing or doesn't check, the lights are locked out, cause history unreadable. A record that is still
+pending, or names another generation, is a lockout too, cause recommissioning unconfirmed. A lockout saved in the
+history holds as well. A start never makes a history: only installation does.
+
+Qualification ends by checking its caller's token. If the caller gave up before it finished, it throws
+`OperationCanceledException` and the driver stays unqualified, however well it went, so a late success counts for
+nothing.
+
+### 8. Installation, the one way a history is made
+
+The driver's recommissioning is on its own interface, `IRecommissions`, implemented explicitly, so a caller holding
+the lights through the contract can't reach it. From an empty folder it is installation: the output proved off, then
+the commit record saved as the first generation, pending, then the first history, then the record again as committed.
+It answers a `RecommissioningAnswer`: done, or failed when the hardware or a save fails. A folder that already holds
+a history or a record is recommissioning proper, which comes later in N2.2.1.2.3; until then it answers failed.
+
+### 9. Its health, from memory
+
+The driver's health check never waits for its turn or for the hardware. It answers what the driver holds: a lockout
+as unavailable, `protection_lockout`; a fault the hardware reported as unavailable, for that reason; a driver that
+hasn't qualified as unavailable, `no_response`; and otherwise ok. So a driver busy with a stuck call still answers at
+once.
+
+Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
+to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
+after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
+
 ## Structure
 
 | File | What it holds |
@@ -75,13 +124,30 @@ it runs on the pretend lights, and at part 7 the real board joins as a second ri
 | `InfraredLights/Hardware/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
 | `InfraredLights/Hardware/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
+| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
+| `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
+| `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
+| `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
+| `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, and `Lockout`; `Installed`, the first generation |
+| `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
+| `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `Save` for each file, and `HasAny`; the names `HistoryName` and `CommitName` |
+| `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
+| `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lost monitoring and recommissioning's answers |
+| `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
+| `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
 
 ## Tests
 
 `Nagwag.Devices.Drivers.Tests` holds `MeasurementTests`, that NaN and either infinity are refused, naming `value`,
 that a reading not taken is neither above nor below a limit and has no value, and that a reading compares strictly;
 and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
-current limit of zero are each refused, naming the limit. The port's contract tests run with the pretend devices'
+current limit of zero are each refused, naming the limit. `QualificationTests` runs the driver on `LightsBench`, the
+pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
+an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
+corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
+are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved off first; that a
+qualification whose token is cancelled throws and leaves the driver unqualified; that the health check answers while
+qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -89,7 +155,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 
 ## Limits and plans
 
-No driver is here yet, only the lights' port: the driver that protects them comes next, in N2.2.1.2.3. Every limit
+The lights' driver qualifies and keeps its history, but doesn't switch the lights yet, and runs no loop over its
+hardware: on and off, the trips, the loop and recommissioning proper come next, in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

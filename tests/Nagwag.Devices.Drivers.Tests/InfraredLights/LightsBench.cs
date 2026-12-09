@@ -1,0 +1,88 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.History;
+using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Storage.Testing;
+
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+
+/// <summary>
+/// The lights' driver on a bench: the pretend hardware, a history folder on the durable write's fake, a fake clock
+/// and a journal that keeps every note. A new driver over the same folder stands for the program started again.
+/// </summary>
+public sealed class LightsBench : IDisposable
+{
+    /// <summary>How long a test waits for something the driver does on its own.</summary>
+    public static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
+    private readonly List<InfraredLightsDriver> _drivers = [];
+
+    /// <summary>A bench with a fresh, empty history folder.</summary>
+    public LightsBench()
+    {
+        Folder = Path.Combine(Path.GetTempPath(), $"nagwag-lights-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Folder);
+    }
+
+    /// <summary>The folder the history lives in.</summary>
+    public string Folder { get; }
+
+    /// <summary>The durable write's fake, which a test can fail at any call.</summary>
+    public FolderPlatform Platform { get; } = new();
+
+    /// <summary>The pretend lights.</summary>
+    public PretendLightsHardware Hardware { get; } = new();
+
+    /// <summary>The clock every driver on the bench reads.</summary>
+    public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 9, 22, 0, 0, TimeSpan.Zero));
+
+    /// <summary>The notes every driver on the bench sends.</summary>
+    public RecordingJournal Journal { get; } = new();
+
+    /// <summary>The history's full path.</summary>
+    public string HistoryPath => Path.Combine(Folder, HistoryStore.HistoryName);
+
+    /// <summary>The commit record's full path.</summary>
+    public string CommitPath => Path.Combine(Folder, HistoryStore.CommitName);
+
+    /// <summary>A driver over the bench's hardware and folder, as the program would make one at its start.</summary>
+    public InfraredLightsDriver NewDriver()
+    {
+        var location = new HistoryLocation(Folder, Platform.CreateWriter);
+        var driver = new InfraredLightsDriver(Hardware, location, Journal, Time);
+        _drivers.Add(driver);
+        return driver;
+    }
+
+    /// <summary>A history made the one way there is, by installation, then a new driver qualified over it.</summary>
+    public async Task<InfraredLightsDriver> InstalledAndQualifiedAsync()
+    {
+        await InstallAsync();
+        var driver = NewDriver();
+        await driver.QualifyAsync(CancellationToken.None);
+        return driver;
+    }
+
+    /// <summary>Installs a history in the bench's empty folder.</summary>
+    public async Task InstallAsync()
+    {
+        var installer = NewDriver();
+        var answer = await ((IRecommissions)installer).RecommissionAsync(CancellationToken.None);
+        Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
+        await installer.DisposeAsync();
+    }
+
+    /// <summary>The lights' one health, as the driver answers it now.</summary>
+    public static async Task<PartHealth> HealthOf(InfraredLightsDriver driver) =>
+        (await driver.CheckHealthAsync(CancellationToken.None)).Single();
+
+    /// <summary>Stops every driver made and takes the folder away.</summary>
+    public void Dispose()
+    {
+        foreach (var driver in _drivers)
+            driver.DisposeAsync().AsTask().Wait(Wait);
+        Platform.Dispose();
+        Directory.Delete(Folder, recursive: true);
+    }
+}
