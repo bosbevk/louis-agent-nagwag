@@ -27,7 +27,10 @@ internal sealed class StartupQualification(
     private readonly List<Task> _abandoned = [];
     private readonly HashSet<IQualifies> _qualified = [];
 
-    /// <summary>Whether this driver qualified in time in this start.</summary>
+    /// <summary>
+    /// Whether this driver qualified in this start, in time or in an attempt that finished past its deadline, so its
+    /// own work may be running and its stop is owed.
+    /// </summary>
     public bool HasQualified(IQualifies driver)
     {
         lock (_gate)
@@ -61,8 +64,7 @@ internal sealed class StartupQualification(
         {
             await qualifying.WaitAsync(deadline, time, cancellationToken);
             attempt.Dispose();
-            lock (_gate)
-                _qualified.Add(driver.Driver);
+            MarkQualified(driver.Driver);
         }
         catch (PartFailedException)
         {
@@ -77,22 +79,34 @@ internal sealed class StartupQualification(
             register.HoldTimedOut(driver.Parts);
             var abandoned = new AttemptAbandonedHoles(HealthLines.Named(driver.Parts), deadline);
             logger.LogWarning("{Abandoned}", MessageText.Format(QualificationMessage.AttemptAbandoned, abandoned));
-            Keep(qualifying, driver.Parts, attempt);
+            Keep(qualifying, driver, attempt);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Keep(qualifying, driver.Parts, attempt);
+            Keep(qualifying, driver, attempt);
             throw;
         }
     }
 
-    /// <summary>Keeps an abandoned attempt until it ends, logs how it ended once, and then lets it go.</summary>
-    private void Keep(Task qualifying, IReadOnlyList<DevicePart> parts, CancellationTokenSource attempt)
+    /// <summary>Remembers a driver that qualified, so the stop knows it owes it one.</summary>
+    private void MarkQualified(IQualifies driver)
+    {
+        lock (_gate)
+            _qualified.Add(driver);
+    }
+
+    /// <summary>
+    /// Keeps an abandoned attempt until it ends, logs how it ended once, and then lets it go. A driver that still
+    /// qualified past its deadline is remembered, so the stop ends what it runs, though its parts stay held.
+    /// </summary>
+    private void Keep(Task qualifying, QualifyingDriver driver, CancellationTokenSource attempt)
     {
         var ended = qualifying.ContinueWith(done =>
         {
             attempt.Dispose();
-            LogEnd(done, parts);
+            if (done.IsCompletedSuccessfully)
+                MarkQualified(driver.Driver);
+            LogEnd(done, driver.Parts);
         }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
         lock (_gate)
             _abandoned.Add(ended);

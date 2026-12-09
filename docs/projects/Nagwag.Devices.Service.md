@@ -177,7 +177,8 @@ stop fails, the caller still gets the refusal, with the failure as its inner exc
 The service's stop has an order of its own too. `RunAsync` waits for the host's shutdown, and in a `finally` around
 that wait runs `OrderlyStop`, so it runs after the host's own stop has taken down the web server and the controller,
 and also when that stop rethrows a controller that failed, whose failure the caller still hears. It asserts the lights'
-inhibit first, through `LightsInhibit`, then, only for lights that qualified in this start, asks for their orderly
+inhibit first, through `LightsInhibit`, then, only for lights that qualified in this start, in time or in an attempt
+that finished past its deadline before the stop, since their safety loop may be running, asks for their orderly
 stop through `PartCalls`, which leaves them proved dark with the clean off saved, as the drivers' page tells. Then it
 waits for any abandoned qualification. All of it runs within one bound on the device's clock,
 `OrderlyStop:Deadline`, 10 seconds unless set, checked with `WaitLimits` as the service starts, since the host's
@@ -1555,7 +1556,8 @@ is a failed sample: no part goes down, three in a row report sampling failing fo
 one warning, and fifteen seconds of them never end a visit.
 `StartupQualificationTests` holds, on a fake clock, that a driver that hangs, never honouring its token, is walked
 away from at the deadline and not a millisecond before, its token cancelled and its part held as timed out, with one
-warning; that released late it changes no health and its end is logged; that one driver's hang doesn't delay
+warning; that released late it changes no health and its end is logged; that one that still qualifies late is owed
+its stop, its part still held; that one driver's hang doesn't delay
 another's; and that a fault in qualification marks its part down. `QualifiedStartTests` holds that a started service
 has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, that
 a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, that a

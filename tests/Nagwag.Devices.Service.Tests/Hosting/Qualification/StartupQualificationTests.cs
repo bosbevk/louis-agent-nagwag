@@ -85,6 +85,31 @@ public sealed class StartupQualificationTests
         });
     }
 
+    /// <summary>
+    /// A driver that still qualifies past its deadline may be running its own work, so the stop is owed to it, though
+    /// its part stays held.
+    /// </summary>
+    [Test]
+    public async Task QualifiedLate_IsStillOwedItsStop()
+    {
+        var lights = new HeldLights();
+        var qualification = QualificationOf(lights);
+        var running = qualification.RunAsync(CancellationToken.None);
+        _time.Advance(Deadline);
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        var owedBefore = qualification.HasQualified(lights);
+
+        lights.Release();
+        await qualification.AbandonedEndedAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(owedBefore, Is.False);
+            Assert.That(qualification.HasQualified(lights), Is.True);
+            Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.DriverTimedOut));
+        });
+    }
+
     /// <summary>One driver's hang doesn't delay another's qualification: they run side by side.</summary>
     [Test]
     public void OneDriversHang_DoesntDelayAnothers()
