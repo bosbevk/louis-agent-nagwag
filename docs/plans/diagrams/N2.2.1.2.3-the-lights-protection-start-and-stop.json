@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "N2.2.1.2.3: the lights through the service's start and its stop",
-  "caption": "Once the addresses pass, StartupQualification asks the driver to qualify and stops waiting at Qualification:Deadline whether or not the driver honours its token; a part that missed it is held as driver_timed_out for the rest of the start, and the attempt is kept to be observed. The driver establishes its output off first and reads its history, where a ProtectionLockout never clears. Only then does the signal open. At the stop the emergency inhibit comes first, taking no turn and touching no history; then, for a driver that qualified in this start, its turn within the stop's own bound: off, established off, the clean off saved. A turn not free in time saves nothing, and the marker stays set.",
+  "caption": "Once the addresses pass, StartupQualification asks the driver to qualify through PartCalls and stops waiting at Qualification:Deadline whether or not the driver honours its token; a part that missed it is held as driver_timed_out until the program stops, and the attempt is kept to be observed. The driver establishes its output off first, reads its history, where a ProtectionLockout never clears, and starts its safety loop only if its token is still uncancelled. Only then does the signal open. At the stop, which runs in a finally after the host's own stop, even when that stop rethrows a failed controller, the emergency inhibit comes first, taking no turn and touching no history; then, for a driver that qualified in this start, its stop within OrderlyStop:Deadline: the loop stopped, off, established off, the clean off saved. A turn not free in time saves nothing, and the marker stays set.",
   "sequence": {
     "participants": [
       { "id": "S", "icon": "server", "tone": "green", "label": "DeviceService" },
@@ -13,17 +13,18 @@
     "steps": [
       { "step": "note", "over": [ "S" ], "text": "the web app starts; its addresses pass" },
       { "step": "message", "from": "S", "to": "Q", "text": "qualify every driver that has a qualification" },
-      { "step": "message", "from": "Q", "to": "L", "text": "QualifyAsync, within Qualification:Deadline" },
+      { "step": "message", "from": "Q", "to": "L", "text": "QualifyAsync through PartCalls, within Qualification:Deadline" },
       { "step": "note", "over": [ "L" ], "text": "first, the output is established off" },
-      { "step": "message", "from": "L", "to": "H", "text": "read the history" },
-      { "step": "reply", "from": "H", "to": "L", "text": "missing, corrupt or the marker set: ProtectionLockout" },
+      { "step": "message", "from": "L", "to": "H", "text": "read and check the history" },
+      { "step": "reply", "from": "H", "to": "L", "text": "missing, unreadable, mismatched or the marker set: ProtectionLockout" },
+      { "step": "note", "over": [ "L" ], "text": "token still uncancelled: qualified, and its safety loop starts" },
       { "step": "reply", "from": "L", "to": "Q", "text": "qualified, refused or thrown" },
       { "step": "message", "from": "Q", "to": "R", "text": "past the deadline: hold the part as driver_timed_out" },
       { "step": "reply", "from": "Q", "to": "S", "text": "done; the start goes on either way" },
-      { "step": "note", "over": [ "S" ], "text": "the signal opens; later, the program is told to stop" },
-      { "step": "message", "from": "S", "to": "L", "text": "AssertInhibit: no turn, no history" },
-      { "step": "message", "from": "S", "to": "L", "text": "StopAsync, within the stop's bound, only if it qualified" },
-      { "step": "message", "from": "L", "to": "H", "text": "in its turn: off, established off, the clean off saved" },
+      { "step": "note", "over": [ "S" ], "text": "the signal opens; later the program is told to stop, and the host's own stop ends" },
+      { "step": "message", "from": "S", "to": "L", "text": "in a finally: AssertInhibit, no turn, no history" },
+      { "step": "message", "from": "S", "to": "L", "text": "StopAsync, within OrderlyStop:Deadline, only if it qualified" },
+      { "step": "message", "from": "L", "to": "H", "text": "in its turn: the loop stopped, off, established off, the clean off saved" },
       { "step": "reply", "from": "L", "to": "S", "text": "saved, or skipped with the marker kept" }
     ]
   }

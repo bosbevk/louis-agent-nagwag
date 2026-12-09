@@ -38,7 +38,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; eight children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
 | [N2.2.1.2](plans/N2.2.1.2-tilt-and-infrared.md) | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination`; four children, merged one after another | Now |
-| [N2.2.1.2.3](plans/N2.2.1.2.3-the-lights-protection.md) | The lights' protection: one driver in `Nagwag.Devices.Drivers` over a hardware port with its pretend twin, latches and history on file, recommissioning, startup qualification and the stop; nothing switches them on yet; twelve steps, on Louis's word | Now |
+| [N2.2.1.2.3](plans/N2.2.1.2.3-the-lights-protection.md) | The lights' protection: one driver in `Nagwag.Devices.Drivers` over a hardware port with its pretend twin, latches and history on file, recommissioning, startup qualification and the stop; nothing switches them on yet; one child however many steps, on Louis's word | Now |
 | N2.2.1.2.4 | Exposure: the action-aware gate, `infrared_set_illumination`, `nagwag://infrared`, the controller's lights | After N2.2.1.2.3 |
 | N2.2.1.3 | The other senses: `thermal_read_grid` and `sonar_measure_distance` | After N2.2.1.2 |
 | N2.2.1.4 | Hearing: the microphone and voice-activity contracts, `audio_get_events`, `audio_get_status`, the mute | After N2.2.1.3 |
