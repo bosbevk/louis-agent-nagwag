@@ -418,10 +418,13 @@ with an `ArgumentException`; its `FileSystemTests`, that overlay, tmpfs, ramfs a
 is public, only the fake and the tests see inside, and no build file under `src/` or at the root brings either of
 them in or takes one of their names. Run them with `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET
 11 container; GitHub's check runs them on Linux. Its `FolderPlatformTests` hold the fake itself: asked to fail the
-n-th call of a kind, it lets the others through and fails that one alone, counting only its own kind.
+n-th call of a kind, it lets the others through and fails that one alone, counting only its own kind. Cut off by a
+power cut, it brings back what a rename whose folder sync failed replaced, and keeps a rename whose folder synced.
 
 The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not
-measured, and that the lights' limits are refused when they don't hold together. Run them with
+measured, and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a
+bench of the pretend lights, the durable write's fake and a fake clock: how it qualifies against its history, and how
+its write-ahead marker makes a start after the lights may have been on a lockout. Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

@@ -175,7 +175,13 @@ Linux's `flock` refuses it, so two writers meet the same refusal they would on t
 
 A test can tell it to fail any one call, each named by `FolderCall`, with `FailAt`, or to stop at one with `HoldAt`,
 wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`; once let go, the hold can be set
-again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done. Its
+again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done.
+
+It can also stand for a power cut, with `CutPower`. Since the fake skips the real syncs, it remembers instead what
+each rename replaced until that folder's sync goes through. A power cut puts each of those files back as it was, or
+takes it away if there was none before, the way a disk that never got the rename could leave it. A rename whose
+folder sync went through stays. That lets a caller's test prove that a file brought back by a power cut never says
+less than it should. Its
 `CreateWriter()` gives the same `DurableWriter` that runs on Linux, through the writer's internal constructor, so the
 stage tests run on Windows in Rider too. The writer's internals are open to two friends only: this library and the
 storage's own tests. The file system the fake reports is an internal type of the storage, so the fake's own

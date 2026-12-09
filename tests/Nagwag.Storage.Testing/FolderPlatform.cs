@@ -16,6 +16,7 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
     private readonly Lock _gate = new();
     private readonly HashSet<string> _openFolders = [];
     private readonly Dictionary<FolderCall, int> _failing = [];
+    private readonly Dictionary<string, byte[]?> _unsynced = [];
     private readonly ManualResetEventSlim _held = new();
     private readonly ManualResetEventSlim _released = new();
     private FolderCall? _holding;
@@ -53,6 +54,26 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
 
     /// <summary>Lets the held writer go on.</summary>
     public void Release() => _released.Set();
+
+    /// <summary>
+    /// Stands for a power cut: each target renamed over since its folder last synced goes back to what it held
+    /// before, or away if it held nothing, as a disk that never got the rename would leave it.
+    /// </summary>
+    public void CutPower()
+    {
+        lock (_gate)
+        {
+            foreach (var (target, before) in _unsynced)
+            {
+                if (before is null)
+                    File.Delete(target);
+                else
+                    File.WriteAllBytes(target, before);
+            }
+
+            _unsynced.Clear();
+        }
+    }
 
     /// <summary>Lets go of the two signals a hold waits on.</summary>
     public void Dispose()
@@ -93,6 +114,29 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         if (TakeFailure(call))
         {
             throw new IOException();
+        }
+    }
+
+    /// <summary>
+    /// Keeps what a target held before a rename replaces it, unless an earlier rename since its folder's last sync
+    /// already did, so a power cut can bring it back.
+    /// </summary>
+    internal void BeforeRename(string target)
+    {
+        lock (_gate)
+        {
+            if (!_unsynced.ContainsKey(target))
+                _unsynced[target] = File.Exists(target) ? File.ReadAllBytes(target) : null;
+        }
+    }
+
+    /// <summary>Forgets the renames in this folder once it has synced: a power cut can no longer undo them.</summary>
+    internal void Synced(string folder)
+    {
+        lock (_gate)
+        {
+            foreach (var target in _unsynced.Keys.Where(target => Path.GetDirectoryName(target) == folder).ToList())
+                _unsynced.Remove(target);
         }
     }
 

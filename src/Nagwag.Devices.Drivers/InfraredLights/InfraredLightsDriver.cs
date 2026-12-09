@@ -19,19 +19,12 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommissions, IAsyncDisposable
 {
-    private static readonly PartHealth NotQualified =
-        new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.NoResponse);
-
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly ILightsHardware _hardware;
     private readonly HistoryStore _store;
+    private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
     private readonly TimeProvider _time;
-    private ProtectionHistory? _history;
-    private ProtectionCause? _lockout;
-    private PartFailedException? _fault;
-    private volatile bool _qualified;
-    private volatile PartHealth _health = NotQualified;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
     public InfraredLightsDriver(
@@ -39,16 +32,17 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     {
         _hardware = hardware;
         _store = new HistoryStore(location);
+        _state = new ProtectionState(_store);
         _journal = journal;
         _time = time;
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
-    public bool IsQualified => _qualified;
+    public bool IsQualified => _state.Qualified;
 
     /// <inheritdoc />
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PartHealth>>([_health]);
+        Task.FromResult<IReadOnlyList<PartHealth>>([_state.Health]);
 
     /// <inheritdoc />
     public async Task QualifyAsync(CancellationToken cancellationToken)
@@ -62,8 +56,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
 
             // A start the caller gave up on counts for nothing, however well it went.
             cancellationToken.ThrowIfCancellationRequested();
-            _qualified = true;
-            Publish();
+            _state.MarkQualified();
         }
         finally
         {
@@ -73,13 +66,56 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     }
 
     /// <inheritdoc />
-    public Task TurnOnAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public async Task TurnOnAsync(CancellationToken cancellationToken)
+    {
+        var notes = new List<ProtectionNote>();
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            _state.ThrowUnlessOnMayGoAhead();
+
+            // The marker is on the disk before the LEDs can light, so a power cut while they are lit is never missed.
+            var history = _state.History!;
+            if (!history.MayBeOn && !_state.SaveProtecting(history with { MayBeOn = true }, notes))
+                throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+
+            _state.ThrowUnlessOnMayGoAhead();
+            await RunAsync(() => _hardware.SwitchAsync(LightsOutput.On, cancellationToken));
+        }
+        finally
+        {
+            _turn.Release();
+            Deliver(notes);
+        }
+    }
 
     /// <inheritdoc />
-    public Task TurnOffAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public async Task TurnOffAsync(CancellationToken cancellationToken)
+    {
+        var notes = new List<ProtectionNote>();
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            await RunAsync(() => EstablishOffAsync(cancellationToken));
+
+            // The marker is cleared only once the output is proved dark; a save that fails leaves it set.
+            var history = _state.History;
+            if (history is { MayBeOn: true } && !_state.SaveProtecting(history with { MayBeOn = false }, notes))
+                throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+        }
+        finally
+        {
+            _turn.Release();
+            Deliver(notes);
+        }
+    }
 
     /// <inheritdoc />
-    public void AssertInhibit() => _hardware.AssertInhibit();
+    public void AssertInhibit()
+    {
+        _state.MarkInhibited();
+        _hardware.AssertInhibit();
+    }
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -118,21 +154,23 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     {
         if (!_store.TryReadTrusted(out var history, out var failure))
         {
-            LockOut(failure, notes);
+            _state.LockOut(failure, notes);
             return;
         }
 
-        _history = history;
+        _state.Trust(history);
         if (history.Lockout is { } held)
-            LockOut(held, notes);
-    }
+        {
+            _state.LockOut(held, notes);
+            return;
+        }
 
-    /// <summary>Holds the lights locked out for this cause, and notes it.</summary>
-    private void LockOut(ProtectionCause cause, List<ProtectionNote> notes, Exception? failure = null)
-    {
-        _lockout = cause;
-        notes.Add(new ProtectionNote(cause, failure));
-        Publish();
+        // The lights may have been on when the program last stopped: locked out, and saved so it holds.
+        if (history.MayBeOn)
+        {
+            _state.LockOut(ProtectionCause.InterruptedSession, notes);
+            _state.SaveProtecting(history with { Lockout = ProtectionCause.InterruptedSession }, notes);
+        }
     }
 
     /// <summary>Switches the output off and proves it dark by reading it back.</summary>
@@ -162,21 +200,10 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         }
         catch (PartFailedException failed)
         {
-            _fault = failed;
-            Publish();
+            _state.Keep(failed);
             throw;
         }
     }
-
-    /// <summary>Works out the lights' health from what the driver holds, for the check to answer at once.</summary>
-    private void Publish() =>
-        _health = (_lockout, _fault, _qualified) switch
-        {
-            ({ }, _, _) => Unavailable(PartReason.ProtectionLockout),
-            (_, { } fault, _) => Unavailable(fault.Reason),
-            (_, _, false) => NotQualified,
-            _ => PartHealth.Ok(DevicePart.InfraredLights)
-        };
 
     /// <summary>Sends each note once protection is settled; a journal that throws can't undo what was done.</summary>
     private void Deliver(List<ProtectionNote> notes)
@@ -193,10 +220,6 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             }
         }
     }
-
-    /// <summary>The lights unavailable, for this reason.</summary>
-    private static PartHealth Unavailable(PartReason reason) =>
-        new(DevicePart.InfraredLights, PartCondition.Unavailable, reason);
 
     /// <summary>A failure of the hardware or the disk, which protection answers, not a mistake in the code.</summary>
     private static bool IsHardwareOrDisk(Exception failure) =>

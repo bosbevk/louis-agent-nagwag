@@ -64,6 +64,44 @@ public sealed class FolderPlatformTests
         Assert.That(second!.IsDurableStateUncertain, Is.True);
     }
 
+    /// <summary>
+    /// A power cut after a rename whose folder sync failed brings back the file the rename replaced, as a real disk
+    /// may; a rename whose folder was synced stays.
+    /// </summary>
+    [Test]
+    public void APowerCut_BringsBackWhatAnUnsyncedRenameReplaced()
+    {
+        var writer = _platform.CreateWriter();
+        var kept = Path.Combine(_folder, "kept");
+        var target = Path.Combine(_folder, "history");
+        writer.Replace(kept, "kept"u8);
+        writer.Replace(target, "old"u8);
+        _platform.FailAt(FolderCall.SyncFolder);
+        Assert.Throws<ReplaceFailedException>(() => writer.Replace(target, "new"u8));
+
+        _platform.CutPower();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.ReadAllText(target), Is.EqualTo("old"));
+            Assert.That(File.ReadAllText(kept), Is.EqualTo("kept"));
+        });
+    }
+
+    /// <summary>A first save whose folder sync failed is gone after a power cut, as if never made.</summary>
+    [Test]
+    public void APowerCut_TakesAwayAnUnsyncedFirstSave()
+    {
+        var writer = _platform.CreateWriter();
+        var target = Path.Combine(_folder, "history");
+        _platform.FailAt(FolderCall.SyncFolder);
+        Assert.Throws<ReplaceFailedException>(() => writer.Replace(target, "new"u8));
+
+        _platform.CutPower();
+
+        Assert.That(File.Exists(target), Is.False);
+    }
+
     /// <summary>A count below one is no call at all, and is refused.</summary>
     [Test]
     public void ACountBelowOne_IsRefused() =>

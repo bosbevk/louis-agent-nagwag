@@ -44,11 +44,18 @@ internal sealed class FakeFolder(FolderPlatform platform, string folder) : IStor
     public void Rename(string from, string to)
     {
         platform.Pass(FolderCall.Rename);
-        File.Move(Path.Combine(folder, from), Path.Combine(folder, to), overwrite: true);
+        var target = Path.Combine(folder, to);
+        platform.BeforeRename(target);
+        File.Move(Path.Combine(folder, from), target, overwrite: true);
     }
 
     /// <inheritdoc />
-    public void Sync() => platform.Pass(FolderCall.SyncFolder);
+    public void Sync()
+    {
+        // Only a sync that went through makes the folder's renames safe from a power cut.
+        platform.Pass(FolderCall.SyncFolder);
+        platform.Synced(folder);
+    }
 
     /// <inheritdoc />
     public void Delete(string name)

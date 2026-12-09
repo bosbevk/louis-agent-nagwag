@@ -111,6 +111,27 @@ as unavailable, `protection_lockout`; a fault the hardware reported as unavailab
 hasn't qualified as unavailable, `no_response`; and otherwise ok. So a driver busy with a stuck call still answers at
 once.
 
+What the driver holds, the history last saved, the lockout, a fault, whether it qualified and whether the inhibit
+was asserted, lives in `ProtectionState`, which works out the health each time one of them changes.
+
+### 10. The marker, saved before the lights go on
+
+The lights must never be lit while the disk says they are off, so the history carries a write-ahead marker,
+`MayBeOn`. On takes the turn and refuses, as a `PartFailedException`, a driver that hasn't qualified, is locked out,
+holds a fault or has asserted its inhibit. Otherwise it saves the history with the marker set, and only then switches
+the output on. Off switches the output off and reads it back, and only once it is proved dark does it save the
+history with the marker cleared.
+
+A start that finds the marker set knows the lights may have been on when the program stopped, perhaps through a
+power cut, and so it locks them out, cause an interrupted session, and saves that lockout so it holds at the next
+start too. A save the protection needed that fails locks the lights out at once, cause a failed save, and the driver
+makes no save after it. So a failed save before on never lights the LEDs, and a failed save after off leaves the
+marker set on the disk, which the next start reads as an interrupted session. Every file a save replaces is at least
+as strict as the save, so a power cut that brings back the file before an uncertain save still finds the marker.
+
+The inhibit, `AssertInhibit`, takes no turn: it tells the hardware at once and marks the driver inhibited, for good,
+so every later on is refused.
+
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
@@ -124,7 +145,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Hardware/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
 | `InfraredLights/Hardware/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
-| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
+| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
+| `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, and `ThrowUnlessOnMayGoAhead` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
@@ -147,7 +169,11 @@ an installed history qualifies ok; that a missing history is a full lockout, not
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
 are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved off first; that a
 qualification whose token is cancelled throws and leaves the driver unqualified; that the health check answers while
-qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. The port's contract tests run with the pretend devices'
+qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. `MarkerTests`
+holds that on and off switch the lights; that a clean off, saved, means no lockout at the next start; that a start
+with the marker set is an interrupted session, through yet another start; that a failed save before on never lights
+the LEDs; that a failed save after off keeps the marker set; that a file a power cut brings back after an uncertain
+save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -155,8 +181,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 
 ## Limits and plans
 
-The lights' driver qualifies and keeps its history, but doesn't switch the lights yet, and runs no loop over its
-hardware: on and off, the trips, the loop and recommissioning proper come next, in N2.2.1.2.3. Every limit
+The lights' driver qualifies, keeps its history and switches the lights behind its marker, but runs no loop over its
+hardware yet: the trips, the loop, the stop and recommissioning proper come next, in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 
