@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Storage.Testing;
@@ -49,10 +50,13 @@ public sealed class LightsBench : IDisposable
     public string CommitPath => Path.Combine(Folder, HistoryStore.CommitName);
 
     /// <summary>A driver over the bench's hardware and folder, as the program would make one at its start.</summary>
-    public InfraredLightsDriver NewDriver()
+    public InfraredLightsDriver NewDriver() => NewDriver(Hardware);
+
+    /// <summary>A driver over this port, often the bench's hardware behind a port a test can break.</summary>
+    public InfraredLightsDriver NewDriver(ILightsHardware port)
     {
         var location = new HistoryLocation(Folder, Platform.CreateWriter);
-        var driver = new InfraredLightsDriver(Hardware, location, Journal, Time);
+        var driver = new InfraredLightsDriver(port, location, Journal, Time);
         _drivers.Add(driver);
         return driver;
     }

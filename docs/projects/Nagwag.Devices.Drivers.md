@@ -42,6 +42,15 @@ asserted, switching on reads back off and nothing is lit. That is what lets the 
 something else has hung. A method in C# is not proof of an independent off switch on a real board, so part 7's bench
 proves the same on the real bus, at process death and at power loss.
 
+The driver asks for the inhibit in one place, `InhibitLatch` in `InfraredLights/Protection/`, whoever asks: an off
+that can't prove itself, a loss of monitoring, the dark check, or the service. Asking marks the driver inhibited
+first, so on is refused for good even when the hardware's inhibit throws. An inhibit the hardware didn't take is
+owed: the lights are held as `hardware_fault`, the failure is noted once as inhibit failed, and the latch remembers.
+Every pass of the loop asserts an owed inhibit again before it reads, and so does every loss the watchdog calls,
+whatever the marker says, so it is asserted each period until it holds, even after the loop has ended. Inside the
+loop and the watchdog's timer the latch never throws, since a timer that throws ends the process; the service's own
+call still hears what the hardware threw.
+
 ### 3. Limits travel with the hardware
 
 `LightsLimits` holds the current limit, the dark current, the most an output that is off may draw, the heat trip and
@@ -198,10 +207,8 @@ so reads never pile up on hardware that doesn't answer, and once it lets go the 
 
 Lost monitoring is marked in `ProtectionState`, the lights are unavailable for `no_response`, and the loss is noted
 once as monitoring lost. If the lights may be on at that moment, the inhibit is asserted at once, without waiting for
-whatever blocked the loop, and it holds for good. The watchdog's timer must never throw, since a timer that throws
-ends the process, so an inhibit that throws there is caught: the lights are held as `hardware_fault`, the failure is
-noted once as inhibit failed, and since the loss is called again at the watchdog's next tick, the inhibit is asserted
-again each period until it holds. The marker stays set until an off is proved by its read-back, so
+whatever blocked the loop, and it holds for good; one the hardware didn't take is owed, and the latch of part 2
+asserts it again at each pass and each loss until it holds. The marker stays set until an off is proved by its read-back, so
 the next start is an interrupted session unless the driver proved the output dark. If the lights are off, nothing is
 saved: on is refused until a pass completes again, and the lights are ok once more.
 
@@ -215,16 +222,19 @@ Whichever finishes first, the output reads dark.
 
 The marker says whether the lights may be on, and the protections below lean on it: with it clear, a hot board is
 the weather and a current goes unwatched. So while it is clear, each pass the loop trusts first goes to `DarkCheck`,
-in `InfraredLights/Protection/`, under the same turn, which reads the output back, within a read's deadline, to be
-sure the lights really are dark. An output that reads back on, perhaps a switch that failed shorted, or one that draws
-more than the dark current, is a fault of the hardware. The inhibit is asserted at once, the lights show
+in `InfraredLights/Protection/`, under the same turn. A current the pass measured above the dark current is a fault
+on its own, so it is acted on first, before any read-back that might fail. Otherwise the output is read back, within
+a read's deadline, to be sure the lights really are dark. A current above the dark limit, or an output that reads
+back on, perhaps a switch that failed shorted, is a fault of the hardware. The inhibit is asserted at once, the lights show
 `hardware_fault`, the fault is noted once as lit while off, and, when there is a history, a lockout of that cause is
 saved, so a person recommissions them before they may go on again. It counts no trip, and the next pass finds nothing
 new to do. A read-back that fails or hangs while the lights are dark loses sight of them, as a failed read does:
 monitoring lost is noted and on is refused until a pass completes. One glitch inhibits nothing, since nothing is lit
 and the inhibit lasts until the program ends. But read-backs that keep failing for longer than the stale age,
 measured on the steady clock from the first failure in a row, assert the inhibit, so a bus that is really gone fails
-closed; a read-back that answers starts the count again.
+closed; a read-back that answers starts the count again. A read-back walked away from at its deadline is never
+joined by another: while it still hangs, each pass starts none and counts it as failed, just as the loop does with
+its reads, so read-backs never pile up on hardware that doesn't answer.
 
 ### 13. Over-current
 
@@ -331,7 +341,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
 | `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, the inhibit asserted when it can't be, and `TryEstablishOffAsync` |
-| `InfraredLights/Protection/DarkCheck.cs` | While the marker is clear, the output read back and its current checked against the dark current: lit while off is inhibited, a hardware fault and a saved lockout |
+| `InfraredLights/Protection/DarkCheck.cs` | While the marker is clear, the current checked against the dark current first, then the output read back, no read-back joining one that hangs: lit while off is inhibited, a hardware fault and a saved lockout, and read-backs failing past the stale age inhibit too |
+| `InfraredLights/Protection/InhibitLatch.cs` | The one way the driver asks for the inhibit: `Assert`, which throws what the hardware threw, `TryAssert`, which never throws and notes a failure once, and `RetryIfOwed`, run by each pass and each loss for an inhibit the hardware didn't take |
 | `InfraredLights/Protection/OverCurrentProtection.cs` | The over-current trip, from each pass's reading |
 | `InfraredLights/Protection/HeatProtection.cs` | The heat trip, the ambient hold, cooling after use, clearing after the hold, and `CountInterruptedCooling` at the start |
 | `InfraredLights/Protection/ExposureWatch.cs` | The exposure record, saved at an exposure's start and end, and owed, holding the lights, while a save fails |
@@ -392,7 +403,11 @@ that a trip lost in the cooling tail is still counted; and that a failed save cl
 noted once, no trip counted, and saved as a lockout that holds at the next start; that with no history it is still
 inhibited; that a leak above the dark current is found the same way and one at it changes nothing; that a read-back
 that fails once while dark loses monitoring with no inhibit; that read-backs failing past the stale age assert the
-inhibit; and that read-backs that recover in time assert none and start the count again. `ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
+inhibit; that read-backs that recover in time assert none and start the count again; that a current above the dark
+limit is inhibited even when the same pass's read-back fails; that a read-back that hangs is never joined by
+another; that an inhibit that throws on the dark path is noted once and asserted again by the next pass; and that
+one still owed once the loop has ended is asserted by the watchdog, though the marker says the lights are off.
+`ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
 lights are ok with no reason once cooled, the record kept; that the record survives a new driver and its peak only
 rises; that a save that keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at
 the rating records nothing; and that the reading qualification takes is recorded. `RecommissioningTests` holds that a

@@ -10,17 +10,30 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Protection;
 /// output it can't read back for longer than the stale age is inhibited too.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-internal sealed class DarkCheck(ILightsHardware hardware, ProtectionState state, TimeProvider time)
+internal sealed class DarkCheck(
+    ILightsHardware hardware, ProtectionState state, InhibitLatch inhibit, TimeProvider time)
 {
     private bool _found;
     private long? _failingSince;
+    private Task? _hanging;
 
-    /// <summary>Looks at one pass's reading, under the driver's turn, and reads the output back to be sure.</summary>
+    /// <summary>
+    /// Looks at one pass's reading, under the driver's turn: current past the dark limit is a fault on its own, and
+    /// otherwise the output is read back to be sure.
+    /// </summary>
     public async Task InspectAsync(LightsReading reading, List<ProtectionNote> notes,
         CancellationToken cancellationToken)
     {
         if (state.MayBeOn || _found)
             return;
+
+        // A current measured past the dark limit needs no read-back to prove the fault, so a failing one can't delay
+        // it.
+        if (reading.CurrentAmps.IsAbove(hardware.Limits.DarkCurrentAmps))
+        {
+            Found(notes);
+            return;
+        }
 
         if (await ReadBackAsync(cancellationToken) is not { } output)
         {
@@ -29,12 +42,18 @@ internal sealed class DarkCheck(ILightsHardware hardware, ProtectionState state,
         }
 
         _failingSince = null;
-        if (output == LightsOutput.Off && !reading.CurrentAmps.IsAbove(hardware.Limits.DarkCurrentAmps))
-            return;
+        if (output == LightsOutput.On)
+            Found(notes);
+    }
 
+    /// <summary>
+    /// Lights lit while they should be dark: a fault of the hardware, inhibited, noted, and saved as a lockout when
+    /// there is a history.
+    /// </summary>
+    private void Found(List<ProtectionNote> notes)
+    {
         _found = true;
-        state.MarkInhibited();
-        hardware.AssertInhibit();
+        inhibit.TryAssert(notes);
         state.Keep(new PartFailedException(DevicePart.InfraredLights, PartReason.HardwareFault));
         notes.Add(new ProtectionNote(ProtectionCause.LitWhileOff));
         if (state.History is { } history)
@@ -53,23 +72,28 @@ internal sealed class DarkCheck(ILightsHardware hardware, ProtectionState state,
 
         // Measured on the steady clock from the first failure in a row; a read-back that answers starts it again.
         _failingSince ??= time.GetTimestamp();
-        if (time.GetElapsedTime(_failingSince.Value) <= hardware.Limits.StaleAge)
-            return;
-
-        state.MarkInhibited();
-        hardware.AssertInhibit();
+        if (time.GetElapsedTime(_failingSince.Value) > hardware.Limits.StaleAge)
+            inhibit.TryAssert(notes);
     }
 
-    /// <summary>Reads the output back within a read's deadline; one that fails or hangs answers nothing.</summary>
+    /// <summary>
+    /// Reads the output back within a read's deadline; one that fails or hangs answers nothing, and while one walked
+    /// away from still hangs no other is started, so read-backs never pile up on hardware that doesn't answer.
+    /// </summary>
     private async Task<LightsOutput?> ReadBackAsync(CancellationToken cancellationToken)
     {
+        if (_hanging is { IsCompleted: false })
+            return null;
+
+        Task<LightsOutput>? readBack = null;
         try
         {
-            return await hardware.ReadOutputAsync(cancellationToken)
-                .WaitAsync(hardware.Limits.ReadDeadline, time, cancellationToken);
+            readBack = hardware.ReadOutputAsync(cancellationToken);
+            return await readBack.WaitAsync(hardware.Limits.ReadDeadline, time, cancellationToken);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
+            _hanging = readBack;
             return null;
         }
     }

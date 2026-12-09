@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.InfraredLights.Protection;
 
 namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
 
@@ -12,6 +13,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
 {
     private readonly ILightsHardware _hardware;
     private readonly ProtectionState _state;
+    private readonly InhibitLatch _inhibit;
     private readonly SemaphoreSlim _turn;
     private readonly TimeProvider _time;
     private readonly Action<List<ProtectionNote>> _deliver;
@@ -20,18 +22,18 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private readonly SafetyLoop _loop;
     private long? _lastPass;
     private Task? _hanging;
-    private int _inhibitFailing;
 
     /// <summary>
     /// A monitor over this hardware, taking the driver's turn for each pass and handing each trusted reading to the
     /// protection.
     /// </summary>
-    public LightsMonitor(ILightsHardware hardware, ProtectionState state, SemaphoreSlim turn, TimeProvider time,
-        Action<List<ProtectionNote>> deliver,
+    public LightsMonitor(ILightsHardware hardware, ProtectionState state, InhibitLatch inhibit, SemaphoreSlim turn,
+        TimeProvider time, Action<List<ProtectionNote>> deliver,
         Func<LightsReading, RunningTime, List<ProtectionNote>, CancellationToken, Task> inspect)
     {
         _hardware = hardware;
         _state = state;
+        _inhibit = inhibit;
         _turn = turn;
         _time = time;
         _deliver = deliver;
@@ -82,13 +84,18 @@ internal sealed class LightsMonitor : IAsyncDisposable
         await _loop.DisposeAsync();
     }
 
-    /// <summary>One pass: a read within its deadline, under the driver's turn, stamped if it can be trusted.</summary>
+    /// <summary>
+    /// One pass: an owed inhibit asserted again, then a read within its deadline, under the driver's turn, stamped if
+    /// it can be trusted.
+    /// </summary>
     private async Task PassAsync(CancellationToken cancellationToken)
     {
         var notes = new List<ProtectionNote>();
         await _turn.WaitAsync(cancellationToken);
         try
         {
+            _inhibit.RetryIfOwed(notes);
+
             // Stamped as of when the read began: never later than what it read, and the same however long it took. The
             // steady clock is used, so a wall clock set back or forward changes no stamp's age.
             var readAt = _time.GetTimestamp();
@@ -156,35 +163,17 @@ internal sealed class LightsMonitor : IAsyncDisposable
         _deliver(notes);
     }
 
-    /// <summary>Marks monitoring lost, and asserts the inhibit at once while the lights may be on.</summary>
+    /// <summary>
+    /// Marks monitoring lost, and asserts the inhibit at once while the lights may be on, or while one is still owed
+    /// whatever the marker says; never throwing, since the watchdog's timer calls it.
+    /// </summary>
     private void LoseMonitoring(List<ProtectionNote> notes)
     {
         if (_state.LoseMonitoring(out var mayBeOn))
             notes.Add(new ProtectionNote(ProtectionCause.MonitoringLost));
-        if (!mayBeOn)
-            return;
-
-        _state.MarkInhibited();
-        AssertInhibit(notes);
-    }
-
-    /// <summary>
-    /// Asserts the hardware's inhibit. One that throws holds the lights as a hardware fault and is noted once per run
-    /// of failures; the next loss, at the watchdog's next tick, asserts it again.
-    /// </summary>
-    private void AssertInhibit(List<ProtectionNote> notes)
-    {
-        try
-        {
-            _hardware.AssertInhibit();
-            Interlocked.Exchange(ref _inhibitFailing, 0);
-        }
-        catch (Exception)
-        {
-            // Never out of the watchdog's timer, where it would end the process: on is already refused.
-            _state.Keep(new PartFailedException(DevicePart.InfraredLights, PartReason.HardwareFault));
-            if (Interlocked.Exchange(ref _inhibitFailing, 1) == 0)
-                notes.Add(new ProtectionNote(ProtectionCause.InhibitFailed));
-        }
+        if (mayBeOn)
+            _inhibit.TryAssert(notes);
+        else
+            _inhibit.RetryIfOwed(notes);
     }
 }

@@ -90,6 +90,108 @@ public sealed class DarkTests
         });
     }
 
+    /// <summary>
+    /// Current above the dark limit is a fault on its own, so a read-back that fails in the same pass doesn't delay it.
+    /// </summary>
+    [Test]
+    public async Task ALeakAboveTheDarkLimit_WithAReadBackThatFails_IsStillInhibited()
+    {
+        var driver = await DarkAgainAsync();
+        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+
+        await _bench.PassAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.LitWhileOff));
+        });
+    }
+
+    /// <summary>
+    /// A read-back that hangs is never joined by another: while it still hangs, each pass starts none, so read-backs
+    /// never pile up on hardware that doesn't answer.
+    /// </summary>
+    [Test]
+    public async Task AReadBackThatHangs_IsNeverJoinedByAnother()
+    {
+        var port = new BrokenPort(_bench.Hardware);
+        var driver = await DarkOverAsync(port);
+        var before = port.ReadOutputCalls;
+        var held = _bench.Hardware.Hold(LightsCall.ReadOutput);
+        _bench.Tick();
+        await held.Reached.WaitAsync(LightsBench.Wait);
+
+        // Past the read-back's deadline and three more passes, each of which would find a free read-back.
+        _bench.Time.Advance(_bench.Hardware.Limits.ReadDeadline);
+        _bench.Tick(3);
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        var calls = port.ReadOutputCalls - before;
+
+        // Let it go, and tick until a pass reads back again, so nothing is left running at the teardown.
+        held.Release();
+        await LightsBench.EventuallyAsync(() =>
+        {
+            _bench.Tick();
+            return port.ReadOutputCalls - before > 1;
+        });
+
+        Assert.That(calls, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// An inhibit that throws on the dark path doesn't end the loop: it is noted once, and the next pass asserts it
+    /// again until it holds.
+    /// </summary>
+    [Test]
+    public async Task AnInhibitThatThrowsOnTheDarkPath_IsTriedAgainByTheNextPass()
+    {
+        var port = new BrokenPort(_bench.Hardware);
+        await DarkOverAsync(port);
+        port.IsInhibitBroken = true;
+
+        await FailedReadBacksAsync(StalePeriods() + 2);
+        var whileBroken = _bench.Hardware.IsInhibited;
+        port.IsInhibitBroken = false;
+        await _bench.PassAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileBroken, Is.False);
+            Assert.That(_bench.Hardware.IsInhibited, Is.True);
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.InhibitFailed), Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// An inhibit the dark path couldn't assert is still owed once the loop has ended, so the watchdog asserts it
+    /// again, though the marker says the lights are off.
+    /// </summary>
+    [Test]
+    public async Task AnInhibitStillOwed_IsAssertedByTheWatchdog_OnceTheLoopHasEnded()
+    {
+        var port = new BrokenPort(_bench.Hardware);
+        await DarkOverAsync(port);
+        port.IsInhibitBroken = true;
+        await FailedReadBacksAsync(StalePeriods() + 2);
+
+        // The held pass finishes with the inhibit still broken, and the next one throws at its read, ending the loop.
+        port.IsReadBroken = true;
+        _bench.Settle();
+        _bench.Tick();
+        await LightsBench.EventuallyAsync(() => port.BrokenReads > 0);
+        port.IsInhibitBroken = false;
+        await LightsBench.EventuallyAsync(() =>
+        {
+            _bench.Tick();
+            return _bench.Hardware.IsInhibited;
+        });
+
+        Assert.That(_bench.Hardware.IsInhibited, Is.True);
+    }
+
     /// <summary>Current at the dark limit is a dark output's own, and changes nothing.</summary>
     [Test]
     public async Task ALeakAtTheDarkLimit_ChangesNothing()
@@ -176,6 +278,17 @@ public sealed class DarkTests
 
     /// <summary>The whole sampling periods in the stale age.</summary>
     private int StalePeriods() => (int)(_bench.Hardware.Limits.StaleAge / _bench.Hardware.Limits.SamplingPeriod);
+
+    /// <summary>A driver over this port, its history installed, lit and switched off cleanly.</summary>
+    private async Task<InfraredLightsDriver> DarkOverAsync(BrokenPort port)
+    {
+        await _bench.InstallAsync();
+        var driver = _bench.NewDriver(port);
+        await driver.QualifyAsync(CancellationToken.None);
+        await driver.TurnOnAsync(CancellationToken.None);
+        await driver.TurnOffAsync(CancellationToken.None);
+        return driver;
+    }
 
     /// <summary>A driver that was lit and switched off cleanly, so the marker is clear again.</summary>
     private async Task<InfraredLightsDriver> DarkAgainAsync()

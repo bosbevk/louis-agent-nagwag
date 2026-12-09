@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using Nagwag.Devices.Drivers.InfraredLights.Protection;
 
 namespace Nagwag.Devices.Drivers.InfraredLights;
 
@@ -7,7 +8,7 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 /// Switches the lights' output off and proves it by reading it back, the one way the driver trusts that they are dark.
 /// An output it can't prove dark is inhibited, for good, before the fault is reported.
 /// </summary>
-internal sealed class LightsSwitch(ILightsHardware hardware, ProtectionState state)
+internal sealed class LightsSwitch(ILightsHardware hardware, InhibitLatch inhibit)
 {
     /// <summary>
     /// Switches the output off and proves it dark; hardware that doesn't answer, or reads back on, is a fault of the
@@ -44,11 +45,12 @@ internal sealed class LightsSwitch(ILightsHardware hardware, ProtectionState sta
         }
     }
 
-    /// <summary>Asserts the inhibit, then gives the fault to report, so the lights are dark whatever the caller does.</summary>
+    /// <summary>
+    /// Asserts the inhibit, then gives the fault to report, so the lights are dark whatever the caller does.
+    /// </summary>
     private PartFailedException Inhibited(PartReason reason)
     {
-        state.MarkInhibited();
-        hardware.AssertInhibit();
+        inhibit.Assert();
         return new PartFailedException(DevicePart.InfraredLights, reason);
     }
 }

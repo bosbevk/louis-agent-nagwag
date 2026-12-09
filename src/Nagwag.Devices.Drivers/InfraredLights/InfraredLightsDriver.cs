@@ -27,6 +27,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly HistoryStore _store;
     private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
+    private readonly InhibitLatch _inhibit;
     private readonly LightsSwitch _switch;
     private readonly DarkCheck _dark;
     private readonly OverCurrentProtection _overCurrent;
@@ -43,14 +44,15 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _store = new HistoryStore(location);
         _state = new ProtectionState(_store);
         _journal = journal;
-        _switch = new LightsSwitch(hardware, _state);
-        _dark = new DarkCheck(hardware, _state, time);
+        _inhibit = new InhibitLatch(hardware, _state);
+        _switch = new LightsSwitch(hardware, _inhibit);
+        _dark = new DarkCheck(hardware, _state, _inhibit, time);
         var recorder = new TripRecorder(hardware, _switch, _state);
         _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
         _heat = new HeatProtection(hardware, recorder, _state);
         _exposure = new ExposureWatch(hardware, _state);
         _recommissioning = new Recommissioning(hardware, _switch, _store, _state, time);
-        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, InspectAsync);
+        _monitor = new LightsMonitor(hardware, _state, _inhibit, _turn, time, Deliver, InspectAsync);
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
@@ -105,11 +107,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         }, cancellationToken);
 
     /// <inheritdoc />
-    public void AssertInhibit()
-    {
-        _state.MarkInhibited();
-        _hardware.AssertInhibit();
-    }
+    public void AssertInhibit() => _inhibit.Assert();
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)

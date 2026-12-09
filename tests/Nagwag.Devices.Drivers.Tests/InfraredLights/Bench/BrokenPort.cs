@@ -9,6 +9,9 @@ namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 /// </summary>
 public sealed class BrokenPort(PretendLightsHardware hardware) : ILightsHardware
 {
+    private int _readOutputCalls;
+    private int _brokenReads;
+
     /// <summary>Whether each read throws at once.</summary>
     public bool IsReadBroken { get; set; }
 
@@ -22,15 +25,28 @@ public sealed class BrokenPort(PretendLightsHardware hardware) : ILightsHardware
     public Task SwitchAsync(LightsOutput output, CancellationToken cancellationToken) =>
         hardware.SwitchAsync(output, cancellationToken);
 
-    /// <inheritdoc />
-    public Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken) =>
-        hardware.ReadOutputAsync(cancellationToken);
+    /// <summary>How many times the output was read back, answered or not.</summary>
+    public int ReadOutputCalls => Volatile.Read(ref _readOutputCalls);
 
-    /// <summary>The pretend lights' read, or a throw before any task once the read is broken.</summary>
-    public Task<LightsReading> ReadAsync(CancellationToken cancellationToken) =>
-        IsReadBroken
-            ? throw new InvalidOperationException("the port's own bug")
-            : hardware.ReadAsync(cancellationToken);
+    /// <summary>The pretend lights' read-back, counted.</summary>
+    public Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _readOutputCalls);
+        return hardware.ReadOutputAsync(cancellationToken);
+    }
+
+    /// <summary>How many reads threw because the read was broken.</summary>
+    public int BrokenReads => Volatile.Read(ref _brokenReads);
+
+    /// <summary>The pretend lights' read, or a throw before any task once the read is broken, counted.</summary>
+    public Task<LightsReading> ReadAsync(CancellationToken cancellationToken)
+    {
+        if (!IsReadBroken)
+            return hardware.ReadAsync(cancellationToken);
+
+        Interlocked.Increment(ref _brokenReads);
+        throw new InvalidOperationException("the port's own bug");
+    }
 
     /// <summary>The pretend lights' inhibit, or a throw once the inhibit is broken.</summary>
     public void AssertInhibit()
