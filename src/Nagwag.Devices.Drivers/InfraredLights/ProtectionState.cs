@@ -7,65 +7,92 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 
 /// <summary>
 /// What the lights' driver holds about its protection: the history last saved, the lockout and the fault that hold,
-/// whether it qualified and whether the inhibit was asserted, and the health all of that comes to.
+/// whether it qualified, whether its monitoring holds and whether the inhibit was asserted, and the health they make.
 /// </summary>
 /// <remarks>
-/// Only the driver's turn changes it, one change at a time; the health and the inhibit are read and set without the
-/// turn, so a health check and an emergency off never wait.
+/// The driver's turn makes every change but one: the watchdog marks monitoring lost without it. So each change and
+/// each check is made under one small lock, and the watchdog and on can never both miss the other.
 /// </remarks>
 internal sealed class ProtectionState(HistoryStore store)
 {
     private static readonly PartHealth NotQualified = Unavailable(PartReason.NoResponse);
 
+    private readonly Lock _gate = new();
     private volatile PartHealth _health = NotQualified;
     private volatile bool _inhibited;
+    private ProtectionHistory? _history;
+    private ProtectionCause? _lockout;
+    private PartFailedException? _fault;
+    private bool _qualified;
+    private bool _monitoringLost;
     private bool _savesStopped;
 
     /// <summary>The history as last read or saved.</summary>
-    public ProtectionHistory? History { get; private set; }
+    public ProtectionHistory? History
+    {
+        get
+        {
+            lock (_gate)
+                return _history;
+        }
+    }
 
-    /// <summary>The lockout that holds, if any.</summary>
-    public ProtectionCause? Lockout { get; private set; }
-
-    /// <summary>A fault the hardware reported, if any.</summary>
-    public PartFailedException? Fault { get; private set; }
+    /// <summary>Whether the lights may be on, as the history last saved says.</summary>
+    public bool MayBeOn => History is { MayBeOn: true };
 
     /// <summary>Whether qualification finished in time.</summary>
-    public bool Qualified { get; private set; }
-
-    /// <summary>Whether the inhibit was asserted; once it is, it never lets go.</summary>
-    public bool Inhibited => _inhibited;
+    public bool Qualified
+    {
+        get
+        {
+            lock (_gate)
+                return _qualified;
+        }
+    }
 
     /// <summary>The lights' health, as the driver holds it now.</summary>
     public PartHealth Health => _health;
 
     /// <summary>Keeps the history a start may trust.</summary>
-    public void Trust(ProtectionHistory history) => History = history;
+    public void Trust(ProtectionHistory history)
+    {
+        lock (_gate)
+            _history = history;
+    }
 
     /// <summary>Marks qualification finished in time.</summary>
-    public void MarkQualified()
-    {
-        Qualified = true;
-        Publish();
-    }
+    public void MarkQualified() => Change(() => _qualified = true);
 
     /// <summary>Marks the inhibit asserted, for good.</summary>
     public void MarkInhibited() => _inhibited = true;
 
     /// <summary>Keeps a fault the hardware reported as the lights' health.</summary>
-    public void Keep(PartFailedException fault)
-    {
-        Fault = fault;
-        Publish();
-    }
+    public void Keep(PartFailedException fault) => Change(() => _fault = fault);
 
     /// <summary>Holds the lights locked out for this cause, and notes it.</summary>
     public void LockOut(ProtectionCause cause, List<ProtectionNote> notes, Exception? failure = null)
     {
-        Lockout = cause;
+        Change(() => _lockout = cause);
         notes.Add(new ProtectionNote(cause, failure));
-        Publish();
     }
+
+    /// <summary>
+    /// Marks monitoring lost, answering whether it was newly lost and whether the lights may be on at this moment.
+    /// </summary>
+    public bool LoseMonitoring(out bool mayBeOn)
+    {
+        lock (_gate)
+        {
+            mayBeOn = _history is { MayBeOn: true };
+            var newlyLost = !_monitoringLost;
+            _monitoringLost = true;
+            Publish();
+            return newlyLost;
+        }
+    }
+
+    /// <summary>Marks monitoring back after a pass, unless the inhibit was asserted, which holds for good.</summary>
+    public void MarkMonitored() => Change(() => _monitoringLost = _monitoringLost && _inhibited);
 
     /// <summary>
     /// Saves a history that protects the lights, and keeps it. A save that fails locks the lights out at once, and no
@@ -79,7 +106,7 @@ internal sealed class ProtectionState(HistoryStore store)
         try
         {
             store.Save(next);
-            History = next;
+            Trust(next);
             return true;
         }
         catch (Exception failure) when (
@@ -92,24 +119,38 @@ internal sealed class ProtectionState(HistoryStore store)
     }
 
     /// <summary>
-    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: qualified, not locked
-    /// out, no fault, and no inhibit.
+    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: qualified, monitored,
+    /// not locked out, no fault, and no inhibit.
     /// </summary>
     public void ThrowUnlessOnMayGoAhead()
     {
-        if (_health.Condition != PartCondition.Ok)
-            throw new PartFailedException(DevicePart.InfraredLights, _health.Reason!.Value);
-        if (_inhibited || History is null)
-            throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+        lock (_gate)
+        {
+            if (_health.Condition != PartCondition.Ok)
+                throw new PartFailedException(DevicePart.InfraredLights, _health.Reason!.Value);
+            if (_inhibited || _history is null)
+                throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+        }
+    }
+
+    /// <summary>Makes one change under the lock, and works out the health again.</summary>
+    private void Change(Action change)
+    {
+        lock (_gate)
+        {
+            change();
+            Publish();
+        }
     }
 
     /// <summary>Works out the lights' health from what is held, for the check to answer at once.</summary>
     private void Publish() =>
-        _health = (Lockout, Fault, Qualified) switch
+        _health = (_lockout, _fault, _qualified, _monitoringLost) switch
         {
-            ({ }, _, _) => Unavailable(PartReason.ProtectionLockout),
-            (_, { } fault, _) => Unavailable(fault.Reason),
-            (_, _, false) => NotQualified,
+            ({ }, _, _, _) => Unavailable(PartReason.ProtectionLockout),
+            (_, { } fault, _, _) => Unavailable(fault.Reason),
+            (_, _, false, _) => NotQualified,
+            (_, _, _, true) => Unavailable(PartReason.NoResponse),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };
 

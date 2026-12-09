@@ -132,6 +132,35 @@ as strict as the save, so a power cut that brings back the file before an uncert
 The inhibit, `AssertInhibit`, takes no turn: it tells the hardware at once and marks the driver inhibited, for good,
 so every later on is refused.
 
+### 11. The safety loop, and the watchdog over it
+
+Protection can't wait for someone to ask for the lights' health, so the driver reads its hardware on its own, in a
+safety loop, from qualification until it is let go. `LightsMonitor`, in `InfraredLights/Loop/`, holds it. Qualification
+takes the first reading itself, under its turn. Hardware that doesn't answer is a `no_response` fault, and hardware
+that never measures the board's temperature is `bad_readings`: either way the driver doesn't qualify. Then
+`SafetyLoop` runs one pass every sampling period, on the `TimeProvider` the driver was given, so tests drive it with
+the fake clock. Each pass takes the driver's turn and reads the hardware within the read deadline its limits state. A
+pass that reads the temperature, and the current too while the lights may be on, is stamped as complete. Each
+completed pass adds to the `RunningTime`, the time the loop watched, counting at most one sampling period since the
+last pass. So a gap the loop slept through, or a clock set back, never makes a trip's window pass sooner.
+
+A loop can stall behind a hung read or a held turn, and a stalled loop can't say so itself. So `LoopWatchdog` watches
+it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
+when the last stamp is older than the stale age, or when the loop has ended, as a pass that throws ends it. A pass
+calls it too, at once, for a read that fails, a read past its deadline, or a reading that lacks what protection needs.
+
+Lost monitoring is marked in `ProtectionState`, the lights are unavailable for `no_response`, and the loss is noted
+once as monitoring lost. If the lights may be on at that moment, the inhibit is asserted at once, without waiting for
+whatever blocked the loop, and it holds for good. The marker stays set until an off is proved by its read-back, so
+the next start is an interrupted session unless the driver proved the output dark. If the lights are off, nothing is
+saved: on is refused until a pass completes again, and the lights are ok once more.
+
+On doesn't trust the watchdog to have ticked. Last before it switches, after the marker is saved, it asks for itself
+whether the last pass is still fresh and whether monitoring was marked lost, and either refuses it. The watchdog's
+mark and on's check are made under one lock, together with the history the marker saves. So a watchdog that fires
+before the check makes on refuse, and one that fires after it finds the lights may be on and asserts the inhibit.
+Whichever finishes first, the output reads dark.
+
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
@@ -146,7 +175,11 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Hardware/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
-| `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, and `ThrowUnlessOnMayGoAhead` |
+| `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `LoseMonitoring`, `MarkMonitored` and `ThrowUnlessOnMayGoAhead` |
+| `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Start`, each pass, `IsFresh` and `RunningTime` |
+| `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` |
+| `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
+| `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
@@ -173,7 +206,15 @@ qualification holds the turn; and that a journal that throws leaves the lockout 
 holds that on and off switch the lights; that a clean off, saved, means no lockout at the next start; that a start
 with the marker set is an interrupted session, through yet another start; that a failed save before on never lights
 the LEDs; that a failed save after off keeps the marker set; that a file a power cut brings back after an uncertain
-save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out. The port's contract tests run with the pretend devices'
+save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out.
+`MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
+longer measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with
+monitoring lost noted; that after such a loss a new driver is locked out unless an off was proved; that with the
+lights off lost monitoring refuses on, saving nothing, until passes complete again; that a port that never measures
+the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the
+watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing left lit.
+`RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, a loop that
+throws and ends among them. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -181,8 +222,9 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 
 ## Limits and plans
 
-The lights' driver qualifies, keeps its history and switches the lights behind its marker, but runs no loop over its
-hardware yet: the trips, the loop, the stop and recommissioning proper come next, in N2.2.1.2.3. Every limit
+The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
+but nothing trips yet: the over-current and heat trips, the exposure record, the stop and recommissioning proper come
+next, in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

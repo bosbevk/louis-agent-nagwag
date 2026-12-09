@@ -12,4 +12,9 @@
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
+  <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />
+  </ItemGroup>
+
 </Project>

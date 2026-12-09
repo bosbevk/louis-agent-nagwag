@@ -1,0 +1,47 @@
+namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
+
+/// <summary>
+/// Runs the driver's pass over its hardware once every period, on the clock it is given, until it is let go. A pass
+/// that throws ends it, and it says so, for the watchdog to see.
+/// </summary>
+internal sealed class SafetyLoop(TimeProvider time, TimeSpan period, Func<CancellationToken, Task> pass)
+    : IAsyncDisposable
+{
+    private readonly CancellationTokenSource _stop = new();
+    private volatile Task? _running;
+    private int _disposed;
+
+    /// <summary>Whether the loop was started and has stopped running, for any reason.</summary>
+    public bool HasEnded => _running is { IsCompleted: true };
+
+    /// <summary>Starts the passes; the first runs one period from now.</summary>
+    public void Start() => _running = RunAsync(_stop.Token);
+
+    /// <summary>Stops the passes and waits for the one under way, if any; a second call does nothing.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+            return;
+
+        await _stop.CancelAsync();
+        try
+        {
+            if (_running is { } running)
+                await running;
+        }
+        catch (Exception)
+        {
+            // How the loop ended was the watchdog's to see while it ran; letting it go only waits for it.
+        }
+
+        _stop.Dispose();
+    }
+
+    /// <summary>One pass per tick of the period, until the token stops it or a pass throws.</summary>
+    private async Task RunAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(period, time);
+        while (await timer.WaitForNextTickAsync(token))
+            await pass(token);
+    }
+}

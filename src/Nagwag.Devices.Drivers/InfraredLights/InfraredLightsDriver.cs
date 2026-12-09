@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
+using Nagwag.Devices.Drivers.InfraredLights.Loop;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 
 namespace Nagwag.Devices.Drivers.InfraredLights;
@@ -24,7 +25,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly HistoryStore _store;
     private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
-    private readonly TimeProvider _time;
+    private readonly LightsMonitor _monitor;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
     public InfraredLightsDriver(
@@ -34,7 +35,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _store = new HistoryStore(location);
         _state = new ProtectionState(_store);
         _journal = journal;
-        _time = time;
+        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver);
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
@@ -52,11 +53,13 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         try
         {
             await RunAsync(() => EstablishOffAsync(cancellationToken));
+            await RunAsync(() => _monitor.ReadFirstAsync(cancellationToken));
             ReadHistory(notes);
 
-            // A start the caller gave up on counts for nothing, however well it went.
+            // A start the caller gave up on counts for nothing, however well it went, and starts no loop.
             cancellationToken.ThrowIfCancellationRequested();
             _state.MarkQualified();
+            _monitor.Start();
         }
         finally
         {
@@ -79,7 +82,12 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             if (!history.MayBeOn && !_state.SaveProtecting(history with { MayBeOn = true }, notes))
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
 
+            // Last before the switch, on asks for itself whether the loop still watches: the watchdog may not have
+            // ticked yet. A watchdog that fires after this finds the lights may be on and asserts the inhibit.
             _state.ThrowUnlessOnMayGoAhead();
+            if (!_monitor.IsFresh)
+                throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
+
             await RunAsync(() => _hardware.SwitchAsync(LightsOutput.On, cancellationToken));
         }
         finally
@@ -146,8 +154,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         }
     }
 
-    /// <summary>Lets the driver go; nothing it holds outlives it.</summary>
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    /// <summary>Stops the loop and its watchdog, so nothing the driver started outlives it.</summary>
+    public ValueTask DisposeAsync() => _monitor.DisposeAsync();
 
     /// <summary>Reads the history a start may trust, and holds the lockout it finds or its failure means.</summary>
     private void ReadHistory(List<ProtectionNote> notes)

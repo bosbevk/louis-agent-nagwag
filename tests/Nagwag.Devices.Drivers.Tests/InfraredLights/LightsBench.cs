@@ -73,6 +73,23 @@ public sealed class LightsBench : IDisposable
         await installer.DisposeAsync();
     }
 
+    /// <summary>Moves the clock on by whole sampling periods, one at a time, so each timer fires at its tick.</summary>
+    public void Tick(int periods = 1)
+    {
+        for (var period = 0; period < periods; period++)
+            Time.Advance(Hardware.Limits.SamplingPeriod);
+    }
+
+    /// <summary>Waits, in real time, for something the driver does on its own; fails if it never comes.</summary>
+    public static async Task EventuallyAsync(Func<bool> condition)
+    {
+        var until = DateTime.UtcNow + Wait;
+        while (!condition() && DateTime.UtcNow < until)
+            await Task.Delay(TimeSpan.FromMilliseconds(10));
+
+        Assert.That(condition(), Is.True);
+    }
+
     /// <summary>The lights' one health, as the driver answers it now.</summary>
     public static async Task<PartHealth> HealthOf(InfraredLightsDriver driver) =>
         (await driver.CheckHealthAsync(CancellationToken.None)).Single();
