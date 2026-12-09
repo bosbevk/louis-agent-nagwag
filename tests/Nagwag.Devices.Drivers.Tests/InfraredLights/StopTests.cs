@@ -20,6 +20,31 @@ public sealed class StopTests
     [TearDown]
     public void RemoveTheBench() => _bench.Dispose();
 
+    /// <summary>
+    /// Letting the driver go waits for a pass stuck in a switch that never answers only a read's deadline on the
+    /// device's clock, then walks away, so the program can always end.
+    /// </summary>
+    [Test]
+    public async Task LettingGo_WalksAwayFromAPassStuckInASwitch()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+        var held = _bench.Hardware.Hold(Emulators.Lights.LightsCall.Switch);
+        _bench.Hardware.Draw(2.0);
+        _bench.Tick();
+        await held.Reached.WaitAsync(LightsBench.Wait);
+
+        var lettingGo = driver.DisposeAsync().AsTask();
+        await LightsBench.EventuallyAsync(() =>
+        {
+            _bench.Time.Advance(TimeSpan.FromMilliseconds(500));
+            return lettingGo.IsCompleted;
+        });
+        held.Release();
+
+        Assert.That(lettingGo.IsCompletedSuccessfully, Is.True);
+    }
+
     /// <summary>A stop after on leaves the lights dark, the marker cleared, and the next start ok.</summary>
     [Test]
     public async Task AStopAfterOn_LeavesTheLightsDark_AndTheNextStartOk()

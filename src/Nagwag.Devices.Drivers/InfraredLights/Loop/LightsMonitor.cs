@@ -19,6 +19,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private readonly LoopWatchdog _watchdog;
     private readonly SafetyLoop _loop;
     private long? _lastPass;
+    private Task? _hanging;
 
     /// <summary>
     /// A monitor over this hardware, taking the driver's turn for each pass and handing each trusted reading to the
@@ -35,7 +36,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
         _deliver = deliver;
         _inspect = inspect;
         _watchdog = new LoopWatchdog(time, hardware.Limits.StaleAge, () => _loop!.HasEnded, Lose);
-        _loop = new SafetyLoop(time, hardware.Limits.SamplingPeriod, PassAsync);
+        _loop = new SafetyLoop(time, hardware.Limits.SamplingPeriod, hardware.Limits.ReadDeadline, PassAsync);
     }
 
     /// <summary>How long the loop has watched the lights.</summary>
@@ -108,16 +109,23 @@ internal sealed class LightsMonitor : IAsyncDisposable
         }
     }
 
-    /// <summary>Reads the hardware within its deadline; a read that fails or hangs answers nothing.</summary>
+    /// <summary>
+    /// Reads the hardware within its deadline; a read that fails or hangs answers nothing, and while one walked away
+    /// from still hangs no other is started, so reads never pile up on hardware that doesn't answer.
+    /// </summary>
     private async Task<LightsReading?> ReadAsync(CancellationToken cancellationToken)
     {
+        if (_hanging is { IsCompleted: false })
+            return null;
+
+        var reading = _hardware.ReadAsync(cancellationToken);
         try
         {
-            return await _hardware.ReadAsync(cancellationToken)
-                .WaitAsync(_hardware.Limits.ReadDeadline, _time, cancellationToken);
+            return await reading.WaitAsync(_hardware.Limits.ReadDeadline, _time, cancellationToken);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
+            _hanging = reading;
             return null;
         }
     }

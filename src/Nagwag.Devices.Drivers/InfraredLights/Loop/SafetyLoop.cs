@@ -2,10 +2,10 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
 
 /// <summary>
 /// Runs the driver's pass over its hardware once every period, on the clock it is given, until it is let go. A pass
-/// that throws ends it, and it says so, for the watchdog to see.
+/// that throws ends it, and it says so, for the watchdog to see. Letting it go waits for a pass under way only so long.
 /// </summary>
-internal sealed class SafetyLoop(TimeProvider time, TimeSpan period, Func<CancellationToken, Task> pass)
-    : IAsyncDisposable
+internal sealed class SafetyLoop(
+    TimeProvider time, TimeSpan period, TimeSpan letGoWait, Func<CancellationToken, Task> pass) : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private volatile Task? _running;
@@ -17,7 +17,10 @@ internal sealed class SafetyLoop(TimeProvider time, TimeSpan period, Func<Cancel
     /// <summary>Starts the passes; the first runs one period from now.</summary>
     public void Start() => _running = RunAsync(_stop.Token);
 
-    /// <summary>Stops the passes and waits for the one under way, if any; a second call does nothing.</summary>
+    /// <summary>
+    /// Stops the passes and waits for the one under way, if any, at most the wait it was given; a second call does
+    /// nothing.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1)
@@ -27,7 +30,12 @@ internal sealed class SafetyLoop(TimeProvider time, TimeSpan period, Func<Cancel
         try
         {
             if (_running is { } running)
-                await running;
+                await running.WaitAsync(letGoWait, time);
+        }
+        catch (TimeoutException)
+        {
+            // A pass stuck in a call that never answers is walked away from, its token cancelled, and left running.
+            return;
         }
         catch (Exception)
         {

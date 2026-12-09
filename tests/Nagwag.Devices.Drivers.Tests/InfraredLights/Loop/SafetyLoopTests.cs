@@ -8,6 +8,7 @@ namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Loop;
 public sealed class SafetyLoopTests
 {
     private static readonly TimeSpan Period = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan LetGoWait = TimeSpan.FromSeconds(2);
 
     private FakeTimeProvider _time = null!;
 
@@ -20,7 +21,7 @@ public sealed class SafetyLoopTests
     public async Task EachPeriod_RunsOnePass()
     {
         var passes = 0;
-        await using var loop = new SafetyLoop(_time, Period, _ =>
+        await using var loop = new SafetyLoop(_time, Period, LetGoWait, _ =>
         {
             Interlocked.Increment(ref passes);
             return Task.CompletedTask;
@@ -40,7 +41,7 @@ public sealed class SafetyLoopTests
     [Test]
     public async Task APassThatThrows_EndsTheLoop()
     {
-        await using var loop = new SafetyLoop(_time, Period, _ => throw new InvalidOperationException());
+        await using var loop = new SafetyLoop(_time, Period, LetGoWait, _ => throw new InvalidOperationException());
         loop.Start();
 
         _time.Advance(Period);
@@ -52,7 +53,7 @@ public sealed class SafetyLoopTests
     [Test]
     public async Task ALoopNotStarted_HasntEnded()
     {
-        await using var loop = new SafetyLoop(_time, Period, _ => Task.CompletedTask);
+        await using var loop = new SafetyLoop(_time, Period, LetGoWait, _ => Task.CompletedTask);
 
         Assert.That(loop.HasEnded, Is.False);
     }

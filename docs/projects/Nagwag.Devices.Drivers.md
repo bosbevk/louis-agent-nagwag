@@ -186,7 +186,10 @@ A loop can stall behind a hung read or a held turn, and a stalled loop can't say
 it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
 when the last stamp is older than the stale age, or when the loop has ended, as a pass that throws ends it. A stamp's
 age, and the running time a pass adds, are measured on the clock's steady timestamp, never the wall time, so a clock
-set back by a time server or by hand can't keep a stalled loop looking fresh. A pass calls it too, at once, for a read that fails, a read past its deadline, or a reading that lacks what protection needs.
+set back by a time server or by hand can't keep a stalled loop looking fresh. A pass calls it too, at once, for a
+read that fails, a read past its deadline, or a reading that lacks what protection needs. A read walked away from
+at its deadline is never joined by another: while it still hangs, each pass starts no new read and counts as lost,
+so reads never pile up on hardware that doesn't answer, and once it lets go the next pass reads again.
 
 Lost monitoring is marked in `ProtectionState`, the lights are unavailable for `no_response`, and the loss is noted
 once as monitoring lost. If the lights may be on at that moment, the inhibit is asserted at once, without waiting for
@@ -282,6 +285,11 @@ output dark and, when the marker is set, saves the clean off, the same step an *
 use unless the board reads cool. A turn that isn't free before the caller's bound runs out ends the stop with nothing
 saved, and the marker stays as it was found, so the next start reads a set marker as an interrupted session.
 
+When the driver is let go, as the program's container disposes it, the loop is ended the same way, but a pass stuck
+in a call that never answers, a switch inside a trip perhaps, is waited for only a read's deadline on the device's
+clock. Then it is walked away from, its token cancelled, so the program can always end; the service has asserted the
+inhibit by then.
+
 Every operation of the lights, qualifying, *on*, *off*, the stop and recommissioning, runs through one method,
 `InTurnAsync`, which waits for the turn, runs the work, lets the turn go and only then sends the notes.
 
@@ -301,7 +309,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, the heat and exposure holds, and `ThrowUnlessOnMayGoAhead` |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime` and `LastBoardCelsius` |
-| `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` |
+| `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded`; let go, it waits for a pass under way at most its given wait |
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
 | `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
@@ -349,7 +357,8 @@ save still holds the marker; and that on is refused after the inhibit, before qu
 `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
 longer measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with
 monitoring lost noted; that after such a loss a new driver is locked out unless an off was proved; that with the
-lights off lost monitoring refuses on, saving nothing, until passes complete again; that a port that never measures
+lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
+joined by another, monitoring lost until it lets go; that a port that never measures
 the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the
 watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing left lit.
 `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, among them a
@@ -385,7 +394,8 @@ its folder sync answers uncertain, keeps the lockout, and lets the restart decid
 back pending and ok, never lit, when committed; and that a cut before any of the saves leaves a lockout.
 `StopTests` holds that a stop after *on* leaves the lights dark, the marker cleared and the next start ok; that once
 stopped, *on* is refused; that a driver that never qualified saves nothing; and that a stop whose turn isn't free in
-time saves nothing and keeps the marker. The port's
+time saves nothing and keeps the marker; and that letting the driver go walks away from a pass stuck in a switch
+after a read's deadline. The port's
 contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit

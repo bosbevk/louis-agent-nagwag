@@ -42,6 +42,35 @@ public sealed class MonitoringTests
         await ThenLostAsync(driver);
     }
 
+    /// <summary>
+    /// A read that hangs is never joined by another: while it hangs, each pass starts no new read and monitoring
+    /// stays lost, and once it lets go the next pass reads again.
+    /// </summary>
+    [Test]
+    public async Task AReadThatHangs_IsNeverJoinedByAnother()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        var held = _bench.Hardware.Hold(LightsCall.Read);
+        _bench.Tick();
+        await held.Reached.WaitAsync(LightsBench.Wait);
+
+        // Past the read's deadline and two more passes, each of which would find a free read on hardware that answers.
+        _bench.Time.Advance(_bench.Hardware.Limits.ReadDeadline);
+        _bench.Tick(2);
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        var whileHanging = await LightsBench.HealthOf(driver);
+
+        // Let it go, and tick until a pass reads again: the released read may still be finishing at the first tick.
+        held.Release();
+        await LightsBench.EventuallyAsync(() =>
+        {
+            _bench.Tick();
+            return driver.CheckHealthAsync(CancellationToken.None).Result[0].Condition == PartCondition.Ok;
+        });
+
+        Assert.That(whileHanging.Reason, Is.EqualTo(PartReason.NoResponse));
+    }
+
     /// <summary>With the lights on, a read that fails asserts the inhibit.</summary>
     [Test]
     public async Task AReadThatFails_AssertsTheInhibit()
