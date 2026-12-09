@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Storage.Testing;
@@ -135,6 +136,14 @@ public sealed class LightsBench : IDisposable
         await held.Reached.WaitAsync(Wait);
         return held;
     }
+
+    /// <summary>A person's recommissioning of this driver, reached as the explicit interface it is.</summary>
+    public static Task<RecommissioningAnswer> RecommissionAsync(InfraredLightsDriver driver) =>
+        ((IRecommissions)driver).RecommissionAsync(CancellationToken.None);
+
+    /// <summary>The bytes of every file in the history's folder, by name, to prove nothing was written.</summary>
+    public Dictionary<string, byte[]> FolderBytes() =>
+        Directory.EnumerateFiles(Folder).ToDictionary(Path.GetFileName, File.ReadAllBytes)!;
 
     /// <summary>The history on the disk, as a start would trust it.</summary>
     public ProtectionHistory SavedHistory()

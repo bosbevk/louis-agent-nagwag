@@ -80,7 +80,20 @@ internal sealed class ProtectionState(HistoryStore store)
     /// <summary>Lets the weather's hold go, once the board has cooled and held.</summary>
     public void ReleaseAmbient() => Change(() => _ambientHold = false);
 
-    /// <summary>Holds the lights off while an exposure record is owed to the disk, and lets them go once kept.</summary>
+    /// <summary>
+    /// Takes up a recommissioned history: every lockout, fault and failed save forgotten, since the disk now holds a
+    /// new generation the hardware check passed. The inhibit, once asserted, still holds.
+    /// </summary>
+    public void Recommissioned(ProtectionHistory renewed) =>
+        Change(() =>
+        {
+            _history = renewed;
+            _lockout = null;
+            _fault = null;
+            _savesStopped = false;
+        });
+
+    /// <summary>Holds the lights off while an exposure record is owed, and lets them go once it is kept.</summary>
     public void HoldForExposure(bool owed) => Change(() => _exposureOwed = owed);
 
     /// <summary>

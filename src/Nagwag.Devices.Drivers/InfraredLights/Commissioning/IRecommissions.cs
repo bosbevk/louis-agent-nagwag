@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Drivers.InfraredLights;
+namespace Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 
 /// <summary>
 /// A person's reset of the lights' protection, after they have looked at the hardware: it clears every lockout and

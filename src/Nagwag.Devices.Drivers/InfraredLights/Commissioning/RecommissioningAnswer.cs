@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Drivers.InfraredLights;
+namespace Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 
 /// <summary>What a recommissioning came to, so the person is never told a wrong thing.</summary>
 public enum RecommissioningAnswer

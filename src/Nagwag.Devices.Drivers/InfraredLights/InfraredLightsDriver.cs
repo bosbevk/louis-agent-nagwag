@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Loop;
@@ -31,6 +32,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly HeatProtection _heat;
     private readonly ExposureWatch _exposure;
     private readonly LightsMonitor _monitor;
+    private readonly Recommissioning _recommissioning;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
     public InfraredLightsDriver(
@@ -45,6 +47,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
         _heat = new HeatProtection(hardware, recorder, _state);
         _exposure = new ExposureWatch(hardware, _state);
+        _recommissioning = new Recommissioning(hardware, _switch, _store, _state, time);
         _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, InspectAsync);
     }
 
@@ -145,26 +148,16 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     /// <inheritdoc />
     async Task<RecommissioningAnswer> IRecommissions.RecommissionAsync(CancellationToken cancellationToken)
     {
+        var notes = new List<ProtectionNote>();
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            if (_store.HasAny)
-                return RecommissioningAnswer.Failed;
-
-            await _switch.EstablishOffAsync(cancellationToken);
-            var installed = ProtectionHistory.Installed;
-            _store.Save(new CommitRecord(installed.Generation, Committed: false));
-            _store.Save(installed);
-            _store.Save(new CommitRecord(installed.Generation, Committed: true));
-            return RecommissioningAnswer.Done;
-        }
-        catch (Exception failure) when (IsHardwareOrDisk(failure))
-        {
-            return RecommissioningAnswer.Failed;
+            return await _recommissioning.RunAsync(notes, cancellationToken);
         }
         finally
         {
             _turn.Release();
+            Deliver(notes);
         }
     }
 
@@ -246,8 +239,4 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             }
         }
     }
-
-    /// <summary>A failure of the hardware or the disk, which protection answers, not a mistake in the code.</summary>
-    private static bool IsHardwareOrDisk(Exception failure) =>
-        failure is IOException or PartFailedException or PlatformNotSupportedException or UnauthorizedAccessException;
 }

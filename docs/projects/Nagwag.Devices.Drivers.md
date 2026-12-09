@@ -96,13 +96,32 @@ Qualification ends by checking its caller's token. If the caller gave up before 
 `OperationCanceledException` and the driver stays unqualified, however well it went, so a late success counts for
 nothing.
 
-### 8. Installation, the one way a history is made
+### 8. Recommissioning, and installation
 
-The driver's recommissioning is on its own interface, `IRecommissions`, implemented explicitly, so a caller holding
-the lights through the contract can't reach it. From an empty folder it is installation: the output proved off, then
-the commit record saved as the first generation, pending, then the first history, then the record again as committed.
-It answers a `RecommissioningAnswer`: done, or failed when the hardware or a save fails. A folder that already holds
-a history or a record is recommissioning proper, which comes later in N2.2.1.2.3; until then it answers failed.
+A lockout holds until a person has looked at the hardware and recommissions the lights. That is the driver's own
+operation, on its own interface, `IRecommissions` in `InfraredLights/Commissioning/`, implemented explicitly, so a
+caller holding the lights through the contract can't reach it. `Recommissioning` does the work, under the driver's
+turn, so its saves never overlap another save of the lights. It answers a `RecommissioningAnswer` and notes what it
+came to. It never lights the LEDs.
+
+From a folder that holds nothing of the lights at all, it is installation, the one way a history is made: the output
+proved off, then the commit record saved as the first generation, pending, then the first history, then the record
+again as committed. An audit file counts as something, so a folder holding only one is never installed again.
+
+Otherwise it runs in a fixed order. The output is proved off, and the hardware is checked safe: a reading in time, its
+temperature and current measured and neither above its limit. Hardware that isn't safe is refused, noted as a failed
+recommissioning, with nothing written. Then the history file, whatever it holds, is kept byte for byte in an audit
+file named for the generation it replaces, `lights-history.{generation}.audit.json`. Then a new generation is saved:
+one past the newest generation anything in the folder speaks of, an audit's included, so a generation never repeats.
+It is off, with nothing latched or locked and no trips; cooling after use is open unless the board reads cool; and
+the running time and the exposure record carry on. Then the commit record names it, committed. Only then does the
+running driver forget every lockout, fault and failed save, and it may switch the lights on at once. The inhibit,
+once asserted, still holds until the program ends.
+
+A save that fails on the way answers failed and clears nothing. A failed audit makes no history save. A new
+generation whose save fails leaves the record naming the old one, so a start reads the pair as a lockout, cause
+recommissioning unconfirmed. That is also why an older generation's history, put back by hand, can't pass for the
+current one, however whole its checksum.
 
 ### 9. Its health, from memory
 
@@ -180,8 +199,7 @@ Every kind of trip goes through `TripRecorder` this way, so over-current and hea
 
 While the latch holds, the lights are unavailable for `over_current`, and on is refused. A single over-current clears
 at the next qualification, with a save that keeps its trip counted, and only if the token of that qualification is
-still live. A lockout from repeated over-current holds across every restart, until recommissioning, which comes later
-in N2.2.1.2.3.
+still live. A lockout from repeated over-current holds across every restart, until a person recommissions the lights.
 
 ### 13. Heat, and cooling after use
 
@@ -241,8 +259,9 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
 | `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
-| `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
-| `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
+| `InfraredLights/Commissioning/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
+| `InfraredLights/Commissioning/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
+| `InfraredLights/Commissioning/Recommissioning.cs` | `RunAsync`, under the driver's turn: installation, or the check, the audit, the new generation and its commit |
 | `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime`, `Trips` and `Exposure`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
@@ -253,7 +272,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/ExposureRecord.cs` | `Count`, `PeakCelsius` and `TimeAbove`; `None`, `Begun` and `Continued` |
 | `InfraredLights/Protection/TripRecorder.cs` | Every trip the same way: `TripAsync`, dark first then saved, and `Save`, which adds the lockout at the window's last |
 | `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
-| `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `Save` for each file, and `HasAny`; the names `HistoryName` and `CommitName` |
+| `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `TryReadHistory`, `Save` for each file, `SaveAudit`, `LastGeneration` and `HasAny`, an audit counted; the names `HistoryName`, `CommitName` and `AuditName(generation)` |
 | `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
 | `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lost monitoring and recommissioning's answers |
 | `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
@@ -294,7 +313,14 @@ ambient hold after it; that a restart with cooling open counts one trip, cool or
 that a trip lost in the cooling tail is still counted; and that a failed save closing cooling leaves it open.
 `ExposureTests` holds that readings over the rating save the peak, the count and the running time, uncounted; that the
 lights are ok with no reason once cooled, the record kept; that the record survives a new driver and its peak only
-rises; and that a save that keeps failing keeps the lights held, nothing lit, until one holds. The port's contract tests run with the pretend devices'
+rises; that a save that keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at
+the rating records nothing; and that the reading qualification takes is recorded. `RecommissioningTests` holds that a
+recommissioning clears an interrupted session, an unreadable history, repeated over-current and repeated heat, now
+and after a restart, with the LEDs off and the old history whole in its audit file; that the running driver may
+switch on at once; that unsafe hardware is refused with nothing written; that a failed audit save, at any stage,
+makes no history save; that a failed new generation leaves the lockout; that a folder holding only an audit file is a
+lockout and is never installed again; that an older generation's history put back is a lockout; and that
+recommissioning waits for the driver's turn. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -303,8 +329,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-trips or holds them on over-current and heat, and keeps their exposure record: the stop and recommissioning proper
-come next, in N2.2.1.2.3. Every limit
+trips or holds them on over-current and heat, keeps their exposure record and is recommissioned: the commit's
+uncertain answer and the stop come next, in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

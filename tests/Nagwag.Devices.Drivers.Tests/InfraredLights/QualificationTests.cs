@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Emulators.Lights;
@@ -111,7 +112,11 @@ public sealed class QualificationTests
         {
             Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Failed));
             Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
-            Assert.That(_bench.Journal.Causes, Is.EqualTo(new[] { ProtectionCause.RecommissioningUnconfirmed }));
+            Assert.That(_bench.Journal.Causes, Is.EqualTo(new[]
+            {
+                ProtectionCause.RecommissioningFailed,
+                ProtectionCause.RecommissioningUnconfirmed
+            }));
         });
     }
 

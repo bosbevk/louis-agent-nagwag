@@ -115,6 +115,30 @@ public sealed class ExposureTests
         });
     }
 
+    /// <summary>A reading exactly at the rating records nothing.</summary>
+    [Test]
+    public async Task AReadingAtTheRating_RecordsNothing()
+    {
+        await ExposeAsync(_bench.Hardware.Limits.LedRatingCelsius);
+
+        Assert.That(_bench.SavedHistory().Exposure.Count, Is.Zero);
+    }
+
+    /// <summary>The reading qualification takes is recorded like any other.</summary>
+    [Test]
+    public async Task TheReadingAtQualification_IsRecorded()
+    {
+        _bench.Hardware.Warm(90);
+
+        await _bench.RestartAsync(_driver);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_bench.SavedHistory().Exposure.Count, Is.EqualTo(1));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.Exposure));
+        });
+    }
+
     /// <summary>One pass at each of these temperatures, then one at room temperature to end the exposure.</summary>
     private async Task ExposeAsync(params double[] celsius)
     {

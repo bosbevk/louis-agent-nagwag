@@ -16,10 +16,46 @@ public sealed class HistoryStore(HistoryLocation location)
     /// <summary>The commit record's file name in its folder.</summary>
     public const string CommitName = "lights-commit.json";
 
+    private const string AuditPrefix = "lights-history.";
+    private const string AuditSuffix = ".audit.json";
+
     private DurableWriter? _writer;
 
-    /// <summary>Whether a history or a commit record is on the disk at all.</summary>
-    public bool HasAny => location.IsNamed && (File.Exists(PathOf(HistoryName)) || File.Exists(PathOf(CommitName)));
+    /// <summary>
+    /// Whether the folder holds anything of the lights at all, an audit file included, so only a truly empty folder
+    /// is installed.
+    /// </summary>
+    public bool HasAny =>
+        location.IsNamed && (File.Exists(PathOf(HistoryName)) || File.Exists(PathOf(CommitName)) ||
+                             AuditGenerations().Any());
+
+    /// <summary>The name of the audit file that keeps the history of this generation, once it was replaced.</summary>
+    public static string AuditName(int generation) => $"{AuditPrefix}{generation}{AuditSuffix}";
+
+    /// <summary>
+    /// The newest generation anything in the folder speaks of: the history's, the record's, or the one after an
+    /// audit's, so a new generation never repeats an old one.
+    /// </summary>
+    public int LastGeneration()
+    {
+        var known = AuditGenerations().Select(audited => audited + 1).ToList();
+        if (TryRead(HistoryName, out ProtectionHistory? history))
+            known.Add(history.Generation);
+        if (TryRead(CommitName, out CommitRecord? record))
+            known.Add(record.Generation);
+        return known.Count == 0 ? 0 : known.Max();
+    }
+
+    /// <summary>The history as it is on the disk, whole and checked, whether or not a start may trust it.</summary>
+    public bool TryReadHistory([NotNullWhen(true)] out ProtectionHistory? history) =>
+        TryRead(HistoryName, out history);
+
+    /// <summary>Keeps the history file, byte for byte, in the audit file of the generation being replaced.</summary>
+    public void SaveAudit(int generation)
+    {
+        if (File.Exists(PathOf(HistoryName)))
+            Replace(AuditName(generation), File.ReadAllBytes(PathOf(HistoryName)));
+    }
 
     /// <summary>
     /// Reads the history a start may trust: only one that is whole and checks, beside a committed record of its own
@@ -71,6 +107,19 @@ public sealed class HistoryStore(HistoryLocation location)
         {
             return false;
         }
+    }
+
+    /// <summary>The generations the folder's audit files keep, read from their names.</summary>
+    private IEnumerable<int> AuditGenerations()
+    {
+        if (!location.IsNamed || !Directory.Exists(location.Folder))
+            return [];
+
+        return Directory.EnumerateFiles(location.Folder, $"{AuditPrefix}*{AuditSuffix}")
+            .Select(Path.GetFileName)
+            .Select(name => name![AuditPrefix.Length..^AuditSuffix.Length])
+            .Select(middle => int.TryParse(middle, out var generation) ? generation : (int?)null)
+            .OfType<int>();
     }
 
     /// <summary>A file's full path in the history's folder.</summary>
