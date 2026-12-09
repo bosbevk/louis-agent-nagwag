@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -68,19 +69,25 @@ public sealed class DeviceService : IAsyncDisposable
 
     /// <summary>
     /// Starts the service and runs it until the program is asked to stop, then runs the device's own orderly stop,
-    /// even when the host's stop rethrows a part that failed, whose failure the caller still hears.
+    /// even when the host's stop rethrows a part that failed. The caller hears the host's failure, and any of the
+    /// stop's beside it, so a stop that didn't finish ends the program with a failure even after a clean host.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         await StartAsync(cancellationToken);
+        ExceptionDispatchInfo? hostFailure = null;
         try
         {
             await _app.WaitForShutdownAsync(cancellationToken);
         }
-        finally
+        catch (Exception failure)
         {
-            await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
+            // Kept, never thrown from a finally: the device's stop runs first, and then the two are told together.
+            hostFailure = ExceptionDispatchInfo.Capture(failure);
         }
+
+        var ours = await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
+        ThrowIfStopFailed(hostFailure, ours);
     }
 
     /// <summary>Stops the service if it runs, and lets its server go.</summary>
@@ -88,7 +95,8 @@ public sealed class DeviceService : IAsyncDisposable
 
     /// <summary>
     /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then
-    /// runs the device's orderly stop, and the caller hears the start's failure, with a failed app stop beside it.
+    /// runs the device's orderly stop, and the caller hears the start's failure, with a failed app stop and any of the
+    /// stop's beside it.
     /// </summary>
     private async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -98,13 +106,31 @@ public sealed class DeviceService : IAsyncDisposable
         }
         catch (Exception failure)
         {
-            List<Exception> beneath = [];
-            await TryAsync(() => _app.StopAsync(CancellationToken.None), beneath);
-            await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
-            if (beneath.Count == 0)
+            List<Exception> beside = [];
+            await TryAsync(() => _app.StopAsync(CancellationToken.None), beside);
+            beside.AddRange(await _app.Services.GetRequiredService<OrderlyStop>().RunAsync());
+            if (beside.Count == 0)
                 throw;
-            throw new AggregateException(failure, beneath[0]);
+            throw new AggregateException([failure, .. beside]);
         }
+    }
+
+    /// <summary>
+    /// Throws what the run came to: the host's failure as it was thrown when the stop was clean, the host's first and
+    /// the stop's beside it when both failed, and the stop's own failure after a clean host; nothing when all was
+    /// clean.
+    /// </summary>
+    private static void ThrowIfStopFailed(ExceptionDispatchInfo? hostFailure, IReadOnlyList<Exception> ours)
+    {
+        if (ours.Count == 0)
+        {
+            hostFailure?.Throw();
+            return;
+        }
+
+        if (hostFailure is not null)
+            throw new AggregateException([hostFailure.SourceException, .. ours]);
+        throw new OrderlyStopFailedException(ours.Count == 1 ? ours[0] : new AggregateException(ours));
     }
 
     /// <summary>Runs one step of a refusal, keeping its failure to go beneath the refusal.</summary>

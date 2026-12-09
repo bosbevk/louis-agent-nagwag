@@ -15,8 +15,8 @@ namespace Nagwag.Devices.Service.Hosting.Stopping;
 /// <summary>
 /// The device's own stop, run once the host has stopped, whatever stopped it: the lights held dark first, then the
 /// stop of lights that qualified in this start, which leaves them proved dark and saves the clean off, then the
-/// abandoned attempts waited for, all within one deadline and no longer. It logs what failed and never throws, so the
-/// host's own failure is what the program hears.
+/// abandoned attempts waited for, all within one deadline and no longer. It logs what failed, takes every step anyway,
+/// and hands its failures back for the run to throw beside the host's own.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class OrderlyStop(
@@ -31,10 +31,14 @@ internal sealed class OrderlyStop(
     /// <summary>The parts the lights' stop is for.</summary>
     private static readonly DevicePart[] LightsParts = [DevicePart.InfraredLights];
 
-    /// <summary>Runs the stop, each step logged if it fails, and the next still taken.</summary>
-    public async Task RunAsync()
+    /// <summary>
+    /// Runs the stop, each step logged if it fails and the next still taken, and answers what failed, empty for a
+    /// clean stop.
+    /// </summary>
+    public async Task<IReadOnlyList<Exception>> RunAsync()
     {
         using var bound = new CancellationTokenSource(options.Value.Deadline, time);
+        List<Exception> failures = [];
 
         // The inhibit waits for no other call, so it holds the lights dark however the rest goes.
         try
@@ -45,26 +49,32 @@ internal sealed class OrderlyStop(
         {
             var failed = new InhibitFailedHoles(DiagnosticText.From(failure));
             logger.LogError("{Stop}", MessageText.Format(StopMessage.InhibitFailed, failed));
+            failures.Add(failure);
         }
 
         if (lights is IQualifies driver && qualification.HasQualified(driver))
-            await StopLightsAsync(lights, bound.Token);
+            await StopLightsAsync(lights, failures, bound.Token);
 
+        // An attempt still running at the bound is a stop that didn't finish, as the host counts its own stop's.
         try
         {
             await qualification.AbandonedEndedAsync().WaitAsync(bound.Token);
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("{Stop}", MessageText.Template(StopMessage.AbandonedNeverCompleted));
+            var never = MessageText.Template(StopMessage.AbandonedNeverCompleted);
+            logger.LogWarning("{Stop}", never);
+            failures.Add(new TimeoutException(never));
         }
+
+        return failures;
     }
 
     /// <summary>
     /// The lights' own stop, through the part calls, walked away from at the bound whether or not it honours it; one
     /// that doesn't finish leaves the marker as it was found.
     /// </summary>
-    private async Task StopLightsAsync(IInfraredLights stopping, CancellationToken bound)
+    private async Task StopLightsAsync(IInfraredLights stopping, List<Exception> failures, CancellationToken bound)
     {
         try
         {
@@ -74,6 +84,7 @@ internal sealed class OrderlyStop(
         {
             var failed = new LightsStopFailedHoles(DiagnosticText.From(failure));
             logger.LogWarning("{Stop}", MessageText.Format(StopMessage.LightsStopFailed, failed));
+            failures.Add(failure);
         }
     }
 }

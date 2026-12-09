@@ -10,7 +10,7 @@
         "kind": "class",
         "members": [
           "+StartAsync(): the address check, then qualification",
-          "+RunAsync(): OrderlyStop in a finally"
+          "+RunAsync(): OrderlyStop after the host, then throws both"
         ]
       },
       {
@@ -52,7 +52,7 @@
         "name": "OrderlyStop",
         "kind": "class",
         "members": [
-          "+RunAsync(): logs each failure, never throws"
+          "+RunAsync(): logs each failure, hands them back"
         ]
       },
       {

@@ -185,13 +185,18 @@ waits for any abandoned qualification. All of it runs within one bound on the de
 `OrderlyStop:Deadline`, 10 seconds unless set, checked with `WaitLimits` as the service starts, since the host's
 `ShutdownTimeout` has ended by then. A step that fails, or runs past the bound, is walked away from and logged, and
 the next is still taken: a stop of the lights that never finished leaves their marker as found, and an abandoned
-attempt still running is logged as never completed, the process ending anyway. `OrderlyStop` never throws. The
-inhibit, once asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
+attempt still running is logged as never completed, the process ending anyway. `OrderlyStop` throws nothing
+itself: it hands back what failed, an inhibit that threw, a stop of the lights that failed or ran past the bound,
+and an abandoned attempt still running at the bound, and the run throws them. After a host that stopped cleanly the
+run fails with `OrderlyStopFailedException`, what failed beneath it; after a host that failed, an
+`AggregateException` holds the host's failure first and the stop's beside it; with a clean stop the host's own
+failure comes through as it was thrown. So whoever runs the program sees a fault whenever the lights weren't left
+held dark, even when the rest of the service stopped well. The inhibit, once asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
 
 A start that fails once qualification has begun, a stop of the program during it included, takes the same road: the
 app is stopped first, as the refusal does, and then `OrderlyStop` runs, so the lights are inhibited and an abandoned
-attempt is waited for within the bound. The caller hears the start's own failure, with a failed app stop beside it
-in an `AggregateException`.
+attempt is waited for within the bound. The caller hears the start's own failure, alone when all else was clean,
+or first in an `AggregateException` with a failed app stop and any failure of the orderly stop beside it.
 
 The camera's ranges come from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section, holds one `AngleRangeOptions` for the pan and one for the tilt, each -35 to 35 unless set.
@@ -1191,7 +1196,7 @@ This is the place to look things up.
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start asserts through `PartCalls`, nothing for a device with no lights |
 | `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline |
-| `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then the abandoned attempts, within one bound, each failure logged and none thrown; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
+| `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
 | `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit or a lights' stop that failed, and abandoned attempts that never completed; its three holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
@@ -1561,12 +1566,17 @@ warning; that released late it changes no health and its end is logged; that one
 its stop, its part still held; that one driver's hang doesn't delay
 another's; and that a fault in qualification marks its part down. `QualifiedStartTests` holds that a started service
 has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, that
-a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, that a
-stop during qualification stops the app and then inhibits the lights, the caller hearing the cancellation, that lights
+a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, and with
+both when the inhibit fails too, the controller's first; that a clean stop whose inhibit fails fails the run with
+`OrderlyStopFailedException`; that a refused start whose inhibit fails still throws its refusal, the failure beneath
+it; that a stop during qualification stops the app and then inhibits the lights, the caller hearing the cancellation
+first and the attempt that never ended beside it, that lights
 which hang at qualification and at every check still let the camera reach Watching, held as `driver_timed_out`, and
 that a deadline the clock can't make is refused. `OrderlyStopTests` holds that lights that qualified are inhibited first,
-then stopped; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once
-at the bound; and that a stop of the lights that hangs is walked away from at the bound and logged. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
+then stopped, handing nothing back; that an inhibit that fails is logged and handed back, and the lights still
+stop; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once at the
+bound and handed back; and that a stop of the lights that hangs is walked away from at the bound, logged and handed
+back. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
 that its driver is never asked, and that the camera is still ready with its optional lights held; that a check begun
 before the hold and ending ok afterwards marks nothing healthy; that a later fault doesn't replace the hold, and
 holding again changes nothing; and that an answered change logs one line, at a warning when it isn't ok, while the

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
@@ -14,6 +15,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Start;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
@@ -114,6 +116,83 @@ public sealed class QualifiedStartTests
     }
 
     /// <summary>
+    /// A controller that fails, with an inhibit that fails at the stop, fails the run with both, the controller's
+    /// first, and the lights are still asked to stop.
+    /// </summary>
+    [Test]
+    public async Task AControllerThatFails_WithAFailedInhibit_FailsTheRunWithBoth()
+    {
+        var failure = new InvalidOperationException("the board's own bug");
+        var lights = new HeldLights(held: false) { InhibitFails = true };
+        await using var service = CompleteCamera.Create(new PretendCamera(), new PretendPresenceSensor(),
+                new PretendThermalSensor(), new PretendSpeaker(), new FlowReaderTests.ScriptedFlow(onRead: failure))
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        var thrown = await CaughtAsync(service.RunAsync().WaitAsync(TimeSpan.FromSeconds(10)));
+
+        var failures = (thrown as AggregateException)?.InnerExceptions;
+        Assert.Multiple(() =>
+        {
+            Assert.That(failures?[0], Is.SameAs(failure));
+            Assert.That(failures, Has.Count.EqualTo(2));
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+        });
+    }
+
+    /// <summary>
+    /// A clean stop whose inhibit fails fails the run on its own, so whoever ran the program hears the lights weren't
+    /// held dark.
+    /// </summary>
+    [Test]
+    public async Task ACleanStop_WithAFailedInhibit_FailsTheRun()
+    {
+        var lights = new HeldLights(held: false) { InhibitFails = true };
+        await using var service = CompleteCamera.Create(new PretendCamera(), new PretendPresenceSensor(),
+                new PretendThermalSensor(), new PretendSpeaker(), new PretendEventFlow())
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        var running = service.RunAsync();
+        while (lights.Asked.Count < 2)
+            await Task.Delay(1);
+        service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+        var thrown = await CaughtAsync(running.WaitAsync(TimeSpan.FromSeconds(10)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.InstanceOf<OrderlyStopFailedException>());
+            Assert.That(thrown?.InnerException, Is.Not.Null);
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+        });
+    }
+
+    /// <summary>A refused start whose inhibit fails still throws its refusal, with the failure beneath it.</summary>
+    [Test]
+    public async Task ARefusedStart_WithAFailedInhibit_StillThrowsItsRefusal()
+    {
+        var lights = new HeldLights(held: false) { InhibitFails = true };
+        await using var service = CompleteCamera.Create(new PretendCamera())
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+
+        var refused = await CaughtAsync(service.StartAsync());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message,
+                Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
+            Assert.That(refused?.InnerException, Is.Not.Null);
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "inhibit" }));
+        });
+    }
+
+    /// <summary>
     /// A stop during qualification fails the start: the app is stopped first, then the same orderly stop, which
     /// inhibits the lights and waits for the abandoned attempt within its own bound, and the caller hears why.
     /// </summary>
@@ -134,9 +213,12 @@ public sealed class QualifiedStartTests
         lifetime.StopApplication();
         var failed = await CaughtAsync(starting.WaitAsync(TimeSpan.FromSeconds(10)));
 
+        // The start's own cancellation comes first, and the attempt that never ended within the stop's bound beside it.
+        var failures = (failed as AggregateException)?.InnerExceptions;
         Assert.Multiple(() =>
         {
-            Assert.That(failed, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(failures?[0], Is.InstanceOf<OperationCanceledException>());
+            Assert.That(failures, Has.Count.EqualTo(2));
             Assert.That(lifetime.ApplicationStopped.IsCancellationRequested, Is.True);
             Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
         });

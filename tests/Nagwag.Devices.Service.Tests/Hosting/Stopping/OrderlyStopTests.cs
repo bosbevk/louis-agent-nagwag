@@ -47,12 +47,36 @@ public sealed class OrderlyStopTests
         var lights = new HeldLights(held: false);
         var stop = await StopAfterQualifyingAsync(lights);
 
-        await stop.RunAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        var failures = await stop.RunAsync().WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+            Assert.That(failures, Is.Empty);
+        });
     }
 
-    /// <summary>Lights that never qualified in this start are inhibited, and their stop is never asked.</summary>
+    /// <summary>An inhibit that fails is logged and handed back, and the lights' stop is still asked.</summary>
+    [Test]
+    public async Task AFailedInhibit_IsHandedBack_AndTheLightsStillStop()
+    {
+        var lights = new HeldLights(held: false) { InhibitFails = true };
+        var stop = await StopAfterQualifyingAsync(lights);
+
+        var failures = await stop.RunAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+            Assert.That(failures, Has.Count.EqualTo(1));
+            Assert.That(_log.Lines, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// Lights that never qualified in this start are inhibited, and their stop is never asked; their abandoned
+    /// attempt, never completing, is logged and handed back as a failure of the stop.
+    /// </summary>
     [Test]
     public async Task LightsThatNeverQualified_AreOnlyInhibited()
     {
@@ -61,16 +85,17 @@ public sealed class OrderlyStopTests
 
         var stopping = stop.RunAsync();
         _time.Advance(Deadline);
-        await stopping.WaitAsync(TimeSpan.FromSeconds(5));
+        var failures = await stopping.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Multiple(() =>
         {
             Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
             Assert.That(_log.Lines, Has.Count.EqualTo(1));
+            Assert.That(failures, Has.Count.EqualTo(1));
         });
     }
 
-    /// <summary>A stop of the lights that hangs is walked away from at the deadline, and logged.</summary>
+    /// <summary>A stop of the lights that hangs is walked away from at the deadline, logged and handed back.</summary>
     [Test]
     public async Task AHungStop_IsWalkedAwayFrom_AtTheDeadline()
     {
@@ -80,12 +105,13 @@ public sealed class OrderlyStopTests
         var stopping = stop.RunAsync();
         var waited = !stopping.IsCompleted;
         _time.Advance(Deadline);
-        await stopping.WaitAsync(TimeSpan.FromSeconds(5));
+        var failures = await stopping.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Multiple(() =>
         {
             Assert.That(waited, Is.True);
             Assert.That(_log.Lines, Has.Count.EqualTo(1));
+            Assert.That(failures, Has.Count.EqualTo(1));
         });
     }
 

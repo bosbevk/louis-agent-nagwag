@@ -51,8 +51,16 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
         Note("qualified");
     }
 
-    /// <summary>Notes the inhibit.</summary>
-    public void AssertInhibit() => Note("inhibit");
+    /// <summary>Whether the inhibit throws, as a bus that didn't answer, once it is noted.</summary>
+    public bool InhibitFails { get; init; }
+
+    /// <summary>Notes the inhibit, then throws when the test says it fails.</summary>
+    public void AssertInhibit()
+    {
+        Note("inhibit");
+        if (InhibitFails)
+            throw new IOException("the inhibit's own bus");
+    }
 
     /// <summary>Whether a health check hangs, never honouring its token.</summary>
     public bool CheckHangs { get; init; }

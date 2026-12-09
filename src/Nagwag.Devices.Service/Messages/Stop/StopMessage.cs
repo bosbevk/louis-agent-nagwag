@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Service.Messages.Stop;
 
 /// <summary>
 /// What the device says of its own orderly stop: a deadline it can't keep, an inhibit or a stop of the lights that
-/// failed, and abandoned attempts that never completed in time.
+/// failed, abandoned attempts that never completed in time, and the stop's failure the program hears.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum StopMessage
@@ -28,5 +28,11 @@ public enum StopMessage
     LightsStopFailed,
 
     [Description("An abandoned qualification never completed before the stop's deadline; the program ends anyway.")]
-    AbandonedNeverCompleted
+    AbandonedNeverCompleted,
+
+    [Description("""
+        The device's orderly stop didn't finish cleanly, so its lights may not be held dark or their clean off saved;
+        what failed is beneath this.
+        """)]
+    StopFailed
 }
