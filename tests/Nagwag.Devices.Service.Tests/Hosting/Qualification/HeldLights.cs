@@ -54,9 +54,14 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Notes the inhibit.</summary>
     public void AssertInhibit() => Note("inhibit");
 
-    /// <summary>Ok, whenever asked.</summary>
+    /// <summary>Whether a health check hangs, never honouring its token.</summary>
+    public bool CheckHangs { get; init; }
+
+    /// <summary>Ok, whenever asked, or never, when the test says the check hangs.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.InfraredLights)]);
+        CheckHangs
+            ? new TaskCompletionSource<IReadOnlyList<PartHealth>>().Task
+            : Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.InfraredLights)]);
 
     /// <summary>Not asked in these tests.</summary>
     public Task TurnOnAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

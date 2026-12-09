@@ -3,10 +3,15 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Messages.Start;
@@ -31,6 +36,35 @@ public sealed class QualifiedStartTests
             CompleteCamera.Give(parts, new PretendCamera()).WithInfraredLights(_ => lights));
 
         Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified" }));
+    }
+
+    /// <summary>
+    /// Lights that hang at qualification and at every check are held as timed out at the deadline and never asked
+    /// again, so the camera's Boot still reaches Watching, the lights unavailable for driver_timed_out.
+    /// </summary>
+    [Test]
+    public async Task LightsThatHang_StillLetTheCameraWatch()
+    {
+        var lights = new HeldLights { CheckHangs = true };
+        try
+        {
+            await using var service = await InMemoryDeviceService.StartAsync(
+                parts => CompleteCamera.Give(parts, new PretendCamera()).WithInfraredLights(_ => lights),
+                "--Qualification:Deadline=00:00:00.200");
+            var states = service.Server.Services.GetRequiredService<CameraStates>();
+
+            await ControllerRig.UntilAsync(() => states.Current == OperatingState.Watching, "The camera's watch");
+            var held = service.Server.Services.GetRequiredService<HealthRegister>().Parts
+                .Single(health => health.Part == DevicePart.InfraredLights);
+
+            Assert.That(held,
+                Is.EqualTo(new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable,
+                    PartReason.DriverTimedOut)));
+        }
+        finally
+        {
+            lights.Release();
+        }
     }
 
     /// <summary>A start refused at the address check asserts the lights' inhibit and qualifies nothing.</summary>

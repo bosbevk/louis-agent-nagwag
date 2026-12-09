@@ -99,7 +99,9 @@ tests/                         # one test project per project in src/; today the
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
-                               # controller and its own work, and the gate; and the service's
+                               # controller and its own work, the gate, the start and stop,
+                               # and the lights' walls, its .Tests also taking
+                               # Nagwag.Storage.Testing; and the service's
                                # .IntegrationTests, which start FailingHost, a test's own
                                # program, and read its exit code when its controller fails
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),

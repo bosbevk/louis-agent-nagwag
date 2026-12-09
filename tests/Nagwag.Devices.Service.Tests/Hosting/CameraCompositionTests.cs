@@ -1,10 +1,20 @@
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
+using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Lights;
+using Nagwag.Devices.Service.State;
+using Nagwag.Storage.Testing;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
 
@@ -40,26 +50,87 @@ public class CameraCompositionTests
     }
 
     /// <summary>
-    /// The composition fits the lights' driver; with no history folder named, as by default, the camera still starts,
-    /// its lights unavailable behind a lockout.
+    /// The composition fits the lights' driver; with no history folder named, as by default, the camera still starts
+    /// and watches, its lights unavailable behind a lockout and never a reason for Fault.
     /// </summary>
     [Test]
     public async Task TheComposition_FitsTheLights_UnavailableWithNoHistoryFolder()
     {
-        await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]),
-                new FlowReaderTests.ScriptedFlow())
+        await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer())
             .Build();
         InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
         await service.StartAsync();
 
-        // The controller's Boot asks every part once the start has qualified them.
+        // The controller's Boot asks every part once the start has qualified them, and goes on to watch.
+        var states = service.Services.GetRequiredService<CameraStates>();
+        await ControllerRig.UntilAsync(() => states.Current == OperatingState.Watching, "The camera's watch");
         var register = service.Services.GetRequiredService<HealthRegister>();
-        var lockedOut =
-            new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout);
-        await ControllerRig.UntilAsync(() => LightsIn(register) == lockedOut, "The lights' first check");
 
-        Assert.That(LightsIn(register), Is.EqualTo(lockedOut));
+        Assert.That(LightsIn(register),
+            Is.EqualTo(new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable,
+                PartReason.ProtectionLockout)));
+    }
+
+    /// <summary>
+    /// The camera composed as the program composes it, its lights' history made by installation: the lights qualify
+    /// and answer ok, and the pretend hardware is never lit through the start, a refresh and the stop, which leaves
+    /// them inhibited.
+    /// </summary>
+    [Test]
+    public async Task TheComposedCamera_WithAnInstalledHistory_QualifiesItsLights_AndNeverLightsThem()
+    {
+        var folder = Directory.CreateTempSubdirectory("nagwag-camera-lights-").FullName;
+        using var platform = new FolderPlatform();
+        try
+        {
+            await InstallAsync(folder, platform);
+
+            // The composition's own lights, given again over hardware the test can watch.
+            var hardware = new PretendLightsHardware();
+            await using var service = CameraComposition.Compose(
+                    CompleteCamera.Arguments([$"--Lights:HistoryFolder={folder}"]), new PretendEventFlow())
+                .WithInfraredLights(inputs =>
+                    new InfraredLightsDriver(hardware, inputs.History, inputs.Journal, inputs.Time))
+                .WithHistoryWriter(platform.CreateWriter)
+                .WithWebHost(web => web.UseTestServer())
+                .Build();
+            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            var register = service.Services.GetRequiredService<HealthRegister>();
+            var lit = new List<bool>();
+
+            var running = service.RunAsync();
+            var ok = new PartHealth(DevicePart.InfraredLights, PartCondition.Ok, null);
+            await ControllerRig.UntilAsync(() => LightsIn(register) == ok, "The lights' first check");
+            lit.Add(hardware.IsLit);
+            await register.RefreshAsync(CancellationToken.None);
+            lit.Add(hardware.IsLit);
+            service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+            await running.WaitAsync(TimeSpan.FromSeconds(10));
+            lit.Add(hardware.IsLit);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(lit, Is.All.False);
+                Assert.That(hardware.IsInhibited, Is.True);
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Installs a history in the empty folder, the one way a history is made, as a person would.</summary>
+    private static async Task InstallAsync(string folder, FolderPlatform platform)
+    {
+        var history = new HistoryLocation(folder, platform.CreateWriter);
+        var installer = new InfraredLightsDriver(new PretendLightsHardware(), history,
+            new ProtectionLog(NullLogger<ProtectionLog>.Instance), TimeProvider.System);
+
+        var answer = await ((IRecommissions)installer).RecommissionAsync(CancellationToken.None);
+
+        Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
     }
 
     /// <summary>The lights' health as the register holds it now.</summary>

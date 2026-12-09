@@ -160,6 +160,11 @@ the program can't reach it. `Lights:HistoryFolder` is empty in `appsettings.json
 history: the driver asks for no writer, makes no history and locks the lights out, so the camera starts with its
 lights unavailable for `protection_lockout`, which its first check in Boot reads.
 
+The service holds that driver as the lights and as a driver to qualify, and nothing more. It never names the
+driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
+the lights' *on*, which no tool asks for yet. Neither do the pretend devices. `WallsTests` reads both from the
+compiled assemblies' own references, so a call added anywhere in either project fails it.
+
 Once refused, the service holds the lights dark first, through `LightsInhibit`, which asserts the driver's inhibit
 through `PartCalls` and waits for no other call; a device with no lights has nothing to hold. Then it stops whatever
 its caller does. The stop doesn't take the caller's cancellation token, so a caller who gives up can't cut the stop
@@ -1553,8 +1558,9 @@ warning; that released late it changes no health and its end is logged; that one
 another's; and that a fault in qualification marks its part down. `QualifiedStartTests` holds that a started service
 has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, that
 a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, that a
-stop during qualification stops the app and then inhibits the lights, the caller hearing the cancellation, and that a
-deadline the clock can't make is refused. `OrderlyStopTests` holds that lights that qualified are inhibited first,
+stop during qualification stops the app and then inhibits the lights, the caller hearing the cancellation, that lights
+which hang at qualification and at every check still let the camera reach Watching, held as `driver_timed_out`, and
+that a deadline the clock can't make is refused. `OrderlyStopTests` holds that lights that qualified are inhibited first,
 then stopped; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once
 at the bound; and that a stop of the lights that hangs is walked away from at the bound and logged. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
 that its driver is never asked, and that the camera is still ready with its optional lights held; that a check begun
@@ -1794,7 +1800,12 @@ and in the whole service through `CameraScenario`. A resource is known only by i
 there, read the same back in Watching, and stamped Recovery with the generation it was taken under.
 `CameraCompositionTests` builds the service from `CameraComposition`, as both programs do, and holds that every
 device tool is served and that the controller opens the flow it was handed, and that it fits the lights, which, with
-no history folder named, the camera's first check reads unavailable for `protection_lockout` while the camera starts.
+no history folder named, the camera's first check reads unavailable for `protection_lockout` while the camera starts
+and watches. With a history made by installation in a fake folder, the composed camera qualifies its lights, which
+answer ok, and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it
+inhibited. `WallsTests` holds that neither the service nor the pretend devices references `IRecommissions` or calls
+the lights' *on*, read from each compiled assembly's type and member references, and a caught case in the test's own
+file shows each scan finding one.
 `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
 address with the device's id from its settings, and a controller that fails stops the whole service, its
 `StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Its run then fails with that same
