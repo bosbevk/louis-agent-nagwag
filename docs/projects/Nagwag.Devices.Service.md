@@ -176,6 +176,11 @@ the next is still taken: a stop of the lights that never finished leaves their m
 attempt still running is logged as never completed, the process ending anyway. `OrderlyStop` never throws. The
 inhibit, once asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
 
+A start that fails once qualification has begun, a stop of the program during it included, takes the same road: the
+app is stopped first, as the refusal does, and then `OrderlyStop` runs, so the lights are inhibited and an abandoned
+attempt is waited for within the bound. The caller hears the start's own failure, with a failed app stop beside it
+in an `AggregateException`.
+
 The camera's ranges come from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section, holds one `AngleRangeOptions` for the pan and one for the tilt, each -35 to 35 unless set.
 `CameraOptionsValidator` checks them, with `ValidateOnStart`, so a bad range is caught before the service serves a
@@ -1534,7 +1539,8 @@ away from at the deadline and not a millisecond before, its token cancelled and 
 warning; that released late it changes no health and its end is logged; that one driver's hang doesn't delay
 another's; and that a fault in qualification marks its part down. `QualifiedStartTests` holds that a started service
 has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, that
-a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, and that a
+a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, that a
+stop during qualification stops the app and then inhibits the lights, the caller hearing the cancellation, and that a
 deadline the clock can't make is refused. `OrderlyStopTests` holds that lights that qualified are inhibited first,
 then stopped; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once
 at the bound; and that a stop of the lights that hangs is walked away from at the bound and logged. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,

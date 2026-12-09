@@ -47,7 +47,7 @@ public sealed class DeviceService : IAsyncDisposable
             // a request get past the gate and the camera start its work. A stop of the program ends the wait.
             var stopping = _app.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
             using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping);
-            await _app.Services.GetRequiredService<StartupQualification>().RunAsync(start.Token);
+            await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
         }
@@ -85,6 +85,27 @@ public sealed class DeviceService : IAsyncDisposable
 
     /// <summary>Stops the service if it runs, and lets its server go.</summary>
     public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    /// <summary>
+    /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then
+    /// runs the device's orderly stop, and the caller hears the start's failure, with a failed app stop beside it.
+    /// </summary>
+    private async Task QualifyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _app.Services.GetRequiredService<StartupQualification>().RunAsync(cancellationToken);
+        }
+        catch (Exception failure)
+        {
+            List<Exception> beneath = [];
+            await TryAsync(() => _app.StopAsync(CancellationToken.None), beneath);
+            await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
+            if (beneath.Count == 0)
+                throw;
+            throw new AggregateException(failure, beneath[0]);
+        }
+    }
 
     /// <summary>Runs one step of a refusal, keeping its failure to go beneath the refusal.</summary>
     private static async Task TryAsync(Func<Task> step, List<Exception> failures)

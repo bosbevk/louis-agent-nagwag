@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
@@ -74,6 +76,35 @@ public sealed class QualifiedStartTests
         {
             Assert.That(thrown, Is.SameAs(failure));
             Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
+        });
+    }
+
+    /// <summary>
+    /// A stop during qualification fails the start: the app is stopped first, then the same orderly stop, which
+    /// inhibits the lights and waits for the abandoned attempt within its own bound, and the caller hears why.
+    /// </summary>
+    [Test]
+    public async Task AStopDuringQualification_StopsTheAppThenTheLights()
+    {
+        var lights = new HeldLights();
+        await using var service = CompleteCamera.Create(new PretendCamera(), "--OrderlyStop:Deadline=00:00:00.200")
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        var lifetime = service.Services.GetRequiredService<IHostApplicationLifetime>();
+
+        var starting = service.StartAsync();
+        while (lights.Asked.Count == 0)
+            await Task.Delay(1);
+        lifetime.StopApplication();
+        var failed = await CaughtAsync(starting.WaitAsync(TimeSpan.FromSeconds(10)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(lifetime.ApplicationStopped.IsCancellationRequested, Is.True);
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
         });
     }
 
