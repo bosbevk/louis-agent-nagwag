@@ -51,7 +51,7 @@ public sealed class LoopWatchdogTests
         for (var tick = 0; tick < 10; tick++)
         {
             Tick(1);
-            watchdog.Stamp();
+            watchdog.Stamp(_time.GetUtcNow());
         }
 
         Assert.That(_losses, Is.Zero);
@@ -89,7 +89,7 @@ public sealed class LoopWatchdogTests
     private LoopWatchdog Started()
     {
         var watchdog = new LoopWatchdog(_time, StaleAge, () => _loopHasEnded, () => _losses++);
-        watchdog.Stamp();
+        watchdog.Stamp(_time.GetUtcNow());
         watchdog.Start(Period);
         return watchdog;
     }

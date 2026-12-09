@@ -25,6 +25,7 @@ internal sealed class ProtectionState(HistoryStore store)
     private PartFailedException? _fault;
     private bool _qualified;
     private bool _monitoringLost;
+    private bool _ambientHold;
     private bool _savesStopped;
 
     /// <summary>The history as last read or saved.</summary>
@@ -52,6 +53,31 @@ internal sealed class ProtectionState(HistoryStore store)
 
     /// <summary>The lights' health, as the driver holds it now.</summary>
     public PartHealth Health => _health;
+
+    /// <summary>Whether heat holds the lights off: a latched trip, or the weather.</summary>
+    public bool IsHeatHeld
+    {
+        get
+        {
+            lock (_gate)
+                return _ambientHold || _history is { HeatLatched: true };
+        }
+    }
+
+    /// <summary>Holds the lights off for the weather, in memory only; answers whether the hold is new.</summary>
+    public bool HoldForAmbient()
+    {
+        lock (_gate)
+        {
+            var newlyHeld = !_ambientHold;
+            _ambientHold = true;
+            Publish();
+            return newlyHeld;
+        }
+    }
+
+    /// <summary>Lets the weather's hold go, once the board has cooled and held.</summary>
+    public void ReleaseAmbient() => Change(() => _ambientHold = false);
 
     /// <summary>Keeps the history a start may trust, or the one just saved.</summary>
     public void Trust(ProtectionHistory history) => Change(() => _history = history);
@@ -141,13 +167,14 @@ internal sealed class ProtectionState(HistoryStore store)
 
     /// <summary>Works out the lights' health from what is held, for the check to answer at once.</summary>
     private void Publish() =>
-        _health = (_lockout, _fault, _qualified, _history, _monitoringLost) switch
+        _health = (_lockout, _fault, _qualified, _history, _ambientHold, _monitoringLost) switch
         {
-            ({ }, _, _, _, _) => Unavailable(PartReason.ProtectionLockout),
-            (_, { } fault, _, _, _) => Unavailable(fault.Reason),
-            (_, _, false, _, _) => NotQualified,
-            (_, _, _, { OverCurrentLatched: true }, _) => Unavailable(PartReason.OverCurrent),
-            (_, _, _, _, true) => Unavailable(PartReason.NoResponse),
+            ({ }, _, _, _, _, _) => Unavailable(PartReason.ProtectionLockout),
+            (_, { } fault, _, _, _, _) => Unavailable(fault.Reason),
+            (_, _, false, _, _, _) => NotQualified,
+            (_, _, _, { OverCurrentLatched: true }, _, _) => Unavailable(PartReason.OverCurrent),
+            (_, _, _, { HeatLatched: true }, _, _) or (_, _, _, _, true, _) => Unavailable(PartReason.Overheated),
+            (_, _, _, _, _, true) => Unavailable(PartReason.NoResponse),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };
 

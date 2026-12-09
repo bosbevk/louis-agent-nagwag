@@ -17,8 +17,8 @@ internal sealed class LoopWatchdog(TimeProvider time, TimeSpan staleAge, Func<bo
     /// <summary>Whether the last pass is no older than the stale age, now.</summary>
     public bool IsFresh => time.GetUtcNow().UtcTicks - Interlocked.Read(ref _stampTicks) <= staleAge.Ticks;
 
-    /// <summary>Marks a pass completed now.</summary>
-    public void Stamp() => Interlocked.Exchange(ref _stampTicks, time.GetUtcNow().UtcTicks);
+    /// <summary>Marks a pass completed, as of when its read began.</summary>
+    public void Stamp(DateTimeOffset readAt) => Interlocked.Exchange(ref _stampTicks, readAt.UtcTicks);
 
     /// <summary>Starts checking every period.</summary>
     public void Start(TimeSpan period) => _timer = time.CreateTimer(_ => Check(), null, period, period);

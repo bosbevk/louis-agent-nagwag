@@ -176,10 +176,36 @@ that save holds, and the output was proved off, does a second save clear the mar
 count of over-currents to the limit's trips to lockout saves that lockout with it. A save that fails is a lockout at
 once, cause a failed save, as for every save protection needs.
 
+Every kind of trip goes through `TripRecorder` this way, so over-current and heat can't drift apart.
+
 While the latch holds, the lights are unavailable for `over_current`, and on is refused. A single over-current clears
 at the next qualification, with a save that keeps its trip counted, and only if the token of that qualification is
 still live. A lockout from repeated over-current holds across every restart, until recommissioning, which comes later
 in N2.2.1.2.3.
+
+### 13. Heat, and cooling after use
+
+A board that is too hot is held off by `HeatProtection`, beside over-current in the same pass, and also on the first
+reading qualification takes. What it does depends on whether the lights may be the cause. They may be while the
+marker is set, and while cooling after use is open: off saves it open, through `SwitchedOff`, unless the board already
+reads below the clearing temperature, and the first reading below it closes it again with a save. A reading above the
+trip temperature then is a counted heat trip, through `TripRecorder`: dark first, the trip and its latch saved, and the
+window's last heat trip a lockout. While the latch holds, a hot reading never counts a second trip.
+
+Otherwise the weather made the board hot, and the lights are only held, an ambient hold: on is refused and the
+lights show `overheated`, noted once as an ambient hold, but nothing is saved or counted, so repeated holds never reach
+a lockout. A latched trip and an ambient hold clear the same way: the board must read below the clearing temperature
+for a continuous hold, measured in running time, and any reading above it starts the hold again. Then the hold lets go
+in memory, and a latch clears with a save; the LEDs stay off either way.
+
+A program can stop while the board is still cooling, perhaps with a trip whose save the power took. So a start that
+finds cooling after use open counts one heat trip, noted as cooling interrupted, whatever its first reading shows, and
+saves it with cooling closed. A hot first reading then finds the latch, and never counts a second. The cost is one
+count too many when the program stopped during cooling with no trip at all, which only brings a lockout sooner. A save
+that fails to close cooling leaves it open on the disk, so the next start counts it the same way.
+
+The loop stamps each pass as of when its read began, never when it finished. So the running time a pass adds, and the
+age the watchdog checks, are the same however long the read took, and never later than what it read.
 
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
@@ -196,18 +222,20 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `LoseMonitoring`, `MarkMonitored` and `ThrowUnlessOnMayGoAhead` |
-| `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Start`, each pass, `IsFresh` and `RunningTime` |
+| `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime` and `LastBoardCelsius` |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` |
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
 | `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
-| `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `Lockout`, `OverCurrentLatched`, `RunningTime` and `Trips`; `Installed`, the first generation; `WithTrip` and `CountOf` |
+| `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime` and `Trips`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
 | `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, and `TryEstablishOffAsync` |
 | `InfraredLights/Protection/OverCurrentProtection.cs` | The over-current trip, from each pass's reading |
+| `InfraredLights/Protection/HeatProtection.cs` | The heat trip, the ambient hold, cooling after use, clearing after the hold, and `CountInterruptedCooling` at the start |
+| `InfraredLights/Protection/TripRecorder.cs` | Every trip the same way: `TripAsync`, dark first then saved, and `Save`, which adds the lockout at the window's last |
 | `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
 | `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `Save` for each file, and `HasAny`; the names `HistoryName` and `CommitName` |
 | `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
@@ -242,7 +270,12 @@ throws and ends among them. `OverCurrentTests` holds that an over-current trips 
 check, dark and showing over-current with on refused; that one clears at the next qualification; that the window's
 last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder sync, is a
 lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output off
-asserts the inhibit and keeps the marker. The port's contract tests run with the pretend devices'
+asserts the inhibit and keeps the marker. `HeatTests`, stepping the loop pass by pass with the bench's `PassAsync`,
+holds that heat the lights didn't cause is an ambient hold that leaves the history untouched and, however often it
+comes, never locks out; that heat while lit is a counted trip that clears dark after cooling and its hold; that
+repeated heat is a lockout a restart keeps; that heat after off is a trip before the first cool reading and an
+ambient hold after it; that a restart with cooling open counts one trip, cool or hot, and clears it after the hold;
+that a trip lost in the cooling tail is still counted; and that a failed save closing cooling leaves it open. The port's contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -251,8 +284,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-and trips them on over-current: the heat trip, the exposure record, the stop and recommissioning proper come next, in
-N2.2.1.2.3. Every limit
+and trips or holds them on over-current and heat: the exposure record, the stop and recommissioning proper come next,
+in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

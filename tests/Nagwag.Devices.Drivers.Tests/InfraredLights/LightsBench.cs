@@ -17,6 +17,7 @@ public sealed class LightsBench : IDisposable
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     private readonly List<InfraredLightsDriver> _drivers = [];
+    private HeldCall? _pending;
 
     /// <summary>A bench with a fresh, empty history folder.</summary>
     public LightsBench()
@@ -80,6 +81,42 @@ public sealed class LightsBench : IDisposable
             Time.Advance(Hardware.Limits.SamplingPeriod);
     }
 
+    /// <summary>
+    /// Runs whole passes of the loop, each reading the hardware as the test has set it now. The pass after the last is
+    /// left held at its read, which proves the last one finished; <see cref="Settle"/> lets it go.
+    /// </summary>
+    public async Task PassAsync(int passes = 1)
+    {
+        _pending ??= await HeldPassAsync();
+        for (var pass = 0; pass < passes; pass++)
+        {
+            var reading = _pending;
+            _pending = Hardware.Hold(LightsCall.Read);
+            reading.Release();
+            Tick();
+            await _pending.Reached.WaitAsync(Wait);
+        }
+    }
+
+    /// <summary>
+    /// Lets the held pass read and finish, before the test asks for the driver's turn, which it would otherwise hold.
+    /// </summary>
+    public void Settle()
+    {
+        _pending?.Release();
+        _pending = null;
+    }
+
+    /// <summary>Stops a driver with its held pass left unread, and qualifies a new one, as a restart would.</summary>
+    public async Task<InfraredLightsDriver> RestartAsync(InfraredLightsDriver stopping)
+    {
+        _pending = null;
+        await stopping.DisposeAsync();
+        var driver = NewDriver();
+        await driver.QualifyAsync(CancellationToken.None);
+        return driver;
+    }
+
     /// <summary>Waits, in real time, for something the driver does on its own; fails if it never comes.</summary>
     public static async Task EventuallyAsync(Func<bool> condition)
     {
@@ -88,6 +125,15 @@ public sealed class LightsBench : IDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(10));
 
         Assert.That(condition(), Is.True);
+    }
+
+    /// <summary>The next pass, started on the clock and held at its read.</summary>
+    private async Task<HeldCall> HeldPassAsync()
+    {
+        var held = Hardware.Hold(LightsCall.Read);
+        Tick();
+        await held.Reached.WaitAsync(Wait);
+        return held;
     }
 
     /// <summary>The lights' one health, as the driver answers it now.</summary>

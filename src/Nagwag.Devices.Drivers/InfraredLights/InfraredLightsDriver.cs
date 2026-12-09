@@ -27,6 +27,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly ProtectionState _state;
     private readonly IProtectionJournal _journal;
     private readonly LightsSwitch _switch;
+    private readonly OverCurrentProtection _overCurrent;
+    private readonly HeatProtection _heat;
     private readonly LightsMonitor _monitor;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
@@ -38,8 +40,10 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _state = new ProtectionState(_store);
         _journal = journal;
         _switch = new LightsSwitch(hardware);
-        var overCurrent = new OverCurrentProtection(hardware, _switch, _state);
-        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, overCurrent.InspectAsync);
+        var recorder = new TripRecorder(hardware, _switch, _state);
+        _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
+        _heat = new HeatProtection(hardware, recorder, _state);
+        _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, InspectAsync);
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
@@ -57,8 +61,10 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         try
         {
             await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
-            await RunAsync(() => _monitor.ReadFirstAsync(cancellationToken));
+            LightsReading? first = null;
+            await RunAsync(async () => first = await _monitor.ReadFirstAsync(cancellationToken));
             ReadHistory(notes, cancellationToken);
+            await _heat.InspectAsync(first!, _monitor.RunningTime, notes, cancellationToken);
 
             // A start the caller gave up on counts for nothing, however well it went, and starts no loop.
             cancellationToken.ThrowIfCancellationRequested();
@@ -112,7 +118,9 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
 
             // The marker is cleared only once the output is proved dark; a save that fails leaves it set.
             var history = _state.History;
-            if (history is { MayBeOn: true } && !_state.SaveProtecting(history with { MayBeOn = false }, notes))
+            var clearing = _hardware.Limits.ClearingCelsius;
+            if (history is { MayBeOn: true } &&
+                !_state.SaveProtecting(history.SwitchedOff(_monitor.LastBoardCelsius, clearing), notes))
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
         }
         finally
@@ -186,11 +194,24 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             return;
         }
 
+        // Cooling after use left open counts as one heat trip, whatever the first reading shows.
+        if (history.CoolingOpen)
+            _heat.CountInterruptedCooling(history, _monitor.RunningTime, notes);
+
         // One over-current clears here, still counted; never for a start its caller has given up on.
-        if (!history.OverCurrentLatched)
+        history = _state.History!;
+        if (!history.OverCurrentLatched || history.Lockout is not null)
             return;
         cancellationToken.ThrowIfCancellationRequested();
         _state.SaveProtecting(history with { OverCurrentLatched = false }, notes);
+    }
+
+    /// <summary>Hands one pass's reading to each protection, under the pass's turn, over-current first.</summary>
+    private async Task InspectAsync(LightsReading reading, RunningTime now, List<ProtectionNote> notes,
+        CancellationToken cancellationToken)
+    {
+        await _overCurrent.InspectAsync(reading, now, notes, cancellationToken);
+        await _heat.InspectAsync(reading, now, notes, cancellationToken);
     }
 
     /// <summary>Runs a call on the hardware, keeping a fault it reports as the lights' health.</summary>

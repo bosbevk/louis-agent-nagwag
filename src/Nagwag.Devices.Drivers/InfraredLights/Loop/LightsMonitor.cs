@@ -41,6 +41,9 @@ internal sealed class LightsMonitor : IAsyncDisposable
     /// <summary>How long the loop has watched the lights.</summary>
     public RunningTime RunningTime { get; private set; }
 
+    /// <summary>The board's temperature at the last pass the loop trusted.</summary>
+    public Measurement LastBoardCelsius { get; private set; } = Measurement.NotMeasured;
+
     /// <summary>Whether the last pass is recent enough to trust, now.</summary>
     public bool IsFresh => _watchdog.IsFresh;
 
@@ -48,14 +51,16 @@ internal sealed class LightsMonitor : IAsyncDisposable
     /// The first reading, under the caller's turn: hardware that doesn't answer, or never measures the temperature,
     /// can't qualify.
     /// </summary>
-    public async Task ReadFirstAsync(CancellationToken cancellationToken)
+    public async Task<LightsReading> ReadFirstAsync(CancellationToken cancellationToken)
     {
+        var readAt = _time.GetUtcNow();
         var reading = await ReadAsync(cancellationToken) ??
                       throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
         if (!reading.BoardCelsius.IsMeasured)
             throw new PartFailedException(DevicePart.InfraredLights, PartReason.BadReadings);
 
-        Stamp();
+        Stamp(reading, readAt);
+        return reading;
     }
 
     /// <summary>Carries on the running time the history kept, so a restart keeps every trip in its window.</summary>
@@ -82,6 +87,8 @@ internal sealed class LightsMonitor : IAsyncDisposable
         await _turn.WaitAsync(cancellationToken);
         try
         {
+            // Stamped as of when the read began: never later than what it read, and the same however long it took.
+            var readAt = _time.GetUtcNow();
             var reading = await ReadAsync(cancellationToken);
             if (reading is null || !IsEnoughForProtection(reading))
             {
@@ -89,7 +96,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
                 return;
             }
 
-            Stamp();
+            Stamp(reading, readAt);
             _state.MarkMonitored();
             await _inspect(reading, RunningTime, notes, cancellationToken);
         }
@@ -118,14 +125,17 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private bool IsEnoughForProtection(LightsReading reading) =>
         reading.BoardCelsius.IsMeasured && (reading.CurrentAmps.IsMeasured || !_state.MayBeOn);
 
-    /// <summary>Marks a pass completed now, and adds what the loop watched to the running time.</summary>
-    private void Stamp()
+    /// <summary>
+    /// Marks a pass completed, as of when its read began, keeps its board reading, and adds what the loop watched to
+    /// the running time.
+    /// </summary>
+    private void Stamp(LightsReading reading, DateTimeOffset readAt)
     {
-        var now = _time.GetUtcNow();
+        LastBoardCelsius = reading.BoardCelsius;
         if (_lastPass is { } last)
-            RunningTime = RunningTime.After(now - last, _hardware.Limits.SamplingPeriod);
-        _lastPass = now;
-        _watchdog.Stamp();
+            RunningTime = RunningTime.After(readAt - last, _hardware.Limits.SamplingPeriod);
+        _lastPass = readAt;
+        _watchdog.Stamp(readAt);
     }
 
     /// <summary>The watchdog's call: monitoring lost, noted at once, since it holds no turn.</summary>

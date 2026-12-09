@@ -130,7 +130,7 @@ public sealed class OverCurrentTests
         });
     }
 
-    /// <summary>A trip that can't prove the output off asserts the inhibit, and keeps the marker for next time.</summary>
+    /// <summary>A trip that can't prove off asserts the inhibit, and keeps the marker for next time.</summary>
     [Test]
     public async Task ATripThatCantProveOff_AssertsTheInhibit_AndKeepsTheMarker()
     {
