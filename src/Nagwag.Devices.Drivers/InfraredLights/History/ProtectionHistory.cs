@@ -17,6 +17,7 @@ namespace Nagwag.Devices.Drivers.InfraredLights.History;
 /// <param name="HeatLatched">A heat trip that holds until verified cooling and its hold.</param>
 /// <param name="RunningTime">How long the safety loop had watched, as of this save.</param>
 /// <param name="Trips">The trips inside their window, each at the running time it happened.</param>
+/// <param name="Exposure">How hard the LEDs' rating has been pushed, kept for diagnosis only.</param>
 public sealed record ProtectionHistory(
     int Generation,
     bool MayBeOn,
@@ -25,11 +26,12 @@ public sealed record ProtectionHistory(
     bool OverCurrentLatched,
     bool HeatLatched,
     RunningTime RunningTime,
-    IReadOnlyList<TripRecord> Trips)
+    IReadOnlyList<TripRecord> Trips,
+    ExposureRecord Exposure)
 {
     /// <summary>The history installation makes: the first generation, off and cool, and nothing held.</summary>
     public static ProtectionHistory Installed { get; } = new(1, MayBeOn: false, CoolingOpen: false, Lockout: null,
-        OverCurrentLatched: false, HeatLatched: false, new RunningTime(), Trips: []);
+        OverCurrentLatched: false, HeatLatched: false, new RunningTime(), Trips: [], ExposureRecord.None);
 
     /// <summary>Whether the lights may have heated the board: lit, or not yet seen cool since they were.</summary>
     public bool MayHaveHeated => MayBeOn || CoolingOpen;

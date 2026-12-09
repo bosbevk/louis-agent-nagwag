@@ -26,6 +26,7 @@ internal sealed class ProtectionState(HistoryStore store)
     private bool _qualified;
     private bool _monitoringLost;
     private bool _ambientHold;
+    private bool _exposureOwed;
     private bool _savesStopped;
 
     /// <summary>The history as last read or saved.</summary>
@@ -79,6 +80,30 @@ internal sealed class ProtectionState(HistoryStore store)
     /// <summary>Lets the weather's hold go, once the board has cooled and held.</summary>
     public void ReleaseAmbient() => Change(() => _ambientHold = false);
 
+    /// <summary>Holds the lights off while an exposure record is owed to the disk, and lets them go once kept.</summary>
+    public void HoldForExposure(bool owed) => Change(() => _exposureOwed = owed);
+
+    /// <summary>
+    /// Saves a history that only adds a diagnosis, answering whether it held; a failure is never a lockout, and nothing
+    /// is saved once a save protection needed has failed.
+    /// </summary>
+    public bool TrySaveDiagnostic(ProtectionHistory next)
+    {
+        if (_savesStopped)
+            return false;
+
+        try
+        {
+            store.Save(next);
+            Trust(next);
+            return true;
+        }
+        catch (Exception failure) when (IsDiskFailure(failure))
+        {
+            return false;
+        }
+    }
+
     /// <summary>Keeps the history a start may trust, or the one just saved.</summary>
     public void Trust(ProtectionHistory history) => Change(() => _history = history);
 
@@ -131,8 +156,7 @@ internal sealed class ProtectionState(HistoryStore store)
             Trust(next);
             return true;
         }
-        catch (Exception failure) when (
-            failure is ReplaceFailedException or IOException or PlatformNotSupportedException)
+        catch (Exception failure) when (IsDiskFailure(failure))
         {
             _savesStopped = true;
             LockOut(ProtectionCause.SaveFailed, notes, failure);
@@ -175,8 +199,13 @@ internal sealed class ProtectionState(HistoryStore store)
             (_, _, _, { OverCurrentLatched: true }, _, _) => Unavailable(PartReason.OverCurrent),
             (_, _, _, { HeatLatched: true }, _, _) or (_, _, _, _, true, _) => Unavailable(PartReason.Overheated),
             (_, _, _, _, _, true) => Unavailable(PartReason.NoResponse),
+            _ when _exposureOwed => Unavailable(PartReason.Overheated),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };
+
+    /// <summary>A failure of the disk under a save, which protection answers, not a mistake in the code.</summary>
+    private static bool IsDiskFailure(Exception failure) =>
+        failure is ReplaceFailedException or IOException or PlatformNotSupportedException;
 
     /// <summary>The lights unavailable, for this reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>

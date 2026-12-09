@@ -136,6 +136,14 @@ public sealed class LightsBench : IDisposable
         return held;
     }
 
+    /// <summary>The history on the disk, as a start would trust it.</summary>
+    public ProtectionHistory SavedHistory()
+    {
+        var store = new HistoryStore(new HistoryLocation(Folder, Platform.CreateWriter));
+        Assert.That(store.TryReadTrusted(out var history, out _), Is.True);
+        return history!;
+    }
+
     /// <summary>The lights' one health, as the driver answers it now.</summary>
     public static async Task<PartHealth> HealthOf(InfraredLightsDriver driver) =>
         (await driver.CheckHealthAsync(CancellationToken.None)).Single();

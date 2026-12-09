@@ -427,7 +427,7 @@ bench of the pretend lights, the durable write's fake and a fake clock: how it q
 its write-ahead marker makes a start after the lights may have been on a lockout; and how its safety loop and the
 watchdog over it assert the inhibit the moment monitoring is lost while the lights may be on; and how an over-current
 trips them, saved so a restart keeps it counted, and how heat trips them when they may be its cause and only holds
-them when the weather is. Run them with
+them when the weather is, and how it keeps the record of the LEDs' exposure above their rating. Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

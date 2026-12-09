@@ -29,6 +29,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly LightsSwitch _switch;
     private readonly OverCurrentProtection _overCurrent;
     private readonly HeatProtection _heat;
+    private readonly ExposureWatch _exposure;
     private readonly LightsMonitor _monitor;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
@@ -43,6 +44,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         var recorder = new TripRecorder(hardware, _switch, _state);
         _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
         _heat = new HeatProtection(hardware, recorder, _state);
+        _exposure = new ExposureWatch(hardware, _state);
         _monitor = new LightsMonitor(hardware, _state, _turn, time, Deliver, InspectAsync);
     }
 
@@ -64,7 +66,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             LightsReading? first = null;
             await RunAsync(async () => first = await _monitor.ReadFirstAsync(cancellationToken));
             ReadHistory(notes, cancellationToken);
-            await _heat.InspectAsync(first!, _monitor.RunningTime, notes, cancellationToken);
+            await InspectAsync(first!, _monitor.RunningTime, notes, cancellationToken);
 
             // A start the caller gave up on counts for nothing, however well it went, and starts no loop.
             cancellationToken.ThrowIfCancellationRequested();
@@ -212,6 +214,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     {
         await _overCurrent.InspectAsync(reading, now, notes, cancellationToken);
         await _heat.InspectAsync(reading, now, notes, cancellationToken);
+        _exposure.Inspect(reading, now, notes);
     }
 
     /// <summary>Runs a call on the hardware, keeping a fault it reports as the lights' health.</summary>
