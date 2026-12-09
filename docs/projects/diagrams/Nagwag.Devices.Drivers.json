@@ -18,6 +18,16 @@
       {
         "cards": [
           {
+            "id": "driver",
+            "icon": "shield",
+            "title": "InfraredLightsDriver",
+            "text": "The lights, protected: a sealed history with its marker, a safety loop and watchdog, trips, recommissioning and an orderly stop."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
             "id": "port",
             "icon": "exchange",
             "title": "ILightsHardware",
@@ -59,7 +69,8 @@
       }
     ],
     "links": [
-      { "from": "top", "to": "port" },
+      { "from": "top", "to": "driver" },
+      { "from": "driver", "to": "port" },
       { "from": "port", "to": "limits" },
       { "from": "port", "to": "reading" },
       { "from": "port", "to": "pretend" },

@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.3 at a glance",
+  "caption": "The lights' protection: one driver, written once over a small hardware port, that keeps the 940 nm lights from hurting themselves, remembers it through a power cut, and is started and stopped by the device service in order.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "shield",
+            "title": "InfraredLightsDriver",
+            "look": "highlight",
+            "text": "In Nagwag.Devices.Drivers, over ILightsHardware, filled by the pretend lights now and the real board in part 7."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "history",
+            "icon": "folder",
+            "title": "A history on the disk",
+            "text": "Sealed with SHA-256, a marker before the lights go on, a lockout that outlives a restart."
+          },
+          {
+            "id": "loop",
+            "icon": "clock",
+            "title": "Its own loop and watchdog",
+            "text": "Over-current and heat trip with no health refresh; a stalled loop asserts the inhibit."
+          },
+          {
+            "id": "commit",
+            "icon": "checks",
+            "title": "Recommissioning, committed",
+            "text": "A person's reset that counts only once its commit record is durable."
+          },
+          {
+            "id": "service",
+            "icon": "server",
+            "title": "Started and stopped in order",
+            "text": "Qualified within a deadline, inhibited first at the stop, never switched on by the service."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "history"
+      },
+      {
+        "from": "top",
+        "to": "loop"
+      },
+      {
+        "from": "top",
+        "to": "commit"
+      },
+      {
+        "from": "top",
+        "to": "service"
+      }
+    ]
+  }
+}

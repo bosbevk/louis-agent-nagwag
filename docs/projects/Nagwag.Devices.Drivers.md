@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 
@@ -18,7 +18,9 @@ The tests run the very driver that will ship, on Windows and in CI, long before 
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
 `InfraredLightsDriver`, with the history it keeps. The story below walks through the port, then the pretend hardware
 that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it
-qualifies at the start, and how it answers its health. The table after it is the place to look things up.
+qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
+trips for over-current and heat, the exposure record, and its stop. The table after it is the place to look things
+up.
 
 ## How it works
 

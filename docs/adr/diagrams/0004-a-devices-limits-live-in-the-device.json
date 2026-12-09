@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0004 at a glance",
-  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. Every call to a device's driver is bounded, and a part that has lost its position refuses every move.",
+  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. A part's driver protects it from heat and current, whoever asked and whatever the service is doing. Every call to a device's driver is bounded, and a part that has lost its position refuses every move.",
   "cards": {
     "rows": [
       {
@@ -36,6 +36,12 @@
             "text": "Dark when the link drops, cut off when too hot."
           },
           {
+            "id": "c5",
+            "icon": "shield",
+            "title": "The driver protects its part",
+            "text": "Heat and current tripped and latched by the part's own driver."
+          },
+          {
             "id": "c3",
             "icon": "clock",
             "title": "Every driver call bounded",
@@ -62,6 +68,10 @@
       {
         "from": "top",
         "to": "c2"
+      },
+      {
+        "from": "top",
+        "to": "c5"
       },
       {
         "from": "top",

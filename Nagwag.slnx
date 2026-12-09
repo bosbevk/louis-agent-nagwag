@@ -168,6 +168,7 @@
     <File Path="docs/learning/N2.2.1.1-states-and-health.md" />
     <File Path="docs/learning/N2.2.1.2.1-tilt.md" />
     <File Path="docs/learning/N2.2.1.2.2-the-durable-write.md" />
+    <File Path="docs/learning/N2.2.1.2.3-the-lights-protection.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">
