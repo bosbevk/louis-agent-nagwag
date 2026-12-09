@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
@@ -115,6 +116,33 @@ public sealed class MonitoringTests
         held.Release();
         await off.WaitAsync(LightsBench.Wait);
         Assert.That(inhibited, Is.True);
+    }
+
+    /// <summary>
+    /// With the lights on, a loop that throws ends, and the watchdog, seeing it ended, asserts the inhibit, so the
+    /// lights go dark with nobody asking.
+    /// </summary>
+    [Test]
+    public async Task ALoopThatThrows_WithTheLightsOn_AssertsTheInhibit()
+    {
+        await _bench.InstallAsync();
+        var port = new BrokenReadPort(_bench.Hardware);
+        var location = new HistoryLocation(_bench.Folder, _bench.Platform.CreateWriter);
+        await using var driver = new InfraredLightsDriver(port, location, _bench.Journal, _bench.Time);
+        await driver.QualifyAsync(CancellationToken.None);
+        await driver.TurnOnAsync(CancellationToken.None);
+        var lit = _bench.Hardware.IsLit;
+
+        port.IsBroken = true;
+        _bench.Tick(StalePeriods());
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lit, Is.True);
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.Journal.Causes, Does.Contain(ProtectionCause.MonitoringLost));
+        });
     }
 
     /// <summary>After lost monitoring with the lights on, a new driver is locked out, the marker still set.</summary>

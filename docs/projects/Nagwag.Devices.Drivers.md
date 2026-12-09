@@ -344,7 +344,8 @@ and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age to
 current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit.
 The driver's own tests sit in folders that mirror its source: `Protection/` for the dark check, over-current, heat
 and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
-for the loop's parts, and `Bench/` for what they share. `QualificationTests` runs the driver on `LightsBench`, the
+for the loop's parts, and `Bench/` for what they share, `BrokenReadPort` among it, the pretend lights behind a port
+whose read throws before it gives back a task. `QualificationTests` runs the driver on `LightsBench`, the
 pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
 an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
@@ -359,7 +360,8 @@ a failed save after off keeps the marker set; that a file a power cut brings bac
 save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out.
 `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
 longer measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with
-monitoring lost noted; that after such a loss a new driver is locked out unless an off was proved; that with the
+monitoring lost noted; that a loop that throws, over a port whose read throws at once, ends, and the watchdog
+asserts the inhibit with the lights on; that after such a loss a new driver is locked out unless an off was proved; that with the
 lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
 joined by another, monitoring lost until it lets go; that a port that never measures
 the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the

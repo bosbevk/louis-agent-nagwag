@@ -120,7 +120,7 @@ public class CameraCompositionTests
     }
 
     /// <summary>Installs a history in the empty folder, the one way a history is made, as a person would.</summary>
-    private static async Task InstallAsync(string folder, FolderPlatform platform)
+    internal static async Task InstallAsync(string folder, FolderPlatform platform)
     {
         var history = new HistoryLocation(folder, platform.CreateWriter);
         var installer = new InfraredLightsDriver(new PretendLightsHardware(), history,

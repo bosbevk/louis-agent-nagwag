@@ -1576,7 +1576,13 @@ that a deadline the clock can't make is refused. `OrderlyStopTests` holds that l
 then stopped, handing nothing back; that an inhibit that fails is logged and handed back, and the lights still
 stop; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once at the
 bound and handed back; and that a stop of the lights that hangs is walked away from at the bound, logged and handed
-back. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
+back. `RealLightsStopTests` runs the same stop over the real lights' driver and the pretend lights' hardware, with a
+history installed in a fake folder, the lights turned on through the driver the service made. It holds that a
+controller that fails with the lights on fails the run with its own failure and leaves them dark, their clean off
+saved, so a new driver over the folder qualifies them ok; that a clean stop whose inhibit throws still does the same,
+the run failing with `OrderlyStopFailedException`; and that a stop during a held qualification leaves the folder
+byte for byte as found, and the qualification, finishing after the stop's inhibit, never lights them, an on refused.
+`TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
 that its driver is never asked, and that the camera is still ready with its optional lights held; that a check begun
 before the hold and ending ok afterwards marks nothing healthy; that a later fault doesn't replace the hold, and
 holding again changes nothing; and that an answered change logs one line, at a warning when it isn't ok, while the
