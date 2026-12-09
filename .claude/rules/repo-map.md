@@ -65,7 +65,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # camera's tools over MCP at /mcp, on loopback only, with its
                                # composition (Hosting/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
-                               # (Control/) and gate (Gate/); where each type sits is the
+                               # (Control/), gate (Gate/) and the lights' log (Lights/);
+                               # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp

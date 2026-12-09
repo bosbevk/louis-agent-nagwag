@@ -32,6 +32,22 @@ internal static class HealthLines
         return MessageText.Format(HealthMessage.PartMarkedDownSaying, saying);
     }
 
+    /// <summary>
+    /// A part whose driver answered a new condition or reason: information when it is ok, a warning when it isn't.
+    /// </summary>
+    public static (LogLevel Level, string Text) PartAnswered(PartHealth health)
+    {
+        var level = health.Condition == PartCondition.Ok ? LogLevel.Information : LogLevel.Warning;
+        if (health.Reason is not { } reason)
+        {
+            var answered = new PartAnsweredHoles(health.Part.Wire(), health.Condition.Wire());
+            return (level, MessageText.Format(HealthMessage.PartAnswered, answered));
+        }
+
+        var because = new PartAnsweredBecauseHoles(health.Part.Wire(), health.Condition.Wire(), reason.Wire());
+        return (level, MessageText.Format(HealthMessage.PartAnsweredBecause, because));
+    }
+
     /// <summary>A fault a driver named for a part the call wasn't for.</summary>
     public static string NotInCall(IReadOnlyCollection<DevicePart> parts, PartFailedException failed)
     {

@@ -143,7 +143,7 @@ public sealed class LightsBench : IDisposable
 
     /// <summary>The bytes of every file in the history's folder, by name, to prove nothing was written.</summary>
     public Dictionary<string, byte[]> FolderBytes() =>
-        Directory.EnumerateFiles(Folder).ToDictionary(Path.GetFileName, File.ReadAllBytes)!;
+        Directory.EnumerateFiles(Folder).ToDictionary(file => Path.GetRelativePath(Folder, file), File.ReadAllBytes);
 
     /// <summary>The history on the disk, as a start would trust it.</summary>
     public ProtectionHistory SavedHistory()
