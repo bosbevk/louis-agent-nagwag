@@ -184,8 +184,9 @@ last pass. So a gap the loop slept through, or a clock set back, never makes a t
 
 A loop can stall behind a hung read or a held turn, and a stalled loop can't say so itself. So `LoopWatchdog` watches
 it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
-when the last stamp is older than the stale age, or when the loop has ended, as a pass that throws ends it. A pass
-calls it too, at once, for a read that fails, a read past its deadline, or a reading that lacks what protection needs.
+when the last stamp is older than the stale age, or when the loop has ended, as a pass that throws ends it. A stamp's
+age, and the running time a pass adds, are measured on the clock's steady timestamp, never the wall time, so a clock
+set back by a time server or by hand can't keep a stalled loop looking fresh. A pass calls it too, at once, for a read that fails, a read past its deadline, or a reading that lacks what protection needs.
 
 Lost monitoring is marked in `ProtectionState`, the lights are unavailable for `no_response`, and the loss is noted
 once as monitoring lost. If the lights may be on at that moment, the inhibit is asserted at once, without waiting for
@@ -351,9 +352,11 @@ monitoring lost noted; that after such a loss a new driver is locked out unless 
 lights off lost monitoring refuses on, saving nothing, until passes complete again; that a port that never measures
 the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the
 watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing left lit.
-`RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, a loop that
-throws and ends among them. `OverCurrentTests` holds that an over-current trips on the loop alone, with no health
-check, dark and showing over-current with on refused; that the trip is saved by its kind's wire name; that one clears at the next qualification; that the window's
+`RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, among them a
+wall clock stepped back an hour that still finds a stalled loop stale, and a loop that throws and ends.
+`OverCurrentTests` holds that an over-current trips on the loop alone, with no health check, dark and showing
+over-current with on refused; that the trip is saved by its kind's wire name; that one clears at the next
+qualification; that the window's
 last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder sync, is a
 lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output off
 asserts the inhibit and keeps the marker. `HeatTests`, stepping the loop pass by pass with the bench's `PassAsync`,

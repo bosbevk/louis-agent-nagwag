@@ -18,7 +18,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private readonly Func<LightsReading, RunningTime, List<ProtectionNote>, CancellationToken, Task> _inspect;
     private readonly LoopWatchdog _watchdog;
     private readonly SafetyLoop _loop;
-    private DateTimeOffset? _lastPass;
+    private long? _lastPass;
 
     /// <summary>
     /// A monitor over this hardware, taking the driver's turn for each pass and handing each trusted reading to the
@@ -53,7 +53,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
     /// </summary>
     public async Task<LightsReading> ReadFirstAsync(CancellationToken cancellationToken)
     {
-        var readAt = _time.GetUtcNow();
+        var readAt = _time.GetTimestamp();
         var reading = await ReadAsync(cancellationToken) ??
                       throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
         if (!reading.BoardCelsius.IsMeasured)
@@ -87,8 +87,9 @@ internal sealed class LightsMonitor : IAsyncDisposable
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            // Stamped as of when the read began: never later than what it read, and the same however long it took.
-            var readAt = _time.GetUtcNow();
+            // Stamped as of when the read began: never later than what it read, and the same however long it took. The
+            // steady clock is used, so a wall clock set back or forward changes no stamp's age.
+            var readAt = _time.GetTimestamp();
             var reading = await ReadAsync(cancellationToken);
             if (reading is null || !IsEnoughForProtection(reading))
             {
@@ -129,11 +130,11 @@ internal sealed class LightsMonitor : IAsyncDisposable
     /// Marks a pass completed, as of when its read began, keeps its board reading, and adds what the loop watched to
     /// the running time.
     /// </summary>
-    private void Stamp(LightsReading reading, DateTimeOffset readAt)
+    private void Stamp(LightsReading reading, long readAt)
     {
         LastBoardCelsius = reading.BoardCelsius;
         if (_lastPass is { } last)
-            RunningTime = RunningTime.After(readAt - last, _hardware.Limits.SamplingPeriod);
+            RunningTime = RunningTime.After(_time.GetElapsedTime(last, readAt), _hardware.Limits.SamplingPeriod);
         _lastPass = readAt;
         _watchdog.Stamp(readAt);
     }

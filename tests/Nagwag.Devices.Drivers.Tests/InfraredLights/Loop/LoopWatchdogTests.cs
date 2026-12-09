@@ -51,7 +51,7 @@ public sealed class LoopWatchdogTests
         for (var tick = 0; tick < 10; tick++)
         {
             Tick(1);
-            watchdog.Stamp(_time.GetUtcNow());
+            watchdog.Stamp(_time.GetTimestamp());
         }
 
         Assert.That(_losses, Is.Zero);
@@ -85,11 +85,28 @@ public sealed class LoopWatchdogTests
         });
     }
 
+    /// <summary>
+    /// A wall clock stepped back an hour, by a time server or a hand, still finds a stalled loop stale at the stale
+    /// age: staleness is measured on the device's own steady clock.
+    /// </summary>
+    [Test]
+    public void AClockSteppedBack_StillFindsAStalledLoopStale()
+    {
+        var time = new SteppedClock();
+        _time = time;
+        using var watchdog = Started();
+
+        time.StepBack(TimeSpan.FromHours(1));
+        Tick(6);
+
+        Assert.That(_losses, Is.EqualTo(1));
+    }
+
     /// <summary>A watchdog stamped now, ticking every period.</summary>
     private LoopWatchdog Started()
     {
         var watchdog = new LoopWatchdog(_time, StaleAge, () => _loopHasEnded, () => _losses++);
-        watchdog.Stamp(_time.GetUtcNow());
+        watchdog.Stamp(_time.GetTimestamp());
         watchdog.Start(Period);
         return watchdog;
     }
@@ -99,5 +116,24 @@ public sealed class LoopWatchdogTests
     {
         for (var period = 0; period < periods; period++)
             _time.Advance(Period);
+    }
+
+    /// <summary>
+    /// A fake clock whose wall time can step back, as a device's can, while its steady time and its timers run on.
+    /// </summary>
+    private sealed class SteppedClock : FakeTimeProvider
+    {
+        private TimeSpan _back;
+
+        /// <summary>Steps the wall time back by this much from now on.</summary>
+        public void StepBack(TimeSpan by) => _back += by;
+
+        /// <summary>The wall time, less every step back.</summary>
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() - _back;
+
+        /// <summary>
+        /// The steady time, which no step touches; the fake would otherwise derive it from the wall time.
+        /// </summary>
+        public override long GetTimestamp() => base.GetUtcNow().UtcTicks;
     }
 }
