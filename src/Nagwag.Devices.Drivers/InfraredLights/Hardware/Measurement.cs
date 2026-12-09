@@ -7,6 +7,7 @@ public readonly record struct Measurement
 {
     private readonly double _value;
 
+    /// <summary>A reading the hardware took; only a finite number gets here.</summary>
     private Measurement(double value)
     {
         _value = value;

@@ -15,8 +15,8 @@ public sealed record LightsLimits
     {
         if (!double.IsFinite(currentLimitAmps) || currentLimitAmps <= 0)
             throw new ArgumentOutOfRangeException(nameof(currentLimitAmps));
-        if (!double.IsFinite(heatTripCelsius) || !double.IsFinite(ledRatingCelsius))
-            throw new ArgumentOutOfRangeException(nameof(heatTripCelsius));
+        if (!double.IsFinite(heatTripCelsius)) throw new ArgumentOutOfRangeException(nameof(heatTripCelsius));
+        if (!double.IsFinite(ledRatingCelsius)) throw new ArgumentOutOfRangeException(nameof(ledRatingCelsius));
         if (!double.IsFinite(clearingCelsius) || clearingCelsius >= heatTripCelsius)
             throw new ArgumentOutOfRangeException(nameof(clearingCelsius));
         if (clearingHold <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(clearingHold));

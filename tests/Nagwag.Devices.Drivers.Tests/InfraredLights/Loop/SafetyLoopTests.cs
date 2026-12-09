@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.InfraredLights.Loop;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Loop;
 

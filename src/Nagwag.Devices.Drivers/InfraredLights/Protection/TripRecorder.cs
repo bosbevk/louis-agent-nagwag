@@ -39,8 +39,9 @@ internal sealed class TripRecorder(ILightsHardware hardware, LightsSwitch lights
         List<ProtectionNote> notes)
     {
         var limits = hardware.Limits;
-        var tripped = from.WithTrip(new TripRecord(kind, now), limits.TripWindow);
-        var lockout = kind == TripKind.OverCurrent ? ProtectionCause.RepeatedOverCurrent : ProtectionCause.RepeatedHeat;
+        var trip = new TripRecord(kind, now);
+        var tripped = from.WithTrip(trip, limits.TripWindow);
+        var lockout = trip.RepeatedCause();
         var repeated = tripped.CountOf(kind) >= limits.TripsToLockout;
         if (repeated)
             tripped = tripped with { Lockout = lockout };

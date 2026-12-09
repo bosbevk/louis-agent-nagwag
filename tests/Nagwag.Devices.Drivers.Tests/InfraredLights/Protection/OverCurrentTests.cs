@@ -1,10 +1,12 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.History.Trips;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Storage.Testing;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Protection;
 
 /// <summary>
 /// Over-current, caught by the safety loop: the lights switched off, the trip saved before anything can clear it, one
@@ -43,6 +45,21 @@ public sealed class OverCurrentTests
                 new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.OverCurrent)));
             Assert.That(async () => await driver.TurnOnAsync(CancellationToken.None),
                 Throws.TypeOf<PartFailedException>());
+        });
+    }
+
+    /// <summary>A trip lies on the disk under its kind's wire name, never the name the code gives it.</summary>
+    [Test]
+    public async Task ASavedTrip_IsWrittenByItsWireName()
+    {
+        await LitAsync(await _bench.InstalledAndQualifiedAsync());
+
+        await TripAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_bench.HistoryText(), Does.Contain("over_current"));
+            Assert.That(_bench.HistoryText(), Does.Not.Contain(nameof(TripKind.OverCurrent)));
         });
     }
 

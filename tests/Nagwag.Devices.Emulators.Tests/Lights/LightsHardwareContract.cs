@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Emulators.Tests.Lights;
 /// <summary>
 /// What every lights hardware keeps, whoever made it: dark when made, dark again after off, readings finite or not
 /// measured, limits stated, and an inhibit that keeps the LEDs dark and completes while another call is stuck. It runs
-/// today on the pretend lights, and at part 7 on the real board as a second rig.
+/// on the pretend lights, and a real board joins as a second rig.
 /// </summary>
 [TestFixture(typeof(PretendLightsRig))]
 public sealed class LightsHardwareContract<TRig> where TRig : ILightsRig, new()

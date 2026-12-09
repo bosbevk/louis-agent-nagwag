@@ -3,9 +3,10 @@ using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Storage.Testing;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Commissioning;
 
 /// <summary>
 /// Recommissioning, a person's reset after they looked at the hardware: the old history kept in an audit file, a new

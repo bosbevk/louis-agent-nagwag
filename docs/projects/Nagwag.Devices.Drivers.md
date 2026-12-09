@@ -79,8 +79,9 @@ sits a second small file, `lights-commit.json`, the `CommitRecord`: the generati
 whether that generation's commit is confirmed on the disk.
 
 Each file is saved sealed, by `SealedFile`: the record's JSON is kept as text beside a SHA-256 of exactly those
-bytes. A file that was changed, cut short or isn't one at all reads as no record, never as a different one. The
-writer is asked of the `HistoryLocation` only the first time a save is needed, never when the driver is made, so a
+bytes. A file that was changed, cut short or isn't one at all reads as no record, never as a different one. A choice
+in it, a lockout's cause or a trip's kind, is written by its wire name, such as `interrupted_session` or
+`over_current`, never by its name in the code. The writer is asked of the `HistoryLocation` only the first time a save is needed, never when the driver is made, so a
 program that names no folder never needs a writer at all.
 
 ### 7. Qualifying at the start
@@ -310,7 +311,9 @@ after its turn is let go and its state is saved, and a journal that throws chang
 `Nagwag.Devices.Drivers.Tests` holds `MeasurementTests`, that NaN and either infinity are refused, naming `value`,
 that a reading not taken is neither above nor below a limit and has no value, and that a reading compares strictly;
 and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
-current limit of zero are each refused, naming the limit. `QualificationTests` runs the driver on `LightsBench`, the
+current limit of zero are each refused, naming the limit. The driver's own tests sit in folders that mirror its
+source: `Protection/` for over-current, heat and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
+for the loop's parts, and `Bench/` for what they share. `QualificationTests` runs the driver on `LightsBench`, the
 pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
 an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
@@ -318,7 +321,8 @@ are each a lockout, the pending one noted as recommissioning unconfirmed; that t
 qualification whose token is cancelled throws and leaves the driver unqualified; that the health check answers while
 qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. `MarkerTests`
 holds that on and off switch the lights; that a clean off, saved, means no lockout at the next start; that a start
-with the marker set is an interrupted session, through yet another start; that a failed save before on never lights
+with the marker set is an interrupted session, through yet another start, written on the disk by its wire name; that
+a failed save before on never lights
 the LEDs; that a failed save after off keeps the marker set; that a file a power cut brings back after an uncertain
 save still holds the marker; and that on is refused after the inhibit, before qualifying and while locked out.
 `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
@@ -329,7 +333,7 @@ the temperature doesn't qualify; and the race between on and the watchdog at eac
 watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing left lit.
 `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, a loop that
 throws and ends among them. `OverCurrentTests` holds that an over-current trips on the loop alone, with no health
-check, dark and showing over-current with on refused; that one clears at the next qualification; that the window's
+check, dark and showing over-current with on refused; that the trip is saved by its kind's wire name; that one clears at the next qualification; that the window's
 last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder sync, is a
 lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output off
 asserts the inhibit and keeps the marker. `HeatTests`, stepping the loop pass by pass with the bench's `PassAsync`,

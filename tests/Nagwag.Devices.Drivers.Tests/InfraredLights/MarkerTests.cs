@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Storage.Testing;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
@@ -68,6 +69,22 @@ public sealed class MarkerTests
             Assert.That(await LightsBench.HealthOf(next), Is.EqualTo(Locked()));
             Assert.That(await LightsBench.HealthOf(after), Is.EqualTo(Locked()));
             Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.InterruptedSession));
+        });
+    }
+
+    /// <summary>The lockout lies on the disk under its wire name, never the name the code gives it.</summary>
+    [Test]
+    public async Task TheSavedLockout_IsWrittenByItsWireName()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+
+        await QualifiedAgainAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_bench.HistoryText(), Does.Contain("interrupted_session"));
+            Assert.That(_bench.HistoryText(), Does.Not.Contain(nameof(ProtectionCause.InterruptedSession)));
         });
     }
 

@@ -1,53 +1,55 @@
+using LouisAgent.Choices;
+
 namespace Nagwag.Devices.Drivers.InfraredLights.Notes;
 
 /// <summary>
 /// Why the lights' protection acted, as a code the program can log in its own words: a trip, a hold, one of the four
-/// lockouts, or what recommissioning or the watch over the hardware found.
+/// lockouts, or what recommissioning or the watch over the hardware found. A lockout is saved by its wire name.
 /// </summary>
 public enum ProtectionCause
 {
     /// <summary>The history is missing, unreadable or doesn't match its checksum: a lockout.</summary>
-    HistoryUnreadable,
+    [WireName("history_unreadable")] HistoryUnreadable,
 
     /// <summary>The lights may have been on when the program last stopped: a lockout.</summary>
-    InterruptedSession,
+    [WireName("interrupted_session")] InterruptedSession,
 
     /// <summary>Too many over-current trips within the window: a lockout.</summary>
-    RepeatedOverCurrent,
+    [WireName("repeated_over_current")] RepeatedOverCurrent,
 
     /// <summary>Too many heat trips within the window: a lockout.</summary>
-    RepeatedHeat,
+    [WireName("repeated_heat")] RepeatedHeat,
 
     /// <summary>A save that protection needed failed, so the lights are held off until a person looks.</summary>
-    SaveFailed,
+    [WireName("save_failed")] SaveFailed,
 
     /// <summary>The last recommissioning's commit was never confirmed on the disk: a lockout.</summary>
-    RecommissioningUnconfirmed,
+    [WireName("recommissioning_unconfirmed")] RecommissioningUnconfirmed,
 
     /// <summary>One over-current trip, which clears at the next qualification.</summary>
-    OverCurrentTrip,
+    [WireName("over_current_trip")] OverCurrentTrip,
 
     /// <summary>A heat trip the lights may have caused, counted toward the lockout.</summary>
-    HeatTrip,
+    [WireName("heat_trip")] HeatTrip,
 
     /// <summary>The program stopped while the board was still cooling after use: counted as one heat trip.</summary>
-    CoolingInterrupted,
+    [WireName("cooling_interrupted")] CoolingInterrupted,
 
     /// <summary>The board is too hot from the weather, not the lights: on is held off, uncounted.</summary>
-    AmbientHold,
+    [WireName("ambient_hold")] AmbientHold,
 
     /// <summary>The board passed the LED's rated temperature: recorded, never a trip.</summary>
-    Exposure,
+    [WireName("exposure")] Exposure,
 
     /// <summary>The driver lost sight of its hardware: a read failed, hung or went stale.</summary>
-    MonitoringLost,
+    [WireName("monitoring_lost")] MonitoringLost,
 
     /// <summary>A person's recommissioning cleared the lockout.</summary>
-    Recommissioned,
+    [WireName("recommissioned")] Recommissioned,
 
     /// <summary>Recommissioning was refused: the hardware wasn't safe, or the history couldn't be kept.</summary>
-    RecommissioningFailed,
+    [WireName("recommissioning_failed")] RecommissioningFailed,
 
     /// <summary>Recommissioning's last sync failed, so the next start decides whether it held.</summary>
-    RecommissioningUncertain
+    [WireName("recommissioning_uncertain")] RecommissioningUncertain
 }

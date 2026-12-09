@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
 

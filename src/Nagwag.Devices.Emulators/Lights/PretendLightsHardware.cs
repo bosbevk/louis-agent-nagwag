@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Emulators.Lights;
 /// <summary>
 /// The lights' hardware with no LEDs behind it: a test warms its board, makes it draw current, holds or fails a call to
 /// stand for hardware that won't answer, and asks whether it is lit. Its limits are provisional, reasoned values until
-/// part 7 measures the real LED and driver.
+/// the real LED and its driver are measured on the bench.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the lights' driver's port: the driver that will run on the farm runs over it unchanged, so its
@@ -26,7 +26,9 @@ public sealed class PretendLightsHardware : ILightsHardware
     private double _boardCelsius = RoomCelsius;
     private bool _measuresTemperature = true;
 
-    /// <summary>The pretend lights' limits, provisional until part 7; the LED's rating is DSAE2820's 85 °C.</summary>
+    /// <summary>
+    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's 85 °C.
+    /// </summary>
     public static LightsLimits ProvisionalLimits { get; } = new(
         currentLimitAmps: 1.0, heatTripCelsius: 70, clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60),
         tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
@@ -90,8 +92,7 @@ public sealed class PretendLightsHardware : ILightsHardware
     public async Task SwitchAsync(LightsOutput output, CancellationToken cancellationToken)
     {
         await PassAsync(LightsCall.Switch);
-        lock (_gate)
-            _switchedOn = output == LightsOutput.On;
+        Apply(output);
     }
 
     /// <inheritdoc />
@@ -105,6 +106,22 @@ public sealed class PretendLightsHardware : ILightsHardware
     public async Task<LightsReading> ReadAsync(CancellationToken cancellationToken)
     {
         await PassAsync(LightsCall.Read);
+        return ReadNow();
+    }
+
+    /// <inheritdoc />
+    public void AssertInhibit() => _inhibited = true;
+
+    /// <summary>Switches the output as a call asked, once it has passed.</summary>
+    private void Apply(LightsOutput output)
+    {
+        lock (_gate)
+            _switchedOn = output == LightsOutput.On;
+    }
+
+    /// <summary>What the board reads at this moment: its draw only while it gives light.</summary>
+    private LightsReading ReadNow()
+    {
         lock (_gate)
         {
             var current = Measurement.Of(_switchedOn && !_inhibited ? _drawAmps : 0);
@@ -112,9 +129,6 @@ public sealed class PretendLightsHardware : ILightsHardware
             return new LightsReading(current, board);
         }
     }
-
-    /// <inheritdoc />
-    public void AssertInhibit() => _inhibited = true;
 
     /// <summary>Makes one call: held there if a test asked, then failed if a test asked.</summary>
     private async Task PassAsync(LightsCall call)

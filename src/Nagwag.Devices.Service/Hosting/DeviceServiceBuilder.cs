@@ -13,14 +13,14 @@ using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Service.Gate;
-using Nagwag.Devices.Service.Lights;
-using Nagwag.Storage;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Storage;
 
 namespace Nagwag.Devices.Service.Hosting;
 

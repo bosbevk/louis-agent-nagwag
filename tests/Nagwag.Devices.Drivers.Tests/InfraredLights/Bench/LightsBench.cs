@@ -6,7 +6,7 @@ using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Storage.Testing;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 
 /// <summary>
 /// The lights' driver on a bench: the pretend hardware, a history folder on the durable write's fake, a fake clock
@@ -144,6 +144,9 @@ public sealed class LightsBench : IDisposable
     /// <summary>The bytes of every file in the history's folder, by name, to prove nothing was written.</summary>
     public Dictionary<string, byte[]> FolderBytes() =>
         Directory.EnumerateFiles(Folder).ToDictionary(file => Path.GetRelativePath(Folder, file), File.ReadAllBytes);
+
+    /// <summary>The history file's text as it lies on the disk, to see the names its choices are written by.</summary>
+    public string HistoryText() => File.ReadAllText(HistoryPath);
 
     /// <summary>The history on the disk, as a start would trust it.</summary>
     public ProtectionHistory SavedHistory()

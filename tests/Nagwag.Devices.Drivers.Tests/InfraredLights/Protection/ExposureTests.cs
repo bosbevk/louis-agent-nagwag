@@ -1,9 +1,10 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Storage.Testing;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Protection;
 
 /// <summary>
 /// The exposure record: the hottest reading above the LED's rating, how often and for how long, saved for whoever

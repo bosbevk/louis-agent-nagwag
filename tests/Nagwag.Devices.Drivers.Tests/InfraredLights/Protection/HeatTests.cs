@@ -1,9 +1,10 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Storage.Testing;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Protection;
 
 /// <summary>
 /// Heat: a trip counted only when the lights may be its cause, an ambient hold otherwise, cooling after use, and

@@ -21,10 +21,9 @@ internal sealed class ExposureWatch(ILightsHardware hardware, ProtectionState st
         if (state.History is not { } history)
             return;
 
-        var celsius = reading.BoardCelsius.Value;
         if (reading.BoardCelsius.IsAbove(hardware.Limits.LedRatingCelsius))
         {
-            Above(history, celsius, now, notes);
+            Above(history, reading.BoardCelsius.Value, now, notes);
             return;
         }
 

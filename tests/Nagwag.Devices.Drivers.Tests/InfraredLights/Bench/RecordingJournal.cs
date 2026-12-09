@@ -1,6 +1,6 @@
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 
 /// <summary>Keeps every note the driver sends, in order, or throws on each when a test says so.</summary>
 public sealed class RecordingJournal : IProtectionJournal
