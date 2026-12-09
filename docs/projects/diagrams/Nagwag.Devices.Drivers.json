@@ -1,0 +1,69 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Devices.Drivers at a glance",
+  "caption": "The drivers that protect a device's hardware, each written once over a small hardware port that the pretend hardware fills today and the real board at part 7.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "folder",
+            "title": "Nagwag.Devices.Drivers",
+            "look": "highlight",
+            "text": "A library. It references the contract and Nagwag.Storage, and nothing else of Nagwag's."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "port",
+            "icon": "exchange",
+            "title": "ILightsHardware",
+            "text": "The lights' port: switch and read back the output, read the current and the board's temperature, assert the inhibit, state the limits."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "limits",
+            "icon": "checks",
+            "title": "LightsLimits",
+            "text": "The fitted LED's and driver's limits, stated by the hardware, refused when they don't hold together."
+          },
+          {
+            "id": "reading",
+            "icon": "chart",
+            "title": "LightsReading",
+            "text": "The current and the board's temperature, each a Measurement: a finite number or not measured."
+          },
+          {
+            "id": "pretend",
+            "icon": "box",
+            "title": "PretendLightsHardware",
+            "text": "In Nagwag.Devices.Emulators: the port with no LEDs, provisional limits, and any call held or failed."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "contract",
+            "icon": "checks",
+            "title": "The port's contract tests",
+            "text": "One generic fixture, run on the pretend lights today and on the real board at part 7."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "port" },
+      { "from": "port", "to": "limits" },
+      { "from": "port", "to": "reading" },
+      { "from": "port", "to": "pretend" },
+      { "from": "pretend", "to": "contract" }
+    ]
+  }
+}

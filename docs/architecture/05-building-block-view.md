@@ -1,10 +1,10 @@
 # 5. Building block view
 
-![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices today, the pretend devices and the adapter all on one shared contract, and the durable state storage, the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
+![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices today, the pretend devices and the adapter all on one shared contract, the drivers the pretend devices fill, on the contract and the durable state storage, and the durable state storage, the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Five projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, and the durable state storage, `Nagwag.Storage`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
+> This page describes the design the plan approved on 5 December 2026. Six projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, and the durable state storage, `Nagwag.Storage`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
-The solution `Nagwag.slnx` holds twelve projects in `src/`, and in `tests/` a test project for each of the four
+The solution `Nagwag.slnx` holds thirteen projects in `src/`, and in `tests/` a test project for each of the five
 projects there that have tests, with the device service's integration tests and the test-only program they start,
 and `Nagwag.Storage.Testing`, a test-only library holding the durable write's fake.
 The other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names.
@@ -14,6 +14,7 @@ Their names are a proposal, settled when each part is planned.
 | --- | --- | --- | --- |
 | `Nagwag.Devices.Contract` | The tools and the events every device agrees on, as C# records and names | Shared by all | 2 |
 | `Nagwag.Devices.Emulators` | What stands in for the hardware, so the same tools run with none | A laptop, the checks | 2 |
+| `Nagwag.Devices.Drivers` | The drivers that protect a device's hardware, each written once over a small port the pretend and the real hardware fill | A camera, the light, the checks | 2, 7 |
 | `Nagwag.Packs.Watch` | The reading tool: a model of its own reads a picture into a typed record | The main board | 2 |
 | `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
 | `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
@@ -29,7 +30,7 @@ The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because i
 
 ## Who may reference whom
 
-The contract references nothing of ours, and neither does the durable state storage, `Nagwag.Storage`. A device, real or pretend, references the contract and never the brain. Today
+The contract references nothing of ours, and neither does the durable state storage, `Nagwag.Storage`. The drivers, `Nagwag.Devices.Drivers`, reference the contract and the storage and nothing else of ours, and the pretend devices reference the drivers, to fill their hardware ports. A device, real or pretend, references the contract and never the brain. Today
 the device service's program also references the pretend devices, since it gives them to its builder to serve. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
 
 ## What each board holds

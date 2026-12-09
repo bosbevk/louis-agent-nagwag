@@ -8,7 +8,7 @@ name that keeps the same rule, a camera's picture as `camera_frame` and its heal
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. Each of a part's nine reasons has its owner written out, the register's four and a driver's five, and a
+a code. Each of a part's twelve reasons has its owner written out, the register's five and a driver's seven, and a
 driver's fault refuses a reason that isn't its own, or a part that isn't one. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
@@ -27,7 +27,10 @@ the camera module a picture, the thermal sensor a search and the speaker an utte
 the camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is
 lost as the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every
 one of the camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public
-domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. Run them with
+domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the
+lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend
+lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and an inhibit
+that keeps on dark and completes while a read or a switch is held. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
@@ -414,6 +417,11 @@ with an `ArgumentException`; its `FileSystemTests`, that overlay, tmpfs, ramfs a
 `WallsTests` hold the walls around the fake: a writer is made only on Linux on x86-64 or arm64, nothing of the port
 is public, only the fake and the tests see inside, and no build file under `src/` or at the root brings either of
 them in or takes one of their names. Run them with `dotnet test tests/Nagwag.Storage.Tests`, on Linux or in a .NET
-11 container; GitHub's check runs them on Linux.
+11 container; GitHub's check runs them on Linux. Its `FolderPlatformTests` hold the fake itself: asked to fail the
+n-th call of a kind, it lets the others through and fails that one alone, counting only its own kind.
+
+The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not
+measured, and that the lights' limits are refused when they don't hold together. Run them with
+`dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

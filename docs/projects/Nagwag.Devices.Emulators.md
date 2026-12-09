@@ -6,7 +6,8 @@
 
 ![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker and a pretend event flow, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
-It's a library. It references only the contract, and the device service references it.
+It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
+references it.
 
 ## Purpose
 
@@ -15,10 +16,10 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, and a
-pretend event flow for the siren's board's word. The story below follows one pan of the camera, then a picture it
-takes, then the three others, each set by a test, the health each one answers, and last the flow. The table after it
-is the place to look things up.
+Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, a pretend
+event flow for the siren's board's word, and the pretend lights' hardware. The story below follows one pan of the
+camera, then a picture it takes, then the three others, each set by a test, the health each one answers, the flow,
+and last the lights' hardware. The table after it is the place to look things up.
 
 ## How it works
 
@@ -145,6 +146,19 @@ reader, the camera's, and a connection is a cancellation source that `Drop` canc
 `Restore`, like `Sense`, belong to the pretend class, so the device service, which holds only the contract's
 `IEventFlow`, can't reach them.
 
+### 9. The lights' hardware, under the real driver
+
+The lights are pretended one level lower than the other parts. Their protection lives in a driver written once in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), over a small hardware port, so what is pretended here is only
+the hardware: `PretendLightsHardware`, in `Lights/`, fills that port. It starts dark at room temperature, and
+switches, reads back and reads at once. A test warms its board with `Warm`, sets the current it draws while lit with
+`Draw`, stops it measuring the temperature with `StopMeasuringTemperature`, and asks `IsLit`, which is true only
+while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until the test lets
+it go, standing for hardware that hangs, and `Fail` makes the next one throw, as a bus that didn't answer. The
+inhibit is never held or failed: it is a flag that any call sees, and once set, nothing lights again. Its limits are
+provisional, reasoned values until part 7 measures the real LED and driver, with the LED's rating, 85 °C, from its
+data sheet.
+
 ## Structure
 
 This is the place to look things up.
@@ -161,10 +175,14 @@ This is the place to look things up.
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
+| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
+| `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
+| `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 
 ## Configuration
 
-It has no settings and takes no package of its own. It references `Nagwag.Devices.Contract`. The pretend camera's
+It has no settings and takes no package of its own. It references `Nagwag.Devices.Contract` and
+`Nagwag.Devices.Drivers`. The pretend camera's
 folder and clock are options set in code, by a test, and nothing reads them from a settings file.
 
 ## Extending it
@@ -215,6 +233,13 @@ that cancels stops waiting as its own cancellation, never as a loss. A read befo
 open while the flow is held down is lost, and the first after it is restored opens it, two attempts in all. A drop
 ends the read under way as lost, a read after it is refused until the flow is opened again, and the two inputs sent
 meanwhile are read after that, in their order.
+
+`LightsHardwareContract`, in `Lights/`, is the lights' hardware port's contract, one generic fixture over a rig that
+gives it the port, whether the LEDs are really lit, and a way to hold a call. `PretendLightsRig` is the rig today,
+and part 7's real board is the second. It holds that a hardware just made is dark and reads back off, that on and
+then off reads back off, that readings are finite or not measured, that the limits are stated with a clearing
+temperature below the trip, that the inhibit asserted twice keeps on dark, and that the inhibit completes while a
+read is held and while a switch is held, the LEDs dark once each lets go.
 
 ## Limits and plans
 

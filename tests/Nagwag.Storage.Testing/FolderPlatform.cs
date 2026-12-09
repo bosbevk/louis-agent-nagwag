@@ -15,7 +15,7 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly HashSet<string> _openFolders = [];
-    private readonly HashSet<FolderCall> _failing = [];
+    private readonly Dictionary<FolderCall, int> _failing = [];
     private readonly ManualResetEventSlim _held = new();
     private readonly ManualResetEventSlim _released = new();
     private FolderCall? _holding;
@@ -26,12 +26,16 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
     /// <summary>A writer that works through this pretend operating system.</summary>
     public DurableWriter CreateWriter() => new(this);
 
-    /// <summary>The next time this call is made, it fails as a failure of I/O.</summary>
-    public void FailAt(FolderCall call)
+    /// <summary>
+    /// The n-th time from now that this call is made, the next one by default, it fails as a failure of I/O; the
+    /// others of its kind go through.
+    /// </summary>
+    public void FailAt(FolderCall call, int nth = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(nth, 1);
         lock (_gate)
         {
-            _failing.Add(call);
+            _failing[call] = nth;
         }
     }
 
@@ -116,12 +120,27 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         }
     }
 
-    /// <summary>Takes the failure set on this call, if there is one, so it fails only once.</summary>
+    /// <summary>
+    /// Counts this call down toward the failure set on its kind, and takes the failure when the count reaches it, so
+    /// it fails only once.
+    /// </summary>
     private bool TakeFailure(FolderCall call)
     {
         lock (_gate)
         {
-            return _failing.Remove(call);
+            if (!_failing.TryGetValue(call, out var left))
+            {
+                return false;
+            }
+
+            if (left > 1)
+            {
+                _failing[call] = left - 1;
+                return false;
+            }
+
+            _failing.Remove(call);
+            return true;
         }
     }
 }
