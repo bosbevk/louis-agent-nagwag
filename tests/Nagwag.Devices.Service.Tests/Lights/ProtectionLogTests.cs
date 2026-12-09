@@ -38,6 +38,7 @@ public sealed class ProtectionLogTests
     [TestCase(ProtectionCause.RecommissioningUncertain, LogLevel.Warning)]
     [TestCase(ProtectionCause.Recommissioned, LogLevel.Information)]
     [TestCase(ProtectionCause.Installed, LogLevel.Information)]
+    [TestCase(ProtectionCause.InhibitFailed, LogLevel.Error)]
     public void ACause_IsWrittenAtItsLevel(ProtectionCause cause, LogLevel level)
     {
         var logger = new RecordingLogger<ProtectionLog>();

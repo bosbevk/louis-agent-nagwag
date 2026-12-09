@@ -125,15 +125,11 @@ public sealed class MonitoringTests
     [Test]
     public async Task ALoopThatThrows_WithTheLightsOn_AssertsTheInhibit()
     {
-        await _bench.InstallAsync();
-        var port = new BrokenReadPort(_bench.Hardware);
-        var location = new HistoryLocation(_bench.Folder, _bench.Platform.CreateWriter);
-        await using var driver = new InfraredLightsDriver(port, location, _bench.Journal, _bench.Time);
-        await driver.QualifyAsync(CancellationToken.None);
-        await driver.TurnOnAsync(CancellationToken.None);
+        var port = new BrokenPort(_bench.Hardware);
+        await using var driver = await LitOverAsync(port);
         var lit = _bench.Hardware.IsLit;
 
-        port.IsBroken = true;
+        port.IsReadBroken = true;
         _bench.Tick(StalePeriods());
         await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
 
@@ -142,6 +138,37 @@ public sealed class MonitoringTests
             Assert.That(lit, Is.True);
             Assert.That(_bench.Hardware.IsLit, Is.False);
             Assert.That(_bench.Journal.Causes, Does.Contain(ProtectionCause.MonitoringLost));
+        });
+    }
+
+    /// <summary>
+    /// An inhibit that throws in the watchdog's timer is caught, noted once and asserted again at each tick, so the
+    /// process lives on and the lights go dark as soon as the inhibit answers.
+    /// </summary>
+    [Test]
+    public async Task AnInhibitThatThrowsInTheWatchdog_IsNotedOnce_AndTriedAgainUntilItHolds()
+    {
+        var port = new BrokenPort(_bench.Hardware);
+        await using var driver = await LitOverAsync(port);
+
+        port.IsReadBroken = true;
+        port.IsInhibitBroken = true;
+        _bench.Tick(StalePeriods() + 2);
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(ProtectionCause.InhibitFailed));
+        var litWhileFailing = _bench.Hardware.IsLit;
+
+        port.IsInhibitBroken = false;
+        _bench.Tick();
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(litWhileFailing, Is.True);
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.InhibitFailed), Is.EqualTo(1));
+            Assert.That((await LightsBench.HealthOf(driver)).Condition, Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(async () => await driver.TurnOnAsync(CancellationToken.None),
+                Throws.TypeOf<PartFailedException>());
         });
     }
 
@@ -277,6 +304,17 @@ public sealed class MonitoringTests
         var driver = await _bench.InstalledAndQualifiedAsync();
         await driver.TurnOnAsync(CancellationToken.None);
         Assert.That(_bench.Hardware.IsLit, Is.True);
+        return driver;
+    }
+
+    /// <summary>A driver over this port, its history installed, qualified and switched on.</summary>
+    private async Task<InfraredLightsDriver> LitOverAsync(BrokenPort port)
+    {
+        await _bench.InstallAsync();
+        var location = new HistoryLocation(_bench.Folder, _bench.Platform.CreateWriter);
+        var driver = new InfraredLightsDriver(port, location, _bench.Journal, _bench.Time);
+        await driver.QualifyAsync(CancellationToken.None);
+        await driver.TurnOnAsync(CancellationToken.None);
         return driver;
     }
 

@@ -198,7 +198,10 @@ so reads never pile up on hardware that doesn't answer, and once it lets go the 
 
 Lost monitoring is marked in `ProtectionState`, the lights are unavailable for `no_response`, and the loss is noted
 once as monitoring lost. If the lights may be on at that moment, the inhibit is asserted at once, without waiting for
-whatever blocked the loop, and it holds for good. The marker stays set until an off is proved by its read-back, so
+whatever blocked the loop, and it holds for good. The watchdog's timer must never throw, since a timer that throws
+ends the process, so an inhibit that throws there is caught: the lights are held as `hardware_fault`, the failure is
+noted once as inhibit failed, and since the loss is called again at the watchdog's next tick, the inhibit is asserted
+again each period until it holds. The marker stays set until an off is proved by its read-back, so
 the next start is an interrupted session unless the driver proved the output dark. If the lights are off, nothing is
 saved: on is refused until a pass completes again, and the lights are ok once more.
 
@@ -346,8 +349,8 @@ and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age to
 current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit.
 The driver's own tests sit in folders that mirror its source: `Protection/` for the dark check, over-current, heat
 and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
-for the loop's parts, and `Bench/` for what they share, `BrokenReadPort` among it, the pretend lights behind a port
-whose read throws before it gives back a task. `QualificationTests` runs the driver on `LightsBench`, the
+for the loop's parts, and `Bench/` for what they share, `BrokenPort` among it, the pretend lights behind a port
+whose read throws before it gives back a task, or whose inhibit throws. `QualificationTests` runs the driver on `LightsBench`, the
 pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
 an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
@@ -363,7 +366,8 @@ save still holds the marker; and that on is refused after the inhibit, before qu
 `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a temperature no
 longer measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with
 monitoring lost noted; that a loop that throws, over a port whose read throws at once, ends, and the watchdog
-asserts the inhibit with the lights on; that after such a loss a new driver is locked out unless an off was proved; that with the
+asserts the inhibit with the lights on; that an inhibit throwing in the watchdog's timer is noted once, the lights
+held unavailable and on refused, and asserted again at each tick until it holds; that after such a loss a new driver is locked out unless an off was proved; that with the
 lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
 joined by another, monitoring lost until it lets go; that a port that never measures
 the temperature doesn't qualify; and the race between on and the watchdog at each point, a stale pass before the

@@ -20,6 +20,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
     private readonly SafetyLoop _loop;
     private long? _lastPass;
     private Task? _hanging;
+    private int _inhibitFailing;
 
     /// <summary>
     /// A monitor over this hardware, taking the driver's turn for each pass and handing each trusted reading to the
@@ -164,6 +165,26 @@ internal sealed class LightsMonitor : IAsyncDisposable
             return;
 
         _state.MarkInhibited();
-        _hardware.AssertInhibit();
+        AssertInhibit(notes);
+    }
+
+    /// <summary>
+    /// Asserts the hardware's inhibit. One that throws holds the lights as a hardware fault and is noted once per run
+    /// of failures; the next loss, at the watchdog's next tick, asserts it again.
+    /// </summary>
+    private void AssertInhibit(List<ProtectionNote> notes)
+    {
+        try
+        {
+            _hardware.AssertInhibit();
+            Interlocked.Exchange(ref _inhibitFailing, 0);
+        }
+        catch (Exception)
+        {
+            // Never out of the watchdog's timer, where it would end the process: on is already refused.
+            _state.Keep(new PartFailedException(DevicePart.InfraredLights, PartReason.HardwareFault));
+            if (Interlocked.Exchange(ref _inhibitFailing, 1) == 0)
+                notes.Add(new ProtectionNote(ProtectionCause.InhibitFailed));
+        }
     }
 }

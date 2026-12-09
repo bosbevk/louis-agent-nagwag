@@ -41,13 +41,20 @@ public enum ProtectionCause
     /// <summary>The board passed the LED's rated temperature: recorded, never a trip.</summary>
     [WireName("exposure")] Exposure,
 
-    /// <summary>The output read back on, or drew current, while it was meant to be dark: a fault and a lockout.</summary>
+    /// <summary>
+    /// The output read back on, or drew current, while it was meant to be dark: a fault and a lockout.
+    /// </summary>
     [WireName("lit_while_off")] LitWhileOff,
 
     /// <summary>The driver lost sight of its hardware: a read failed, hung or went stale.</summary>
     [WireName("monitoring_lost")] MonitoringLost,
 
-    /// <summary>No history was found, so a person's recommissioning installed the first one, and cleared the lockout.</summary>
+    /// <summary>The hardware's inhibit threw when the driver lost sight of lit lights; it is asserted again.</summary>
+    [WireName("inhibit_failed")] InhibitFailed,
+
+    /// <summary>
+    /// No history was found, so a person's recommissioning installed the first one, and cleared the lockout.
+    /// </summary>
     [WireName("installed")] Installed,
 
     /// <summary>A person's recommissioning cleared the lockout.</summary>
