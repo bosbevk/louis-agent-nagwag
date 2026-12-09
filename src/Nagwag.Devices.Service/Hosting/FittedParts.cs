@@ -83,7 +83,7 @@ internal sealed class FittedParts
         if (_lights is { } lights)
             AddLights(services, lights);
         AddHealth(services, profile);
-        AddQualification(services);
+        StartAndStop.Register(services, QualifyingIn);
     }
 
     /// <summary>
@@ -95,23 +95,6 @@ internal sealed class FittedParts
         services.AddOptions<LightsOptions>().BindConfiguration(LightsOptions.Section);
         services.AddSingleton<ProtectionLog>();
         services.AddSingleton(lights);
-    }
-
-    /// <summary>
-    /// Qualifies, at the start, each driver given that must prove itself, within a deadline the device's clock can
-    /// make; and holds the lights' inhibit for a start that won't run.
-    /// </summary>
-    private void AddQualification(IServiceCollection services)
-    {
-        services.AddSingleton<IValidateOptions<QualificationOptions>, QualificationOptionsValidator>();
-        services.AddOptions<QualificationOptions>().BindConfiguration(QualificationOptions.Section).ValidateOnStart();
-        services.AddSingleton(provider => new StartupQualification(
-            QualifyingIn(provider), provider.GetRequiredService<PartCalls>(),
-            provider.GetRequiredService<HealthRegister>(),
-            provider.GetRequiredService<IOptions<QualificationOptions>>(), provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<StartupQualification>>()));
-        services.AddSingleton(provider => new LightsInhibit(
-            provider.GetService<IInfraredLights>(), provider.GetRequiredService<PartCalls>()));
     }
 
     /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>

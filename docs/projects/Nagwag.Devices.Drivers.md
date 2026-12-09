@@ -250,6 +250,20 @@ one exposure. It is a record for diagnosis, never a latch, so that loss is accep
 The loop stamps each pass as of when its read began, never when it finished. So the running time a pass adds, and the
 age the watchdog checks, are the same however long the read took, and never later than what it read.
 
+### 15. The stop
+
+When the program stops, the service asserts the inhibit first, and then asks the lights for their orderly stop,
+`StopAsync`, within its own bound. From the moment it is asked, the driver admits no new *on*, whatever happens next.
+A driver that never qualified in this start has nothing to stop and saves nothing. Otherwise the stop waits for the
+driver's one turn, so it never runs beside a pass, an *on* or a save. In its turn it ends the safety loop first, and a
+pass that was waiting for the turn is cancelled with it, so nothing reads or trips afterwards. Then it proves the
+output dark and, when the marker is set, saves the clean off, the same step an *off* takes, which opens cooling after
+use unless the board reads cool. A turn that isn't free before the caller's bound runs out ends the stop with nothing
+saved, and the marker stays as it was found, so the next start reads a set marker as an interrupted session.
+
+Every operation of the lights, qualifying, *on*, *off*, the stop and recommissioning, runs through one method,
+`InTurnAsync`, which waits for the turn, runs the work, lets the turn go and only then sends the notes.
+
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
@@ -263,7 +277,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Hardware/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
 | `InfraredLights/Hardware/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
-| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, and `IRecommissions` explicitly; `IsQualified` |
+| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, the heat and exposure holds, and `ThrowUnlessOnMayGoAhead` |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime` and `LastBoardCelsius` |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` |
@@ -336,7 +350,10 @@ durable write, with and without a power cut after it, and holds that a failed pe
 the lockout as they were; that a failed new history is a lockout, recommissioning unconfirmed, whichever file a new
 driver finds; that a committed record failing before its rename answers failed and stays locked; that one failing at
 its folder sync answers uncertain, keeps the lockout, and lets the restart decide, locked when the record is read
-back pending and ok, never lit, when committed; and that a cut before any of the saves leaves a lockout. The port's
+back pending and ok, never lit, when committed; and that a cut before any of the saves leaves a lockout.
+`StopTests` holds that a stop after *on* leaves the lights dark, the marker cleared and the next start ok; that once
+stopped, *on* is refused; that a driver that never qualified saves nothing; and that a stop whose turn isn't free in
+time saves nothing and keeps the marker. The port's
 contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
@@ -346,8 +363,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-trips or holds them on over-current and heat, keeps their exposure record and is recommissioned with a durable
-commit: the stop comes next, in N2.2.1.2.3. Every limit
+trips or holds them on over-current and heat, keeps their exposure record, is recommissioned with a durable
+commit and stops in order. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

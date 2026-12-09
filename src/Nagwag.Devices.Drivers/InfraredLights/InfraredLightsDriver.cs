@@ -59,11 +59,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         Task.FromResult<IReadOnlyList<PartHealth>>([_state.Health]);
 
     /// <inheritdoc />
-    public async Task QualifyAsync(CancellationToken cancellationToken)
-    {
-        var notes = new List<ProtectionNote>();
-        await _turn.WaitAsync(cancellationToken);
-        try
+    public Task QualifyAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(async notes =>
         {
             await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
             LightsReading? first = null;
@@ -75,20 +72,11 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             cancellationToken.ThrowIfCancellationRequested();
             _state.MarkQualified();
             _monitor.Start();
-        }
-        finally
-        {
-            _turn.Release();
-            Deliver(notes);
-        }
-    }
+        }, cancellationToken);
 
     /// <inheritdoc />
-    public async Task TurnOnAsync(CancellationToken cancellationToken)
-    {
-        var notes = new List<ProtectionNote>();
-        await _turn.WaitAsync(cancellationToken);
-        try
+    public Task TurnOnAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(async notes =>
         {
             _state.ThrowUnlessOnMayGoAhead();
 
@@ -104,36 +92,15 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
 
             await RunAsync(() => _hardware.SwitchAsync(LightsOutput.On, cancellationToken));
-        }
-        finally
-        {
-            _turn.Release();
-            Deliver(notes);
-        }
-    }
+        }, cancellationToken);
 
     /// <inheritdoc />
-    public async Task TurnOffAsync(CancellationToken cancellationToken)
-    {
-        var notes = new List<ProtectionNote>();
-        await _turn.WaitAsync(cancellationToken);
-        try
+    public Task TurnOffAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(async notes =>
         {
-            await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
-
-            // The marker is cleared only once the output is proved dark; a save that fails leaves it set.
-            var history = _state.History;
-            var clearing = _hardware.Limits.ClearingCelsius;
-            if (history is { MayBeOn: true } &&
-                !_state.SaveProtecting(history.SwitchedOff(_monitor.LastBoardCelsius, clearing), notes))
+            if (!await SwitchOffAsync(notes, cancellationToken))
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
-        }
-        finally
-        {
-            _turn.Release();
-            Deliver(notes);
-        }
-    }
+        }, cancellationToken);
 
     /// <inheritdoc />
     public void AssertInhibit()
@@ -143,23 +110,25 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     }
 
     /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        // From here no new on is admitted, whether or not the rest of the stop gets its turn.
+        _state.MarkStopped();
+        if (!_state.Qualified)
+            return Task.CompletedTask;
+
+        // A turn not free in time is the caller's bound running out: nothing is saved, and the marker stays as found.
+        // The loop ends first, a pass waiting for the turn cancelled with it, so nothing reads or trips after.
+        return InTurnAsync(async notes =>
+        {
+            await _monitor.DisposeAsync();
+            await SwitchOffAsync(notes, cancellationToken);
+        }, cancellationToken);
+    }
 
     /// <inheritdoc />
-    async Task<RecommissioningAnswer> IRecommissions.RecommissionAsync(CancellationToken cancellationToken)
-    {
-        var notes = new List<ProtectionNote>();
-        await _turn.WaitAsync(cancellationToken);
-        try
-        {
-            return await _recommissioning.RunAsync(notes, cancellationToken);
-        }
-        finally
-        {
-            _turn.Release();
-            Deliver(notes);
-        }
-    }
+    Task<RecommissioningAnswer> IRecommissions.RecommissionAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(notes => _recommissioning.RunAsync(notes, cancellationToken), cancellationToken);
 
     /// <summary>Stops the loop and its watchdog, so nothing the driver started outlives it.</summary>
     public ValueTask DisposeAsync() => _monitor.DisposeAsync();
@@ -209,6 +178,47 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         await _heat.InspectAsync(reading, now, notes, cancellationToken);
         _exposure.Inspect(reading, now, notes);
     }
+
+    /// <summary>
+    /// Proves the output dark, then clears the marker by saving the clean off, answering whether a save that was owed
+    /// held; one that fails leaves the marker set.
+    /// </summary>
+    private async Task<bool> SwitchOffAsync(List<ProtectionNote> notes, CancellationToken cancellationToken)
+    {
+        await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
+        var history = _state.History;
+        var clearing = _hardware.Limits.ClearingCelsius;
+        return history is not { MayBeOn: true } ||
+               _state.SaveProtecting(history.SwitchedOff(_monitor.LastBoardCelsius, clearing), notes);
+    }
+
+    /// <summary>Runs work under the driver's one turn, and delivers its notes once the turn is let go.</summary>
+    /// <remarks>
+    /// Execute Around: every operation of the lights waits for the same turn and sends its notes only after letting
+    /// it go, so a journal that throws can never hold the turn; written once here, no operation can forget either.
+    /// </remarks>
+    private async Task<T> InTurnAsync<T>(Func<List<ProtectionNote>, Task<T>> work, CancellationToken cancellationToken)
+    {
+        var notes = new List<ProtectionNote>();
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            return await work(notes);
+        }
+        finally
+        {
+            _turn.Release();
+            Deliver(notes);
+        }
+    }
+
+    /// <summary>Runs work that answers nothing under the driver's one turn.</summary>
+    private Task InTurnAsync(Func<List<ProtectionNote>, Task> work, CancellationToken cancellationToken) =>
+        InTurnAsync(async notes =>
+        {
+            await work(notes);
+            return true;
+        }, cancellationToken);
 
     /// <summary>Runs a call on the hardware, keeping a fault it reports as the lights' health.</summary>
     private async Task RunAsync(Func<Task> call)

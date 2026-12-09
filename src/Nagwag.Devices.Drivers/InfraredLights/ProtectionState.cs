@@ -20,6 +20,7 @@ internal sealed class ProtectionState(HistoryStore store)
     private readonly Lock _gate = new();
     private volatile PartHealth _health = NotQualified;
     private volatile bool _inhibited;
+    private volatile bool _stopped;
     private ProtectionHistory? _history;
     private ProtectionCause? _lockout;
     private PartFailedException? _fault;
@@ -126,6 +127,9 @@ internal sealed class ProtectionState(HistoryStore store)
     /// <summary>Marks the inhibit asserted, for good.</summary>
     public void MarkInhibited() => _inhibited = true;
 
+    /// <summary>Marks the driver stopped, for good, so no new on is admitted.</summary>
+    public void MarkStopped() => _stopped = true;
+
     /// <summary>Keeps a fault the hardware reported as the lights' health.</summary>
     public void Keep(PartFailedException fault) => Change(() => _fault = fault);
 
@@ -187,7 +191,7 @@ internal sealed class ProtectionState(HistoryStore store)
         {
             if (_health.Condition != PartCondition.Ok)
                 throw new PartFailedException(DevicePart.InfraredLights, _health.Reason!.Value);
-            if (_inhibited || _history is null)
+            if (_inhibited || _stopped || _history is null)
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
         }
     }

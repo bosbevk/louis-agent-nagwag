@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
@@ -65,11 +66,21 @@ public sealed class DeviceService : IAsyncDisposable
         };
     }
 
-    /// <summary>Starts the service and runs it until the program is asked to stop.</summary>
+    /// <summary>
+    /// Starts the service and runs it until the program is asked to stop, then runs the device's own orderly stop,
+    /// even when the host's stop rethrows a part that failed, whose failure the caller still hears.
+    /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         await StartAsync(cancellationToken);
-        await _app.WaitForShutdownAsync(cancellationToken);
+        try
+        {
+            await _app.WaitForShutdownAsync(cancellationToken);
+        }
+        finally
+        {
+            await _app.Services.GetRequiredService<OrderlyStop>().RunAsync();
+        }
     }
 
     /// <summary>Stops the service if it runs, and lets its server go.</summary>

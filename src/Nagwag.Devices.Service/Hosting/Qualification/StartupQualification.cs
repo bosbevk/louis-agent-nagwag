@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Qualification;
@@ -24,6 +25,14 @@ internal sealed class StartupQualification(
 {
     private readonly Lock _gate = new();
     private readonly List<Task> _abandoned = [];
+    private readonly HashSet<IQualifies> _qualified = [];
+
+    /// <summary>Whether this driver qualified in time in this start.</summary>
+    public bool HasQualified(IQualifies driver)
+    {
+        lock (_gate)
+            return _qualified.Contains(driver);
+    }
 
     /// <summary>
     /// Qualifies every driver, and ends once each has qualified, failed for its part, or missed its deadline. The
@@ -52,6 +61,8 @@ internal sealed class StartupQualification(
         {
             await qualifying.WaitAsync(deadline, time, cancellationToken);
             attempt.Dispose();
+            lock (_gate)
+                _qualified.Add(driver.Driver);
         }
         catch (PartFailedException)
         {

@@ -21,7 +21,7 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
             _released.SetResult();
     }
 
-    /// <summary>What was asked of the lights, in order: "qualify", "inhibit", "qualified".</summary>
+    /// <summary>What was asked of the lights, in order: "qualify", "qualified", "inhibit", "stop".</summary>
     public IReadOnlyList<string> Asked
     {
         get
@@ -64,8 +64,15 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Not asked in these tests.</summary>
     public Task TurnOffAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    /// <summary>Not asked in these tests.</summary>
-    public Task StopAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>Whether the stop hangs, never honouring its token.</summary>
+    public bool StopHangs { get; init; }
+
+    /// <summary>Notes the stop, then ends, or hangs when the test says so.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Note("stop");
+        return StopHangs ? new TaskCompletionSource().Task : Task.CompletedTask;
+    }
 
     /// <summary>Keeps what was asked.</summary>
     private void Note(string asked)

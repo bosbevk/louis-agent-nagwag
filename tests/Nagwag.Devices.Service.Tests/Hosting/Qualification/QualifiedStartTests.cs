@@ -2,6 +2,10 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Messages.Start;
 
@@ -44,6 +48,32 @@ public sealed class QualifiedStartTests
             Assert.That(refused?.Message,
                 Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
             Assert.That(lights.Asked, Is.EqualTo(new[] { "inhibit" }));
+        });
+    }
+
+    /// <summary>
+    /// A controller that fails still has the run inhibit and stop the lights, and the run still fails with the
+    /// controller's own failure.
+    /// </summary>
+    [Test]
+    public async Task AControllerThatFails_StillStopsTheLights()
+    {
+        var failure = new InvalidOperationException("the board's own bug");
+        var flow = new FlowReaderTests.ScriptedFlow(onRead: failure);
+        var lights = new HeldLights(held: false);
+        await using var service = CompleteCamera.Create(new PretendCamera(), new PretendPresenceSensor(),
+                new PretendThermalSensor(), new PretendSpeaker(), flow)
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        var thrown = await CaughtAsync(service.RunAsync().WaitAsync(TimeSpan.FromSeconds(10)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.SameAs(failure));
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
         });
     }
 

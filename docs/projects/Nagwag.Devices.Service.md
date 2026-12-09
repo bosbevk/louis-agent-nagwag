@@ -164,6 +164,18 @@ short or swap the refusal for a cancellation. The host's own shutdown timeout st
 stop fails, the caller still gets the refusal, with the failure as its inner exception, or both under an
 `AggregateException`. A refused start qualifies nothing.
 
+The service's stop has an order of its own too. `RunAsync` waits for the host's shutdown, and in a `finally` around
+that wait runs `OrderlyStop`, so it runs after the host's own stop has taken down the web server and the controller,
+and also when that stop rethrows a controller that failed, whose failure the caller still hears. It asserts the lights'
+inhibit first, through `LightsInhibit`, then, only for lights that qualified in this start, asks for their orderly
+stop through `PartCalls`, which leaves them proved dark with the clean off saved, as the drivers' page tells. Then it
+waits for any abandoned qualification. All of it runs within one bound on the device's clock,
+`OrderlyStop:Deadline`, 10 seconds unless set, checked with `WaitLimits` as the service starts, since the host's
+`ShutdownTimeout` has ended by then. A step that fails, or runs past the bound, is walked away from and logged, and
+the next is still taken: a stop of the lights that never finished leaves their marker as found, and an abandoned
+attempt still running is logged as never completed, the process ending anyway. `OrderlyStop` never throws. The
+inhibit, once asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
+
 The camera's ranges come from the settings as an option, .NET's options pattern: `CameraOptions`, bound from the
 `Camera` section, holds one `AngleRangeOptions` for the pan and one for the tilt, each -35 to 35 unless set.
 `CameraOptionsValidator` checks them, with `ValidateOnStart`, so a bad range is caught before the service serves a
@@ -1158,9 +1170,12 @@ This is the place to look things up.
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, with the board's flow it is handed; the program and the failing host both build from it |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights their settings, the `ProtectionLog` and the driver the factory makes; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
-| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` in a `finally`; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start asserts through `PartCalls`, nothing for a device with no lights |
+| `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline |
+| `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then the abandoned attempts, within one bound, each failure logged and none thrown; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
+| `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit or a lights' stop that failed, and abandoned attempts that never completed; its three holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
 | `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
@@ -1315,6 +1330,13 @@ itself before it walks away and holds the driver's parts as timed out, 10 second
 | Setting | Default | What it is |
 |---|---|---|
 | `Qualification:Deadline` | `00:00:10` | How long one driver's qualification may take at the start, from 1 millisecond to about 49.7 days |
+
+The `OrderlyStop` section holds the stop's one number, `Deadline`, how long the device's own stop may take once the
+host has stopped, 10 seconds, read as `IOptions<OrderlyStopOptions>` and checked the same way.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `OrderlyStop:Deadline` | `00:00:10` | How long the lights' stop and the abandoned attempts are waited for, together, from 1 millisecond to about 49.7 days |
 
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
@@ -1511,8 +1533,11 @@ one warning, and fifteen seconds of them never end a visit.
 away from at the deadline and not a millisecond before, its token cancelled and its part held as timed out, with one
 warning; that released late it changes no health and its end is logged; that one driver's hang doesn't delay
 another's; and that a fault in qualification marks its part down. `QualifiedStartTests` holds that a started service
-has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, and
-that a deadline the clock can't make is refused. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
+has qualified its lights, that a start refused at the address check asserts their inhibit and qualifies nothing, that
+a controller that fails still has the run inhibit and stop the lights while the run fails with its failure, and that a
+deadline the clock can't make is refused. `OrderlyStopTests` holds that lights that qualified are inhibited first,
+then stopped; that lights that never qualified are only inhibited, an abandoned attempt that never ends logged once
+at the bound; and that a stop of the lights that hangs is walked away from at the bound and logged. `TimedOutPartsTests` holds that a part held as timed out reads `driver_timed_out` in the reply and in a failed need,
 that its driver is never asked, and that the camera is still ready with its optional lights held; that a check begun
 before the hold and ending ok afterwards marks nothing healthy; that a later fault doesn't replace the hold, and
 holding again changes nothing; and that an answered change logs one line, at a warning when it isn't ok, while the
