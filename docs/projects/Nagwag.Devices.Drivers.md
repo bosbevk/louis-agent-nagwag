@@ -118,10 +118,21 @@ the running time and the exposure record carry on. Then the commit record names 
 running driver forget every lockout, fault and failed save, and it may switch the lights on at once. The inhibit,
 once asserted, still holds until the program ends.
 
-A save that fails on the way answers failed and clears nothing. A failed audit makes no history save. A new
-generation whose save fails leaves the record naming the old one, so a start reads the pair as a lockout, cause
-recommissioning unconfirmed. That is also why an older generation's history, put back by hand, can't pass for the
-current one, however whole its checksum.
+The clearing counts only once its commit is durable. Before the history is touched, the commit record is saved as
+the new generation, pending; then the new history; then the record again, committed. Each save's folder sync
+finishes before the next begins, so a committed record can only be on the disk once the new history is. A start
+reads a pending record, or one that names another generation than the history it finds, as a lockout, cause
+recommissioning unconfirmed. So a failure at any instant, a power cut included, leaves the lights locked out until
+the person recommissions again, unless the committed record was durable.
+
+Recommissioning answers in three words, so the person is never told a wrong thing. A whole commit answers done. Any
+failure before the committed record's rename answers failed, clears nothing, and leaves the lockout: a failed audit
+makes no history save, and a failed pending record leaves the history as it was. When only the committed record's
+folder sync fails, the record on the disk may be pending or committed, and nobody can tell which until it is read.
+Then it answers uncertain, notes it, and keeps the running driver locked out; the next start's read of the record is
+the outcome, and either way is safe, since committed is on the disk only after the new history was durable and the
+hardware check passed. That is also why an older generation's history, put back by hand, can't pass for the current
+one, however whole its checksum.
 
 ### 9. Its health, from memory
 
@@ -261,7 +272,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/Commissioning/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/Commissioning/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
-| `InfraredLights/Commissioning/Recommissioning.cs` | `RunAsync`, under the driver's turn: installation, or the check, the audit, the new generation and its commit |
+| `InfraredLights/Commissioning/Recommissioning.cs` | `RunAsync`, under the driver's turn: installation, or the check, the audit, the pending record, the new generation and its commit, answering done, failed or uncertain |
 | `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime`, `Trips` and `Exposure`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
@@ -320,7 +331,13 @@ and after a restart, with the LEDs off and the old history whole in its audit fi
 switch on at once; that unsafe hardware is refused with nothing written; that a failed audit save, at any stage,
 makes no history save; that a failed new generation leaves the lockout; that a folder holding only an audit file is a
 lockout and is never installed again; that an older generation's history put back is a lockout; and that
-recommissioning waits for the driver's turn. The port's contract tests run with the pretend devices'
+recommissioning waits for the driver's turn. `CommitTests` fails each of the commit's saves at every stage of the
+durable write, with and without a power cut after it, and holds that a failed pending record leaves the history and
+the lockout as they were; that a failed new history is a lockout, recommissioning unconfirmed, whichever file a new
+driver finds; that a committed record failing before its rename answers failed and stays locked; that one failing at
+its folder sync answers uncertain, keeps the lockout, and lets the restart decide, locked when the record is read
+back pending and ok, never lit, when committed; and that a cut before any of the saves leaves a lockout. The port's
+contract tests run with the pretend devices'
 tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on then off reads back off,
 readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on dark, and the inhibit
 completes while a read is held and while a switch is held, with the LEDs dark once each lets go. Run them with
@@ -329,8 +346,8 @@ completes while a read is held and while a switch is held, with the LEDs dark on
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-trips or holds them on over-current and heat, keeps their exposure record and is recommissioned: the commit's
-uncertain answer and the stop come next, in N2.2.1.2.3. Every limit
+trips or holds them on over-current and heat, keeps their exposure record and is recommissioned with a durable
+commit: the stop comes next, in N2.2.1.2.3. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. What comes next is in [the work log](../work-log.md).
 

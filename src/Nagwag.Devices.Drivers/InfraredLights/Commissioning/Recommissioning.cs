@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Storage.Failures;
 
 namespace Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 
@@ -29,12 +30,12 @@ internal sealed class Recommissioning(
             var replaced = store.LastGeneration();
             store.SaveAudit(replaced);
             var renewed = Renewed(replaced + 1, reading);
-            store.Save(renewed);
-            store.Save(new CommitRecord(renewed.Generation, Committed: true));
 
-            state.Recommissioned(renewed);
-            notes.Add(new ProtectionNote(ProtectionCause.Recommissioned));
-            return RecommissioningAnswer.Done;
+            // The record names the new generation, pending, before the history is touched, so every failure from
+            // here leaves a start locked out, recommissioning unconfirmed, until the committed record is durable.
+            store.Save(new CommitRecord(renewed.Generation, Committed: false));
+            store.Save(renewed);
+            return Commit(renewed, notes);
         }
         catch (Exception failure) when (IsHardwareOrDisk(failure))
         {
@@ -42,7 +43,30 @@ internal sealed class Recommissioning(
         }
     }
 
-    /// <summary>The one way a history is made: the output off, then the first generation, pending till committed.</summary>
+    /// <summary>
+    /// Saves the record as committed, then clears every lockout. When only its folder sync failed, the record may be
+    /// either on the disk, so the lockout stays and the next start's read is the outcome.
+    /// </summary>
+    private RecommissioningAnswer Commit(ProtectionHistory renewed, List<ProtectionNote> notes)
+    {
+        try
+        {
+            store.Save(new CommitRecord(renewed.Generation, Committed: true));
+        }
+        catch (ReplaceFailedException failure) when (failure.IsDurableStateUncertain)
+        {
+            notes.Add(new ProtectionNote(ProtectionCause.RecommissioningUncertain, failure));
+            return RecommissioningAnswer.Uncertain;
+        }
+
+        state.Recommissioned(renewed);
+        notes.Add(new ProtectionNote(ProtectionCause.Recommissioned));
+        return RecommissioningAnswer.Done;
+    }
+
+    /// <summary>
+    /// The one way a history is made: the output off, then the first generation, pending, then committed.
+    /// </summary>
     private async Task<RecommissioningAnswer> InstallAsync(CancellationToken cancellationToken)
     {
         await lightsSwitch.EstablishOffAsync(cancellationToken);
