@@ -207,11 +207,13 @@ or moved when it fails, and that the controller then ends cleanly. `CameraScenar
 Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with a client
 connected.
 
-Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each of the fifty-four cells, nine states by six
-tools, allowed exactly when decision record 0017's table says so; that the camera's list of tools always allowed
-starts empty; and that a tool put on that list is let in in every state. `ToolNeedsTests` holds that every tool has
-its needs, each exactly its own parts as the test writes them out, and that none names a part the camera's profile
-doesn't monitor. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
+Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each cell, nine states by every action, allowed
+exactly when decision record 0017's table says so; the lights' *off* in all nine states and the *on* only in
+Verification; that the camera's list of actions always allowed holds only the *off*, and its lease-bound actions are
+every action but the *off*; and that an action put on that list is let in in every state. `ActionNeedsTests` holds
+that every action but the *off* has its needs, each exactly its own parts as the test writes them out, and that none
+names a part no driver answers for. `ToolActionsTests` holds each tool served today resolving to its one action,
+and `OnlyTheGateJudgesTests` that the permissions and the resolving are called from the gate alone. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
 yet: on the always-allowed list it is let in all the same, and off it it is refused, and a name only like its own,
 in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it; and with a
 list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure and logged cleaned.
@@ -234,7 +236,10 @@ each leave as the gate's one fixed message, logged by the part's code or cleaned
 asks its caller to check its arguments, with one Information line, even when the state changed. The caller's
 cancellation still wins there, and the SDK's own protocol error is thrown on as it was. A tool the SDK doesn't know
 stays its protocol error, and a probe that began and found no ticket is the device's failure. In every case no line
-the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests` serves the whole service
+the SDK logged holds the tool's exception, its words or its stack. `NeverStaleFailureTests` puts the gate in front
+of a probe whose action is always allowed and bound to no lease, as the lights' *off* is: after the state changed, a
+part's failure leaves as the fixed message with one Warning line by its code and no "ask again", a stray cancellation
+as a failure, and the caller's own cancellation still wins. `ToolFamilyFailureTests` serves the whole service
 and fails each of the six tools in its driver, the motor failing a pan and a tilt alike, the speaker with `FailingSpeaker` and the radar with a reading that
 can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
 camera, and its caller is asked to check its arguments.

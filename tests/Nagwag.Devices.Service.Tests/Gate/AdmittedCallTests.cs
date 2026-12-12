@@ -2,6 +2,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Tests.Gate;
@@ -17,10 +18,14 @@ public class AdmittedCallTests
     private const string ProbeAddress = "test://probe";
     private const string Refusal = "Refused: the camera's state doesn't allow this tool.";
 
+    /// <summary>The action a test admits the probe's call for.</summary>
+    private const DeviceAction ProbeAction = DeviceAction.InfraredLightsOff;
+
     private CancellationTokenSource _lease = null!;
     private StateTicket _ticket = null!;
     private bool _reached;
     private StateTicket? _found;
+    private DeviceAction? _foundAction;
 
     /// <summary>A ticket for generation 7, with a lease the test can end.</summary>
     [SetUp]
@@ -30,6 +35,7 @@ public class AdmittedCallTests
         _ticket = new StateTicket(7, OperatingState.Detection, DateTimeOffset.UnixEpoch, _lease.Token);
         _reached = false;
         _found = null;
+        _foundAction = null;
     }
 
     /// <summary>The lease's source goes with the test.</summary>
@@ -58,7 +64,7 @@ public class AdmittedCallTests
     {
         await using var mcp = await ServedAsync(next => (call, token) =>
         {
-            AdmittedCall.Admit(call, _ticket);
+            AdmittedCall.Admit(call, _ticket, ProbeAction);
             return next(call, token);
         });
 
@@ -71,7 +77,30 @@ public class AdmittedCallTests
         Assert.That(_found!.Lease.IsCancellationRequested, Is.True);
     }
 
-    /// <summary>A call let through with no ticket finds none, so its tool can refuse it.</summary>
+    /// <summary>
+    /// A call the filter admits reaches its tool with the action it was admitted for, beside its ticket, so the tool
+    /// can check it was given what was admitted.
+    /// </summary>
+    [Test]
+    public async Task AnAdmittedCall_CarriesTheActionItWasAdmittedFor()
+    {
+        await using var mcp = await ServedAsync(next => (call, token) =>
+        {
+            AdmittedCall.Admit(call, _ticket, ProbeAction);
+            return next(call, token);
+        });
+
+        var result = await mcp.Client.CallToolAsync(ProbeTool);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(_found, Is.EqualTo(_ticket));
+            Assert.That(_foundAction, Is.EqualTo(ProbeAction));
+        });
+    }
+
+    /// <summary>A call let through with no ticket finds none, and no action, so its tool can refuse it.</summary>
     [Test]
     public async Task ACallWithNoTicket_FindsNone()
     {
@@ -82,6 +111,7 @@ public class AdmittedCallTests
         Assert.That(result.IsError, Is.Not.True);
         Assert.That(_reached, Is.True);
         Assert.That(_found, Is.Null);
+        Assert.That(_foundAction, Is.Null);
     }
 
     /// <summary>Anything but a ticket under the ticket's key is no ticket at all.</summary>
@@ -91,7 +121,7 @@ public class AdmittedCallTests
         await using var mcp = await ServedAsync(next => (call, token) =>
         {
             // Admit the call, then put something else under the key the ticket went in.
-            AdmittedCall.Admit(call, _ticket);
+            AdmittedCall.Admit(call, _ticket, ProbeAction);
             var key = call.Items.Single(item => item.Value is StateTicket).Key;
             call.Items[key] = "not a ticket";
             return next(call, token);
@@ -102,6 +132,29 @@ public class AdmittedCallTests
         Assert.That(result.IsError, Is.Not.True);
         Assert.That(_reached, Is.True);
         Assert.That(_found, Is.Null);
+    }
+
+    /// <summary>Anything but an action under the action's key is no action at all.</summary>
+    [Test]
+    public async Task AValueOfAnotherKind_IsNoAction()
+    {
+        await using var mcp = await ServedAsync(next => (call, token) =>
+        {
+            // Admit the call, then put something else under the key the action went in.
+            AdmittedCall.Admit(call, _ticket, ProbeAction);
+            var key = call.Items.Single(item => item.Value is DeviceAction).Key;
+            call.Items[key] = "not an action";
+            return next(call, token);
+        });
+
+        var result = await mcp.Client.CallToolAsync(ProbeTool);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(_found, Is.EqualTo(_ticket));
+            Assert.That(_foundAction, Is.Null);
+        });
     }
 
     /// <summary>A resource's read passes the read filter, with the read's own context and the address sent.</summary>
@@ -132,7 +185,7 @@ public class AdmittedCallTests
     private Task<InMemoryMcp> ServedAsync(McpRequestFilter<CallToolRequestParams, CallToolResult> filter) =>
         InMemoryMcp.StartAsync([ProbeToolOf()], [], filters: filters => filters.CallToolFilters.Add(filter));
 
-    /// <summary>A tool that notes it ran, and the ticket its call carries.</summary>
+    /// <summary>A tool that notes it ran, and the ticket and the action its call carries.</summary>
     private McpServerTool ProbeToolOf()
     {
         var options = new McpServerToolCreateOptions { Name = ProbeTool };
@@ -141,6 +194,7 @@ public class AdmittedCallTests
             {
                 _reached = true;
                 _found = AdmittedCall.TicketOf(call);
+                _foundAction = AdmittedCall.ActionOf(call);
                 return "ran";
             },
             options);

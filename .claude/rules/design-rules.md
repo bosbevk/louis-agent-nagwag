@@ -114,7 +114,7 @@ join this list when Louis picks what the app and the wall display show.
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
   `resources/read`, which is checked like a tool call, and the address grants nothing: [record 0016][n0016].
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
-  one `Allows(state, tool)` the controller's own actions never widen, and the fail-safe alarm is decided per event
+  one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
   and its health check can see it: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and

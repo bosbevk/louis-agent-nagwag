@@ -13,6 +13,7 @@ using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Lights;

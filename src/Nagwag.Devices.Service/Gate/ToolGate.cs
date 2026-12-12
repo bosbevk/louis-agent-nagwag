@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
@@ -20,14 +21,15 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Gate;
 
 /// <summary>
-/// Stands in front of every tool call: a call the camera's state allows, with every part it needs ok, goes on to its
-/// tool with the ticket of that state; any other is answered as refused, naming why, and no tool runs.
+/// Stands in front of every tool call: a call whose action the camera's state allows, with every part the action
+/// needs ok, goes on to its tool with the ticket of that state and the action; any other is answered as refused,
+/// naming why, and no tool runs.
 /// </summary>
 /// <remarks>
 /// A gatekeeper, the one place a call's permission is decided, so no tool asks the state or the register for itself
 /// and none can be added that skips them. The state and the ticket are read together, as one ticket, so a change of
 /// state can't fall between the check and the ticket the tool carries; a change after it is caught by the tool's
-/// take, which refuses a ticket of a state left.
+/// take, which refuses a ticket of a state left. Only an action bound to its state's lease is cut off by a change.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class ToolGate(
@@ -48,7 +50,7 @@ public sealed class ToolGate(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
         async (call, cancellationToken) =>
         {
-            if (!TryAdmit(call, out var tool, out var ticket, out var refused))
+            if (!TryAdmit(call, out var tool, out var ticket, out var refused, out var action))
                 return refused;
 
             try
@@ -65,18 +67,24 @@ public sealed class ToolGate(
             // Whatever else was thrown stays here: only the gate's own answer leaves, for the caller and the SDK alike.
             catch (Exception failure)
             {
-                return Settle(tool.Value, ticket, AdmittedCall.HasBegun(call), failure, cancellationToken);
+                // The action is the one admitted here, never read back from the call's items, which a filter can clear.
+                var begun = AdmittedCall.HasBegun(call);
+                return Settle(tool.Value, action.Value, ticket, begun, failure, cancellationToken);
             }
         };
 
-    /// <summary>Lets the call in under the ticket of the state now, or answers why not.</summary>
+    /// <summary>
+    /// Lets the call in under the ticket of the state now, for the action it asks, or answers why not.
+    /// </summary>
     private bool TryAdmit(
         RequestContext<CallToolRequestParams> call,
         [NotNullWhen(true)] out DeviceTool? tool,
         [NotNullWhen(true)] out StateTicket? ticket,
-        [NotNullWhen(false)] out CallToolResult? refused)
+        [NotNullWhen(false)] out CallToolResult? refused,
+        [NotNullWhen(true)] out DeviceAction? action)
     {
         ticket = null;
+        action = null;
 
         // A name that isn't exactly one of the device's tools is refused here, so no tool is reached without the
         // table, and no other spelling is let in under a tool's permission.
@@ -91,10 +99,19 @@ public sealed class ToolGate(
 
         tool = known;
         StateTicket now;
+        DeviceAction resolved;
         try
         {
+            // What the call does is read from its arguments before anything is decided, and a call that can't be read
+            // as one action is refused here, so no permission is ever given to a tool's name alone.
+            if (!ToolActions.TryResolve(known, call.Params.Arguments, out resolved, out var unreadable))
+            {
+                refused = Refusal(unreadable);
+                return false;
+            }
+
             now = states.Ticket;
-            refused = RefusalFor(known, now.State);
+            refused = RefusalFor(known, resolved, now.State);
         }
         // Deciding is the gate's own work, so a failure in it leaves as the gate's one fixed failure, never the SDK's
         // words or its own, and is kept in the device's log.
@@ -108,18 +125,24 @@ public sealed class ToolGate(
         if (refused is not null)
             return false;
 
-        AdmittedCall.Admit(call, now);
+        AdmittedCall.Admit(call, now, resolved);
         ticket = now;
+        action = resolved;
         return true;
     }
 
     /// <summary>
     /// Answers a call its tool didn't finish: the caller's own cancellation goes back as theirs, arguments that
-    /// couldn't be read are the caller's to check, a change of state is answered "ask again", and anything else is
-    /// logged here and leaves as one fixed failure.
+    /// couldn't be read are the caller's to check, a change of state is answered "ask again" for an action bound to
+    /// its state, and anything else is logged here and leaves as one fixed failure.
     /// </summary>
     private CallToolResult Settle(
-        DeviceTool tool, StateTicket ticket, bool begun, Exception failure, CancellationToken cancellationToken)
+        DeviceTool tool,
+        DeviceAction action,
+        StateTicket ticket,
+        bool begun,
+        Exception failure,
+        CancellationToken cancellationToken)
     {
         // The caller gave up, whatever else happened: a cancellation of the gate's own, on the caller's token, is the
         // one the SDK knows as the caller's.
@@ -134,8 +157,9 @@ public sealed class ToolGate(
             return Refusal(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable));
         }
 
-        // The camera left the state the call was let in under, and the caller still waits for an answer.
-        if (ticket.Lease.IsCancellationRequested)
+        // The camera left the state the call was let in under, and the caller still waits for an answer. Only an action
+        // bound to that state's lease was cut off by it; a never-stale one, such as the lights' off, failed on its own.
+        if (permissions.LeaseBound.Contains(action) && ticket.Lease.IsCancellationRequested)
         {
             var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
             logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));
@@ -160,22 +184,22 @@ public sealed class ToolGate(
     }
 
     /// <summary>
-    /// Why this tool can't run now: its state doesn't allow it, or a part it needs isn't ok. A tool always allowed is
-    /// never refused.
+    /// Why this call of the tool can't run now: its state doesn't allow the action, or a part the action needs isn't
+    /// ok. An action always allowed is never refused.
     /// </summary>
-    private CallToolResult? RefusalFor(DeviceTool tool, OperatingState state)
+    private CallToolResult? RefusalFor(DeviceTool tool, DeviceAction action, OperatingState state)
     {
-        if (permissions.AlwaysAllowed.Contains(tool))
+        if (permissions.AlwaysAllowed.Contains(action))
             return null;
 
-        if (!permissions.Allows(state, tool))
+        if (!permissions.Allows(state, action))
         {
             var notNow = new StateRefusedHoles(tool.Wire(), state);
             return Refusal(MessageText.Format(GateMessage.StateRefused, notNow));
         }
 
         // The register alone says whether a need is met; a need it calls unmet names each of its parts, with why.
-        var failing = ToolNeeds.For(tool).Select(register.Check).SelectMany(check => check.Failing).ToList();
+        var failing = ActionNeeds.For(action).Select(register.Check).SelectMany(check => check.Failing).ToList();
         if (failing.Count == 0)
             return null;
 

@@ -14,6 +14,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
@@ -453,11 +454,9 @@ public class SensorToolsTests
         using var states = new CameraStates(new FakeTimeProvider());
         var register = await CheckedRegisterAsync(sensor, sensor);
         var tools = ToolsOver(sensor, sensor, register);
-        var readings = new CallPermissions(new HashSet<DeviceTool>
-        {
-            DeviceTool.MotionGetPresence,
-            DeviceTool.ThermalGetHotspots
-        });
+        HashSet<DeviceAction> alwaysAllowed = [DeviceAction.MotionGetPresence, DeviceAction.ThermalGetHotspots];
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var readings = new CallPermissions(alwaysAllowed, leaseBound);
         var gate = new ToolGate(states, readings, register, NullLogger<ToolGate>.Instance);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [],
             filters: filters => filters.CallToolFilters.Add(gate.Guard));

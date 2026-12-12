@@ -12,6 +12,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
@@ -73,11 +74,13 @@ public class ToolFailureTests
         _requestCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var permissions = new CallPermissions(new HashSet<DeviceTool>
+        var alwaysAllowed = new HashSet<DeviceAction>
         {
-            Probe,
-            Unserved
-        });
+            DeviceAction.ThermalGetHotspots,
+            DeviceAction.AudioSpeak
+        };
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var permissions = new CallPermissions(alwaysAllowed, leaseBound);
         HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
         var register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
         var gate = new ToolGate(_states, permissions, register, _factory.CreateLogger<ToolGate>());

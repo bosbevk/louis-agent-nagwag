@@ -13,6 +13,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -373,7 +374,9 @@ public class CaptureFrameTests
         ];
         var register = new HealthRegister(DeviceProfile.Camera, parts, NullLogger<HealthRegister>.Instance);
         await register.RefreshAsync(CancellationToken.None);
-        var permissions = new CallPermissions(new HashSet<DeviceTool> { DeviceTool.CameraCaptureFrame });
+        var alwaysAllowed = new HashSet<DeviceAction> { DeviceAction.CameraCaptureFrame };
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var permissions = new CallPermissions(alwaysAllowed, leaseBound);
         return new ToolGate(_states, permissions, register, NullLogger<ToolGate>.Instance);
     }
 
