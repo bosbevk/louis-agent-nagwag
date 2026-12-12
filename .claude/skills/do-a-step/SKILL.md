@@ -122,8 +122,10 @@ model, the effort and why are written in the brief's own words, its first line, 
 hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
 the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. The
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
-and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and puts any
-finding to Louis.
+and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
+finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*
+goes to the investigator as a finding of its own, before any card (N2.2.1.2.4's step 3, 2026-12-12, where one
+finding led on to seven more).
 
 ## Then
 
