@@ -125,7 +125,8 @@ agent follows this skill and hands back the files it changed, the test failing a
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*
 goes to the investigator as a finding of its own, before any card (N2.2.1.2.4's step 3, 2026-12-12, where one
-finding led on to seven more).
+finding led on to seven more). Entries that only touch the step's own tests, its bench or a test fake, and change no
+behaviour of the code, are gathered into one investigation per round, each still its own finding with its own pick.
 
 ## Then
 

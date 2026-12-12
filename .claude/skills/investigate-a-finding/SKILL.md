@@ -36,7 +36,9 @@ come first.
    when a plan names a commit, `git diff --stat <that commit> HEAD -- src tests` shows whether the code moved since,
    and the plan's own clone's HEAD is checked against the commit the brief names, saying which was read.
    When the work is on Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
-   solved the same question: an answer that is already there is often better than every option given. When the
+   solved the same question: an answer that is already there is often better than every option given. A test helper
+   whose summary names what must follow it (a call that waits for the turn, say) has each of its callers grepped and
+   checked that it does. When the
    finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is
    about what a running container or process sees, look there too, free and by hand, as the user the code runs as,
    never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
@@ -44,7 +46,9 @@ come first.
    `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
    in the session's scratchpad and is removed before the answer; if it can't be removed, the answer names its path.
    Run as a subagent, none of this is run: the investigator's hook refuses it, so its report names the probe, what
-   it would prove and its command, and the session that asked runs it.
+   it would prove and its command, and the session that asked runs it. When the work is uncommitted or the brief
+   says its files are being edited, every line the pick rests on is read again just before the report, and any
+   change seen in between is named.
 3. **Read our own rules.** [docs/CLAUDE.md](../../../docs/CLAUDE.md) and its hard stops; the rules in
    [.claude/rules/](../../rules/) for the kind of file the options touch; Nagwag's decision records in
    [docs/adr/](../../../docs/adr/README.md); the plan and its *Approved during the build*, so an option doesn't undo
@@ -105,7 +109,9 @@ final report is the whole answer, in the same order: the pick, why, the claims c
 its pro and its con, the paste block, the sources. It runs in the main checkout, and a hook,
 `.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
-asked runs it. The session that asked posts the card itself and waits. In
+asked runs it. Evidence that reaches it after its report, a run the session made, goes back as a short addendum
+that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
+card itself and waits. In
 Nagwag a design pick is never taken for Louis, even in work he left to finish unattended
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
