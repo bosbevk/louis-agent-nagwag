@@ -32,7 +32,9 @@ come first.
 2. **Read the codebase.** Find every place the thing lives, not only the one the finding names. `grep` the name
    across code, compose files, settings, launch profiles and tests, since a setting or a type is often read in more
    places than the finding knows. Read each with its lines. Fetch `origin/main` first; where the fetch is refused,
-   as the investigator's hook refuses it, read `origin/main` as it is or the branch's last commit, and say which.
+   as the investigator's hook refuses it, read `origin/main` as it is or the branch's last commit, and say which;
+   when a plan names a commit, `git diff --stat <that commit> HEAD -- src tests` shows whether the code moved since,
+   and the plan's own clone's HEAD is checked against the commit the brief names, saying which was read.
    When the work is on Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
    solved the same question: an answer that is already there is often better than every option given. When the
    finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is
@@ -56,7 +58,8 @@ come first.
    that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
    rules differ, and why ours win here when they do.
 5. **Check each option's claims** against what steps 2 to 4 found. If the finding is already built, say so first,
-   with where, and put the pick on what is left. Mark each claim true, false or unconfirmed.
+   with where, and put the pick on what is left. Mark each claim true, false or unconfirmed. Check which part or
+   step each option hands the work to against the plan's parts table (N2.2.1.2.4's B4 named part 3 for part 5's).
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
@@ -81,6 +84,9 @@ A recommendation that rests on one layer only is half an answer. When the layers
 - Every outside source is linked and was read that day. Nothing is from memory.
 - The decision records and the framework's ADRs an option would break are named.
 - The paste block stands on its own, one for each finding.
+- A test the pick leans on to prove itself, such as a wall's caught case, is proved by that case alone: nothing
+  else in its assembly satisfies the same assertion (N2.2.1.2.4's wall test, whose self-check two other tests
+  passed).
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.
@@ -107,6 +113,11 @@ Nagwag a design pick is never taken for Louis, even in work he left to finish un
 with its own claims checked, its three options, its pick and its own paste block, so the session that asked can act
 on one and leave another. Two that share a cause say so, and each still gets its pick. In a thread each gets its
 own card, one at a time, as [`/put-a-finding`](../put-a-finding/SKILL.md) holds.
+
+**A second gap found on the way**, one the finding's answer exposes in another step or file, is not folded into the
+pick. It goes under its own heading at the end, *Found on the way*, with what was seen and its file and line, and no
+pick: the session that asked sends it to be investigated as a finding of its own (N2.2.1.2.4's B3, which exposed
+`ToolGate.Settle`'s answer to a late *off*).
 
 ## An example
 
