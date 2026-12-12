@@ -1,6 +1,5 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
-using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
@@ -99,13 +98,13 @@ public sealed class MonitoringTests
     }
 
     /// <summary>
-    /// With the lights on and every pass stuck behind a held off, the watchdog asserts the inhibit at the first tick
-    /// past the stale age, on its own timer.
+    /// With the lights on and every pass stuck behind an off held in a switch that may take longer than the stale age,
+    /// the watchdog asserts the inhibit at the first tick past the stale age, on its own timer.
     /// </summary>
     [Test]
     public async Task APassOlderThanTheStaleAge_AssertsTheInhibit()
     {
-        var driver = await LitAsync();
+        await using var driver = await LitOverAsync(SlowSwitchPort());
         var held = _bench.Hardware.Hold(LightsCall.Switch);
         var off = driver.TurnOffAsync(CancellationToken.None);
         await held.Reached.WaitAsync(LightsBench.Wait);
@@ -120,24 +119,31 @@ public sealed class MonitoringTests
 
     /// <summary>
     /// With the lights on, a loop that throws ends, and the watchdog, seeing it ended, asserts the inhibit, so the
-    /// lights go dark with nobody asking.
+    /// lights go dark with nobody asking, with a stale age out of reach, so only the ended loop can act.
     /// </summary>
     [Test]
     public async Task ALoopThatThrows_WithTheLightsOn_AssertsTheInhibit()
     {
-        var port = new BrokenPort(_bench.Hardware);
+        var port = new BrokenPort(_bench.Hardware) { Limits = LightsBench.LimitsWithStaleAgeOutOfReach() };
         await using var driver = await LitOverAsync(port);
         var lit = _bench.Hardware.IsLit;
 
         port.IsReadBroken = true;
-        _bench.Tick(StalePeriods());
-        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+        await LightsBench.EventuallyAsync(() =>
+        {
+            _bench.Tick();
+            return _bench.Hardware.IsInhibited;
+        });
+
+        // One more tick: a loop still running would read again, and an ended one doesn't.
+        _bench.Tick();
 
         Assert.Multiple(() =>
         {
             Assert.That(lit, Is.True);
             Assert.That(_bench.Hardware.IsLit, Is.False);
             Assert.That(_bench.Journal.Causes, Does.Contain(ProtectionCause.MonitoringLost));
+            Assert.That(port.BrokenReads, Is.EqualTo(1));
         });
     }
 
@@ -149,7 +155,7 @@ public sealed class MonitoringTests
     public async Task AnInhibitThatThrowsInTheWatchdog_IsNotedOnce_AndTriedAgainUntilItHolds()
     {
         var port = new BrokenPort(_bench.Hardware);
-        await using var driver = await LitOverAsync(port);
+        var driver = await LitOverAsync(port);
 
         port.IsReadBroken = true;
         port.IsInhibitBroken = true;
@@ -256,6 +262,45 @@ public sealed class MonitoringTests
         });
     }
 
+    /// <summary>
+    /// An on refused for a stale pass clears the marker it saved, so the watchdog that fires next finds the lights
+    /// off and asserts no inhibit; once a pass reads again, the lights are ok and on lights them.
+    /// </summary>
+    [Test]
+    public async Task AnOnRefusedForAStalePass_ClearsItsMarker_SoTheWatchdogInhibitsNothing()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Platform.HoldAt(FolderCall.Rename);
+        var on = Task.Run(() => driver.TurnOnAsync(CancellationToken.None));
+        Assert.That(_bench.Platform.WaitUntilHeld(LightsBench.Wait), Is.True);
+        _bench.Tick(StalePeriods() - 1);
+        _bench.Time.Advance(_bench.Hardware.Limits.SamplingPeriod / 2);
+        var read = _bench.HoldRead();
+        _bench.Platform.Release();
+
+        Assert.That(async () => await on.WaitAsync(LightsBench.Wait), Throws.TypeOf<PartFailedException>()
+            .With.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.NoResponse));
+        await read.Reached.WaitAsync(LightsBench.Wait);
+        Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.MonitoringLost));
+
+        // Half a period: the watchdog's tick on the whole second fires while the read is held, short of the read's
+        // deadline a whole period after the refusal.
+        _bench.Time.Advance(_bench.Hardware.Limits.SamplingPeriod / 2);
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(ProtectionCause.MonitoringLost));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+            Assert.That(_bench.SavedHistory().MayBeOn, Is.False);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
+        });
+
+        // The clock stays put, so no deadline is reached while the pass that reads again finishes in real time.
+        read.Release();
+        await LightsBench.EventuallyAsync(() => driver.CheckHealthAsync(CancellationToken.None).Result[0] == Ok());
+        await driver.TurnOnAsync(CancellationToken.None);
+        Assert.That(_bench.Hardware.IsLit, Is.True);
+    }
+
     /// <summary>The watchdog firing after on's marker is saved, before its check, refuses on; nothing is lit.</summary>
     [Test]
     public async Task TheWatchdogFiringBeforeOnsCheck_RefusesOn()
@@ -277,12 +322,15 @@ public sealed class MonitoringTests
     }
 
     /// <summary>
-    /// The watchdog firing after on's check, with the switch held, leaves the output dark once it is released.
+    /// The watchdog firing after on's check, with its switch held and allowed longer than the stale age, leaves the
+    /// output dark once it is released.
     /// </summary>
     [Test]
     public async Task TheWatchdogFiringDuringOnsSwitch_LeavesTheOutputDark()
     {
-        var driver = await _bench.InstalledAndQualifiedAsync();
+        await _bench.InstallAsync();
+        var driver = _bench.NewDriver(SlowSwitchPort());
+        await driver.QualifyAsync(CancellationToken.None);
         var held = _bench.Hardware.Hold(LightsCall.Switch);
         var on = driver.TurnOnAsync(CancellationToken.None);
         await held.Reached.WaitAsync(LightsBench.Wait);
@@ -311,8 +359,7 @@ public sealed class MonitoringTests
     private async Task<InfraredLightsDriver> LitOverAsync(BrokenPort port)
     {
         await _bench.InstallAsync();
-        var location = new HistoryLocation(_bench.Folder, _bench.Platform.CreateWriter);
-        var driver = new InfraredLightsDriver(port, location, _bench.Journal, _bench.Time);
+        var driver = _bench.NewDriver(port);
         await driver.QualifyAsync(CancellationToken.None);
         await driver.TurnOnAsync(CancellationToken.None);
         return driver;
@@ -328,15 +375,17 @@ public sealed class MonitoringTests
         return driver;
     }
 
-    /// <summary>The lights are dark, unavailable for no response, and monitoring lost is noted.</summary>
+    /// <summary>
+    /// The lights are dark, monitoring lost is noted, and the inhibit it asserted shows them locked out until a
+    /// restart.
+    /// </summary>
     private async Task ThenLostAsync(InfraredLightsDriver driver)
     {
         await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(ProtectionCause.MonitoringLost));
         Assert.Multiple(async () =>
         {
             Assert.That(_bench.Hardware.IsLit, Is.False);
-            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(
-                new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.NoResponse)));
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
         });
     }
 
@@ -347,6 +396,9 @@ public sealed class MonitoringTests
         await driver.QualifyAsync(CancellationToken.None);
         return driver;
     }
+
+    /// <summary>The bench's lights behind a port whose switch may take well past the stale age.</summary>
+    private BrokenPort SlowSwitchPort() => new(_bench.Hardware) { Limits = LightsBench.LimitsWithSlowSwitch() };
 
     /// <summary>How many sampling periods first pass the stale age.</summary>
     private int StalePeriods() =>

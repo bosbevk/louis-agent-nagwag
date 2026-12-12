@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
@@ -19,6 +18,7 @@ public sealed class LightsBench : IDisposable
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     private readonly List<InfraredLightsDriver> _drivers = [];
+    private readonly Dictionary<HeldCall, int> _timersBeforeRead = [];
     private HeldCall? _pending;
 
     /// <summary>A bench with a fresh, empty history folder.</summary>
@@ -38,7 +38,7 @@ public sealed class LightsBench : IDisposable
     public PretendLightsHardware Hardware { get; } = new();
 
     /// <summary>The clock every driver on the bench reads.</summary>
-    public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 9, 22, 0, 0, TimeSpan.Zero));
+    public BenchClock Time { get; } = new(new DateTimeOffset(2026, 12, 9, 22, 0, 0, TimeSpan.Zero));
 
     /// <summary>The notes every driver on the bench sends.</summary>
     public RecordingJournal Journal { get; } = new();
@@ -48,6 +48,31 @@ public sealed class LightsBench : IDisposable
 
     /// <summary>The commit record's full path.</summary>
     public string CommitPath => Path.Combine(Folder, HistoryStore.CommitName);
+
+    /// <summary>
+    /// The pretend lights' limits with a switch that may take well past the stale age, for a test that holds a switch
+    /// that long to see what else happens meanwhile.
+    /// </summary>
+    public static LightsLimits LimitsWithSlowSwitch()
+    {
+        var limits = PretendLightsHardware.ProvisionalLimits;
+        return new LightsLimits(limits.CurrentLimitAmps, limits.DarkCurrentAmps, limits.HeatTripCelsius,
+            limits.ClearingCelsius, limits.ClearingHold, limits.TripsToLockout, limits.TripWindow,
+            limits.LedRatingCelsius, limits.SamplingPeriod, limits.ReadDeadline, switchDeadline: limits.StaleAge * 4,
+            limits.StaleAge);
+    }
+
+    /// <summary>
+    /// Limits whose stale age a test never reaches, so only a loop that has ended can make the watchdog act.
+    /// </summary>
+    public static LightsLimits LimitsWithStaleAgeOutOfReach()
+    {
+        var limits = PretendLightsHardware.ProvisionalLimits;
+        return new LightsLimits(limits.CurrentLimitAmps, limits.DarkCurrentAmps, limits.HeatTripCelsius,
+            limits.ClearingCelsius, limits.ClearingHold, limits.TripsToLockout, limits.TripWindow,
+            limits.LedRatingCelsius, limits.SamplingPeriod, limits.ReadDeadline, limits.SwitchDeadline,
+            staleAge: TimeSpan.FromDays(1));
+    }
 
     /// <summary>A driver over the bench's hardware and folder, as the program would make one at its start.</summary>
     public InfraredLightsDriver NewDriver() => NewDriver(Hardware);
@@ -96,20 +121,56 @@ public sealed class LightsBench : IDisposable
         for (var pass = 0; pass < passes; pass++)
         {
             var reading = _pending;
-            _pending = Hardware.Hold(LightsCall.Read);
-            reading.Release();
-            Tick();
-            await _pending.Reached.WaitAsync(Wait);
+            _pending = HoldRead();
+            await ReleaseAndTickAsync(reading);
+            await ReadDeadlineAsync(_pending);
         }
     }
 
+    /// <summary>Holds the next read, noting the clock's timers so far, so the read's deadline can be found.</summary>
+    public HeldCall HoldRead()
+    {
+        var read = Hardware.Hold(LightsCall.Read);
+        _timersBeforeRead[read] = Time.OneShotTimersMade;
+        return read;
+    }
+
     /// <summary>
-    /// Lets the held pass read and finish, before the test asks for the driver's turn, which it would otherwise hold.
+    /// Lets a read held by <see cref="HoldRead"/> answer, waits until the driver has taken the answer, then moves the
+    /// clock on one sampling period.
+    /// </summary>
+    public async Task ReleaseAndTickAsync(HeldCall read)
+    {
+        var deadline = await ReadDeadlineAsync(read);
+        read.Release();
+        await deadline.LetGo.WaitAsync(Wait);
+
+        // The read's deadline is let go only after the pass has run to its end on the same thread, which holds while
+        // nothing in a pass waits on hardware after its read; so this is never used while a read-back or another
+        // port call is held.
+        Tick();
+    }
+
+    /// <summary>
+    /// Lets the held pass read and finish, before the test asks for the driver's turn, which it would otherwise hold;
+    /// use <see cref="SettleAndTickAsync"/> when a tick follows.
     /// </summary>
     public void Settle()
     {
         _pending?.Release();
         _pending = null;
+    }
+
+    /// <summary>
+    /// Lets the held pass read and finish, then moves the clock on one sampling period, for a test whose next pass
+    /// takes no turn and holds no read the bench could wait on.
+    /// </summary>
+    public async Task SettleAndTickAsync()
+    {
+        Assert.That(_pending, Is.Not.Null);
+        var held = _pending!;
+        _pending = null;
+        await ReleaseAndTickAsync(held);
     }
 
     /// <summary>Stops a driver with its held pass left unread, and qualifies a new one, as a restart would.</summary>
@@ -132,13 +193,22 @@ public sealed class LightsBench : IDisposable
         Assert.That(condition(), Is.True);
     }
 
-    /// <summary>The next pass, started on the clock and held at its read.</summary>
+    /// <summary>The next pass, started on the clock and held at its read, the read's deadline made.</summary>
     private async Task<HeldCall> HeldPassAsync()
     {
-        var held = Hardware.Hold(LightsCall.Read);
+        var held = HoldRead();
         Tick();
-        await held.Reached.WaitAsync(Wait);
+        await ReadDeadlineAsync(held);
         return held;
+    }
+
+    /// <summary>The deadline a held read made, once the read has reached its hold; fails if it never comes.</summary>
+    private async Task<WatchedTimer> ReadDeadlineAsync(HeldCall read)
+    {
+        await read.Reached.WaitAsync(Wait);
+        var deadline = await Time.OneShotMadeAsync(_timersBeforeRead[read], Hardware.Limits.ReadDeadline, Wait);
+        Assert.That(deadline, Is.Not.Null);
+        return deadline!;
     }
 
     /// <summary>A person's recommissioning of this driver, reached as the explicit interface it is.</summary>

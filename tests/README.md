@@ -30,7 +30,9 @@ one of the camera's night pictures has its entry in `pictures.json`, with a lice
 domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the
 lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend
 lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and an inhibit
-that keeps on dark and completes while a read or a switch is held. Run them with
+that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch whose
+token is already cancelled switches nothing, and that a second hold of a kind before the first is reached is refused,
+while one already reached may be followed by another. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client
@@ -420,6 +422,8 @@ them in or takes one of their names. Run them with `dotnet test tests/Nagwag.Sto
 11 container; GitHub's check runs them on Linux. Its `FolderPlatformTests` hold the fake itself: asked to fail the
 n-th call of a kind, it lets the others through and fails that one alone, counting only its own kind. Cut off by a
 power cut, it brings back what a rename whose folder sync failed replaced, and keeps a rename whose folder synced.
+A second hold while one is in use, before its writer gets there or while it waits, is refused with the first left in
+place, and once the held writer has returned the next hold is taken.
 
 The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not
 measured, and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a
@@ -428,7 +432,10 @@ its write-ahead marker makes a start after the lights may have been on a lockout
 watchdog over it assert the inhibit the moment monitoring is lost while the lights may be on; and how an over-current
 trips them, saved so a restart keeps it counted, and how heat trips them when they may be its cause and only holds
 them when the weather is, how it keeps the record of the LEDs' exposure above their rating, and how a person's
-recommissioning clears a lockout. Run them with
+recommissioning clears a lockout. It holds the read-back and the switch, each bounded by its deadline and walked away
+from when it hangs, the look at the output and when it is refused, and that the deadlines fit the stale age. The
+bench's clock moves only once the driver has taken a released read's answer, so a tick never lands on a deadline
+the driver hasn't seen answered. Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

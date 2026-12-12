@@ -129,6 +129,30 @@ public sealed class RecommissioningTests
         Assert.That(_bench.Hardware.IsLit, Is.True);
     }
 
+    /// <summary>
+    /// A recommissioning that succeeds after lights found lit while off were inhibited still leaves them locked out,
+    /// since only a restart clears the inhibit.
+    /// </summary>
+    [Test]
+    public async Task ARecommissioningAfterAnInhibit_StillShowsALockout()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+        await driver.TurnOffAsync(CancellationToken.None);
+        _bench.Hardware.StickOn();
+        await _bench.PassAsync();
+        _bench.Settle();
+        Assert.That(_bench.Hardware.IsInhibited, Is.True);
+
+        var answer = await LightsBench.RecommissionAsync(driver);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+        });
+    }
+
     /// <summary>Hardware that isn't safe is refused, the lockout kept, and nothing is written.</summary>
     [Test]
     public async Task UnsafeHardware_IsRefused_AndNothingIsWritten()

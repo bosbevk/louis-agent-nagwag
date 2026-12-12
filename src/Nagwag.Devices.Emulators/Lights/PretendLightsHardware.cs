@@ -33,12 +33,18 @@ public sealed class PretendLightsHardware : ILightsHardware
     /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
     /// 85 °C.
     /// </summary>
+    /// <remarks>
+    /// The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
+    /// before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
+    /// a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save. Part 7 measures
+    /// the real values.
+    /// </remarks>
     public static LightsLimits ProvisionalLimits { get; } = new(
         currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
         clearingHold: TimeSpan.FromSeconds(60),
         tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
-        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(2),
-        staleAge: TimeSpan.FromSeconds(5));
+        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(1),
+        switchDeadline: TimeSpan.FromMilliseconds(500), staleAge: TimeSpan.FromSeconds(5));
 
     /// <inheritdoc />
     public LightsLimits Limits => ProvisionalLimits;
@@ -96,12 +102,20 @@ public sealed class PretendLightsHardware : ILightsHardware
             _measuresTemperature = false;
     }
 
-    /// <summary>Makes the next call of this kind wait until the test lets it go.</summary>
+    /// <summary>
+    /// Makes the next call of this kind wait until the test lets it go; a second hold of a kind before the first is
+    /// reached is refused.
+    /// </summary>
     public HeldCall Hold(LightsCall call)
     {
         var held = new HeldCall();
         lock (_gate)
+        {
+            if (_holds.ContainsKey(call))
+                throw new InvalidOperationException();
             _holds[call] = held;
+        }
+
         return held;
     }
 
@@ -112,9 +126,13 @@ public sealed class PretendLightsHardware : ILightsHardware
             _failing.Add(call);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Switches the output on or off; a switch asked with a token already cancelled switches nothing, while one held
+    /// by a test ignores its token, as stuck hardware would.
+    /// </summary>
     public async Task SwitchAsync(LightsOutput output, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         await PassAsync(LightsCall.Switch);
         Apply(output);
     }

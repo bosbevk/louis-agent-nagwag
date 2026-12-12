@@ -155,7 +155,9 @@ it. It starts dark at room temperature, and
 switches, reads back and reads at once. A test warms its board with `Warm`, sets the current it draws while lit with
 `Draw`, stops it measuring the temperature with `StopMeasuringTemperature`, and asks `IsLit`, which is true only
 while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until the test lets
-it go, standing for hardware that hangs, and `Fail` makes the next one throw, as a bus that didn't answer. `StickOn`
+it go, standing for hardware that hangs. A second hold of a kind before any call has reached the first is refused,
+so a test that would lose its first hold fails at that line instead of waiting; once a call has reached it, the same
+kind may be held again. `Fail` makes the next one throw, as a bus that didn't answer. `StickOn`
 stands for a switch that failed shorted: the output goes on, ignores every off, reads back on and draws its current,
 until the inhibit darkens it. `Leak` makes current flow while the output is off. The limits hold a dark current too,
 0.05 A, the most an output that is off may draw. The inhibit is never held or failed: it is a flag that any call sees, and once set, nothing lights again. Its limits are

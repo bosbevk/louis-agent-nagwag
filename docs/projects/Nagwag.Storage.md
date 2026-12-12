@@ -174,8 +174,13 @@ journaled ext4 unless a test sets its `FileSystem` to another. It refuses a seco
 Linux's `flock` refuses it, so two writers meet the same refusal they would on the board.
 
 A test can tell it to fail any one call, each named by `FolderCall`, with `FailAt`, or to stop at one with `HoldAt`,
-wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`; once let go, the hold can be set
-again for the next writer. It owns the two signals a hold waits on, so a test disposes it when done.
+wait for a writer to get there with `WaitUntilHeld`, and let it go with `Release`. Every hold shares one pair of
+signals, which the held writer resets only once it has woken, so one hold is in use at a time: from `HoldAt` until
+the writer it held has moved on. A second `HoldAt` meanwhile, before the writer gets there, while it waits, or just
+after `Release`, is refused with the first left in place, so a test's mistake fails at that line instead of passing
+a writer it meant to hold. Once the writer has returned, the hold can be set again for the next one. The fake owns
+the two signals, so a test disposes it when done. A writer still held when a test ends, one whose test failed before
+its `Release`, stays held: nothing wakes it, and its thread is lost until the test run ends.
 
 It can also stand for a power cut, with `CutPower`. Since the fake skips the real syncs, it remembers instead what
 each rename replaced until that folder's sync goes through. A power cut puts each of those files back as it was, or

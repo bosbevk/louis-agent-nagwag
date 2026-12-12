@@ -161,7 +161,9 @@ they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-devi
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
 limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on
 with `TurnOnAsync`, which throws with nothing lit when the driver's protection refuses, and off with `TurnOffAsync`,
-which proves the output dark before it writes down that the lights are off. `AssertInhibit` holds them dark at once
+which proves the output dark before it writes down that the lights are off, and is answered after the stop too.
+`ReadOutputAsync` reads the output back and answers off or on, throwing when the hardware doesn't answer in time, and
+refusing before the driver qualified and after its stop. `AssertInhibit` holds them dark at once
 and until the program ends, waiting for no other call, so a stop or a refused start can make them safe even when
 something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at the
 start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
@@ -206,7 +208,8 @@ register's own are not checked yet, not fitted, not monitored and no driver, whi
 checks say, and driver timed out, when a driver didn't answer within the deadline the device service set. A
 driver's are no response, when the hardware didn't answer its driver, bad readings, position lost, overheated,
 hardware fault for any other fault the hardware reports, over current, a trip on too much current, and protection
-lockout, which holds a part off after repeated trips or lost evidence until a person recommissions it. A reason
+lockout, which holds a part off after repeated trips or lost evidence until a person recommissions it, or after an
+inhibit or a stop, which only a restart lifts. A reason
 added to the twelve has no owner until it is written in there. A
 health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
 number that isn't one of the twelve: the constructor refuses each, naming `reason`. It refuses a part or a condition
@@ -320,7 +323,7 @@ This is the place to look things up.
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
-| `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
+| `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
 | `Lights/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |

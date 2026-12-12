@@ -37,7 +37,8 @@ The port is public in this library and never in the contract. What a caller of t
 ### 2. The inhibit is the safety boundary
 
 `AssertInhibit` holds the output dark until the process ends, and there is no call that lets it go. It waits for no
-other call and takes no lock another call holds, so it completes even while a read or a switch is stuck. Once it is
+other call and takes no lock held across a call to the hardware or the disk, so it completes even while a read or a
+switch is stuck. Once it is
 asserted, switching on reads back off and nothing is lit. That is what lets the program make the lights safe when
 something else has hung. A method in C# is not proof of an independent off switch on a real board, so part 7's bench
 proves the same on the real bus, at process death and at power loss.
@@ -56,11 +57,12 @@ call still hears what the hardware threw.
 `LightsLimits` holds the current limit, the dark current, the most an output that is off may draw, the heat trip and
 the clearing temperature below it, how long the board must
 stay cool before a trip clears, how many trips in a window of running time lock the lights out, the LED's rated
-temperature, how often the driver reads, how long one read may take, and how old the last full read may be before
-monitoring counts as lost. The hardware states them, so the service never picks them. Limits that don't hold together
+temperature, how often the driver reads, how long one read may take, how long one switch of the output may take,
+and how old the last full read may be before monitoring counts as lost. The hardware states them, so the service
+never picks them. Limits that don't hold together
 are refused, naming the one at fault: a clearing temperature at or above the trip, a stale age no longer than a
-period and a read's deadline, a trip count below one, a current limit at or below zero, or a dark current at or below
-zero or at or above the current limit.
+period and a read's deadline, a trip count below one, a current limit at or below zero, a switch's deadline at or below
+zero, or a dark current at or below zero or at or above the current limit.
 
 ### 4. A reading is a number or nothing
 
@@ -159,21 +161,35 @@ one, however whole its checksum.
 
 ### 9. Its health, from memory
 
-The driver's health check never waits for its turn or for the hardware. It answers what the driver holds: a lockout
-as unavailable, `protection_lockout`; a fault the hardware reported as unavailable, for that reason; a driver that
-hasn't qualified as unavailable, `no_response`; and otherwise ok. So a driver busy with a stuck call still answers at
-once.
+The driver's health check never waits for its turn or for the hardware. It answers what the driver holds, so a
+driver busy with a stuck call still answers at once. A lockout is unavailable, `protection_lockout`, and a fault the
+hardware reported is unavailable for that reason. After those comes the inhibit: once it is asserted, or once the
+driver has stopped, the lights are unavailable as `protection_lockout` too, because every *on* is refused that way
+from then on and only a restart lifts it, so health answers what an *on* would. A driver that hasn't qualified is
+unavailable, `no_response`, and so are lights whose monitoring is lost or whose dark check has lost sight of them
+(parts 11 and 12). A trip holds them as `over_current` or `overheated`, as an ambient hold and an exposure record
+still owed do as `overheated` (parts 13 to 15). Otherwise they are ok.
 
-What the driver holds, the history last saved, the lockout, a fault, whether it qualified and whether the inhibit
-was asserted, lives in `ProtectionState`, which works out the health each time one of them changes.
+What the driver holds, the history last saved, the lockout, a fault, whether it qualified, whether its monitoring
+and the dark check's sight hold, whether the inhibit was asserted and whether it stopped, lives in
+`ProtectionState`. It works out the health each time one of them changes, each change made under one small lock,
+since the watchdog, the stop and a caller's inhibit change it from outside the driver's turn.
 
 ### 10. The marker, saved before the lights go on
 
-The lights must never be lit while the disk says they are off, so the history carries a write-ahead marker,
-`MayBeOn`. On takes the turn and refuses, as a `PartFailedException`, a driver that hasn't qualified, is locked out,
-holds a fault or has asserted its inhibit. Otherwise it saves the history with the marker set, and only then switches
-the output on. Off switches the output off and reads it back, and only once it is proved dark does it save the
-history with the marker cleared. An off that can't prove it dark asserts the inhibit, for good, and keeps the marker.
+The lights must never be lit while the disk says they are off, so the history carries a write-ahead marker, `MayBeOn`.
+On takes the turn and refuses, as a `PartFailedException`, a driver that hasn't qualified, is locked out, holds a fault
+or has asserted its inhibit. It refuses too, as hardware that doesn't answer, `no_response`, while a switch or a
+read-back it walked away from still hangs, before any marker is saved and without keeping a fault, so on simply waits
+until the hardware answers again. Otherwise it saves the history with the marker set, checks once more, then checks the
+caller's token last of all, so an on given up on never lights, and only then switches the output on. An on refused or
+given up after its marker was saved, before any switch, saves the marker cleared again, since nothing was lit, and never
+as a switch-off, so cooling after use doesn't open; a clear that fails is a failed save like any other. Left set over
+dark lights, the marker would turn the dark check off and blame the weather's heat on the lights. A watchdog tick that
+lands during the clear's own save still finds the marker and asserts the inhibit, which fails dark. `OnAdmission`, in
+`InfraredLights/`, holds those checks and the clear. Off switches the output off and reads it back, and only once it is
+proved dark does it save the history with the marker cleared. An off that can't prove it dark asserts the inhibit, for
+good, and keeps the marker.
 
 A start that finds the marker set knows the lights may have been on when the program stopped, perhaps through a
 power cut, and so it locks them out, cause an interrupted session, and saves that lockout so it holds at the next
@@ -181,6 +197,13 @@ start too. A save the protection needed that fails locks the lights out at once,
 makes no save after it. So a failed save before on never lights the LEDs, and a failed save after off leaves the
 marker set on the disk, which the next start reads as an interrupted session. Every file a save replaces is at least
 as strict as the save, so a power cut that brings back the file before an uncertain save still finds the marker.
+
+Whoever needs to see the output for themselves asks `ReadOutputAsync`. It takes the turn, reads the output back the
+same bounded way protection does (part 12), and answers off or on. A read-back that fails or doesn't answer in time
+throws `no_response`, and keeps no fault, since a look that failed has changed nothing. Inside the turn and before
+any call to the hardware it refuses, as `no_response`, a driver that never qualified or has stopped, since the one
+has never proved its output and the other has stopped watching it. A locked-out or inhibited driver still answers:
+an inhibited output reads off, and a latch never hides what the output does.
 
 The inhibit, `AssertInhibit`, takes no turn: it tells the hardware at once and marks the driver inhibited, for good,
 so every later on is refused.
@@ -221,21 +244,26 @@ Whichever finishes first, the output reads dark.
 
 ### 12. Dark when they should be
 
-The marker says whether the lights may be on, and the protections below lean on it: with it clear, a hot board is
-the weather and a current goes unwatched. So while it is clear, each pass the loop trusts first goes to `DarkCheck`,
-in `InfraredLights/Protection/`, under the same turn. A current the pass measured above the dark current is a fault
-on its own, so it is acted on first, before any read-back that might fail. Otherwise the output is read back, within
-a read's deadline, to be sure the lights really are dark. A current above the dark limit, or an output that reads
-back on, perhaps a switch that failed shorted, is a fault of the hardware. The inhibit is asserted at once, the lights show
-`hardware_fault`, the fault is noted once as lit while off, and, when there is a history, a lockout of that cause is
-saved, so a person recommissions them before they may go on again. It counts no trip, and the next pass finds nothing
-new to do. A read-back that fails or hangs while the lights are dark loses sight of them, as a failed read does:
-monitoring lost is noted and on is refused until a pass completes. One glitch inhibits nothing, since nothing is lit
-and the inhibit lasts until the program ends. But read-backs that keep failing for longer than the stale age,
-measured on the steady clock from the first failure in a row, assert the inhibit, so a bus that is really gone fails
-closed; a read-back that answers starts the count again. A read-back walked away from at its deadline is never
-joined by another: while it still hangs, each pass starts none and counts it as failed, just as the loop does with
-its reads, so read-backs never pile up on hardware that doesn't answer.
+The marker says whether the lights may be on, and the protections below lean on it: with it clear, a hot board is the
+weather and a current goes unwatched. So while it is clear, each pass the loop trusts first goes to `DarkCheck`, in
+`InfraredLights/Protection/`, under the same turn. A current the pass measured above the dark current is a fault on its
+own, so it is acted on first, before any read-back that might fail. Otherwise the output is read back, within a read's
+deadline, to be sure the lights really are dark. Every read-back of the output goes through one place, `LightsSwitch`,
+the dark check's, an off's, qualification's, the stop's and a caller's look alike, so they all keep the same bound. A
+current above the dark limit, or an output that reads back on, perhaps a switch that failed shorted, is a fault of the
+hardware. The inhibit is asserted at once, the lights show `hardware_fault`, the fault is noted once as lit while off,
+and, when there is a history, a lockout of that cause is saved, so a person recommissions them before they may go on
+again. It counts no trip, and the next pass finds nothing new to do. A read-back that fails or hangs while the lights
+are dark loses sight of them: the lights show `no_response` and on is refused until a read-back answers again. The dark
+check holds that loss itself, apart from the loop's monitoring, so a pass that reads well doesn't clear it, and it is
+noted once as monitoring lost for each run of failing read-backs, not once a pass. One glitch inhibits nothing, since
+nothing is lit and the inhibit lasts until the program ends. But read-backs that keep failing for longer than the stale
+age, measured on the steady clock from the first failure in a row, assert the inhibit, so a bus that is really gone
+fails closed; a read-back that answers starts the count again. A read-back walked away from at its deadline is never
+joined by another, and its late answer is never used, since it began before. The next read-back waits for it first, and
+starts a fresh one only once it has let go, the wait and the fresh read together within one read's deadline. So
+read-backs never pile up on hardware that doesn't answer, and a read-back that runs out of time in the wait answers
+nothing, which counts as failed.
 
 ### 13. Over-current
 
@@ -243,6 +271,15 @@ After the dark check, each pass goes to `OverCurrentProtection`, in the same fol
 While the lights may be on, a current above the limit trips them. The output goes dark first, through `LightsSwitch`,
 which switches it off and proves it by its read-back, the same way qualification and off do. An output that can't be
 proved off is inhibited for good by the switch itself instead, and keeps its marker.
+
+Each switch, off or on, is given the switch's deadline the hardware states, and is handed no cancellation token at all:
+a switch that has begun ends only by answering, failing or running out of time, so a caller who gives up never leaves
+the output half switched. A switch that fails, the port's own cancellation among the ways, or that hasn't answered by
+its deadline, is a fault: the inhibit is asserted first, it fails as `no_response`, and the turn is let go, so a stuck
+switch never holds the driver. A caller's cancellation is honoured everywhere it leaves the output known, at the turn,
+at on's last check and in the read-back, and is never a fault: an off given up on leaves the lights as they were, the
+marker set and the loop watching them as perhaps lit. While it still hangs no second switch starts. An off then skips
+its switch, since the inhibit already holds the output dark, and proves it by the read-back; an on is refused.
 
 Then the trip is saved, before anything can clear it. The history keeps each trip as a `TripRecord`, its `TripKind`
 and the running time it happened at, and drops the trips that have left the window since, so a restart keeps every
@@ -299,21 +336,31 @@ age the watchdog checks, are the same however long the read took, and never late
 ### 16. The stop
 
 When the program stops, the service asserts the inhibit first, and then asks the lights for their orderly stop,
-`StopAsync`, within its own bound. From the moment it is asked, the driver admits no new *on*, whatever happens next.
-A driver that never qualified in this start has nothing to stop and saves nothing. Otherwise the stop waits for the
+`StopAsync`, within its own bound. From the moment it is asked, the driver admits no new *on*, whatever happens next. A
+driver that never qualified in this start has nothing to stop and saves nothing. Otherwise the stop waits for the
 driver's one turn, so it never runs beside a pass, an *on* or a save. In its turn it ends the safety loop first, and a
-pass that was waiting for the turn is cancelled with it, so nothing reads or trips afterwards. Then it proves the
-output dark and, when the marker is set, saves the clean off, the same step an *off* takes, which opens cooling after
-use unless the board reads cool. A turn that isn't free before the caller's bound runs out ends the stop with nothing
-saved, and the marker stays as it was found, so the next start reads a set marker as an interrupted session.
+pass that was waiting for the turn is cancelled with it, so the loop neither reads nor trips afterwards. Then it proves
+the output dark and, when the marker is set, saves the clean off, the same step an *off* takes, which opens cooling
+after use unless the board reads cool. A turn that isn't free before the caller's bound runs out ends the stop with
+nothing saved, and the marker stays as it was found, so the next start reads a set marker as an interrupted session.
+
+After the stop *on* is refused and `ReadOutputAsync` is refused, but an *off* is still answered, since it can only
+darken. After a clean stop the marker is clear and an *off* saves nothing. After a stop that didn't finish, its own
+off failing or its turn never free, a later *off* is the one way left to prove the output dark and save the clean off,
+so the next start isn't locked out.
 
 When the driver is let go, as the program's container disposes it, the loop is ended the same way, but a pass stuck
 in a call that never answers, a switch inside a trip perhaps, is waited for only a read's deadline on the device's
 clock. Then it is walked away from, its token cancelled, so the program can always end; the service has asserted the
 inhibit by then.
 
-Every operation of the lights, qualifying, *on*, *off*, the stop and recommissioning, runs through one method,
-`InTurnAsync`, which waits for the turn, runs the work, lets the turn go and only then sends the notes.
+Every operation of the lights, qualifying, *on*, *off*, a look at the output, the stop and recommissioning, runs
+through one method, `InTurnAsync`, which waits for the turn, runs the work, lets the turn go and only then sends the
+notes. Before the turn, each operation first takes a gate with one place of its own, so at most one operation holds
+or waits for the turn beside the safety loop's pass, however many callers there are. When it lets go, the pass is
+the only other waiter and comes next, without leaning on the order a semaphore's waiters are served in, which .NET
+doesn't promise. Nobody is refused for being busy; this is the Bulkhead pattern. So between two of the loop's stamps
+the turn is held by at most one pass and one operation, and the deadlines are chosen so that fits the stale age.
 
 Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause` with the failure behind it if any,
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
@@ -325,7 +372,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | --- | --- |
 | `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()` |
 | `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together |
-| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
+| `InfraredLights/OnAdmission.cs` | Whether an *on* may switch: the first check, the marker saved, the last checks, and the marker cleared again for an *on* refused or given up before its switch |
+| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, the heat and exposure holds, and `ThrowUnlessOnMayGoAhead` |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime` and `LastBoardCelsius` |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded`; let go, it waits for a pass under way at most its given wait |
@@ -338,8 +386,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/ProtectionHistory.cs` | `Generation`, `MayBeOn`, the marker, `CoolingOpen`, `Lockout`, `OverCurrentLatched`, `HeatLatched`, `RunningTime`, `Trips` and `Exposure`; `Installed`, the first generation; `MayHaveHeated`, `WithTrip`, which latches the trip's kind, `SwitchedOff` and `CountOf` |
 | `InfraredLights/History/Trips/TripRecord.cs` | One trip: its `Kind` and the running time it happened `At` |
 | `InfraredLights/History/Trips/TripKind.cs` | `OverCurrent` or `Heat` |
-| `InfraredLights/LightsSwitch.cs` | `EstablishOffAsync`, off proved by its read-back, the inhibit asserted when it can't be, and `TryEstablishOffAsync` |
-| `InfraredLights/Protection/DarkCheck.cs` | While the marker is clear, the current checked against the dark current first, then the output read back, no read-back joining one that hangs: lit while off is inhibited, a hardware fault and a saved lockout, and read-backs failing past the stale age inhibit too |
+| `InfraredLights/LightsSwitch.cs` | The one bounded read-back, `ReadBackAsync`, and the switch within its deadline: `EstablishOffAsync`, off proved by its read-back, the inhibit asserted when it can't be, `TryEstablishOffAsync`, `SwitchOnAsync` and `ThrowIfHanging`, each remembering a call it walked away from |
+| `InfraredLights/Protection/DarkCheck.cs` | While the marker is clear, the current checked against the dark current first, then the output read back through `LightsSwitch`: lit while off is inhibited, a hardware fault and a saved lockout, and read-backs failing past the stale age inhibit too |
 | `InfraredLights/Protection/InhibitLatch.cs` | The one way the driver asks for the inhibit: `Assert`, which throws what the hardware threw, `TryAssert`, which never throws and notes a failure once, and `RetryIfOwed`, run by each pass and each loss for an inhibit the hardware didn't take |
 | `InfraredLights/Protection/OverCurrentProtection.cs` | The over-current trip, from each pass's reading |
 | `InfraredLights/Protection/HeatProtection.cs` | The heat trip, the ambient hold, cooling after use, clearing after the hold, and `CountInterruptedCooling` at the start |
@@ -356,12 +404,45 @@ after its turn is let go and its state is saved, and a journal that throws chang
 ## Tests
 
 `Nagwag.Devices.Drivers.Tests` holds `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
-current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit.
+current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit,
+and a switch's deadline of zero or below.
+`ReadBackTests` holds the one bounded read-back and the look at the output: that it answers on and off; that a
+qualification whose read-back is held inhibits at the read's deadline; that a look that hangs or fails is
+`no_response` and keeps no fault; that a trip whose read-back is held inhibits before the stale age and lets the turn
+go; that an off while a read-back hangs waits for it and then reads once afresh, and one whose wait runs past the
+deadline starts no second read and inhibits; that an on while a read-back hangs is refused with the marker left
+clear; that an off given up during its read-back keeps the marker, inhibits nothing, and leaves it for a later off to
+clear; that a look before qualification, after a failed qualification, after the stop, or queued behind the stop is
+refused and reads nothing; and that a locked-out driver and an inhibited one still answer off.
+`SwitchTests` holds the switch: that an off or an on whose switch hangs inhibits at the switch's deadline and lets the
+turn go, and a later off proves dark; that a second off while a switch hangs starts no switch and proves dark; that a
+switch that fails, on or off, is `no_response` with the inhibit asserted, and after a failed on an off proves dark and
+the next start is clean; that an off given up mid-switch still runs to the switch's deadline, the port never handed a
+token it could cancel; that a switch that cancels itself is `no_response` for on and off; that the slowest off that
+succeeds clears its marker within the stale age; that with an on and an off queued behind a pass, lights on or off,
+the next pass reads between the two, which proves the gate; that a repeated on and a repeated off each save nothing,
+while one toggle with the board cool saves exactly twice; and that an on given up before its switch never lights and
+leaves the marker clear, so a restart with no stop is clean. `FitTests`, in `Loop/`, holds the stale-age fit on the
+fake clock: the slowest on after a dark pass, and the slowest look with the lights on, each call at its deadline,
+never latch the inhibit or lose monitoring.
+`StopTests` adds that an off after a clean stop is answered and saves nothing, that one after a stop that couldn't
+prove the output dark clears the marker, and that one already given up touches nothing; and that a bare inhibit and a
+bare stop each show a lockout, while an inhibit the hardware throws on still shows a hardware fault. `HeatTests` adds
+that a heat trip whose off can't be proved stays a lockout after cooling, and `RecommissioningTests` that a
+recommissioning after an inhibit still shows one. `DarkTests` adds that sight lost by a read-back holds until a
+read-back answers, and that a run of failing read-backs notes monitoring lost once. `MarkerTests` adds that an on
+given up whose clear fails still surfaces as given up and locks out, and `MonitoringTests` that an on refused for a
+stale pass clears its marker, so the watchdog inhibits nothing.
 The driver's own tests sit in folders that mirror its source: `Protection/` for the dark check, over-current, heat
 and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`
 for the loop's parts, and `Bench/` for what they share, `BrokenPort` among it, the pretend lights behind a port
-whose read throws before it gives back a task, or whose inhibit throws. `QualificationTests` runs the driver on `LightsBench`, the
-pretend lights over a history folder on the durable write's fake, a fake clock and `RecordingJournal`. It holds that
+whose read throws before it gives back a task, or whose inhibit throws.
+`QualificationTests` runs the driver on `LightsBench`, the pretend lights over a history folder on the durable
+write's fake, a fake clock and `RecordingJournal`. The fake clock is `BenchClock`, which watches each deadline the
+driver sets, so the bench lets a held read go and moves the clock only once the driver has let that read's deadline
+go. A whole period is exactly the read's deadline, so a tick sooner could time out a read that did answer. That holds
+because the pass runs to its end before the deadline is let go, and nothing in a pass waits on the hardware after
+its read, so the bench never ticks while a read-back is held. It holds that
 an installed history qualifies ok; that a missing history is a full lockout, noted once, with nothing written; that a
 corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record and a pending one
 are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved off first, and

@@ -16,12 +16,15 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the protection is written once here, over <see cref="ILightsHardware"/>, so the pretend lights
-/// and the real board run the very same code. Every save and every switch takes the driver's one turn, so two never
-/// overlap, while the health check and the inhibit take none.
+/// and the real board run the very same code. Every save, switch and read-back takes the driver's one turn, so two
+/// never overlap, while the health check and the inhibit take none. Bulkhead: an operation also takes a one-slot gate
+/// of callers first, so between two stamps the turn is held by at most one pass and one operation, each bounded by
+/// its deadlines, and a pass never waits behind a queue of them, whatever order the turn lets its waiters in.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommissions, IAsyncDisposable
 {
+    private readonly SemaphoreSlim _callers = new(1, 1);
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly ILightsHardware _hardware;
     private readonly HistoryStore _store;
@@ -34,6 +37,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     private readonly HeatProtection _heat;
     private readonly ExposureWatch _exposure;
     private readonly LightsMonitor _monitor;
+    private readonly OnAdmission _admission;
     private readonly Recommissioning _recommissioning;
 
     /// <summary>A driver over this hardware, keeping its history here, noting what it does to this journal.</summary>
@@ -45,14 +49,15 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         _state = new ProtectionState(_store);
         _journal = journal;
         _inhibit = new InhibitLatch(hardware, _state);
-        _switch = new LightsSwitch(hardware, _inhibit);
-        _dark = new DarkCheck(hardware, _state, _inhibit, time);
+        _switch = new LightsSwitch(hardware, _inhibit, time);
+        _dark = new DarkCheck(hardware, _switch, _state, _inhibit, time);
         var recorder = new TripRecorder(hardware, _switch, _state);
         _overCurrent = new OverCurrentProtection(hardware, recorder, _state);
         _heat = new HeatProtection(hardware, recorder, _state);
         _exposure = new ExposureWatch(hardware, _state);
         _recommissioning = new Recommissioning(hardware, _switch, _store, _state, time);
         _monitor = new LightsMonitor(hardware, _state, _inhibit, _turn, time, Deliver, InspectAsync);
+        _admission = new OnAdmission(_state, _switch, _monitor);
     }
 
     /// <summary>Whether qualification finished in time, so the driver may act on what it read.</summary>
@@ -82,20 +87,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
     public Task TurnOnAsync(CancellationToken cancellationToken) =>
         InTurnAsync(async notes =>
         {
-            _state.ThrowUnlessOnMayGoAhead();
-
-            // The marker is on the disk before the LEDs can light, so a power cut while they are lit is never missed.
-            var history = _state.History!;
-            if (!history.MayBeOn && !_state.SaveProtecting(history with { MayBeOn = true }, notes))
-                throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
-
-            // Last before the switch, on asks for itself whether the loop still watches: the watchdog may not have
-            // ticked yet. A watchdog that fires after this finds the lights may be on and asserts the inhibit.
-            _state.ThrowUnlessOnMayGoAhead();
-            if (!_monitor.IsFresh)
-                throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
-
-            await RunAsync(() => _hardware.SwitchAsync(LightsOutput.On, cancellationToken));
+            _admission.Admit(notes, cancellationToken);
+            await RunAsync(_switch.SwitchOnAsync);
         }, cancellationToken);
 
     /// <inheritdoc />
@@ -104,6 +97,16 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         {
             if (!await SwitchOffAsync(notes, cancellationToken))
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+        }, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(async _ =>
+        {
+            // Asked inside the turn, so a read waiting behind the stop is refused once the stop has run.
+            _state.ThrowUnlessReadBackMayGoAhead();
+            return await _switch.ReadBackAsync(cancellationToken) ??
+                   throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
         }, cancellationToken);
 
     /// <inheritdoc />
@@ -118,7 +121,8 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             return Task.CompletedTask;
 
         // A turn not free in time is the caller's bound running out: nothing is saved, and the marker stays as found.
-        // The loop ends first, a pass waiting for the turn cancelled with it, so nothing reads or trips after.
+        // The loop ends first, a pass waiting for the turn cancelled with it, so the loop neither reads nor trips
+        // after.
         return InTurnAsync(async notes =>
         {
             await _monitor.DisposeAsync();
@@ -197,20 +201,31 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
 
     /// <summary>Runs work under the driver's one turn, and delivers its notes once the turn is let go.</summary>
     /// <remarks>
-    /// Execute Around: every operation of the lights waits for the same turn and sends its notes only after letting
-    /// it go, so a journal that throws can never hold the turn; written once here, no operation can forget either.
+    /// Execute Around: every operation of the lights passes the callers' gate, waits for the same turn and sends its
+    /// notes only after letting both go, so a journal that throws can never hold the turn; written once here, no
+    /// operation can forget any of it.
     /// </remarks>
     private async Task<T> InTurnAsync<T>(Func<List<ProtectionNote>, Task<T>> work, CancellationToken cancellationToken)
     {
         var notes = new List<ProtectionNote>();
-        await _turn.WaitAsync(cancellationToken);
+        await _callers.WaitAsync(cancellationToken);
         try
         {
-            return await work(notes);
+            await _turn.WaitAsync(cancellationToken);
+
+            // The turn is let go before the gate, so a pass waiting for it is its only other waiter.
+            try
+            {
+                return await work(notes);
+            }
+            finally
+            {
+                _turn.Release();
+            }
         }
         finally
         {
-            _turn.Release();
+            _callers.Release();
             Deliver(notes);
         }
     }

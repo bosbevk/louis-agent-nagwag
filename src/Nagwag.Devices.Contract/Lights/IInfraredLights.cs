@@ -15,8 +15,17 @@ public interface IInfraredLights : IReportsHealth
     /// </summary>
     Task TurnOnAsync(CancellationToken cancellationToken);
 
-    /// <summary>Switches the lights off, proves the output dark, and writes down that they are off.</summary>
+    /// <summary>
+    /// Switches the lights off, proves the output dark, and writes down that they are off. An off is answered after
+    /// the stop too.
+    /// </summary>
     Task TurnOffAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads back whether the lights are lit now. It refuses before qualification and after the stop, and a read-back
+    /// the hardware doesn't answer in time throws; either keeps no fault and leaves the output as it is.
+    /// </summary>
+    Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Holds the lights dark at once, until the program ends, waiting for no other call and writing nothing down.

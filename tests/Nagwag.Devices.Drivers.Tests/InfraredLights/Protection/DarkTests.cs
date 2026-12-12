@@ -111,14 +111,14 @@ public sealed class DarkTests
     }
 
     /// <summary>
-    /// A read-back that hangs is never joined by another: while it still hangs, each pass starts none, so read-backs
-    /// never pile up on hardware that doesn't answer.
+    /// A read-back that hangs is never joined by another: while it still hangs, each pass waits for it within a read's
+    /// deadline and starts none of its own, so read-backs never pile up on hardware that doesn't answer.
     /// </summary>
     [Test]
     public async Task AReadBackThatHangs_IsNeverJoinedByAnother()
     {
         var port = new BrokenPort(_bench.Hardware);
-        var driver = await DarkOverAsync(port);
+        await DarkOverAsync(port);
         var before = port.ReadOutputCalls;
         var held = _bench.Hardware.Hold(LightsCall.ReadOutput);
         _bench.Tick();
@@ -179,17 +179,16 @@ public sealed class DarkTests
 
         // The held pass finishes with the inhibit still broken, and the next one throws at its read, ending the loop.
         port.IsReadBroken = true;
-        _bench.Settle();
-        _bench.Tick();
+        await _bench.SettleAndTickAsync();
         await LightsBench.EventuallyAsync(() => port.BrokenReads > 0);
         port.IsInhibitBroken = false;
-        await LightsBench.EventuallyAsync(() =>
-        {
-            _bench.Tick();
-            return _bench.Hardware.IsInhibited;
-        });
 
-        Assert.That(_bench.Hardware.IsInhibited, Is.True);
+        // The throwing pass ran inside the last tick, so the loop has ended; one more tick leaves the stamp fresh,
+        // and only the ended loop can make the watchdog retry the owed inhibit.
+        _bench.Tick();
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+
+        Assert.That(port.BrokenReads, Is.EqualTo(1));
     }
 
     /// <summary>Current at the dark limit is a dark output's own, and changes nothing.</summary>
@@ -225,6 +224,42 @@ public sealed class DarkTests
             Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
             Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.MonitoringLost));
         });
+    }
+
+    /// <summary>
+    /// Sight lost by a failed read-back holds into the next pass until a read-back answers: while that pass's
+    /// read-back is still out, the lights stay unavailable for no response, with no inhibit.
+    /// </summary>
+    [Test]
+    public async Task SightLostByAReadBack_HoldsUntilAReadBackAnswers()
+    {
+        var driver = await DarkAgainAsync();
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+        await _bench.PassAsync();
+        var readBack = _bench.Hardware.Hold(LightsCall.ReadOutput);
+
+        _bench.Settle();
+        await readBack.Reached.WaitAsync(LightsBench.Wait);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+        });
+        readBack.Release();
+    }
+
+    /// <summary>
+    /// A run of failing read-backs short of the stale age notes monitoring lost once, not once a pass.
+    /// </summary>
+    [Test]
+    public async Task ARunOfFailingReadBacks_NotesMonitoringLostOnce()
+    {
+        await DarkAgainAsync();
+
+        await FailedReadBacksAsync(StalePeriods() - 1);
+
+        Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.MonitoringLost), Is.EqualTo(1));
     }
 
     /// <summary>

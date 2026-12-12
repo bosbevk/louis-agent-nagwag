@@ -20,6 +20,7 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
     private readonly ManualResetEventSlim _held = new();
     private readonly ManualResetEventSlim _released = new();
     private FolderCall? _holding;
+    private bool _holdInUse;
 
     /// <summary>The file system every folder reports: a journaled ext4 unless a test says otherwise.</summary>
     internal FolderFileSystem FileSystem { get; set; } = new(FolderFileSystem.ExtFamily, HasJournal: true);
@@ -40,11 +41,18 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         }
     }
 
-    /// <summary>The next time this call is made, it waits there until <see cref="Release"/>.</summary>
+    /// <summary>
+    /// The next time this call is made, it waits there until <see cref="Release"/>. One hold at a time: another,
+    /// before the held writer has been let go and has moved on, is refused.
+    /// </summary>
     public void HoldAt(FolderCall call)
     {
         lock (_gate)
         {
+            if (_holdInUse)
+                throw new InvalidOperationException();
+
+            _holdInUse = true;
             _holding = call;
         }
     }
@@ -75,7 +83,10 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
         }
     }
 
-    /// <summary>Lets go of the two signals a hold waits on.</summary>
+    /// <summary>
+    /// Frees the hold's two signals. A writer still held when a test ends stays held, its thread lost until the run
+    /// ends.
+    /// </summary>
     public void Dispose()
     {
         _held.Dispose();
@@ -102,13 +113,16 @@ public sealed class FolderPlatform : IStoragePlatform, IDisposable
     /// <summary>Makes one call: held there if a test asked, then failed if a test asked.</summary>
     internal void Pass(FolderCall call)
     {
-        // Once let go, both signals are set back, so a test can hold the next writer the same way.
+        // Once let go, both signals are set back, and only then is the hold free, so a test can hold the next writer
+        // the same way.
         if (TakeHold(call))
         {
             _held.Set();
             _released.Wait();
             _held.Reset();
             _released.Reset();
+            lock (_gate)
+                _holdInUse = false;
         }
 
         if (TakeFailure(call))
