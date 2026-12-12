@@ -127,7 +127,7 @@ bold.
 
 - [docs/CLAUDE.md](../../../docs/CLAUDE.md), the hard stops: the push, the merge, the code review, the boundary
   review, and who is named in a pull request
-- [The goal's skill map](../../../docs/GOAL.md), for the *Skill* line, and [the work log](../../../docs/work-log.md)
+- [The goal's skill map](../../../docs/GOAL.md), for the *Skill* line, and [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag)
   for the ids
 - [Decision record 0001][n0001], the pretend twin and the bench
 - The framework's [open-a-pull-request](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/open-a-pull-request/SKILL.md),

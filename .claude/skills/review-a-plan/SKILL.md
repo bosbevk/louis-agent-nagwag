@@ -1,6 +1,6 @@
 ---
 name: review-a-plan
-description: Reviews a plan in Nagwag's docs/plans before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's own rules, and finding what it leaves out, each gap researched with three ways to close it. Use when Louis asks to review, proofread or check a plan in Nagwag, asks what a plan is missing, or a plan was just written or changed by his picks. Holds what is read first, the two passes, Nagwag's checks (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), the pre-mortem, how gaps are researched, and the review file handed over.
+description: Reviews a plan in Nagwag's the private nagwag/docs folder before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's own rules, and finding what it leaves out, each gap researched with three ways to close it. Use when Louis asks to review, proofread or check a plan in Nagwag, asks what a plan is missing, or a plan was just written or changed by his picks. Holds what is read first, the two passes, Nagwag's checks (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), the pre-mortem, how gaps are researched, and the review file handed over.
 ---
 
 # Review a plan
@@ -14,8 +14,9 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    that day, a part in its maker's data sheet, a pick in Louis's words. What could not be checked is said plainly,
    with what would check it.
 3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. When
-   the plan is this thread's own, say so, commit it on Louis's word as any commit, and start the `plan-reviewer`
-   agent ([`.claude/agents/plan-reviewer.md`](../../agents/plan-reviewer.md)) on that commit, which reads it in
+   the plan is this thread's own, start the [plan reviewer](../../agents/plan-reviewer.md) with the full
+   planning file, URL, commit, pictures and exact code commit. The reviewer reads them in
+
    a worktree of its own and replies with the review file's text for the thread to save. Its brief tells it to keep
    the words commit, merge, pull and rebase out of its Bash commands' descriptions: the commit guard,
    `.claude/hooks/refuse-claude-lines.sh`, reads the whole call, so a read-only git command with one of those words
@@ -33,9 +34,8 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 
 ## The steps
 
-1. **Read what the plan answers to.** The plan as it stands in git (its commit) or in the project's files, its
-   pictures, Louis's words in its *Context* and every pick he made since (the thread, the cards), its open row in
-   the work log, and `/plan-a-feature` for the shape a plan must have.
+1. **Read what the plan answers to.** The plan as saved in the private nagwag/docs folder, its
+   pictures, Louis's words in its *Context* and every pick he made since (the thread, the cards), its GitHub issue, and `/plan-a-feature` for the shape a plan must have.
 2. **Pass one, proofread.** Every ask runs both passes, "proofread" alone too. Read it top to bottom and list
    what is untrue or out of step (*What pass one checks* and *What Nagwag's plans must hold*).
 3. **Check the names in the code.** Every type, file, project, test and setting the plan says exists today, opened
@@ -65,7 +65,7 @@ Each finding names where it is (section or line) and what is true instead.
 | A step without a test written first, or bigger than about ten minutes to review | "Step 6: the sender, the retries and the deploy" |
 | More than about ten steps, or no review stop | Split into dotted children (`/plan-a-feature`) |
 | A missing part of the shape | One of the sections [docs.md](../../rules/docs.md) names, no overview, or one of the four pictures neither drawn nor named with why it is left out |
-| A record out of step | The branch, the open row and the count in the work log |
+| A record out of step | The branch, the Nagwag task and its plan link |
 | A rule of the repo broken by the design | A pack that references another pack; a choice held as a string ([design-rules.md](../../rules/design-rules.md)) |
 | A sentence that reads badly, or a list where a doc should talk | [docs.md](../../rules/docs.md) |
 
@@ -81,7 +81,7 @@ Each row the plan answers, or a line in it says why the row doesn't apply.
 | The step that adds, removes or renames a program changes `hosts.md`'s paths | [repo-map.md](../../rules/repo-map.md) |
 | No step reaches the siren, a relay or the armed state without naming its boundary review, and none breaks decision records [0004][n0004], [0006][n0006], [0010][n0010] or [0014][n0014] | [The hard stops](../../../docs/CLAUDE.md#hard-stops) |
 | No part would have to come from overseas without that being put to Louis as a finding | [Decision record 0001][n0001] |
-| Its sections are the ones `docs.md` names, and it is listed only by its row in the work log's open table, with no index of plans | [docs.md](../../rules/docs.md), Louis's pick of 6 December 2026 |
+| Its sections are the ones `docs.md` names, and the Nagwag task links to this plan | [docs.md](../../rules/docs.md), Louis's pick of 6 December 2026 |
 
 ## What pass two asks
 

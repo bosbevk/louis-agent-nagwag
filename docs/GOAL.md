@@ -1,7 +1,7 @@
 # Goal
 
 > **Explanation.** What Nagwag is for, which skills it teaches, and when a part counts as done. **Elsewhere:**
-> what's next in the [work log](work-log.md), what is built and in what order in [the plan](plans/nagwag-plan.md).
+> what's next in the [work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), what is built and in what order in [the plan](plans/nagwag-plan.md).
 
 **Take the framework to hardware by building Nagwag, a night watcher a home, a farm or a business can trust, and
 learn what an AI agent needs before it may act in the real world.**
@@ -58,4 +58,4 @@ A hardware part is also proved on the bench. The same tests run against the real
 every difference the bench shows between the two is written down.
 
 ---
-[Docs index](README.md) · [The work log](work-log.md) · [The plan](plans/nagwag-plan.md)
+[Docs index](README.md) · [The work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) · [The plan](plans/nagwag-plan.md)

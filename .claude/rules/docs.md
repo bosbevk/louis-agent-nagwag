@@ -82,8 +82,7 @@ the records, links, and how big a file that Claude loads may be.
 - **One type per doc.** Every doc is a tutorial, a how-to, a reference, an explanation or a plan. It opens with a
   line that says which, and what it answers. New text goes in the doc of its type, and is never duplicated across
   two ([the docs' index](../../docs/README.md)). A how-to lives in `docs/guides/`, a why in `docs/adr/`, a
-  project's design in `docs/projects/`, the whole's layout in `docs/architecture/`, a plan in `docs/plans/`, what
-  broke in `docs/fixes/`, and a lesson in `docs/learning/`.
+  project's design in `docs/projects/`, the whole's layout in `docs/architecture/`, plans in the private planning repo, fixes in GitHub Issues, and a lesson in `docs/learning/`.
 - **A doc lives with what it is about.** Nagwag's docs are in `docs/`, in the folders above, and the framework's
   stay in louis-agent. Nagwag's decision records are numbered from 0001, and `docs/adr/README.md` lists every one.
 - **A project's docs move with its code** (Louis, 2026-11-13): a step that changes a project checks that project's
@@ -94,17 +93,16 @@ the records, links, and how big a file that Claude loads may be.
 
 ## The docs that have a lifecycle
 
-- **A plan** (`docs/plans/`) is approved before step 1 and committed on its branch. It is never rewritten: a
+- **A plan** lives in bosbevk/louis-planning under nagwag/docs. Louis approves it before step 1. A
   change Louis approves during the build goes under *Approved during the build*. It holds at most about ten
   steps (Louis, 2026-10-28). Bigger work is a parent with dotted children (`N4.1`), each with its own plan,
-  branch, PR, done-when and write-up, so `main` moves every few days. A done plan is deleted in the PR that
-  finishes its work, after its lasting parts are in a decision record, a project doc or a write-up. It is written
+  branch, PR, done-when and write-up, so `main` moves every few days. Mark the plan Done after its lasting parts are in a decision record, a project doc or a write-up. It is written
   with `/plan-a-feature`, and its sections are: *Context* (with *What was looked up* and *Not confirmed*),
   *Design*, *Steps* (with *Which model does which work*), *Verification* with its done-when, *Concepts*, *Waiting
   for you*, *Your answers*, *Approved during the build* and *Sources*.
-- **A fix doc** (`docs/fixes/`) says what and why. It has *Symptom* (the exact error), *Cause* (proved), *Fix*,
+- **A fix doc** on the private GitHub issue says what and why. It has *Symptom* (the exact error), *Cause* (proved), *Fix*,
   *Tests* and *Confirmed*. When the work is done, the doc's lasting parts move to the project's design doc, the
-  fixes table's row keeps the symptom and the cause, and the doc is deleted. The list is *Finishing a fix* in
+  issue keeps the symptom, cause and verification. The list is *Finishing a fix* in
   `/fix-a-bug`.
 - **A write-up** (`docs/learning/`) closes every piece of work (Louis, 2026-11-13). Every part, fix and cleanup
   ends with its write-up, as rule 8 of [docs/CLAUDE.md](../../docs/CLAUDE.md) says: a part's is its own file, named
@@ -136,9 +134,8 @@ the records, links, and how big a file that Claude loads may be.
   work log is one row per item, with its id and what it is in a few words. Never a prose column. The reasoning
   goes in the plan or a decision record, written when the work starts. A new item takes the next id of its kind
   (`N`, `NFX`, `NCL`). It is a fix, never a bug.
-- **Sources of truth.** [docs/work-log.md](../../docs/work-log.md) is the one record: its open table says what is
-  next, in build order, and below it one row per finished part, fix or cleanup, with when and what, and the
-  counts. The design docs and the guides are the rest. Update them, rather than duplicating them.
+- **Sources of truth.** Use [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live work and the private
+  nagwag/docs and nagwag/work folders in bosbevk/louis-planning for plans and history.
 
 ## Links
 

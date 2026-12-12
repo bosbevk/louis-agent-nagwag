@@ -27,9 +27,9 @@ is designed and planned, and each one says so.
 |---|---|---|
 | [Development guide](CLAUDE.md) | How-to | Work with Louis step by step: the rules, the loop of a step, the hard stops, and the skill for each job |
 | [Claude's instructions](../.claude/README.md) | Reference | See how what Claude Code reads is laid out: what loads always, what loads for a job, and the hooks |
-| [The work log](work-log.md) | Reference | See what is next and what is done, every part, fix and cleanup |
+| [The work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) | Reference | See what is next and what is done, every part, fix and cleanup |
 | [The way of working](plans/nagwag-way-of-working.md) | Explanation | See how the framework's way of working comes over to Nagwag, in six children |
-| [Plans](plans/) | Explanation | Read the plan of the work in progress |
+| [Plans](https://github.com/bosbevk/louis-planning/tree/main/nagwag/docs) | Explanation | Read the plan of the work in progress |
 
 ## 4. What is written as it is built
 
@@ -37,7 +37,7 @@ is designed and planned, and each one says so.
 |---|---|---|
 | [Projects](projects/README.md) | Explanation | Know how each C# project works, once it has code |
 | [Guides](guides/README.md) | How-to | Do one thing, such as enrol a device, once it can be done |
-| [Fixes](fixes/README.md) | Reference | See what broke, why, and the test that now holds it |
+| [Fixes](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag+label%3Afix) | Reference | See what broke, why, and the test that now holds it |
 | [Write-ups](learning/README.md) | Explanation | Read what each finished part built and taught |
 
 ---

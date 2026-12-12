@@ -7,7 +7,7 @@ Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagr
 device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and
 `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
 tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
-[the work log](../../docs/work-log.md), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+[the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md

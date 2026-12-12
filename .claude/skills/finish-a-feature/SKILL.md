@@ -1,15 +1,15 @@
 ---
 name: finish-a-feature
-description: Closes a part, a cleanup or a child of a parent in Nagwag's repository on its last step. Use when a Nagwag plan's last step is reached or its done-when is met, before the pull request that finishes the work. Holds when a part counts as done, the bench proof for a hardware part, the list it finishes by with its work-log rows, the docs of every project it touched, the hosts.md check, the write-up and its skills, and the plan folded and deleted.
+description: Closes a part, a cleanup or a child of a parent in Nagwag's repository on its last step. Use when a Nagwag plan's last step is reached or its done-when is met, before the pull request that finishes the work. Holds when a part counts as done, the bench proof for a hardware part, the list it finishes by with its GitHub issues, the docs of every project it touched, the hosts.md check, the write-up and its skills, and the plan marked Done.
 ---
 
 # Finish a feature
 
-The part's *Done when* is met. This closes it, so the work log, the docs and the code agree again. Five stops come
+The part's *Done when* is met. This closes it, so the GitHub issue, the docs and the code agree again. Five stops come
 first.
 
-1. **All of the list goes in the same commit**, so the work log, the docs and the code never drift apart. Nothing
-   is left for a later tidy-up.
+1. **Keep the repository changes together.** Verify the GitHub updates separately before reporting completion.
+
 2. **A part is done only when all four hold** ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8): its done-when is
    met, its tests pass, its docs match the code, and Louis has read its write-up. A hardware part is also proved on
    the bench, with each difference from its pretend twin written down (his answer of 5 December 2026).
@@ -24,14 +24,14 @@ first.
 A cleanup (`NCL`) finishes by the same list, and so does each child of a parent (`N4.1`). A fix finishes by
 [`/fix-a-bug`](../fix-a-bug/SKILL.md)'s own list.
 
-1. **The work log:** in [docs/work-log.md](../../../docs/work-log.md), delete the part's open row, add its done row
-   (id, date, what in a few words) to the done table, newest first, and change the counts above, both columns. The
-   framework's `WorkLogTests` holds the counts; here they are checked by hand until part 2 brings the tests.
+1. **The issue.** After all completion checks pass, record the date and evidence in the linked work file,
+   close the issue and verify Done on the board.
+
 2. **The bench**, for a hardware part: the done-when is checked on the bench as well as in the tests. Each way the
    real device differed from its pretend twin is written down, in the write-up and in the project's design doc
    ([decision record 0001][n0001]). A part the bench needs and doesn't have is said, never bought. The differences
    come from what the bench steps wrote down or from Louis, never from a data sheet or a guess. With none on
-   record, stop and ask him before the work log changes; "no differences" is written only on his word.
+   record, stop and ask him before the GitHub issue changes; "no differences" is written only on his word.
 3. **Measure:** for a part that changes cost or quality, run its eval on Louis's go, and the write-up names the run
    and its numbers. Until a part brings Nagwag's evals, the write-up says plainly that no eval measured it.
 4. **The docs of every project it touched** (Louis, 2026-11-13): list the projects the part's commits changed
@@ -58,12 +58,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    it, for Louis to read afterwards. It opens with its overview picture, drawn from its JSON, and its files go into
    `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. The framework's
    `WriteUpsTests` holds that a done row has its write-up; here it is checked by hand until part 2 brings the tests.
-9. **Fold and delete** (Louis, 2026-10-28), as [docs.md](../../rules/docs.md) holds it: move what lasts in the
-   plan into a decision record (on Louis's yes only), its project's design doc or the write-up, and any open item
-   into the work log's open table; then delete the plan file and its pictures in the pull request that finishes the
-   work, with `git rm`. If the session refuses it, stop and give Louis the command; the commit waits until they
-   are gone. Plans are listed only in the work log, so there is no index row to remove. The work log's done row
-   (item 1) is what stays.
+9. **Keep the plan.** Move lasting details to the project doc, write-up or a decision record Louis approves.
+   Give outstanding work separate Nagwag tasks. Mark only the finished plan Done in the private nagwag/docs folder.
+
 10. **Out to the framework** (Louis's pick, 6 December 2026, "List at each part, move at the end"): look at what
     the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
     N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
@@ -75,7 +72,7 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
 Show Louis each, with what it found:
 
 - the four of stop 2, one by one, and for a hardware part the bench and its differences;
-- the counts in the work log add up to its rows, and every done part has its write-up;
+- each completed Nagwag task has its write-up and the right completion date,
 - the `hosts.md` check of item 5;
 - `main` merged in, then the full suite of unit tests passing, once part 2 brings them; until then, each item of
   the way of working's
@@ -100,7 +97,7 @@ closed it.
   plan's end and the write-ups
 - [The framework's ADR 0013][f0013], why a done plan is deleted, and [ADR 0134][f0134], an eval run
 - [Decision record 0001][n0001], the pretend twin, [record 0015][n0015], the framework only as packages, and [repo-map.md](../../rules/repo-map.md), the `hosts.md` check
-- [The work log](../../../docs/work-log.md), [the write-ups](../../../docs/learning/README.md) and
+- [The work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), [the write-ups](../../../docs/learning/README.md) and
   [Nagwag's goal](../../../docs/GOAL.md)
 - The framework's [finish-a-feature](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/finish-a-feature/SKILL.md),
   rewritten here

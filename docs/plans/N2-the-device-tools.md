@@ -1,5 +1,7 @@
 # N2: the device tools and their pretend devices
 
+> Historical reference. Read and update the [current plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N2-the-device-tools-and-their-pretend-devices-c8d4c18f.md) in the private planning repository.
+
 6 December 2026. Approved by Louis on 6 December 2026: "approved". It is part 2 of [the plan](nagwag-plan.md), and a parent of five children, each with its own plan, branch, pull request, done-when and write-up. N2.1 is built, and N2.2 is cut in two, N2.2.1 and N2.2.2. N2.2.1 was reopened on 6 December as the complete camera unit, a parent of seven children, with PR 29 its first partial delivery; you approved its plan on 7 December. Each other child's is written when it starts, from the code as it stands that day.
 
 ![N2 at a glance](diagrams/N2-the-device-tools.svg)

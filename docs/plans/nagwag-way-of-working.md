@@ -1,5 +1,7 @@
 # Nagwag: the repository's way of working
 
+> Historical reference. Read and update the [current plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-repository-s-way-of-working-b46387aa.md) in the private planning repository.
+
 This is the plan for giving Nagwag's repository the framework's way of working as its own: the skills, the rules, a `CLAUDE.md`, a goal, the decision records, the work log and the architecture docs. Louis approved it with the plan on 5 December 2026, and nothing in it is built yet. It is part 0 of [the plan](nagwag-plan.md), widened.
 
 ## The short version

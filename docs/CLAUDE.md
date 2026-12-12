@@ -4,17 +4,17 @@
 
 Nagwag is a night watcher a home, a farm or a business can trust: hardware and software built on the louis-agent
 framework. Louis is a software engineer learning to become an AI engineer, and Nagwag is where the framework meets
-the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](plans/nagwag-plan.md).
+the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md).
 
 1. **Louis drives the code.** Implement only what Louis asks for, one step at a time; planning, reviews and learning
    write-ups happen in the Claude project, so don't start the next part on your own.
 2. **Small steps, small parts.** Each step is one commit with its test, small enough to review in about ten
    minutes. A part holds at most about ten steps; anything bigger is a parent with dotted children (`N4.1`), each
    its own plan, branch, pull request to `main`, done-when and write-up, so `main` moves every few days.
-3. **Plan first, and keep the plan.** Before the first step, the plan Louis approved is saved to [plans/](plans/)
-   and committed on its branch; it changes only under *Approved during the build*. Every plan names the model and
-   the effort for each kind of work (Louis, 5 December 2026). When the work is done the plan goes: its lasting parts
-   move to a decision record, a project doc or a write-up, and the file is deleted.
+3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
+   Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
+   Move lasting decisions into approved records, project docs or write-ups and mark the plan Done.
+
 4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
@@ -28,8 +28,10 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    the same change. A part is done when its done-when is met, its tests pass, its docs match the code and Louis has
    read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
    written down (his answer of 5 December 2026).
-9. **Source of truth:** [the work log](work-log.md) (what's next and what's done), [plans/](plans/) (how we're
-   building it now), [fixes/](fixes/README.md) (what broke and why), [projects/](projects/README.md) (how each
+9. **Source of truth.** [Nagwag planning](https://github.com/bosbevk/louis-planning/tree/main/nagwag) holds plans and history.
+   For N2.2.1.2.4 read [exposure](https://github.com/bosbevk/louis-planning/issues/26) and its parent plan.
+   Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
+   Git holds [projects/](projects/README.md) (how each
    project works), [architecture/](architecture/README.md) (how the whole is laid out) and [adr/](adr/README.md)
    (why). Update them rather than duplicating them.
 10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
@@ -183,4 +185,4 @@ over from the framework, rewritten for Nagwag.
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
-[Docs index](README.md) · [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)
+[Docs index](README.md) · [The plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)

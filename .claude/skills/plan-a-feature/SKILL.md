@@ -1,6 +1,6 @@
 ---
 name: plan-a-feature
-description: Writes, changes or finishes a plan for a part, a fix or a cleanup in Nagwag's repository. Use before the first step of a part, a cleanup or a fix of more than one step, when Louis asks for a plan, when a plan grows past ten steps, or when he approves a change during the build. Holds the research first, Nagwag's own questions (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), where the plan goes, its sections and pictures, and its row in the work log.
+description: Writes, changes or finishes a plan for a part, a fix or a cleanup in Nagwag's repository. Use before the first step of a part, a cleanup or a fix of more than one step, when Louis asks for a plan, when a plan grows past ten steps, or when he approves a change during the build. Holds the research first, Nagwag's own questions (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), where the plan goes, its sections and pictures, and its task in GitHub Issues.
 ---
 
 # Plan a feature
@@ -63,19 +63,15 @@ will confirm it.
 
 ## Where the plan goes
 
-One file in `docs/plans/`, named for what it plans: `Nn-name.md` for a part (`N0.3-the-build-loop.md` for a
-child), `NFXn-name.md` for a fix, `NCLn-name.md` for a cleanup. A one-step fix has no plan.
-
-A part or child that already has a row in the work log keeps that id, as part 2 keeps `N2` or a child of it. Only
-new work takes the next free number of its kind, and a number the plan names with no row yet is not free. Take it
-from `docs/work-log.md` on `origin/main`, after `git fetch origin main`, since another branch may have taken one
-since this clone was made. A plan drafted in the
-project's files takes its id the same way, so two plans never share one.
+Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
+Reuse the issue. Check reserved numbers in parent plans before taking the next N, NFX or NCL number.
+Label new issues nagwag and the work kind. Add them to Project 1. A one-step fix needs only its issue.
+Save other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
 [`/ship-it`](../ship-it/SKILL.md).
 
-The plan is saved and committed on that branch before step 1, so it is in the same pull request as the work.
+After Louis approves, set the plan to Approved before step 1. Set the board item and plan In Progress when work starts.
 
 ## What it holds
 
@@ -84,8 +80,7 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 1. **Context.** Why now, and what Louis asked for, in his own words. Under it, *What was looked up*, with each
    source, and *Not confirmed*, with the step that will confirm each.
 2. **Design.** What changes and why. It always has these:
-   - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), each a JSON in `diagrams/` beside
-     the plan, drawn by Nagwag's own tool, as `docs.md` says. Use [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
+   - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), with JSON in the branch diagram folder, drawn by Nagwag's own tool, as `docs.md` says. Use [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
      for how. No doc holds Mermaid. A picture too big to read is split in two. The
      overview is always drawn. Each of the other four is drawn when the plan changes what it shows, and one left
      out is named in a line that says why, so he can ask for it.
@@ -120,15 +115,12 @@ A design choice the plan would have to make is put to Louis before the plan is w
 
 ## The records that go with it
 
-Plans are listed in the work log only (Louis's pick, 6 December 2026). There is no index of plans.
-
-- Its row in the work log's open table, [docs/work-log.md](../../../docs/work-log.md), linking the plan, the count
-  in that table's heading, and its kind's Open count in the counts table at the top. A parent's row says how many
-  children it has and names them, and each child gets its own open row when the parent is written.
+Give each child its own task and link it to its parent. Keep diagram JSON and SVG in `docs/plans/diagrams/`
+and link them from the plan. Give reviewers the page URL, revision time, complete text and pictures.
 
 ## When the work is done
 
-The plan is deleted in the pull request that finishes its work. Before that, its lasting parts move: a decision
+Mark the plan Done and keep its history. First move what lasts, including any decision
 that later work must follow into a decision record, which needs Louis's approval before it is written, the rest
 into the project's design doc or the write-up.
 
