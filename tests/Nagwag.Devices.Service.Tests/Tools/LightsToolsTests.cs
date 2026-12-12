@@ -226,11 +226,12 @@ public sealed class LightsToolsTests
     /// asked, the caller reads the gate's one fixed failure, and the gate logs once, as a warning, which output and
     /// which action: "on" let in as the off, and "off" let in as the on.
     /// </summary>
-    [TestCase(LightsOutput.On, DeviceAction.InfraredLightsOff)]
-    [TestCase(LightsOutput.Off, DeviceAction.InfraredLightsOn)]
+    [TestCase(LightsOutput.On, DeviceAction.InfraredLightsOff, "infrared_lights_off")]
+    [TestCase(LightsOutput.Off, DeviceAction.InfraredLightsOn, "infrared_lights_on")]
     public async Task AnArgumentThatIsNotTheAdmittedAction_NeverReachesTheDriver(
         LightsOutput output,
-        DeviceAction admitted)
+        DeviceAction admitted,
+        string admittedText)
     {
         // Behind the real gate, which lets the call in for its own output, a filter gives it the other action.
         await using var rig = await LightsRig.StartAsync(next => (call, token) =>
@@ -242,7 +243,7 @@ public sealed class LightsToolsTests
 
         var result = await rig.CallAsync(output);
 
-        var mismatch = new NotTheAdmittedActionHoles(output.Wire(), admitted.ToString());
+        var mismatch = new NotTheAdmittedActionHoles(output.Wire(), admittedText);
         var defect = new InvalidOperationException(MessageText.Format(LightsMessage.NotTheAdmittedAction, mismatch));
         var failed = new ToolFailedHoles(Tool, DiagnosticText.From(defect));
         Assert.Multiple(() =>

@@ -80,7 +80,7 @@ public sealed class LightsTools
 
         if (admitted != ToolActions.For(output))
         {
-            var mismatch = new NotTheAdmittedActionHoles(output.Wire(), admitted.ToString());
+            var mismatch = new NotTheAdmittedActionHoles(output.Wire(), admitted.Wire());
             throw new InvalidOperationException(MessageText.Format(LightsMessage.NotTheAdmittedAction, mismatch));
         }
 

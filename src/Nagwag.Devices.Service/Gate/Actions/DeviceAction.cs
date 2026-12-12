@@ -1,3 +1,5 @@
+using LouisAgent.Choices;
+
 namespace Nagwag.Devices.Service.Gate.Actions;
 
 /// <summary>
@@ -8,26 +10,26 @@ namespace Nagwag.Devices.Service.Gate.Actions;
 public enum DeviceAction
 {
     /// <summary>Turns the camera to face a pan angle.</summary>
-    CameraSetPan,
+    [WireName("camera_set_pan")] CameraSetPan,
 
     /// <summary>Tilts the camera to face a tilt angle.</summary>
-    CameraSetTilt,
+    [WireName("camera_set_tilt")] CameraSetTilt,
 
     /// <summary>Takes one picture.</summary>
-    CameraCaptureFrame,
+    [WireName("camera_capture_frame")] CameraCaptureFrame,
 
     /// <summary>Reads the radar and the heat sensor.</summary>
-    MotionGetPresence,
+    [WireName("motion_get_presence")] MotionGetPresence,
 
     /// <summary>Finds the warm places on the thermal sensor's grid.</summary>
-    ThermalGetHotspots,
+    [WireName("thermal_get_hotspots")] ThermalGetHotspots,
 
     /// <summary>Says one short utterance aloud.</summary>
-    AudioSpeak,
+    [WireName("audio_speak")] AudioSpeak,
 
     /// <summary>Switches the infrared lights on.</summary>
-    InfraredLightsOn,
+    [WireName("infrared_lights_on")] InfraredLightsOn,
 
     /// <summary>Switches the infrared lights off.</summary>
-    InfraredLightsOff
+    [WireName("infrared_lights_off")] InfraredLightsOff
 }
