@@ -31,6 +31,13 @@ it runs until it finds the folder holding `Nagwag.slnx`, and that's the reposito
 it finds none, says so with the folder it started from, and exits 1. Under its `docs` folder it
 finds every folder called `diagrams`, at any depth, and takes every `.json` file in them, in order of path.
 
+A plan's pictures don't live in this repository: they sit beside the plan in the private planning repository. So
+the tool can be given another folder to draw instead, with `--docs <folder>`, as in
+`dotnet run --project src/Nagwag.DocDiagrams -- --docs ../louis-planning/nagwag/docs`. A relative folder is taken
+from where the tool runs, and its pictures are named from the folder's parent, so they read `docs/diagrams/…` the way
+Nagwag's own do. `--docs` with no folder after it, and a folder that doesn't exist, are each refused with their own
+text, naming the folder, and the run exits 1 before it draws anything. `--check` works the same with a given folder.
+
 ### 2. Drawing one
 
 For each JSON, `DiagramSync.Sync` reads it with the framework's `DiagramReader` and draws it in the docs' frame,
@@ -58,11 +65,12 @@ when any picture was stale or couldn't be drawn, and 0 otherwise. So a clean che
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Finds the root, runs every picture, reports each and the counts, and sets the exit code |
+| `Program.cs` | Asks `DrawnFolder` which folder to draw, runs every picture, reports each and the counts, and sets the exit code |
+| `DrawnFolder.cs` | The folder the tool draws, and the folder its pictures are named from: Nagwag's `docs/` found upward, or the folder given with `--docs`, refusing a missing or absent one |
 | `DiagramSync.cs` | Finds the pictures' JSON under `docs/`, and draws and compares one, writing it unless it's a check |
 | `SyncOutcome.cs` | What happened to one picture: written, unchanged or stale |
-| `Messages/DocDiagramsUserText.cs` | The tool's five texts, each a `[Description]` filled by the framework's `MessageText.Format` |
-| `Messages/Holes/` | One record for each text's holes: `WrittenHoles`, `StaleHoles`, `UnreadableHoles`, `NoSolutionHoles`, `SummaryHoles` |
+| `Messages/DocDiagramsUserText.cs` | The tool's seven texts, each a `[Description]` filled by the framework's `MessageText` |
+| `Messages/Holes/` | One record for each text's holes: `WrittenHoles`, `StaleHoles`, `UnreadableHoles`, `NoSolutionHoles`, `NoDocsFolderHoles`, `SummaryHoles` |
 
 ## Configuration
 
@@ -83,12 +91,14 @@ to one already on the feed.
 
 ## Tests
 
-It has none yet. Nagwag's first tests come with part 2, so until then the tool is checked by hand in each review that
-touches a picture: a run of `-- --check` that ends "0 stale, 0 that can't be drawn".
+`tests/Nagwag.DocDiagrams.Tests` holds `DrawnFolderTests`: the default folder found upward, no repository above, a
+given folder and a relative one, and the two refusals, `--docs` with no folder and a folder that doesn't exist, each
+with a case beside it that must pass. The drawing itself is still checked by hand in each review that touches a
+picture: a run of `-- --check` that ends "0 stale, 0 that can't be drawn".
 
 ## Limits and plans
 
-It draws only under `docs/`, and only JSON in a folder named `diagrams`. Whether a cloud thread can restore from the
+It draws only under `docs/`, or under the folder given with `--docs`, and only JSON in a folder named `diagrams`. Whether a cloud thread can restore from the
 framework's feed hasn't been tried yet. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

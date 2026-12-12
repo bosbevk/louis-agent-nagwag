@@ -23,6 +23,13 @@ public enum DocDiagramsUserText
     [Holes(typeof(NoSolutionHoles))]
     NoSolution,
 
+    [Description("--docs needs a folder after it: the folder whose pictures are drawn.")]
+    NoDocsValue,
+
+    [Description("{Folder} doesn't exist: give --docs a folder that does.")]
+    [Holes(typeof(NoDocsFolderHoles))]
+    NoDocsFolder,
+
     [Description("{Written} written, {Unchanged} unchanged, {Stale} stale, {Failed} that can't be drawn.")]
     [Holes(typeof(SummaryHoles))]
     Summary

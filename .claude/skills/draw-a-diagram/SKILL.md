@@ -33,7 +33,9 @@ a kind you have not written in this session.
    - `classes`: the types of a project and how they relate.
 2. **Draw it.** `dotnet run --project src/Nagwag.DocDiagrams`, from anywhere in the repository. It draws every
    picture under `docs/` whose SVG differs from its JSON, names each one it writes, and names a JSON it can't
-   read with the reason.
+   read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
+   `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
+   which draws the folder it is given; `--check` works after it the same way.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that

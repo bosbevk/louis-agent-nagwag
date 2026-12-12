@@ -89,6 +89,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # btrfs, ext with a journal) and a target that isn't a full
                                # path or ends in TemporarySuffix, ".saving"
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
+                               # or, given --docs <folder>, that folder's, as a plan's in
+                               # the planning repository; its .Tests, the folder it draws
 tests/                         # one test project per project in src/; today the storage's
                                # .Tests, its Linux calls and folder against the kernel's own
                                # answers and the journal_task table, and each replace stage

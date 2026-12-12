@@ -115,8 +115,10 @@ A design choice the plan would have to make is put to Louis before the plan is w
 
 ## The records that go with it
 
-Give each child its own task and link it to its parent. Keep diagram JSON and SVG in `docs/plans/diagrams/`
-and link them from the plan. Give reviewers the page URL, revision time, complete text and pictures.
+Give each child its own task and link it to its parent. A plan's pictures sit beside it in the planning
+repository's `nagwag/docs/diagrams/`, drawn from Nagwag's checkout with
+`dotnet run --project src/Nagwag.DocDiagrams -- --docs ../louis-planning/nagwag/docs` and checked with `--check`
+after it, and are linked from the plan. Give reviewers the page URL, revision time, complete text and pictures.
 
 ## When the work is done
 

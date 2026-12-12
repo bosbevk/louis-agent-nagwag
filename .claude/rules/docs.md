@@ -93,7 +93,9 @@ the records, links, and how big a file that Claude loads may be.
 
 ## The docs that have a lifecycle
 
-- **A plan** lives in bosbevk/louis-planning under nagwag/docs. Louis approves it before step 1. A
+- **A plan** lives in bosbevk/louis-planning under nagwag/docs, its pictures beside it in `nagwag/docs/diagrams/`,
+  drawn from Nagwag's checkout with `dotnet run --project src/Nagwag.DocDiagrams -- --docs
+  ../louis-planning/nagwag/docs`. Louis approves it before step 1. A
   change Louis approves during the build goes under *Approved during the build*. It holds at most about ten
   steps (Louis, 2026-10-28). Bigger work is a parent with dotted children (`N4.1`), each with its own plan,
   branch, PR, done-when and write-up, so `main` moves every few days. Mark the plan Done after its lasting parts are in a decision record, a project doc or a write-up. It is written
