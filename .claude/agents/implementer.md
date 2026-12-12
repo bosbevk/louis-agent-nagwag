@@ -45,6 +45,11 @@ Rider's `reformat_file`. Rider's tools come first for what they cover: a rename 
 search-and-replace; a file changes by an edit, never a script (the framework's ADR 0052). When Rider isn't
 connected, say so and use `dotnet` and plain edits.
 
+Every command you run ends on its own, because one that hangs freezes you: you hand back only once, so a message
+sent to you afterwards is never answered (Louis's pick, 12 December 2026, after two hung calls in N2.2.1.2.4 step 5).
+Never run a command in the background. Never run one that reads its input, such as `python -` with no heredoc or a
+bare `cat`. Give every shell call a timeout. Change code with Edit and Write, never with a script.
+
 You run in the main checkout, on the branch the session that started you is on, and that session waits while you
 work. Change only the files the step needs. Never commit, stage, stash, reset, switch, check out, merge or push, and
 never touch a file outside the step, such as a local change that was there before you.
