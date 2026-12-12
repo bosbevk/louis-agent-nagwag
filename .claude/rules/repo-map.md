@@ -24,7 +24,11 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # CameraFrame; and
                                # Presence/, Thermal/, Speech/ and Lights/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
-                               # that isn't finite; Health/, each part's health, and in
+                               # that isn't finite, and for the lights their values,
+                               # LightsOutput, LightsReading of two Measurements and
+                               # LightsSample, with the reply on the wire, LightsReply of
+                               # two MeasurementReplys, in Lights/Reporting/;
+                               # Health/, each part's health, and in
                                # Health/Reporting/ the device's whole HealthReply, with its
                                # Readiness, its HeldWork, whose WorkFailure is a code,
                                # and its Monitoring, each a MonitoringFault of a
@@ -48,8 +52,8 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
                                # small port, referencing the contract and Nagwag.Storage
                                # (N2.2.1.2.3); today InfraredLights/Hardware/, the lights'
-                               # port ILightsHardware with its LightsLimits, LightsReading
-                               # of two Measurements, and LightsOutput; and the lights'
+                               # port ILightsHardware with its LightsLimits, over the
+                               # contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
                                # (History/), its notes (Notes/), its safety loop and
                                # watchdog (Loop/), its trips (Protection/) and its

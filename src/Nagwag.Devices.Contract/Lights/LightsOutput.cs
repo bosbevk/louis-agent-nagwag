@@ -1,11 +1,13 @@
-namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using LouisAgent.Choices;
+
+namespace Nagwag.Devices.Contract.Lights;
 
 /// <summary>The lights' output, as switched or as read back.</summary>
 public enum LightsOutput
 {
     /// <summary>Dark.</summary>
-    Off,
+    [WireName("off")] Off,
 
     /// <summary>Lit.</summary>
-    On
+    [WireName("on")] On
 }

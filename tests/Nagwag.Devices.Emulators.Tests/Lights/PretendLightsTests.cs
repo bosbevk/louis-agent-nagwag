@@ -1,4 +1,4 @@
-using Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Emulators.Lights;
 
 namespace Nagwag.Devices.Emulators.Tests.Lights;
@@ -9,7 +9,9 @@ namespace Nagwag.Devices.Emulators.Tests.Lights;
 /// </summary>
 public sealed class PretendLightsTests
 {
-    /// <summary>A stuck output stays lit through an off, reads back on and draws its current, until the inhibit.</summary>
+    /// <summary>
+    /// A stuck output stays lit through an off, reads back on and draws its current, until the inhibit.
+    /// </summary>
     [Test]
     public async Task AStuckOutput_IgnoresOff_UntilTheInhibit()
     {

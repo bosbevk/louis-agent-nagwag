@@ -64,7 +64,8 @@ zero or at or above the current limit.
 
 ### 4. A reading is a number or nothing
 
-`LightsReading` holds the current and the board's temperature, each a `Measurement`. A measurement is a finite
+`LightsReading` holds the current and the board's temperature, each a `Measurement`, both in the contract's
+`Lights/` with `LightsOutput`, since the device service reads them too. A measurement is a finite
 number or not measured at all, never a null and never NaN: `Measurement.Of` refuses a number that isn't finite. One
 that wasn't measured is neither above nor below any limit, and asking its value throws, so the driver can't mistake
 "no reading" for "cool".
@@ -324,9 +325,6 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | --- | --- |
 | `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()` |
 | `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together |
-| `InfraredLights/Hardware/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
-| `InfraredLights/Hardware/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
-| `InfraredLights/Hardware/LightsOutput.cs` | `Off` or `On`, as switched or read back |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, the heat and exposure holds, and `ThrowUnlessOnMayGoAhead` |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime` and `LastBoardCelsius` |
@@ -357,9 +355,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 
 ## Tests
 
-`Nagwag.Devices.Drivers.Tests` holds `MeasurementTests`, that NaN and either infinity are refused, naming `value`,
-that a reading not taken is neither above nor below a limit and has no value, and that a reading compares strictly;
-and `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
+`Nagwag.Devices.Drivers.Tests` holds `LightsLimitsTests`, that a clearing temperature at the trip, a stale age too short, a trip count of zero and a
 current limit of zero are each refused, naming the limit, as are a dark current of zero and one at the current limit.
 The driver's own tests sit in folders that mirror its source: `Protection/` for the dark check, over-current, heat
 and exposure, `Commissioning/` for recommissioning and its commit, `Loop/`

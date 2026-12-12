@@ -166,7 +166,19 @@ and until the program ends, waiting for no other call, so a stop or a refused st
 something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at the
 start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor
-its raw readings nor its limits; they stay with the driver.
+its limits; they stay with the driver.
+
+The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
+`Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
+`Measurement`: a finite number or not measured at all, never a null and never NaN, so `Measurement.Of` refuses a
+number that isn't finite, and asking an unmeasured one for its value throws, so nobody mistakes "no reading" for
+"cool". `LightsSample` is a reading with the UTC moment it was read, so whoever holds it can tell how old it is.
+
+A `Measurement` can't go on the wire as it is: a missing number would read as zero. So in `Lights/Reporting/`, as
+the device's health sits in `Health/Reporting/`, `MeasurementReply` says in so many words whether the reading was
+taken, and carries the number only when it was: a number without the flag, the flag without a number and a number
+that isn't finite are all refused, and `MeasurementReply.Of` asks the measurement whether it was taken before it asks
+its number. `LightsReply` is the two of them and the time, made from a sample with `LightsReply.Of`.
 
 ### 8. Every part says how it is doing
 
@@ -309,6 +321,12 @@ This is the place to look things up.
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
 | `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
+| `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
+| `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
+| `Lights/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
+| `Lights/LightsSample.cs` | A `LightsReading` with `ReadAtUtc`, the UTC moment it was read |
+| `Lights/Reporting/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
+| `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
@@ -349,6 +367,11 @@ real driver keep the same one. Nothing here may reference another project of Nag
 ## Tests
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
+In `Lights/`, `MeasurementTests` holds that NaN and either infinity are refused, naming `value`, that a reading not
+taken is neither above nor below a limit and has no value, and that a reading compares strictly; `LightsOutputTests`
+holds that the two outputs travel as `off` and `on`; and in `Lights/Reporting/`, `MeasurementReplyTests` holds the
+three refusals and both cases of `Of`, and `LightsReplyTests` that a reply made from a sample keeps both numbers, a
+reading not taken and the time, and reads back from JSON the same.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the six travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.

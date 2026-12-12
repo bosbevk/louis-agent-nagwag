@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 
 namespace Nagwag.Devices.Emulators.Lights;
@@ -29,10 +30,12 @@ public sealed class PretendLightsHardware : ILightsHardware
     private bool _measuresTemperature = true;
 
     /// <summary>
-    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's 85 °C.
+    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
+    /// 85 °C.
     /// </summary>
     public static LightsLimits ProvisionalLimits { get; } = new(
-        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60),
+        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
+        clearingHold: TimeSpan.FromSeconds(60),
         tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
         samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(2),
         staleAge: TimeSpan.FromSeconds(5));
@@ -67,7 +70,9 @@ public sealed class PretendLightsHardware : ILightsHardware
             _drawAmps = amps;
     }
 
-    /// <summary>Sticks the output on from now on, as a shorted switch: off is ignored, and only the inhibit darkens it.</summary>
+    /// <summary>
+    /// Sticks the output on from now on, as a shorted switch: off is ignored, and only the inhibit darkens it.
+    /// </summary>
     public void StickOn()
     {
         lock (_gate)
@@ -138,7 +143,9 @@ public sealed class PretendLightsHardware : ILightsHardware
             _switchedOn = _stuckOn || output == LightsOutput.On;
     }
 
-    /// <summary>What the board reads at this moment: its draw while it gives light, and any leak while it doesn't.</summary>
+    /// <summary>
+    /// What the board reads at this moment: its draw while it gives light, and any leak while it doesn't.
+    /// </summary>
     private LightsReading ReadNow()
     {
         lock (_gate)

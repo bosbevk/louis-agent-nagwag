@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
+namespace Nagwag.Devices.Contract.Lights;
 
 /// <summary>What the lights' hardware reads at one moment: the current it draws and the board's temperature.</summary>
 public sealed record LightsReading(Measurement CurrentAmps, Measurement BoardCelsius)

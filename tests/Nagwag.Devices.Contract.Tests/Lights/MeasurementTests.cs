@@ -1,6 +1,6 @@
-using Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using Nagwag.Devices.Contract.Lights;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Hardware;
+namespace Nagwag.Devices.Contract.Tests.Lights;
 
 /// <summary>
 /// A reading is a finite number or not measured, and one not measured is never above or below anything.
