@@ -93,9 +93,11 @@ reach on that axis, so it never widens what the camera can do. That a device's l
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
-`ICamera` is a camera on a two-axis mount that takes pictures. It extends `IAimMount`, so one camera object does both, and
-adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
-taken, the way an aim completes only once the motor has stopped.
+`ICamera` is a camera on a two-axis mount that takes pictures. It extends `IAimMount`, so one camera object does both,
+and adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
+taken, the way an aim completes only once the motor has stopped. `ReadSceneLightAsync` judges how lit the scene is from
+one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
+unknown, never an exception; only a module that can't give a frame fails, as a capture does.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
 driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
@@ -312,7 +314,8 @@ This is the place to look things up.
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount` and `CaptureAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |

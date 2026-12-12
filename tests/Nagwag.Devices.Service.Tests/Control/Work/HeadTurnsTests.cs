@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;

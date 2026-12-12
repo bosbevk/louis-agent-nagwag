@@ -33,4 +33,8 @@ internal sealed class UncheckableCamera : ICamera
     /// <inheritdoc />
     public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
         _camera.CaptureAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>
+        _camera.ReadSceneLightAsync(cancellationToken);
 }

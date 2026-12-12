@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;

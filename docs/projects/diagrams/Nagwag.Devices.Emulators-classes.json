@@ -14,7 +14,9 @@
           "+Reach = -35 to 35 on each axis",
           "+Show(fileName)",
           "+AimAtAsync(aim, token)",
-          "+CaptureAsync(token)"
+          "+CaptureAsync(token)",
+          "+Scene, SceneReads",
+          "+ReadSceneLightAsync(token)"
         ]
       },
       {
@@ -23,7 +25,8 @@
         "kind": "interface",
         "members": [
           "extends IAimMount",
-          "+CaptureAsync(token)"
+          "+CaptureAsync(token)",
+          "+ReadSceneLightAsync(token)"
         ]
       },
       {

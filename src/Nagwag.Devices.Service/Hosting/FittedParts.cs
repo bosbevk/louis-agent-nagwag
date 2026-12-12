@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;

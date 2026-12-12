@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Control;

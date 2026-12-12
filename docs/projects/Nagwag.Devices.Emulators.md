@@ -30,7 +30,9 @@ and last the lights' hardware. The table after it is the place to look things up
 `PretendCamera` keeps the contract's `ICamera`, a camera that aims on two axes and takes pictures. It starts at
 home, pan and tilt both at 0, and keeps the aim it faces in memory as one value. When you aim it, it faces the new
 pan and tilt at once, both together: no motor, no travel time, and no moment where a reader sees one axis moved and
-not the other.
+not the other. It judges the scene's light as a test sets it in `Scene`, unknown until then, and counts each read it
+answers in `SceneReads`. A read whose token is already cancelled gets no answer and isn't counted, and with its
+camera module failed a read fails naming the module, as a picture does, while a failed head alone still reads.
 
 Martin Fowler calls this a fake in [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html): a
 working object that takes a shortcut. Here the shortcut is an aim in memory instead of a motor. It isn't a
@@ -172,7 +174,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
@@ -223,14 +225,17 @@ kept.
 
 For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
 failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
-refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan
-fails naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its
-module failed a picture fails naming the module and the reason, while a camera with only its head failed still takes
-one. `PretendPresenceSensorTests` holds that the radar and the heat sensor answer apart, that the radar failed leaves
-the heat sensor ok, and that the speaker's health is refused. It also holds that the radar reaches 5 metres, and that
-a reading past the reach is still read as it was set. The thermal sensor's and the speaker's tests hold that each
-answers ok, then the failure a test set, and that once failed each fails its call naming itself and the reason: the
-thermal sensor though a test had it sense someone and set it only degraded, and the speaker keeping nothing as said.
+refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan fails
+naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its module
+failed a picture fails naming the module and the reason, while a camera with only its head failed still takes one.
+`PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is what a read answers and
+changes the next answer when set again, each read is counted, with its module failed a read fails naming the module
+while a failed head alone does not, and a read already cancelled throws and isn't counted. `PretendPresenceSensorTests`
+holds that the radar and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the
+speaker's health is refused. It also holds that the radar reaches 5 metres, and that a reading past the reach is still
+read as it was set. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
+and that once failed each fails its call naming itself and the reason: the thermal sensor though a test had it sense
+someone and set it only degraded, and the speaker keeping nothing as said.
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader

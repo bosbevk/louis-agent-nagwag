@@ -2,8 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tools;
 
-namespace Nagwag.Devices.Service.Tools;
+namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>
 /// Knows what one camera is busy with, a turn or a picture, so it does one job at a time. A job takes the camera

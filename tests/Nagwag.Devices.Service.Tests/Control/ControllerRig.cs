@@ -8,6 +8,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;

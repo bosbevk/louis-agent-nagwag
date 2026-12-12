@@ -31,6 +31,9 @@ public enum CameraToolMessage
     [Description("The camera is taking a picture. Ask again once it has taken it.")]
     CameraCapturing,
 
+    [Description("The camera is judging how light the scene is. Ask again once it has finished.")]
+    CameraReadingScene,
+
     [Description("The camera's state changed after this call was let in, so the camera wasn't asked. Ask again.")]
     StateChanged,
 

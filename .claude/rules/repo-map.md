@@ -21,7 +21,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # AimAngles within its Reach, an AimReach of two AngleRanges,
                                # and AimAxis, the two axes;
                                # a camera on one that takes pictures, ICamera, as a
-                               # CameraFrame; and
+                               # CameraFrame, and judges the scene's light, SceneLight; and
                                # Presence/, Thermal/, Speech/ and Lights/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
                                # that isn't finite, and for the lights their values,
@@ -43,7 +43,8 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
                                # today the pretend camera, PretendCamera, which aims at once,
                                # refuses past its reach of -35 to 35 on each axis, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest; the pretend presence sensor, thermal
+                               # their manifest, and answers the scene's light a test sets;
+                               # the pretend presence sensor, thermal
                                # sensor and speaker, in their own folders; and
                                # Events/PretendEventFlow, the board's word as a test sends it,
                                # with a connection a test can drop or hold down; and
@@ -71,7 +72,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Hosting/Qualification/), the orderly stop
                                # (Hosting/Stopping/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
-                               # (Control/), gate (Gate/) and the lights' fitting, log
+                               # (Control/), the camera's one job at a time (Camera/),
+                               # gate (Gate/) and the lights' fitting, log
                                # and inhibit (Lights/);
                                # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md

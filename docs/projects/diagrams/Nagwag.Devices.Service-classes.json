@@ -291,9 +291,9 @@
         "name": "CameraJob",
         "kind": "record",
         "members": [
-          "+Capture",
+          "+Capture, ReadScene",
           "+AimAt(aim), Move(axis, degrees)",
-          "Aiming(aim), Moving(axis, degrees), Capturing"
+          "Aiming(aim), Moving(axis, degrees), Capturing, ReadingScene"
         ]
       },
       {
@@ -311,7 +311,8 @@
         "kind": "interface",
         "members": [
           "extends IAimMount: Aim, Reach, AimAtAsync",
-          "+CaptureAsync(token)"
+          "+CaptureAsync(token)",
+          "+ReadSceneLightAsync(token)"
         ]
       },
       {

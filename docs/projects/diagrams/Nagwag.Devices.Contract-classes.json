@@ -42,7 +42,8 @@
         "kind": "interface",
         "members": [
           "+CaptureAsync(token): CameraFrame",
-          "  completes once the picture is taken"
+          "  completes once the picture is taken",
+          "+ReadSceneLightAsync(token): SceneLight"
         ]
       },
       {

@@ -1,12 +1,13 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
-namespace Nagwag.Devices.Service.Tests.Tools;
+namespace Nagwag.Devices.Service.Tests.Camera;
 
 /// <summary>
 /// The camera taken under a ticket: one of the state now takes it, one from an earlier state is refused before the
@@ -127,6 +128,27 @@ public class CameraWorkTests
 
         Assert.That(taken, Is.False);
         Assert.That(refusal, Is.EqualTo(AimingRefusal(new AimAngles(20, -10))));
+    }
+
+    /// <summary>
+    /// While the controller reads the scene's light, a caller's move of either axis or its capture is refused
+    /// saying the camera is judging the scene, and the same call goes ahead once the read has ended.
+    /// </summary>
+    [TestCase(AimAxis.Pan)]
+    [TestCase(AimAxis.Tilt)]
+    [TestCase(null)]
+    public async Task WhileTheControllerReadsTheScene_ACallersMoveOrCaptureIsRefusedNamingTheRead(AimAxis? axis)
+    {
+        var call = axis is { } moved ? CameraJob.Move(moved, 5) : CameraJob.Capture;
+        using var joined = await _work.TakeWhenFreeAsync(CameraJob.ReadScene, _states.Ticket, CancellationToken.None);
+
+        var taken = TakeNow(call, out var refusal);
+        _work.Free();
+        var takenAfter = TakeNow(call, out _);
+
+        Assert.That(taken, Is.False);
+        Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.CameraReadingScene)));
+        Assert.That(takenAfter, Is.True);
     }
 
     /// <summary>Of many asking at once with a ticket of the state now, exactly one is given the camera.</summary>

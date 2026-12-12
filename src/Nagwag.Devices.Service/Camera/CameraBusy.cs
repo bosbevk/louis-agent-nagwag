@@ -3,20 +3,21 @@ using LouisAgent.Choices;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
-namespace Nagwag.Devices.Service.Tools;
+namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>The job the camera is busy with, which says why the next one is refused.</summary>
 public sealed record CameraBusy(CameraJob UnderWay)
 {
     /// <summary>
     /// Why the next job is refused: the controller's aim with both its angles, a caller's move with its axis and
-    /// angle, or the picture being taken.
+    /// angle, the picture being taken, or the scene being read.
     /// </summary>
     public string Refusal() => UnderWay switch
     {
         CameraJob.Aiming aiming => AimingRefusal(aiming),
         CameraJob.Moving moving => MovingRefusal(moving),
         CameraJob.Capturing => MessageText.Template(CameraToolMessage.CameraCapturing),
+        CameraJob.ReadingScene => MessageText.Template(CameraToolMessage.CameraReadingScene),
         _ => throw new ArgumentOutOfRangeException(nameof(UnderWay), UnderWay, null)
     };
 
