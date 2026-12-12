@@ -59,8 +59,8 @@ join this list when Louis picks what the app and the wall display show.
 - A value is a record and a thing with a life of its own is a class: [the framework's ADR 0040][f0040].
 - JSON is read and written through records, and built by hand only when the bytes demand it:
   [the framework's ADR 0041][f0041].
-- A time is kept, logged and sent in UTC, and only a screen turns it into the reader's time:
-  [the framework's ADR 0046][f0046].
+- A time is kept, logged and sent in UTC, and only a screen turns it into the reader's time. In this repository a
+  time on a wire is written with `Z`, never `+00:00`, which the framework allows: [the framework's ADR 0046][f0046].
 - Each class and each method carries a short summary a person could have written: [the framework's ADR 0050][f0050].
 - Conditions are not nested, and an endpoint is a method with a name: [the framework's ADR 0051][f0051].
 - Code changes only by editing it, layout only through the formatter, and Rider's own tools come first:

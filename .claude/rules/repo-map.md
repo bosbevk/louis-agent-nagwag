@@ -37,8 +37,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the board's event flow, IEventFlow, opened before it is
                                # read, of FlowInput, on two ids, DeviceEventId and
                                # AlertRequestId, that never mix, and in Events/Failures/
-                               # FlowLostException, the one loss a reader tries again; and
-                               # Qualification/IQualifies, a driver's proof at the start
+                               # FlowLostException, the one loss a reader tries again;
+                               # Qualification/IQualifies, a driver's proof at the start; and
+                               # Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which aims at once,
                                # refuses past its reach of -35 to 35 on each axis, and takes the picture a

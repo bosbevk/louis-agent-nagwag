@@ -54,6 +54,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **A record built from another type has a static `Of`** (`ToolsetRow.Of(toolset, context)`), never inline in a lambda.
 - **Dates are UTC**, stored, logged and sent as ISO 8601 (`2026-10-28T13:02:21Z`); "now" is `GetUtcNow()`, never
   `DateTime.Now`; a screen converts for the reader; a golden holds UTC; a future event keeps local time and zone.
+  A time in a record on a wire is a `DateTimeOffset` carrying `[property: JsonConverter(typeof(UtcTimeConverter))]`,
+  which writes `Z` and reads only `Z`; the contract's test holds it.
 - **Nothing is backward compatible before a sale.** No alias, lenient reader or second parser for what we store
   or send between our own parts.
 

@@ -186,6 +186,12 @@ taken, and carries the number only when it was: a number without the flag, the f
 that isn't finite are all refused, and `MeasurementReply.Of` asks the measurement whether it was taken before it asks
 its number. `LightsReply` is the two of them and the time, made from a sample with `LightsReply.Of`.
 
+A time travels as UTC with a `Z` at its end, never `+00:00`, and only a time written that way is read back. That is
+the work of `UtcTimeConverter`, in `Time/`, which every time in the contract carries on its property: the sample's,
+the reply's and the camera frame's. On reading, it refuses a time with any other offset, or with none, which .NET
+would otherwise have taken as the reader's local time. `TimesAreWrittenZTests` fails on any time in the contract
+that doesn't carry it, and on any `DateTime`, since a time here is always a `DateTimeOffset`.
+
 ### 8. Every part says how it is doing
 
 Only a part's own driver can tell whether the part works. So every part's interface, `IAimMount` and with it
@@ -335,6 +341,7 @@ This is the place to look things up.
 | `Lights/LightsSample.cs` | A `LightsReading` with `ReadAtUtc`, the UTC moment it was read |
 | `Lights/Reporting/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
+| `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
@@ -379,7 +386,10 @@ In `Lights/`, `MeasurementTests` holds that NaN and either infinity are refused,
 taken is neither above nor below a limit and has no value, and that a reading compares strictly; `LightsOutputTests`
 holds that the two outputs travel as `off` and `on`; and in `Lights/Reporting/`, `MeasurementReplyTests` holds the
 three refusals and both cases of `Of`, and `LightsReplyTests` that a reply made from a sample keeps both numbers, a
-reading not taken and the time, and reads back from JSON the same.
+reading not taken and the time, and reads back from JSON the same. In `Time/`, `UtcTimeConverterTests` holds that a
+time is written with a `Z`, a time at another offset as the same instant with a `Z`, that a `Z` time reads back the
+same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and `null` are each refused; and
+`TimesAreWrittenZTests` that every time in the contract carries the converter.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
