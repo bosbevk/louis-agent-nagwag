@@ -164,11 +164,11 @@ public sealed class LightsToolsTests
     }
 
     /// <summary>
-    /// The tool says it changes the world outside, destroys nothing, and leaves the lights as once did when asked
-    /// twice.
+    /// The tool's title is pinned too. It says it changes the world outside, destroys nothing, and leaves the lights as
+    /// once did when asked twice.
     /// </summary>
     [Test]
-    public async Task TheFourHints_ArePinned()
+    public async Task TheTitleAndFourHints_ArePinned()
     {
         var tools = await _rig.Client.ListToolsAsync();
 
@@ -176,6 +176,7 @@ public sealed class LightsToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(tools.Single().Name, Is.EqualTo(Tool));
+            Assert.That(tools.Single().ProtocolTool.Title, Is.EqualTo("infrared.set_illumination"));
             Assert.That(hints?.ReadOnlyHint, Is.False);
             Assert.That(hints?.DestructiveHint, Is.False);
             Assert.That(hints?.IdempotentHint, Is.True);

@@ -1115,17 +1115,17 @@ or no argument at all, is refused before the SDK's own binder reads it, `isError
 the input schema exactly, so nothing was asked, and to call again with each value as the schema lists it. So
 permission is never given to a tool's name alone, only to the action the call asks for.
 
-The lights' tool then checks that the output it was given is the action its call was let in for, a check that the
-two agree, never a second decision. Only a defect can make them differ, or leave a call let in with no action at
-all, so either throws, each in its own words, and the gate logs it at
-Warning and answers its fixed failure, as for any other defect. An *on* is joined to its state's lease, so one still
-waiting for the lights' turn when its state ends is cut off and the caller is told to ask again. An *off* runs on the
-caller's token alone, whatever the state does meanwhile, and one whose lights fail is answered as the lights'
-failure, never "ask again". A switch that succeeds answers the output the lights now have, such as "The infrared lights
-are on now." The tool's description says what the model needs: the lights light the scene for the camera alone,
-people can barely see them so they warn no one, an *off* is allowed at any time and an *on* only while the camera is
-verifying an event with the lights ok. Its hints say it changes the world outside, destroys nothing, gives the same
-result asked twice, and reaches beyond the device.
+The lights' tool then checks that the output it was given is the action its call was let in for, a check that the two
+agree, never a second decision. Only a defect can make them differ, or leave a call let in with no action at all, so
+either throws, each in its own words, and the gate logs it at Warning and answers its fixed failure, as for any other
+defect. An *on* is joined to its state's lease, so one still waiting for the lights' turn when its state ends is cut off
+and the caller is told to ask again. An *off* runs on the caller's token alone, whatever the state does meanwhile, and
+one whose lights fail is answered as the lights' failure, never "ask again". A switch that succeeds answers the output
+the lights now have, such as "The infrared lights are on now." The tool's description says what the model needs: the
+lights light the scene for the camera alone, people can barely see them so they warn no one, an *off* is allowed at any
+time and an *on* only while the camera is verifying an event with the lights ok. The tool's title is
+`infrared.set_illumination`. Its hints say it changes the world outside, destroys nothing, gives the same result asked
+twice, and reaches beyond the device.
 
 The gate asks `CallPermissions` whether that state allows that action. Its answers are the table of [decision record
 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each action. A pan and a tilt are allowed in
@@ -1248,7 +1248,7 @@ This is the place to look things up.
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn` and `LightsTools`, the tool served beside the other parts' |
 | `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`; and who asked, `Caller` or `Controller` |
-| `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket refused; a call let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
+| `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket, or let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
 | `Messages/Lights/LightsToolMessage.cs` | What the lights' tool answers a caller in words: the output the lights now have |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start asserts through `PartCalls`, nothing for a device with no lights |
 | `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline |
@@ -1308,12 +1308,12 @@ This is the place to look things up.
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket refused, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket refused before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
-| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket refused, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
+| `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
@@ -1469,48 +1469,48 @@ and once for the tilt, so the two tools can't drift apart. Each run holds the li
 descriptions, a move that answers both angles, a move that keeps the other axis, the two refusals in their exact words,
 each naming its axis, an angle that isn't a whole number refused before the camera is asked, and a cancelled move. It
 holds a move under way stopped where it reached when its state ends, with no cancellation from the caller, and the
-camera freed for the next. It holds too that a move with no ticket is refused with the camera unmoved, and that one let
-in under a state the camera has since left is refused as stale. It holds that the head is read only after the take,
-once, never by a move refused as busy or stale, that a move keeps the other axis it read as one aim, and that a kept
-axis outside its range is brought to the range's nearest end. `HeldCamera` is a camera those tests keep mid-turn, or
-mid-picture, and it counts every read of where its head stopped. It records every aim it was asked, in order, and a test
-can fail the aim under way with any error, the head stopping where the test chose. It and the other test doubles,
-`HeldSensor`, `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn fails with an error that
-isn't a part's fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`. `CaptureFrameTests` calls the
-picture tool the same way. It holds the listing and its hints, the link and the line, that reading the link gives the
-picture the pretend camera showed, and that a picture is its own when `ReusingCamera` writes every picture into one
-buffer. It holds the refusal of a picture too large, a picture refused mid-turn, a pan and a second picture refused
-mid-picture, and a cancelled picture that frees the camera. It holds a picture under way stopped at the camera when its
-state ends, answered as an error with nothing kept. It holds a picture with no ticket refused with the camera never
-asked, and one let in under a state since left refused with none taken. With a deaf `HeldCamera`, which answers only
-once the test lets it go, behind the real gate, it holds a picture answered after the camera left the state its call was
-let in under answered "ask again", with no link and nothing kept. It holds a picture stamped with the state and the
-generation of the ticket it was let in under, the stamp staying when the camera moves on afterwards. `FrameStoreTests`
-holds the store's limits on a clock the test moves: the twenty-first picture pushes out the first, one that would pass
-16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture is found until ten minutes
-and not at ten, the store holds nothing after ten minutes with nothing else asked, and fifty pictures kept at once leave
-twenty. It holds too that a picture keeps its own stamp until it goes, and that the store answers its own part ok.
-`FrameIdTests` holds that ids differ, are 22 URL-safe characters and read back only from that one text, and
-`FrameAddressTests` that an address reads back only when it rebuilds to itself, with sixteen refusals.
-`FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under the name
-`camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock the test
-moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly as the SDK
-answers an address nothing serves, under the default version and under `2025-11-25`. `SensorToolsTests` calls the two
-readings the same way, on the pretend sensors. It holds their listing, titles, hints and object schemas, the presence
-tool's schema naming its five parts and its description saying what `leftOut`, `unseen` and `changedDuringRead` mean and
-that asking again gives a fresh reading, a presence reading answered as its record with the radar and the heat apart,
-nothing left out, unseen or changed, and the same JSON as text, nothing sensed answered as nothing detected, two
+camera freed for the next. It holds too that a move with no ticket is the device's defect, the gate's fixed failure with
+the camera unmoved, and that one let in under a state the camera has since left is refused as stale. It holds that the
+head is read only after the take, once, never by a move refused as busy or stale, that a move keeps the other axis it
+read as one aim, and that a kept axis outside its range is brought to the range's nearest end. `HeldCamera` is a camera
+those tests keep mid-turn, or mid-picture, and it counts every read of where its head stopped. It records every aim it
+was asked, in order, and a test can fail the aim under way with any error, the head stopping where the test chose. It
+and the other test doubles, `HeldSensor`, `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn
+fails with an error that isn't a part's fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`.
+`CaptureFrameTests` calls the picture tool the same way. It holds the listing and its hints, the link and the line, that
+reading the link gives the picture the pretend camera showed, and that a picture is its own when `ReusingCamera` writes
+every picture into one buffer. It holds the refusal of a picture too large, a picture refused mid-turn, a pan and a
+second picture refused mid-picture, and a cancelled picture that frees the camera. It holds a picture under way stopped
+at the camera when its state ends, answered as an error with nothing kept. It holds a picture with no ticket answered
+with the gate's fixed failure, the camera never asked, and one let in under a state since left refused with none taken.
+With a deaf `HeldCamera`, which answers only once the test lets it go, behind the real gate, it holds a picture answered
+after the camera left the state its call was let in under answered "ask again", with no link and nothing kept. It holds
+a picture stamped with the state and the generation of the ticket it was let in under, the stamp staying when the camera
+moves on afterwards. `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture
+pushes out the first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is
+refused, a picture is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing
+else asked, and fifty pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes,
+and that the store answers its own part ok. `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
+back only from that one text, and `FrameAddressTests` that an address reads back only when it rebuilds to itself, with
+sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under
+the name `camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock
+the test moves, it holds a read of a picture twice, and seven addresses that find no picture, each answered exactly as
+the SDK answers an address nothing serves, under the default version and under `2025-11-25`. `SensorToolsTests` calls
+the two readings the same way, on the pretend sensors. It holds their listing, titles, hints and object schemas, the
+presence tool's schema naming its five parts and its description saying what `leftOut`, `unseen` and `changedDuringRead`
+mean and that asking again gives a fresh reading, a presence reading answered as its record with the radar and the heat
+apart, nothing left out, unseen or changed, and the same JSON as text, nothing sensed answered as nothing detected, two
 hotspots answered in order and none as an empty list, a cancelled call that reaches the sensor's token, a reading caught
 by a change of state stopped at the sensor and answered as an error, a reading a deaf sensor answers only after the
-state ended answered, behind the real gate, "ask again" with no reading in it, and each reading with no ticket refused
-with the sensor never asked. On pretend sensors that both read someone at 2 metres, it holds the radar marked down left
-out and named by its wire names, the heat sensor's half kept; the heat sensor marked down left out the same way, the
-radar's kept; and with both marked down, no reading at all and both named in order. With the health check unable to see
-the radar while its health is ok, it holds the radar's half empty, nothing left out, and the radar named in `unseen` as
-`health_check_failed`, the heat sensor's half kept; a sensor down and unseen at once named in both; both halves counting
-again once the check sees them again; and presence sampling failing, or the thermal sensor unseen, leaving both halves
-and nothing unseen. Over `FailingPresence`, a radar that goes unseen and is seen again while it is read gives no
-reading, is named in `changedDuringRead` by its wire name, and in neither `leftOut` nor `unseen`.
+state ended answered, behind the real gate, "ask again" with no reading in it, and each reading with no ticket answered
+with the gate's fixed failure, the sensor never asked. On pretend sensors that both read someone at 2 metres, it holds
+the radar marked down left out and named by its wire names, the heat sensor's half kept; the heat sensor marked down
+left out the same way, the radar's kept; and with both marked down, no reading at all and both named in order. With the
+health check unable to see the radar while its health is ok, it holds the radar's half empty, nothing left out, and the
+radar named in `unseen` as `health_check_failed`, the heat sensor's half kept; a sensor down and unseen at once named in
+both; both halves counting again once the check sees them again; and presence sampling failing, or the thermal sensor
+unseen, leaving both halves and nothing unseen. Over `FailingPresence`, a radar that goes unseen and is seen again while
+it is read gives no reading, is named in `changedDuringRead` by its wire name, and in neither `leftOut` nor `unseen`.
 `PresenceEvidenceTests`, in `Presence/`, holds the filter on its own, over a register the pretend sensors answered: both
 halves kept when trusted through the read; the radar unseen before and seen again after, unseen and seen again during
 the read, and marked down and ok again by its next check during the read, each giving no reading and named changed; the
@@ -1523,58 +1523,58 @@ one input, an utterance that reaches the pretend speaker at 70, and each of the 
 speaker never asked. With `HeldSpeaker`, a speaker that plays on until the test lets it stop, cancelled or not, it holds
 a second utterance refused while the first plays, an utterance cut off at 15 seconds and refused again until the speaker
 is silent, then rested, then said, a caller's cancellation that reaches the speaker and frees the turn only once it
-stops, and an utterance in the rest refused. An utterance with no ticket, and one let in under a state since left, is
-refused with nothing said. An utterance under way is stopped at the speaker when its state ends; behind the real gate it
-answers its own cut-off words, never "ask again", and a deaf `HeldSpeaker` finishing after its state ended is answered
-as said in full, said once. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`, hold the limits and the turn on
-their own: 200 characters as a person counts them, each refusal its own text, the rest counted from silence, and one
-turn given when many ask at once. With a ticket, they hold a current one taking the turn with a token joined to the
-lease, a cancelled call cancelling that token, a ticket from an earlier state refused with the speaker left free,
-refused as stale even while speaking, a current ticket while speaking refused as speaking, and one turn given when fifty
-ask at once with a ticket. `CameraWorkTests`, in `Camera/`, holds the camera's work the same way, and one thing more: a
-turn under way whose state ends stops where it reached, as a cancelled pan does, and frees the camera for the next job.
-Its refusals name what is under way: a caller's move by its axis and angle, the controller's aim by both its angles. It
-holds the controller's take too: it waits while a caller's job holds the camera and takes it once freed, takes a free
-camera at once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that
-races it, over two hundred rounds. While the controller reads the scene, a caller's pan, tilt or picture is refused
-naming the read, and taken once it frees the camera. `DriverFaultTests`, in `Tools/`, fails a part the register holds ok
-while its tool's call is under way, through the whole service that `CameraScenario` builds. The gate lets the call in,
-the pretend part throws its fault, and the call fails. It holds that the camera module failing during a picture is
-marked down with its reason, the camera goes to Fault and the next picture is refused naming the module. A thermal
-sensor failing during a search is marked down the same way, the camera keeps watching, and the next search is refused
-naming the sensor. A speaker failing in Alert says nothing and is marked down, and the next utterance is refused in
-Fault. A picture the caller cancels while `HeldCamera` takes it leaves the module ok and the camera in Detection. The
-tools' own tests build their tools over `LonePartCalls`, in the tests' `Health/Fakes/`, a way to the drivers over a
-register nothing else reads, and `SensorToolsTests` over its own register. `LoopbackGuardTests` checks addresses and
-settings offline. `ReloadTests` writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and
-holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
-`PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a
-pan is allowed. They hold that this machine's names and the service's own origins are served, and that every other
-`Host` gets 400 and every other `Origin` 403, with the camera unmoved. The start's two tests sit together in the tests'
-`Guards/Startup/`, while their classes stay in `Guards/`. `StartupGateTests` hold the service's start with `HeldStart`
-after the server serves and before the address check. They hold that every request then gets 503 and never reaches the
-camera, that the same pan is served once the check passes and the camera has reached Detection, and that a service the
-check refuses still answers 503 after its refusal. They also hold that neither the gate, its start signal nor the
-service's container is part of the public API. `StartupSignalTests` holds the signal on its own: a new one is closed and
-a wait goes on, opening it ends a wait under way, once open a new wait ends at once and a second open is harmless, and a
-waiter that gives up stops waiting. Every hosting and guard test builds a complete camera through `CompleteCamera`, and
-only the tests of a missing part leave one out. `DeviceServiceBuilderTests` holds the builder's refusals: a builder
-given nothing, refused for its camera module, a camera with no speaker, refused naming it, and one with nothing that
-senses presence, refused naming the radar or the heat sensor. Beside them, a camera with no thermal sensor is built. It
-holds that the register starts with each part as the builder was given it, and that a complete camera lists its six
-tools, its pictures' address as its one template and its health as its one resource. It holds that the ranges are read
-as an option, each axis under its own keys, that a pan range leaving out 0 is refused naming the pan's keys beside two
-ending at 0 that start, that a narrower range is the one the tool keeps, that a head left outside both narrowed ranges
-is brought inside by the next pan or tilt and a pan past its range then moves neither axis, and that a key under
-`Camera` no setting has, the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a worked-out range
-such as `Camera:Ranges:Tilt:MinDegrees` or `Camera:Pan:Range:MaxDegrees`, stops the start naming it.
-`CameraOptionsTests` holds that every property of the two settings records is one a key can set. It holds that the
-device's id is read as an option, that the default starts the service, and that seven ids that aren't plain names are
-refused by name, beside four plain ones that start. It holds that the area is read as an option, that a camera with none
-is refused naming the setting, and that six areas that aren't plain names are refused by name, beside three plain ones
-that start. It holds that a camera given no event flow is refused, saying so, and that an interaction distance past the
-radar's reach stops the start, naming both. It holds that the service refreshes its register through one
-`HealthRefresher` and offers the register as its one health check, named `register`, and that a refresh period of
+stops, and an utterance in the rest refused. An utterance with no ticket gets the gate's fixed failure, and one let in
+under a state since left is refused, nothing said either way. An utterance under way is stopped at the speaker when its
+state ends; behind the real gate it answers its own cut-off words, never "ask again", and a deaf `HeldSpeaker` finishing
+after its state ended is answered as said in full, said once. `SpeechLimitsTests` and `SpeechTurnTests`, in `Speech/`,
+hold the limits and the turn on their own: 200 characters as a person counts them, each refusal its own text, the rest
+counted from silence, and one turn given when many ask at once. With a ticket, they hold a current one taking the turn
+with a token joined to the lease, a cancelled call cancelling that token, a ticket from an earlier state refused with
+the speaker left free, refused as stale even while speaking, a current ticket while speaking refused as speaking, and
+one turn given when fifty ask at once with a ticket. `CameraWorkTests`, in `Camera/`, holds the camera's work the same
+way, and one thing more: a turn under way whose state ends stops where it reached, as a cancelled pan does, and frees
+the camera for the next job. Its refusals name what is under way: a caller's move by its axis and angle, the
+controller's aim by both its angles. It holds the controller's take too: it waits while a caller's job holds the camera
+and takes it once freed, takes a free camera at once, ends its wait taking nothing when the state changes or the service
+stops, and never misses a free that races it, over two hundred rounds. While the controller reads the scene, a caller's
+pan, tilt or picture is refused naming the read, and taken once it frees the camera. `DriverFaultTests`, in `Tools/`,
+fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`
+builds. The gate lets the call in, the pretend part throws its fault, and the call fails. It holds that the camera
+module failing during a picture is marked down with its reason, the camera goes to Fault and the next picture is refused
+naming the module. A thermal sensor failing during a search is marked down the same way, the camera keeps watching, and
+the next search is refused naming the sensor. A speaker failing in Alert says nothing and is marked down, and the next
+utterance is refused in Fault. A picture the caller cancels while `HeldCamera` takes it leaves the module ok and the
+camera in Detection. The tools' own tests build their tools over `LonePartCalls`, in the tests' `Health/Fakes/`, a way
+to the drivers over a register nothing else reads, and `SensorToolsTests` over its own register. `LoopbackGuardTests`
+checks addresses and settings offline. `ReloadTests` writes a Kestrel endpoint into the settings file while the service
+runs on Kestrel, and holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to
+`/mcp` in memory, through `PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has
+brought to Detection, where a pan is allowed. They hold that this machine's names and the service's own origins are
+served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved. The start's two
+tests sit together in the tests' `Guards/Startup/`, while their classes stay in `Guards/`. `StartupGateTests` hold the
+service's start with `HeldStart` after the server serves and before the address check. They hold that every request then
+gets 503 and never reaches the camera, that the same pan is served once the check passes and the camera has reached
+Detection, and that a service the check refuses still answers 503 after its refusal. They also hold that neither the
+gate, its start signal nor the service's container is part of the public API. `StartupSignalTests` holds the signal on
+its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at once and
+a second open is harmless, and a waiter that gives up stops waiting. Every hosting and guard test builds a complete
+camera through `CompleteCamera`, and only the tests of a missing part leave one out. `DeviceServiceBuilderTests` holds
+the builder's refusals: a builder given nothing, refused for its camera module, a camera with no speaker, refused naming
+it, and one with nothing that senses presence, refused naming the radar or the heat sensor. Beside them, a camera with
+no thermal sensor is built. It holds that the register starts with each part as the builder was given it, and that a
+complete camera lists its six tools, its pictures' address as its one template and its health as its one resource. It
+holds that the ranges are read as an option, each axis under its own keys, that a pan range leaving out 0 is refused
+naming the pan's keys beside two ending at 0 that start, that a narrower range is the one the tool keeps, that a head
+left outside both narrowed ranges is brought inside by the next pan or tilt and a pan past its range then moves neither
+axis, and that a key under `Camera` no setting has, the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one
+under a worked-out range such as `Camera:Ranges:Tilt:MinDegrees` or `Camera:Pan:Range:MaxDegrees`, stops the start
+naming it. `CameraOptionsTests` holds that every property of the two settings records is one a key can set. It holds
+that the device's id is read as an option, that the default starts the service, and that seven ids that aren't plain
+names are refused by name, beside four plain ones that start. It holds that the area is read as an option, that a camera
+with none is refused naming the setting, and that six areas that aren't plain names are refused by name, beside three
+plain ones that start. It holds that a camera given no event flow is refused, saying so, and that an interaction
+distance past the radar's reach stops the start, naming both. It holds that the service refreshes its register through
+one `HealthRefresher` and offers the register as its one health check, named `register`, and that a refresh period of
 nothing stops the start, naming it and the range. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the arguments, so a test that sets an area of its own wins, and `CompleteCamera` gives it the pretend event
 flow. `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
@@ -1873,24 +1873,25 @@ lambda or a method group charged to its outer type, and a caught case in the tes
 one. `LightsTurnTests`, on `LightsRig`, holds a caller's *on* whose state ended, or ends while it waits, never lit, an
 *off* waiting its turn and never refused as busy, a successful *off* remembered under the generation current once it
 returned, a failed or cancelled one not remembered, and a second *off* in a row written at debug. `LightsToolsTests`
-holds the tool's schema, taking `output` as `off` or `on`, its four hints, *on* and *off* reaching the tool, an argument
-not exactly `on` or `off` refused before the binder or the driver, an *on* refused for the state or for the lights'
-health changing neither the lights nor their health, one line for each successful switch and none for a refused or
-failed one, a call let in with no action, or with an action that isn't its output, thrown for the gate to log and never
-reaching the driver, and, with no lights fitted, an *off* never answered as a success. `LightsLeaseTests` runs the whole
-service: a caller's *on* waiting for the turn is asked again the moment its state ends, and a caller's *off* failing
-after its state ended is the lights' failure, never "ask again", the lights held dark by their inhibit and their health
-unavailable for `no_response`, the fault the off kept. `DeviceServiceTests` serves the whole service in memory over
-HTTP, where a picture is taken and read back at an address with the device's id from its settings, and a controller that
-fails stops the whole service, its `StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Its
-run then fails with that same failure, which a test holds too. `ProcessExitTests`, in the service's own
-`IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
-program does, but on a board's flow that fails, as a real process, and holds that it ends with an exit code that isn't
-zero and names the failure; it carries the `Integration` category, so the unit tests' run leaves it out, and the check
-on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real loopback sockets at port 5100. So a
-copy of the service already running on the same machine makes those two Kestrel tests fail, and `ReloadTests` too. Those
-three bind a real loopback socket and carry no `Integration` category, so the check on GitHub runs them with every other
-unit test. [The tests' README](../../tests/README.md) says what each holds.
+holds the tool's schema, taking `output` as `off` or `on`, its title and four hints, *on* and *off* reaching the tool,
+an argument not exactly `on` or `off` refused before the binder or the driver, an *on* refused for the state or for the
+lights' health changing neither the lights nor their health, one line for each successful switch and none for a refused
+or failed one, a call let in with no action, or with an action that isn't its output, thrown for the gate to log and
+never reaching the driver, an *on* with no ticket, behind the real gate with a filter that loses it, answered with the
+gate's fixed failure and its line and never reaching the driver, and, with no lights fitted, an *off* never answered as
+a success. `LightsLeaseTests` runs the whole service: a caller's *on* waiting for the turn is asked again the moment its
+state ends, and a caller's *off* failing after its state ended is the lights' failure, never "ask again", the lights
+held dark by their inhibit and their health unavailable for `no_response`, the fault the off kept. `DeviceServiceTests`
+serves the whole service in memory over HTTP, where a picture is taken and read back at an address with the device's id
+from its settings, and a controller that fails stops the whole service, its `StopHost` seen biting: with the builder's
+line set to `Ignore`, that test fails. Its run then fails with that same failure, which a test holds too.
+`ProcessExitTests`, in the service's own `IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's
+own composition built and run as its program does, but on a board's flow that fails, as a real process, and holds that
+it ends with an exit code that isn't zero and names the failure; it carries the `Integration` category, so the unit
+tests' run leaves it out, and the check on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real
+loopback sockets at port 5100. So a copy of the service already running on the same machine makes those two Kestrel
+tests fail, and `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the
+check on GitHub runs them with every other unit test. [The tests' README](../../tests/README.md) says what each holds.
 
 ## Limits and plans
 
