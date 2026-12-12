@@ -14,7 +14,7 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today six tools' names in DeviceTool, and the resources'
+                               # today seven tools' names in DeviceTool, and the resources'
                                # names, a camera's picture and a device's health, in
                                # DeviceResource; in Aim/, a mount
                                # aimed on pan and tilt in one call, IAimMount, at an
@@ -73,8 +73,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Hosting/Stopping/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
                                # (Control/), the camera's one job at a time (Camera/),
-                               # gate (Gate/) and the lights' fitting, log
-                               # and inhibit (Lights/);
+                               # gate (Gate/), the lights' tool (Tools/), and the
+                               # lights' fitting, log, inhibit and one turn (Lights/);
                                # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)

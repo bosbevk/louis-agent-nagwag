@@ -211,24 +211,27 @@ or moved when it fails, and that the controller then ends cleanly. `CameraScenar
 Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with a client
 connected.
 
-Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each cell, nine states by every action, allowed
-exactly when decision record 0017's table says so; the lights' *off* in all nine states and the *on* only in
-Verification; that the camera's list of actions always allowed holds only the *off*, and its lease-bound actions are
-every action but the *off*; and that an action put on that list is let in in every state. `ActionNeedsTests` holds
-that every action but the *off* has its needs, each exactly its own parts as the test writes them out, and that none
-names a part no driver answers for. `ToolActionsTests` holds each tool served today resolving to its one action,
-and `OnlyTheGateJudgesTests` that the permissions and the resolving are called from the gate alone. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with its sensor not checked
-yet: on the always-allowed list it is let in all the same, and off it it is refused, and a name only like its own,
-in capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it; and with a
-list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure and logged cleaned.
-`ToolGateTests` drives the whole service through `CameraScenario`. Five calls their state doesn't allow, such as a
-pan or a tilt in Watching or the speaker in Detection, are refused in the gate's words, naming the tool and the
-state, and nine their state allows reach their tool, a tilt in Detection and in Alert among them. A caller's pan while the controller sweeps is refused, and the head stays
-where the sweep turned it. A name that isn't exactly one of the device's tools is refused too, `CameraSetPan` and
-`CAMERA_SET_PAN` among them. With the thermal sensor marked down, its reading is refused, naming the part, how it is
-and why. Presence still answers with either sensor down, and with both down, in Fault,
-it is refused, naming each sensor with its own reason. A caller's tilt whose driver loses the head's position leaves
-the head down with that reason and brings Fault, and the next pan is refused by the gate for Fault, the head unmoved.
+Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each cell, nine states by every action, allowed exactly
+when decision record 0017's table says so; the lights' *off* in all nine states and the *on* only in Verification; that
+the camera's list of actions always allowed holds only the *off*, and its lease-bound actions are every action but the
+*off*; and that an action put on that list is let in in every state. `ActionNeedsTests` holds that every action but the
+*off* has its needs, each exactly its own parts as the test writes them out, and that none names a part no driver
+answers for. `ToolActionsTests` holds each tool of one action resolving to it, the lights' tool resolving `on` and `off`
+and refusing anything else, no argument included; `LightsGateTests` the lights' *off* let in in every state whatever
+their health, and the *on* only in Verification with the lights ok; and `OnlyTheGateJudgesTests` that the permissions
+and the resolving are called from the gate alone. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot
+with its sensor not checked yet: on the always-allowed list it is let in all the same, and off it it is refused, and a
+name only like its own, in capitals, as its member's name or with spaces around it, is refused as no tool and never
+reaches it; and with a list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure
+and logged cleaned. `ToolGateTests` drives the whole service through `CameraScenario`. Five calls their state doesn't
+allow, such as a pan or a tilt in Watching or the speaker in Detection, are refused in the gate's words, naming the tool
+and the state, and nine their state allows reach their tool, a tilt in Detection and in Alert among them. A caller's pan
+while the controller sweeps is refused, and the head stays where the sweep turned it. A name that isn't exactly one of
+the device's tools is refused too, `CameraSetPan` and `CAMERA_SET_PAN` among them. With the thermal sensor marked down,
+its reading is refused, naming the part, how it is and why. Presence still answers with either sensor down, and with
+both down, in Fault, it is refused, naming each sensor with its own reason. A caller's tilt whose driver loses the
+head's position leaves the head down with that reason and brings Fault, and the next pan is refused by the gate for
+Fault, the head unmoved.
 
 Its `Gate/Failures/` tests hold what leaves the device when a call the gate let in throws. `RecordingLogs` keeps
 every log line of every category, the MCP SDK's too, with the exception each was given. `ToolFailureTests` puts the
@@ -350,48 +353,56 @@ address, the service is refused as before and still answers 503 afterwards. They
 can open the gate: neither the gate nor the service's container is public.
 
 Its `Hosting/` tests hold the service as its builder puts it together, and every one of them, the guards' too, builds a
-complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that
-the builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given
-nothing, the speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor
-is built, and its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete
-camera lists its six tools, its pictures' address as its one template and its health as its one resource, and the
-web host change is internal, for the tests alone. It refuses an address setting before anything is built, even one a
-web host change adds. The camera's ranges are read as an option, each axis under its own keys; a pan range set the
-wrong way round, leaving out 0 or wider than the camera turns is refused before the service serves, naming the
-pan's keys, one ending at 0 starts, and a narrower one is the range the tool keeps. With both ranges narrowed to
--20 to 20 and the head left at pan 30 and tilt 30, in Alert, a pan to 10 reaches pan 10 and tilt 20, a tilt to 5
-reaches pan 20 and tilt 5, and a pan to 25 is refused naming the pan's range, with neither axis moving. A key under
-`Camera` that no
-setting has, the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a range the settings only
-work out, such as `Camera:Ranges:Tilt:MinDegrees`, stops the start, naming the key; and every property of the two
-settings records is one a key can set. The device's id is read as an option too: the default starts the service, and an id that isn't a
-plain name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera
-watches: a camera with none stops the start naming the setting, and one that isn't a plain name, such as
-`front yard`, stops it naming the area. A camera given no event flow is refused, and an interaction distance past the
-radar's reach stops the start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts
-first among the program's arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend
-event flow.
-In `Settings/`, `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the
-camera's own reach on that axis, even when another part that turns, standing in for a spotlight, is registered after
-it with a wider reach: each axis refused backwards, without 0 and past the reach, each refusal naming its axis and
-that axis's two keys, a tilt's never the pan's, and a lopsided tilt such as -10 to 30 passing. `CameraOptionsTests`
-holds that an axis given one key keeps its default for the other, and the axis given none keeps both, where no
-`appsettings.json` is read, and that each axis's keys are spelt from the settings' own names.
-`WaitLimitsTests` holds the waits allowed to .NET's own delay and timer on the device's clock, both ends included.
-`CameraCompositionTests` builds the service from the camera's composition, as both programs do, and holds that every
-device tool is served, so every part is given, and that the controller opens the board's flow it was handed.
-`DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in
-plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a
-picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled
-over HTTP stops the camera where it got to, that a server with no address to tell is stopped, and that a controller
-that fails, on a board's flow whose read throws, stops the whole service, its run then failing with that same
-failure rather than ending as if all went well.
-With `StoppingWork`, work inside the service that does as the test says when it stops, it holds that a refused
-service stops and says why even when its caller cancels, and that a stop that fails sits beneath the refusal. Then
-it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on the two
-loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service on
-the same machine makes those two fail, and `ReloadTests` too. Run them with
-`dotnet test tests/Nagwag.Devices.Service.Tests`.
+complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that the
+builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
+speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
+its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete camera lists its
+seven tools, its pictures' address as its one template and its health as its one resource, and the web host change is
+internal, for the tests alone. It refuses an address setting before anything is built, even one a web host change adds.
+The camera's ranges are read as an option, each axis under its own keys; a pan range set the wrong way round, leaving
+out 0 or wider than the camera turns is refused before the service serves, naming the pan's keys, one ending at 0
+starts, and a narrower one is the range the tool keeps. With both ranges narrowed to -20 to 20 and the head left at pan
+30 and tilt 30, in Alert, a pan to 10 reaches pan 10 and tilt 20, a tilt to 5 reaches pan 20 and tilt 5, and a pan to 25
+is refused naming the pan's range, with neither axis moving. A key under `Camera` that no setting has, the old
+`Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one under a range the settings only work out, such as
+`Camera:Ranges:Tilt:MinDegrees`, stops the start, naming the key; and every property of the two settings records is one
+a key can set. The device's id is read as an option too: the default starts the service, and an id that isn't a plain
+name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera watches: a
+camera with none stops the start naming the setting, and one that isn't a plain name, such as `front yard`, stops it
+naming the area. A camera given no event flow is refused, and an interaction distance past the radar's reach stops the
+start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts first among the program's
+arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
+`CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
+axis, even when another part that turns, standing in for a spotlight, is registered after it with a wider reach: each
+axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
+never the pan's, and a lopsided tilt such as -10 to 30 passing. `CameraOptionsTests` holds that an axis given one key
+keeps its default for the other, and the axis given none keeps both, where no `appsettings.json` is read, and that each
+axis's keys are spelt from the settings' own names. `WaitLimitsTests` holds the waits allowed to .NET's own delay and
+timer on the device's clock, both ends included. `CameraCompositionTests` builds the service from the camera's
+composition, as both programs do, and holds that every device tool is served, so every part is given, and that the
+controller opens the board's flow it was handed. Its `Lights/` tests hold the lights' one turn and their walls.
+`LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
+waiting its turn, never refused as busy; a successful *off* remembered under the generation current once it returned, a
+failed or cancelled one not; and a second *off* in a row written at debug. `LightsLeaseTests` run the whole service: an
+*on* waiting for the turn is asked again the moment its state ends, and an *off* failing after its state ended is the
+lights' failure, never "ask again", the lights held dark by their inhibit and their health unavailable for
+`no_response`. `WallsTests` hold that nothing references the lights' recommissioning, that the pretend devices never
+call the lights' *on* and that in the service only `LightsTurn` does, and show each scan catching one. Its
+`Tools/LightsToolsTests` hold `infrared_set_illumination`'s schema and four hints, *on* and *off* reaching the tool, an
+argument not exactly `on` or `off` refused before the binder or the driver, a refused *on* changing neither the lights
+nor their health, one log line for each successful switch and none otherwise, a call let in with no action, or with one
+that isn't its output, thrown for the gate to log in its own words, never reaching the driver, and, with no lights
+fitted, an *off* never answered as a success. `DeviceServiceTests` serves the service in memory, through
+`InMemoryDeviceService`, which tells the test server in plain sight the two loopback addresses it stands in for, and
+holds that it lists `camera_set_pan` at `/mcp`, that a picture taken over HTTP is read back at an address carrying the
+device's id from its settings, that a pan cancelled over HTTP stops the camera where it got to, that a server with no
+address to tell is stopped, and that a controller that fails, on a board's flow whose read throws, stops the whole
+service, its run then failing with that same failure rather than ending as if all went well. With `StoppingWork`, work
+inside the service that does as the test says when it stops, it holds that a refused service stops and says why even
+when its caller cancels, and that a stop that fails sits beneath the refusal. Then it starts the service on Kestrel, on
+real loopback sockets at port 5100, and holds that it listens on the two loopback addresses only, and that an address
+beyond them, 127.0.0.2, stops it. So a running copy of the service on the same machine makes those two fail, and
+`ReloadTests` too. Run them with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
 `Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after

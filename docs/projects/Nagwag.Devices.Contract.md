@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: six tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -15,7 +15,7 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what six tools need, and how every part of the camera says how it is doing. The story below starts
+Today it holds what seven tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on one and
 takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
 nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
@@ -29,7 +29,8 @@ A tool travels between programs by its name, as text. If the device spelled it o
 call would miss. So each tool is a member of the enum `DeviceTool`, marked with the name it travels by.
 `CameraSetPan` travels as `camera_set_pan`, `CameraSetTilt` as `camera_set_tilt`, `CameraCaptureFrame` as
 `camera_capture_frame`, `MotionGetPresence` as
-`motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots` and `AudioSpeak` as `audio_speak`.
+`motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots`, `AudioSpeak` as `audio_speak` and
+`InfraredSetIllumination` as `infrared_set_illumination`.
 
 The mark is the framework's `[WireName]`, from its `LouisAgent.Choices` package. Code reads the name from the enum,
 never from a string of its own. So the device service, the brain and the tests all take it from here. That a name
@@ -307,7 +308,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots` and `audio_speak` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
@@ -379,7 +380,7 @@ taken is neither above nor below a limit and has no value, and that a reading co
 holds that the two outputs travel as `off` and `on`; and in `Lights/Reporting/`, `MeasurementReplyTests` holds the
 three refusals and both cases of `Of`, and `LightsReplyTests` that a reply made from a sample keeps both numbers, a
 reading not taken and the time, and reads back from JSON the same.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the six travels by
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
@@ -426,14 +427,15 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 ## Limits and plans
 
-It holds six tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves all six tools on them. It names
-all thirteen of the camera's parts for their health, but only those four kinds of part have an interface, so the
-sonar, the lights, the microphones, the supplies, the frame store and the board link have none yet. The frame store
-answers for itself inside the device service, and the device service's register holds the rest as not monitored.
-The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the device's
-name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name
-still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1.
+It holds seven tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
+emulators have a pretend part for each of the four, and the device service serves six of the tools on them, and the
+seventh, the lights', on the lights' driver. It names all thirteen of the camera's parts for their health, but only
+those four kinds of part and the lights, `IInfraredLights`, have an interface, so the sonar, the microphones, the
+supplies, the frame store and the board link have none yet. The frame store answers for itself inside the device
+service, and the device service's register holds the rest as not monitored. The other tools of the plan's eighteen, such
+as listening, aren't named here yet. The name the agent will see has the device's name in front of it, such as
+`gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together isn't
+checked here, since the prefix is made by the framework's side of part 1.
 
 The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its

@@ -14,6 +14,7 @@ using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Messages.Gate.Holes.Arguments;
 using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;

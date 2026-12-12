@@ -57,6 +57,11 @@ public class DeviceToolTests
     public void AudioSpeak_TravelsAsAudioSpeak() =>
         Assert.That(WireNameOf(DeviceTool.AudioSpeak), Is.EqualTo("audio_speak"));
 
+    /// <summary>Switching the infrared lights travels as infrared_set_illumination.</summary>
+    [Test]
+    public void InfraredSetIllumination_TravelsAsInfraredSetIllumination() =>
+        Assert.That(WireNameOf(DeviceTool.InfraredSetIllumination), Is.EqualTo("infrared_set_illumination"));
+
     /// <summary>Reads the name a tool is marked with, or nothing when it isn't marked.</summary>
     private static string? WireNameOf(DeviceTool tool) =>
         typeof(DeviceTool).GetField(tool.ToString())!.GetCustomAttribute<WireNameAttribute>()?.Name;

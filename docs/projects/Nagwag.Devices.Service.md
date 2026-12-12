@@ -6,7 +6,7 @@
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows that tool, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records and audio_speak within the speaker's limits, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -14,12 +14,13 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers six tools.
+the tools its device offers, and when one is called it does the job or says why not. Today it offers seven tools.
 `camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
 keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
-`audio_speak` says one plain utterance aloud. Each part behind them is a pretend one. A device is given only the parts
+`audio_speak` says one plain utterance aloud, and `infrared_set_illumination` switches the infrared lights on or off.
+Each part behind them is a pretend one. A device is given only the parts
 it has, and serves only their tools, but it won't start without a part its kind of device needs. Once it runs, it
 keeps a record of how each of its parts is doing.
 
@@ -163,8 +164,20 @@ lights unavailable for `protection_lockout`, which its first check in Boot reads
 
 The service holds that driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
-the lights' *on*, which no tool asks for yet. Neither do the pretend devices. `WallsTests` reads both from the
-compiled assemblies' own references, so a call added anywhere in either project fails it.
+the lights' *on* from anywhere but `LightsTurn`, the one way the service switches them. The pretend devices never
+call it. `WallsTests` reads both from the compiled assemblies' own references, so a call added anywhere else in either
+project fails it.
+
+`LightsTurn` takes one switch at a time. A second switch waits for its turn, and is never refused as busy, since an
+*off* turned away would leave lit lights someone asked to darken; that is Guarded Suspension, where the camera's and
+the speaker's turns balk. An *on* goes ahead only while the state it was let in under still holds, checked with the
+state held once its turn comes, and is cut off otherwise. A change after that check cancels the lease its token is
+joined to, which the driver checks last, straight before it switches. Each switch runs through `PartCalls`, so a fault
+the driver reports marks the lights down. Each switch that succeeds writes one line to the device's log naming the
+output and who asked, a caller or the camera's own controller, `LightsRequester`; a second *off* in a row is written at
+debug. A caller's switch that succeeded is remembered under the camera's generation once the driver answered, and
+`CallerSwitchedIn(generation)` answers whether one did. The lights' inhibit, their health, their qualification and
+their stop never take the turn, so nothing that protects the lights waits behind a switch.
 
 Once refused, the service holds the lights dark first, through `LightsInhibit`, which asserts the driver's inhibit
 through `PartCalls` and waits for no other call; a device with no lights has nothing to hold. Then it stops whatever
@@ -288,11 +301,10 @@ carry is what says who.
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
 A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all four parts, so the
-service answers with six tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
-sensors'
-`motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, and the speaker's `audio_speak`, which part 11
-tells. Their names come from the contract's `DeviceTool`, so the service, the brain and the tests can't spell them
-differently.
+service answers with seven tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
+sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the speaker's `audio_speak`, which part
+11 tells, and the lights' `infrared_set_illumination`, which part 18 tells. Their names come from the contract's
+`DeviceTool`, so the service, the brain and the tests can't spell them differently.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
@@ -1095,10 +1107,25 @@ it, the state itself, all copied together under `CameraStates`' lock. So the sta
 tool carries can't come from two different moments.
 
 Before it decides anything, the gate reads what the call does: its action, a `DeviceAction`. `ToolActions` finds it
-from the tool and its arguments. Each tool served today does one thing, so its name says it all, and its action is
-that one thing; the arguments are left to the tool, which checks them against its schema. The actions also hold the
-two things the lights can be asked to do, on and off. So permission is never given to a tool's name alone, only to
-the action the call asks for.
+from the tool and its arguments. Most tools do one thing, so the name says it all, and the action is that one thing;
+the arguments are left to the tool, which checks them against its schema. The lights' tool, `infrared_set_illumination`,
+does two, on and off, so its action is read from its arguments before anything is decided: exactly one argument, named
+exactly `output`, holding a JSON string that is exactly `on` or `off`. Any other shape, spelling, case or kind of value,
+or no argument at all, is refused before the SDK's own binder reads it, `isError`, saying the arguments don't match
+the input schema exactly, so nothing was asked, and to call again with each value as the schema lists it. So
+permission is never given to a tool's name alone, only to the action the call asks for.
+
+The lights' tool then checks that the output it was given is the action its call was let in for, a check that the
+two agree, never a second decision. Only a defect can make them differ, or leave a call let in with no action at
+all, so either throws, each in its own words, and the gate logs it at
+Warning and answers its fixed failure, as for any other defect. An *on* is joined to its state's lease, so one still
+waiting for the lights' turn when its state ends is cut off and the caller is told to ask again. An *off* runs on the
+caller's token alone, whatever the state does meanwhile, and one whose lights fail is answered as the lights'
+failure, never "ask again". A switch that succeeds answers the output the lights now have, such as "The infrared lights
+are on now." The tool's description says what the model needs: the lights light the scene for the camera alone,
+people can barely see them so they warn no one, an *off* is allowed at any time and an *on* only while the camera is
+verifying an event with the lights ok. Its hints say it changes the world outside, destroys nothing, gives the same
+result asked twice, and reaches beyond the device.
 
 The gate asks `CallPermissions` whether that state allows that action. Its answers are the table of [decision record
 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each action. A pan and a tilt are allowed in
@@ -1214,9 +1241,13 @@ This is the place to look things up.
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights their settings, the `ProtectionLog` and the driver the factory makes; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
+| `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn` and `LightsTools`, the tool served beside the other parts' |
+| `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`; and who asked, `Caller` or `Controller` |
+| `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket refused; a call let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
+| `Messages/Lights/LightsToolMessage.cs` | What the lights' tool answers a caller in words: the output the lights now have |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start asserts through `PartCalls`, nothing for a device with no lights |
 | `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline |
 | `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
@@ -1252,7 +1283,7 @@ This is the place to look things up.
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
-| `Gate/Actions/ToolActions.cs` | `TryResolve(tool, arguments)`, the call's action, or why it can't be read as one; each tool served today its one action |
+| `Gate/Actions/ToolActions.cs` | `TryResolve(tool, arguments)`, the call's action, or why it can't be read as one: each tool of one action that action, the lights' tool its *on* or *off* from exactly one argument, `output`, exactly `on` or `off`, anything else refused as `ArgumentRefused`; and `For(output)`, the lights' action for an output |
 | `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; and `Allows(state, action)` |
 | `Gate/Actions/ActionNeeds.cs` | `For(action)`, what each action needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor, the speaker its own and the lights' on the lights; the off nothing |
 | `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
@@ -1317,7 +1348,7 @@ This is the place to look things up.
 | `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down by a call's fault with its code, with or without its driver's words, the warning for a fault named for a part the call didn't hold, and a part whose driver answers a new condition, with or without its reason |
 | `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles`, `FailedPartNotInCallHoles`, `PartAnsweredHoles` and `PartAnsweredBecauseHoles`, the five lines' holes |
 | `Lights/ProtectionLog.cs` | The lights' `IProtectionJournal`: each `ProtectionNote` written as one line in the program's own words, a lockout an error, a trip, a hold or a recommissioning that didn't hold a warning, and the rest information, with the note's failure through `DiagnosticText` on the same line |
-| `Messages/Lights/` | `LightsMessage`, one line for each `ProtectionCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles` |
+| `Messages/Lights/` | `LightsMessage`, one line for each `ProtectionCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles`; `Switched`, one line for each switch that succeeded, naming the output and who asked, in `Holes/SwitchedHoles`; and the words of the two defects the lights' tool throws for the gate to log: `NoAdmittedAction`, naming the output, in `Holes/NoAdmittedActionHoles`, and `NotTheAdmittedAction`, naming the output and the action, in `Holes/NotTheAdmittedActionHoles`; the tool's own answer's holes are `Holes/IlluminationSetHoles` |
 | `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, one that reports a fault for a part not its own, and one that says a part isn't fitted or isn't monitored |
 | `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles`, `HealthCheckNamedAnotherPartHoles` and `HealthCheckAnsweredSetupHoles`, the six lines' holes |
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
@@ -1779,20 +1810,22 @@ test moves and its start held by `HeldStart`. It holds that nothing is checked w
 Boot's check brings Watching once it passes, that nothing is checked or moved when it fails, and that the controller
 then ends cleanly. `CameraScenario` also starts a camera in Watching, in Detection or in Alert, the three states a test
 reaches with no event of its own, and connects a client, for the tests whose call the gate must let in. The `Gate/`
-tests hold the gate. In `Gate/Actions/`, `ToolActionsTests` holds that each tool served today resolves to its one
-action, with its arguments or none. `CallPermissionsTests` holds every cell, nine states by every action, allowed
-exactly when record 0017's table says so, the lights' *off* let in in all nine states and the *on* only in Verification,
-the camera's always-allowed list holding only the *off*, its lease-bound actions every action but the *off*, and an
-action put on the always-allowed list let in in every state. `ActionNeedsTests` holds that every action but the *off*
-has its needs, that each action needs exactly its own parts, written out in the test, and that no need names a part no
-driver answers for. `AdmittedCallTests` holds that an admitted call carries the action it was let in for, and that
-anything else under its key is no action. `OnlyTheGateJudgesTests` reads the service's compiled code and finds
-`CallPermissions.Allows` and `ToolActions.TryResolve` called from `ToolGate` alone, an async method and a lambda charged
-to their outer type, and shows its scan catches one of each. `AlwaysAllowedTests` puts the gate in front of a probe
-tool, in Boot with the thermal sensor not checked yet, and holds that the tool on the always-allowed list is let in all
-the same, and refused off it. A name only like the probe's, in capitals, as its member's name or with spaces around it,
-is refused as no tool and never reaches it, though the probe is always allowed. Over this in-memory transport no
-`Mcp-Name` header stands in front, so the gate is the first to read the name; over HTTP the SDK refuses a name with
+tests hold the gate. In `Gate/Actions/`, `ToolActionsTests` holds that each tool of one action resolves to it, with its
+arguments or none, that the lights' tool resolves `on` and `off`, and that anything else, no argument included, is
+refused. `LightsGateTests` holds the lights' *off* let in in every state whatever the lights' health, the *on* only in
+Verification, and refused there while the lights aren't ok. `CallPermissionsTests` holds every cell, nine states by
+every action, allowed exactly when record 0017's table says so, the lights' *off* let in in all nine states and the *on*
+only in Verification, the camera's always-allowed list holding only the *off*, its lease-bound actions every action but
+the *off*, and an action put on the always-allowed list let in in every state. `ActionNeedsTests` holds that every
+action but the *off* has its needs, that each action needs exactly its own parts, written out in the test, and that no
+need names a part no driver answers for. `AdmittedCallTests` holds that an admitted call carries the action it was let
+in for, and that anything else under its key is no action. `OnlyTheGateJudgesTests` reads the service's compiled code
+and finds `CallPermissions.Allows` and `ToolActions.TryResolve` called from `ToolGate` alone, an async method and a
+lambda charged to their outer type, and shows its scan catches one of each. `AlwaysAllowedTests` puts the gate in front
+of a probe tool, in Boot with the thermal sensor not checked yet, and holds that the tool on the always-allowed list is
+let in all the same, and refused off it. A name only like the probe's, in capitals, as its member's name or with spaces
+around it, is refused as no tool and never reaches it, though the probe is always allowed. Over this in-memory transport
+no `Mcp-Name` header stands in front, so the gate is the first to read the name; over HTTP the SDK refuses a name with
 spaces around it before the gate, since the header it mirrors the name into can't keep them. Over a `BrokenActionList`,
 an always-allowed list that fails whenever it is asked, the gate's deciding fails, and the call is answered with the
 gate's one fixed failure, logged cleaned once, with nothing reached. `ToolGateTests` drives the whole service through
@@ -1831,46 +1864,56 @@ flow it was handed, and that it fits the lights, which, with no history folder n
 unavailable for `protection_lockout` while the camera starts and watches. With a history made by installation in a fake
 folder, the composed camera, its own lights' line over hardware the test watches, qualifies its lights, which answer ok,
 and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it inhibited. `WallsTests`
-holds that neither the service nor the pretend devices references `IRecommissions` or calls the lights' *on*, read from
-each compiled assembly's type and member references, and a caught case in the test's own file shows each scan finding
-one. `DeviceServiceTests` serves the whole service in memory over HTTP, where a picture is taken and read back at an
-address with the device's id from its settings, and a controller that fails stops the whole service, its `StopHost` seen
-biting: with the builder's line set to `Ignore`, that test fails. Its run then fails with that same failure, which a
-test holds too. `ProcessExitTests`, in the service's own `IntegrationTests`, starts
-`Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its program does, but on a board's
-flow that fails, as a real process, and holds that it ends with an exit code that isn't zero and names the failure; it
-carries the `Integration` category, so the unit tests' run leaves it out, and the check on GitHub runs it in a step of
-its own, on Linux. Then it runs on Kestrel's real loopback sockets at port 5100. So a copy of the service already
-running on the same machine makes those two Kestrel tests fail, and `ReloadTests` too. Those three bind a real loopback
-socket and carry no `Integration` category, so the check on GitHub runs them with every other unit test. [The tests'
-README](../../tests/README.md) says what each holds.
+holds that neither the service nor the pretend devices references `IRecommissions`, that the pretend devices never call
+the lights' *on* and that in the service only `LightsTurn` does, read from each compiled assembly's own metadata, a
+lambda or a method group charged to its outer type, and a caught case in the test's own file shows each scan finding
+one. `LightsTurnTests`, on `LightsRig`, holds a caller's *on* whose state ended, or ends while it waits, never lit, an
+*off* waiting its turn and never refused as busy, a successful *off* remembered under the generation current once it
+returned, a failed or cancelled one not remembered, and a second *off* in a row written at debug. `LightsToolsTests`
+holds the tool's schema, taking `output` as `off` or `on`, its four hints, *on* and *off* reaching the tool, an argument
+not exactly `on` or `off` refused before the binder or the driver, an *on* refused for the state or for the lights'
+health changing neither the lights nor their health, one line for each successful switch and none for a refused or
+failed one, a call let in with no action, or with an action that isn't its output, thrown for the gate to log and never
+reaching the driver, and, with no lights fitted, an *off* never answered as a success. `LightsLeaseTests` runs the whole
+service: a caller's *on* waiting for the turn is asked again the moment its state ends, and a caller's *off* failing
+after its state ended is the lights' failure, never "ask again", the lights held dark by their inhibit and their health
+unavailable for `no_response`, the fault the off kept. `DeviceServiceTests` serves the whole service in memory over
+HTTP, where a picture is taken and read back at an address with the device's id from its settings, and a controller that
+fails stops the whole service, its `StopHost` seen biting: with the builder's line set to `Ignore`, that test fails. Its
+run then fails with that same failure, which a test holds too. `ProcessExitTests`, in the service's own
+`IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
+program does, but on a board's flow that fails, as a real process, and holds that it ends with an exit code that isn't
+zero and names the failure; it carries the `Integration` category, so the unit tests' run leaves it out, and the check
+on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real loopback sockets at port 5100. So a
+copy of the service already running on the same machine makes those two Kestrel tests fail, and `ReloadTests` too. Those
+three bind a real loopback socket and carry no `Integration` category, so the check on GitHub runs them with every other
+unit test. [The tests' README](../../tests/README.md) says what each holds.
 
 ## Limits and plans
 
-It offers six tools, for one camera, one presence sensor, one thermal sensor and one speaker, and only the pretend
-parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker, and the 16 MiB
-for twenty pictures isn't measured on a real camera's pictures either: part 7 measures both on the real device. It
-checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures live in
-memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and for
-how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
-client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc
-with only its speaker, can't be built until its own profile is written. Nothing outside runs the health check yet,
-since the service has no health endpoint, and nothing reads its held work yet. Held work stays held until the state
-changes, and the controller's take isn't first in line, as part 17 tells. A picture's stamp keeps the state and the
-generation it was taken under, but not yet which event it belongs to: N2.5 reads that from the generation. The tests
-hold a second camera job while one is held mid-turn or mid-picture, but not two that arrive at almost the same
-instant. Only the pretend flow stands behind the event flow, so its connection, its subscription and what it keeps
-while it is down are the pretend one's: the board's own flow comes with part 4, and the pretend flow's tests are
-written against the contract alone, for that flow to pass too.
-The closed-request store lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied
-to the board's epoch, before any real flow carries alert requests, in N2.2.1.6.
-Only the pretend head moves today, and it moves at once. Whether a real head moves each axis straight to its target,
-never further out than where it started, isn't known yet: the bringing inside of an axis left outside its range rests
-on it, and part 7 measures it on the bench. The service itself doesn't refuse an aim to a head the register holds as
-down: the head rests in Fault because no state's work runs there and the gate lets no move in, and a move let in
-before the head was marked down reaches the driver, which the mount's contract says refuses every aim until it knows
-where the head is again. A work given to Fault would ask a failed head to move, and only its driver would refuse.
-What comes next is in [the work log](../work-log.md).
+It offers seven tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
+only the pretend parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker, and
+the 16 MiB for twenty pictures isn't measured on a real camera's pictures either: part 7 measures both on the real
+device. It checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures
+live in memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and
+for how long. A reading's record reaches a client as structured content, but no agent reads it yet: the framework's MCP
+client, part 1, isn't built. Its one profile is the camera's, so a device of another kind, such as the wall disc with
+only its speaker, can't be built until its own profile is written. Nothing outside runs the health check yet, since the
+service has no health endpoint, and nothing reads its held work yet. Held work stays held until the state changes, and
+the controller's take isn't first in line, as part 17 tells. A picture's stamp keeps the state and the generation it was
+taken under, but not yet which event it belongs to: N2.5 reads that from the generation. The tests hold a second camera
+job while one is held mid-turn or mid-picture, but not two that arrive at almost the same instant. Only the pretend flow
+stands behind the event flow, so its connection, its subscription and what it keeps while it is down are the pretend
+one's: the board's own flow comes with part 4, and the pretend flow's tests are written against the contract alone, for
+that flow to pass too. The closed-request store lives in memory, so a restart forgets which requests were cleared; it
+becomes durable, tied to the board's epoch, before any real flow carries alert requests, in N2.2.1.6. Only the pretend
+head moves today, and it moves at once. Whether a real head moves each axis straight to its target, never further out
+than where it started, isn't known yet: the bringing inside of an axis left outside its range rests on it, and part 7
+measures it on the bench. The service itself doesn't refuse an aim to a head the register holds as down: the head rests
+in Fault because no state's work runs there and the gate lets no move in, and a move let in before the head was marked
+down reaches the driver, which the mount's contract says refuses every aim until it knows where the head is again. A
+work given to Fault would ask a failed head to move, and only its driver would refuse. What comes next is in [the work
+log](../work-log.md).
 
 ## Related docs
 

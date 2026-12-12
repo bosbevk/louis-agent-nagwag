@@ -25,5 +25,9 @@ public enum DeviceTool
     [WireName("thermal_get_hotspots")] ThermalGetHotspots,
 
     /// <summary>Says one short utterance aloud.</summary>
-    [WireName("audio_speak")] AudioSpeak
+    [WireName("audio_speak")] AudioSpeak,
+
+    /// <summary>Switches the infrared lights on or off.</summary>
+    [WireName("infrared_set_illumination")]
+    InfraredSetIllumination
 }

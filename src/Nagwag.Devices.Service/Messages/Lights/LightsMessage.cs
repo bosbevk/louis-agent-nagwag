@@ -5,8 +5,10 @@ using Nagwag.Devices.Service.Messages.Lights.Holes;
 namespace Nagwag.Devices.Service.Messages.Lights;
 
 /// <summary>
-/// What the device logs when the infrared lights' protection acts: one line for each cause the driver notes, and the
-/// same line with the failure that came with it.
+/// What the device logs about the infrared lights: a line for each cause their protection notes, alone or with the
+/// failure that came with it; a line for each switch that succeeded; and the words of the defect thrown when the
+/// lights' tool is given an output its call wasn't let in for, or its call comes with no action at all, which the
+/// gate logs.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum LightsMessage
@@ -78,5 +80,22 @@ public enum LightsMessage
 
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]
-    NoteFailed
+    NoteFailed,
+
+    [Description("The lights were switched {Output}, asked by the {Requester}.")]
+    [Holes(typeof(SwitchedHoles))]
+    Switched,
+
+    [Description("""
+        The lights' tool was given {Output}, but its call was let in for {Action}, so the lights weren't asked.
+        """)]
+    [Holes(typeof(NotTheAdmittedActionHoles))]
+    NotTheAdmittedAction,
+
+    [Description("""
+        The lights' tool was given {Output}, but its call came with no action from the gate, so the lights weren't
+        asked.
+        """)]
+    [Holes(typeof(NoAdmittedActionHoles))]
+    NoAdmittedAction
 }

@@ -82,20 +82,9 @@ internal sealed class FittedParts
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
-            AddLights(services, lights);
+            FittedLights.Register(services, lights);
         AddHealth(services, profile);
         StartAndStop.Register(services, QualifyingIn);
-    }
-
-    /// <summary>
-    /// Holds the lights, made by the factory given, with the log their notes go to and the settings that say where
-    /// their history lives; and the inhibit, which a device with no lights answers with nothing.
-    /// </summary>
-    private static void AddLights(IServiceCollection services, Func<IServiceProvider, IInfraredLights> lights)
-    {
-        services.AddOptions<LightsOptions>().BindConfiguration(LightsOptions.Section);
-        services.AddSingleton<ProtectionLog>();
-        services.AddSingleton(lights);
     }
 
     /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>
@@ -271,7 +260,7 @@ internal sealed class FittedParts
     }
 
     /// <summary>Puts a part's tools in the list the MCP server offers, beside any other part's.</summary>
-    private static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
+    internal static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
     {
         server.ToolCollection ??= [];
         foreach (var tool in tools)

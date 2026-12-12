@@ -14,7 +14,8 @@
           "CameraCaptureFrame = camera_capture_frame",
           "MotionGetPresence = motion_get_presence",
           "ThermalGetHotspots = thermal_get_hotspots",
-          "AudioSpeak = audio_speak"
+          "AudioSpeak = audio_speak",
+          "InfraredSetIllumination = infrared_set_illumination"
         ]
       },
       {
