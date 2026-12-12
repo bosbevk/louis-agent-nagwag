@@ -1,12 +1,11 @@
-using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate.Actions;
-using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Messages.GateLog;
+using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Gate;
@@ -45,28 +44,19 @@ public static class AdmittedCall
     public static bool HasBegun(RequestContext<CallToolRequestParams> call) => call.Items.ContainsKey(BegunKey);
 
     /// <summary>
-    /// Marks the tool as begun, then finds the ticket this call of the tool was admitted under, or says that no gate
-    /// let it in, so the tool runs nothing. Every tool calls it first.
+    /// Marks the tool as begun, then gives the ticket this call of the tool was admitted under. Every tool calls it
+    /// first; a call with none is the device's own defect, thrown for the gate to log, so the tool runs nothing.
     /// </summary>
-    public static bool TryFindTicket(
-        RequestContext<CallToolRequestParams> call,
-        DeviceTool tool,
-        [NotNullWhen(true)] out StateTicket? ticket,
-        [NotNullWhen(false)] out string? refusal)
+    public static StateTicket TicketFor(RequestContext<CallToolRequestParams> call, DeviceTool tool)
     {
         // Marked before the ticket is looked for, so a call that reached its tool with no ticket still began there,
         // and its failure is never taken for the caller's arguments.
         call.Items[BegunKey] = true;
 
-        ticket = TicketOf(call);
-        if (ticket is not null)
-        {
-            refusal = null;
-            return true;
-        }
+        if (TicketOf(call) is { } ticket)
+            return ticket;
 
-        var notAdmitted = new NotAdmittedHoles(tool.Wire());
-        refusal = MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted);
-        return false;
+        var noTicket = new NoTicketHoles(tool.Wire());
+        throw new InvalidOperationException(MessageText.Format(GateLogMessage.NoTicket, noTicket));
     }
 }

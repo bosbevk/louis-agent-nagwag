@@ -7,16 +7,14 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
-using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
-using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -159,20 +157,22 @@ public class CameraToolsTests(AimAxis axis)
         });
     }
 
-    /// <summary>A move no gate let in is refused, saying so, and the camera is never asked to move.</summary>
+    /// <summary>
+    /// A move that reaches its tool with no ticket from the gate is the device's own defect: the caller reads the
+    /// gate's one fixed failure, the gate logs why, and the camera is never asked to move.
+    /// </summary>
     [Test]
-    public async Task AMoveWithNoTicket_IsRefused_AndTheHeadStaysPut()
+    public async Task AMoveWithNoTicket_IsTheDevicesDefect_AndTheHeadStaysPut()
     {
         var camera = new PretendCamera();
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
-        var notAdmitted = new NotAdmittedHoles(Tool.Wire());
+        using var gate = new TicketLosingGate();
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: gate.Filters);
 
         var result = await MoveAsync(mcp.Client, 20);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(Tool, result);
             Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }

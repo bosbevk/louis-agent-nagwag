@@ -13,10 +13,6 @@ namespace Nagwag.Devices.Service.Messages.Gate;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum GateToolMessage
 {
-    [Description("{Tool} wasn't let in by the camera's gate, so nothing was asked.")]
-    [Holes(typeof(NotAdmittedHoles))]
-    NotAdmitted,
-
     [Description("{Tool} isn't allowed while the camera is in {State}, so nothing was asked.")]
     [Holes(typeof(StateRefusedHoles))]
     StateRefused,

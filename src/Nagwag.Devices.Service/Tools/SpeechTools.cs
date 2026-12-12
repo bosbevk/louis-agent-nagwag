@@ -75,9 +75,7 @@ public sealed class SpeechTools
         RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
     {
-        // A call no gate let in runs nothing.
-        if (!AdmittedCall.TryFindTicket(call, DeviceTool.AudioSpeak, out var ticket, out var notAdmitted))
-            return Answer(notAdmitted, isError: true);
+        var ticket = AdmittedCall.TicketFor(call, DeviceTool.AudioSpeak);
 
         // A text the device won't say, or an utterance in a state left since it was let in, or while the speaker
         // speaks or rests, is refused, marked as an error, and the speaker is never asked.

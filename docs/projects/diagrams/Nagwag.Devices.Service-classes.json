@@ -428,7 +428,7 @@
         "members": [
           "+Admit(call, ticket, action)",
           "+TicketOf(call), ActionOf(call)",
-          "+TryFindTicket(call, tool, out ticket, out refusal): marks it begun first",
+          "+TicketFor(call, tool): marks it begun, throws with none",
           "+HasBegun(call)"
         ]
       },
@@ -493,7 +493,7 @@
         "name": "GateToolMessage",
         "kind": "enum",
         "members": [
-          "NotAdmitted, StateRefused, NotATool",
+          "StateRefused, NotATool",
           "PartsNotOk, PartNotOk",
           "ArgumentsUnreadable, ArgumentRefused",
           "StateChangedDuringCall, ToolFailed"
@@ -505,7 +505,8 @@
         "kind": "enum",
         "members": [
           "ArgumentsNotRead, CallCutOff",
-          "ToolPartFailed, ToolFailed"
+          "ToolPartFailed, ToolFailed",
+          "AdmissionFailed, NoTicket"
         ]
       },
       {

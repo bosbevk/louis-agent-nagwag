@@ -51,9 +51,9 @@ public sealed class LightsTools
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
     /// <summary>
-    /// Switches the lights on or off, and throws a call with no action, or with one that isn't the output's, for the
-    /// gate to log as the device's own defect. An on is cut off if its state ends before it is done, though lights
-    /// already lit stay lit; an off never is.
+    /// Switches the lights on or off, and throws a call with no ticket or no action, or with an action that isn't the
+    /// output's, for the gate to log as the device's own defect. An on is cut off if its state ends before it is done,
+    /// though lights already lit stay lit; an off never is.
     /// </summary>
     [Description("""
         Switches the camera's infrared lights on or off. They light the scene for the camera alone, so it can see in
@@ -69,9 +69,7 @@ public sealed class LightsTools
         RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
     {
-        // A call no gate let in runs nothing.
-        if (!AdmittedCall.TryFindTicket(call, DeviceTool.InfraredSetIllumination, out var ticket, out var notAdmitted))
-            return Answer(notAdmitted, isError: true);
+        var ticket = AdmittedCall.TicketFor(call, DeviceTool.InfraredSetIllumination);
 
         // The output must be the one the gate let the call in for, a check of consistency, never a second decision.
         if (AdmittedCall.ActionOf(call) is not { } admitted)

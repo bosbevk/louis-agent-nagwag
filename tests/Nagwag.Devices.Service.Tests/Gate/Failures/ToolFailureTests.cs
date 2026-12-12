@@ -16,7 +16,6 @@ using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.Gate.Holes.Arguments;
 using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
@@ -366,7 +365,8 @@ public class ToolFailureTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
+            Assert.That(TextOf(result),
+                Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
             Assert.That(_gateThrew, Is.Null);
             Assert.That(GateLines().Select(line => line.Text),
                 Is.EqualTo([MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead)]));
@@ -388,7 +388,8 @@ public class ToolFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
+        var expected =
+            $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
@@ -489,12 +490,17 @@ public class ToolFailureTests
     private async Task<string> RunProbeAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        // A tool with no ticket fails as the sensors' tools do.
+        // A tool with no ticket fails as every tool does, and what it threw is kept for the test.
         StateTicket? ticket = null;
-        if (_begins && !AdmittedCall.TryFindTicket(call, Probe, out ticket, out var notAdmitted))
+        try
         {
-            _toolThrew = new McpException(notAdmitted);
-            throw _toolThrew;
+            if (_begins)
+                ticket = AdmittedCall.TicketFor(call, Probe);
+        }
+        catch (InvalidOperationException noTicket)
+        {
+            _toolThrew = noTicket;
+            throw;
         }
 
         ticket ??= AdmittedCall.TicketOf(call)!;

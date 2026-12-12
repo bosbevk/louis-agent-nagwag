@@ -93,7 +93,8 @@ public sealed class LightsToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentRefused, refused)));
+            Assert.That(LightsRig.TextOf(result),
+                Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentRefused, refused)));
             Assert.That(_rig.Hardware.IsLit, Is.False);
             Assert.That(_rig.LightsHealth, Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
             Assert.That(_rig.LinesOf<ToolGate>(), Is.Empty);
@@ -276,6 +277,38 @@ public sealed class LightsToolsTests
 
         var missing = new NoAdmittedActionHoles(LightsOutput.On.Wire());
         var defect = new InvalidOperationException(MessageText.Format(LightsMessage.NoAdmittedAction, missing));
+        var failed = new ToolFailedHoles(Tool, DiagnosticText.From(defect));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(LightsRig.TextOf(result), Does.EndWith(MessageText.Template(GateToolMessage.ToolFailed)));
+            Assert.That(rig.LinesOf<ToolGate>(),
+                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(GateLogMessage.ToolFailed, failed)) }));
+            Assert.That(rig.Hardware.IsLit, Is.False);
+            Assert.That(rig.LinesOf<LightsTurn>(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// An on in Verification that reaches its tool with no ticket from the gate is the device's own defect: the caller
+    /// reads the gate's one fixed failure, the gate logs once, as a warning, that the tool had no ticket, and the
+    /// driver is never asked, so the lights stay dark and the turn writes nothing.
+    /// </summary>
+    [Test]
+    public async Task AnOnWithNoTicket_IsTheDevicesDefect_AndNeverReachesTheDriver()
+    {
+        // Behind the real gate, which lets the call in, a filter takes away all the gate gave it.
+        await using var rig = await LightsRig.StartAsync(next => (call, token) =>
+        {
+            call.Items.Clear();
+            return next(call, token);
+        });
+        rig.WalkTo(Verification);
+
+        var result = await rig.CallAsync(LightsOutput.On);
+
+        var noTicket = new NoTicketHoles(Tool);
+        var defect = new InvalidOperationException(MessageText.Format(GateLogMessage.NoTicket, noTicket));
         var failed = new ToolFailedHoles(Tool, DiagnosticText.From(defect));
         Assert.Multiple(() =>
         {

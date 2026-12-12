@@ -212,7 +212,8 @@ public sealed class ToolGate(
     /// <summary>One part that fails a need, how it is and why, as the register holds it.</summary>
     private static string PartInWords(PartHealth health)
     {
-        var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason?.Wire());
+        // The contract gives every part that isn't ok its reason.
+        var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason!.Value.Wire());
         return MessageText.Format(GateToolMessage.PartNotOk, part);
     }
 

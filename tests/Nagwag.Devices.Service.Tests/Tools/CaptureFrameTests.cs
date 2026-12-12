@@ -18,9 +18,8 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -195,20 +194,22 @@ public class CaptureFrameTests
         });
     }
 
-    /// <summary>A picture no gate let in is refused, saying so, and the camera is never asked.</summary>
+    /// <summary>
+    /// A picture that reaches its tool with no ticket from the gate is the device's own defect: the caller reads the
+    /// gate's one fixed failure, the gate logs why, and the camera is never asked.
+    /// </summary>
     [Test]
-    public async Task APictureWithNoTicket_IsRefused_AndTheCameraIsNotAsked()
+    public async Task APictureWithNoTicket_IsTheDevicesDefect_AndTheCameraIsNotAsked()
     {
         var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
-        await using var mcp = await ServedAsync(camera, filters: null);
-        var notAdmitted = new NotAdmittedHoles(CaptureFrame);
+        using var gate = new TicketLosingGate();
+        await using var mcp = await ServedAsync(camera, gate.Filters);
 
         var result = await CaptureAsync(mcp.Client);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(DeviceTool.CameraCaptureFrame, result);
             Assert.That(camera.CapturesAsked, Is.Zero);
             Assert.That(_store.Count, Is.Zero);
         });

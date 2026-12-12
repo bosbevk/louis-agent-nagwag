@@ -6,18 +6,17 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Speech;
-using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.Speech;
 using Nagwag.Devices.Service.Messages.Speech.Holes;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -53,20 +52,22 @@ public class SpeechToolsTests
     [TearDown]
     public void TearDown() => _states.Dispose();
 
-    /// <summary>An utterance no gate let in is refused, saying so, and the speaker never says it.</summary>
+    /// <summary>
+    /// An utterance that reaches its tool with no ticket from the gate is the device's own defect: the caller reads
+    /// the gate's one fixed failure, the gate logs why, and the speaker never says it.
+    /// </summary>
     [Test]
-    public async Task AnUtteranceWithNoTicket_IsRefused_AndNothingIsSaid()
+    public async Task AnUtteranceWithNoTicket_IsTheDevicesDefect_AndNothingIsSaid()
     {
         var speaker = new PretendSpeaker();
-        await using var mcp = await ServedAsync(speaker, filters: null);
-        var notAdmitted = new NotAdmittedHoles(Speak);
+        using var gate = new TicketLosingGate();
+        await using var mcp = await ServedAsync(speaker, gate.Filters);
 
         var result = await CallAsync(mcp.Client, Hello);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(DeviceTool.AudioSpeak, result);
             Assert.That(speaker.Said, Is.Empty);
         });
     }

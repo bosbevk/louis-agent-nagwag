@@ -2,7 +2,6 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -181,7 +180,8 @@ public class NeverStaleFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
+        var expected =
+            $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
         Assert.Multiple(() =>
         {
@@ -235,8 +235,7 @@ public class NeverStaleFailureTests
     private async Task<string> RunProbeAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        if (!AdmittedCall.TryFindTicket(call, Probe, out _, out var notAdmitted))
-            throw new McpException(notAdmitted);
+        AdmittedCall.TicketFor(call, Probe);
 
         _reached.TrySetResult();
         await _letGo.Task;

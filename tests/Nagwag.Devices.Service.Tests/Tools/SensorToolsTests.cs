@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol;
@@ -17,10 +18,10 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -375,25 +376,24 @@ public class SensorToolsTests
     }
 
     /// <summary>
-    /// A reading no gate let in is refused as the tool's error, which ends with why, and the sensor is never asked.
+    /// A reading that reaches its tool with no ticket from the gate is the device's own defect: the caller reads the
+    /// gate's one fixed failure, the gate logs why, and the sensor is never asked.
     /// </summary>
-    [TestCase(GetPresence)]
-    [TestCase(GetHotspots)]
-    public async Task AReadingWithNoTicket_IsRefused_AndTheSensorIsNotAsked(string name)
+    [TestCase(DeviceTool.MotionGetPresence)]
+    [TestCase(DeviceTool.ThermalGetHotspots)]
+    public async Task AReadingWithNoTicket_IsTheDevicesDefect_AndTheSensorIsNotAsked(DeviceTool tool)
     {
         var sensor = new HeldSensor();
         var register = await CheckedRegisterAsync(sensor, sensor);
+        using var gate = new TicketLosingGate();
         await using var mcp =
-            await InMemoryMcp.StartAsync(ToolsOver(sensor, sensor, register).ServerTools);
-        var notAdmitted = new NotAdmittedHoles(name);
+            await InMemoryMcp.StartAsync(ToolsOver(sensor, sensor, register).ServerTools, [], filters: gate.Filters);
 
-        var result = await CallAsync(mcp.Client, name);
+        var result = await CallAsync(mcp.Client, tool.Wire());
 
-        var text = string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(text, Does.EndWith(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(tool, result);
             Assert.That(sensor.Reading.IsCompleted, Is.False);
         });
     }
