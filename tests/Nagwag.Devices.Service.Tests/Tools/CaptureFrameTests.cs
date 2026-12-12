@@ -308,6 +308,33 @@ public class CaptureFrameTests
         });
     }
 
+    /// <summary>
+    /// A picture under way when the camera leaves the state it was let in under is stopped at the camera, though its
+    /// caller never cancelled: the call answers an error, with no link, and nothing is kept.
+    /// </summary>
+    [Test]
+    public async Task APictureUnderWay_IsStoppedAtTheCamera_WhenItsStateEnds()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
+        await using var mcp = await ServedAsync(camera);
+        // Called with no timeout of its own, since the test waits its patience for the stop before it lets go.
+        var capture = mcp.Client.CallToolAsync(CaptureFrame).AsTask();
+        await camera.Capturing.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var stopped = await Task.WhenAny(camera.Cancelled, Task.Delay(Patience)) == camera.Cancelled;
+        camera.LetGo();
+        var result = await capture;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The state ended, and the camera's picture went on.");
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
     /// <summary>A picture whose call is cancelled frees the camera, which takes the next job.</summary>
     [Test]
     public async Task ACancelledPicture_FreesTheCamera_ForTheNextJob()

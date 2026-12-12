@@ -45,6 +45,9 @@ public enum SpeechToolMessage
     [Holes(typeof(CutOffHoles))]
     CutOff,
 
+    [Description("The speaker was cut off as the camera's state changed, so not all of it was said.")]
+    CutOffByStateChange,
+
     [Description("The utterance was said in full.")]
     Spoken
 }

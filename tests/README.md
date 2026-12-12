@@ -46,7 +46,8 @@ axis and answers both angles; and that a move past the range answers an error na
 the camera stays where it was. With `HeldCamera`, a camera the test keeps mid-turn, it also holds one move at a
 time: a second move while the camera turns answers an error naming the axis and where it is going, and never
 reaches the camera; a move cancelled on the client reaches the camera's token, and the camera stops where it got
-to; and once a move ends, however it ends, the camera takes the next. Each call there is let in under the camera's
+to; a move under way whose state ends stops where it reached though the caller never cancelled; and once a move
+ends, however it ends, the camera takes the next. Each call there is let in under the camera's
 state now by `Admitting`, a filter that stands in for the gate. A move with no ticket is refused and the camera
 stays put, and so is one let in under a state the camera has since left, refused as stale. `HeldCamera` counts every
 read of where its head stopped, so the tests hold that a move refused as busy or stale never reads it, and that a
@@ -61,13 +62,14 @@ reading the link gives the very picture the pretend camera showed. With `Reusing
 picture into one buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its
 size and the cap, and nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the
 camera isn't asked; held mid-picture, a pan and a second picture are each refused saying a picture is being taken;
-and a cancelled picture frees the camera for the next job. A picture with no ticket is refused and the camera isn't
+and a cancelled picture frees the camera for the next job. A hearing camera held mid-picture is stopped when its
+state ends, answers an error and keeps nothing. A picture with no ticket is refused and the camera isn't
 asked, and one let in under a state since left is refused with none taken. Made deaf, behind the real gate, a camera
 that answers only after the state its call was let in under ended has its picture answered "ask again", with no link
 and nothing kept. A picture is kept stamped with the state and the generation of the ticket it was let in under, and
 the stamp stays when the camera moves on afterwards.
 
-Its `Tools/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
+Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
 state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while a caller moves
 the pan or the tilt is refused naming that axis and its angle, and while the controller aims the head naming both
@@ -94,20 +96,22 @@ the sensor too, though the caller never cancelled, and the call answers an error
 only after the state ended is answered, behind the real gate, "ask again", with no reading in it. A reading with
 no ticket, of either sensor, is refused and the sensor never asked.
 
-Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed
-with its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is
-answered as said; that a text too long, blank, with markup or with a control character is refused with its reason
-and the speaker never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a
-second utterance is refused while one plays, that one past 15 seconds is cut off but the next stays refused until the
-speaker is silent, then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn
-only once it stops. An utterance with no ticket, and one let in under a state since left, is refused and nothing is
-said. Its `Speech/` tests hold the limits and the turn on their own: `SpeechLimitsTests` counts 200
-characters as a person counts them, emoji and accents included, and gives each refusal its own text;
-`SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
-and one turn given when fifty ask at once. It holds the turn taken with a ticket too: a current one takes it with the
-call's token joined to the lease, which the call's cancellation cancels, and one from an earlier state is refused as
-stale, even while the speaker speaks, and leaves it free. A current ticket while it speaks is refused as speaking,
-and fifty asking at once with a ticket get one turn.
+Its `Tools/SpeechToolsTests` call `audio_speak` the same way, on a clock the test moves. They hold that it's listed with
+its title, four hints and the text as its one input; that an utterance reaches the pretend speaker at 70 and is answered
+as said; that a text too long, blank, with markup or with a control character is refused with its reason and the speaker
+never asked; and, with `HeldSpeaker`, a speaker that plays on until the test lets it stop, that a second utterance is
+refused while one plays, that one past 15 seconds is cut off but the next stays refused until the speaker is silent,
+then rests five seconds, and that a caller's cancellation reaches the speaker and frees the turn only once it stops. An
+utterance under way is stopped at the speaker when its state ends; behind the real gate it answers "The speaker was cut
+off as the camera's state changed, so not all of it was said.", never "ask again"; and `HeldSpeaker` made deaf,
+finishing after its state ended, is answered as said in full, said once. An utterance with no ticket, and one let in
+under a state since left, is refused and nothing is said. Its `Speech/` tests hold the limits and the turn on their own:
+`SpeechLimitsTests` counts 200 characters as a person counts them, emoji and accents included, and gives each refusal
+its own text; `SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds
+rounded up, and one turn given when fifty ask at once. It holds the turn taken with a ticket too: a current one takes it
+with the call's token joined to the lease, which the call's cancellation cancels, and one from an earlier state is
+refused as stale, even while the speaker speaks, and leaves it free. A current ticket while it speaks is refused as
+speaking, and fifty asking at once with a ticket get one turn.
 
 Its `Frames/` tests hold the pictures' store and addresses. `FrameResourceTests` first proves the SDK with a
 resource of its own: the server says it serves resources, lists the one template, under the name `camera_frame`, and

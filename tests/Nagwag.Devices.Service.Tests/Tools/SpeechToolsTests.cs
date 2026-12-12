@@ -1,10 +1,16 @@
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.Speech;
@@ -251,6 +257,84 @@ public class SpeechToolsTests
         });
     }
 
+    /// <summary>
+    /// An utterance under way when the camera leaves the state it was let in under is stopped at the speaker, though
+    /// neither its caller nor its deadline cancelled, and the call answers an error.
+    /// </summary>
+    [Test]
+    public async Task AnUtteranceUnderWay_IsStoppedAtTheSpeaker_WhenItsStateEnds()
+    {
+        var speaker = new HeldSpeaker();
+        await using var mcp = await ServedAsync(speaker);
+        // Called with no timeout of its own, since the test waits its patience for the stop before it lets go.
+        var arguments = new Dictionary<string, object?> { ["text"] = Hello };
+        var call = mcp.Client.CallToolAsync(Speak, arguments).AsTask();
+        await speaker.Speaking.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var stopped = await Task.WhenAny(speaker.Cancelled, Task.Delay(Patience)) == speaker.Cancelled;
+        speaker.LetGo();
+        var result = await call;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The state ended, and the speaker went on.");
+            Assert.That(result.IsError, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// An utterance is an action, like a pan, so one that finished is answered as said even when its state ended
+    /// meanwhile, unlike a reading or a picture. Behind the real gate a deaf speaker is let go after the state
+    /// changed, and the words were said once.
+    /// </summary>
+    [Test]
+    public async Task AnUtteranceFinishedAfterItsStateEnded_IsAnsweredSpoken_AndSaidOnce()
+    {
+        var speaker = new HeldSpeaker(deaf: true);
+        var gate = await GateOverAsync(speaker);
+        await using var mcp = await ServedAsync(speaker, filters => filters.CallToolFilters.Add(gate.Guard));
+        var call = CallAsync(mcp.Client, Hello);
+        await speaker.Speaking.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        speaker.LetGo();
+        var result = await call;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.Not.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.Spoken)));
+            Assert.That(speaker.Said, Is.EqualTo(new[] { new Utterance(Hello, 70) }));
+        });
+    }
+
+    /// <summary>
+    /// An utterance cut off because its state ended says so in its own words, behind the real gate: it never asks
+    /// the caller to ask again, since saying it again would repeat the words that were already spoken.
+    /// </summary>
+    [Test]
+    public async Task AnUtteranceCutOffByItsState_AnswersItsOwnWords_NeverAskAgain()
+    {
+        var speaker = new HeldSpeaker();
+        var gate = await GateOverAsync(speaker);
+        await using var mcp = await ServedAsync(speaker, filters => filters.CallToolFilters.Add(gate.Guard));
+        var call = CallAsync(mcp.Client, Hello);
+        await speaker.Speaking.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        await speaker.Cancelled.WaitAsync(Patience);
+        speaker.LetGo();
+        var result = await call;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.CutOffByStateChange)));
+            Assert.That(TextOf(result), Is.Not.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+        });
+    }
+
     /// <summary>An utterance in the rest after an ordinary one is refused, saying how long is left.</summary>
     [Test]
     public async Task AnUtteranceInTheRest_AfterAnOrdinaryOne_IsRefused()
@@ -282,6 +366,21 @@ public class SpeechToolsTests
         var turn = new SpeechTurn(Limits, _clock, _states);
         return InMemoryMcp.StartAsync(
             new SpeechTools(speaker, Limits, turn, _clock, LonePartCalls.Create()).ServerTools, [], filters: filters);
+    }
+
+    /// <summary>
+    /// The real gate in front of the speaker's tool, which it lets in in every state, over a register this speaker
+    /// has answered.
+    /// </summary>
+    private async Task<ToolGate> GateOverAsync(ISpeaker speaker)
+    {
+        HealthRegister.Source[] parts = [new(speaker, [DevicePart.Speaker])];
+        var register = new HealthRegister(DeviceProfile.Camera, parts, NullLogger<HealthRegister>.Instance);
+        await register.RefreshAsync(CancellationToken.None);
+        var alwaysAllowed = new HashSet<DeviceAction> { DeviceAction.AudioSpeak };
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var permissions = new CallPermissions(alwaysAllowed, leaseBound);
+        return new ToolGate(_states, permissions, register, NullLogger<ToolGate>.Instance);
     }
 
     /// <summary>Asks for an utterance to be said; a call that never answers fails the test.</summary>

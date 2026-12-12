@@ -854,7 +854,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="3176" y="1540" text-anchor="start">enum</text>
       <path class="cls-divide" d="M3138 1560H3551" />
       <text class="cls-member" x="3138" y="1578" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
-      <text class="cls-member" x="3138" y="1592" text-anchor="start">Speaking, CoolingDown, CutOff, Spoken</text>
+      <text class="cls-member" x="3138" y="1592" text-anchor="start">Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken</text>
       <rect class="cls-cover" x="3124" y="2696" width="441" height="110" rx="14" />
       <rect class="mrq-glass" x="3124" y="2696" width="441" height="110" rx="14" />
       <rect class="mrq-edge" x="3148" y="2695.5" width="393" height="1.6" rx="0" />

@@ -105,6 +105,12 @@ public sealed class SpeechTools
             var cutOff = new CutOffHoles((int)_limits.Deadline.TotalSeconds);
             return Answer(MessageText.Format(SpeechToolMessage.CutOff, cutOff), isError: true);
         }
+        // A state that ended cut it off too, and the words already spoken are never asked for again, so it says so.
+        catch (OperationCanceledException) when (ticket.Lease.IsCancellationRequested &&
+                                                 !cancellationToken.IsCancellationRequested)
+        {
+            return Answer(MessageText.Template(SpeechToolMessage.CutOffByStateChange), isError: true);
+        }
         finally
         {
             _turn.Free();

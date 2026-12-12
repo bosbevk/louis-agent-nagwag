@@ -273,7 +273,7 @@
         "kind": "enum",
         "members": [
           "TooLong, Blank, NotPlain, ControlCharacter",
-          "Speaking, CoolingDown, CutOff, Spoken"
+          "Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken"
         ]
       },
       {
