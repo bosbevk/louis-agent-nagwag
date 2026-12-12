@@ -43,6 +43,11 @@ jobs:
       - name: Commit guard cases
         run: bash .claude/hooks/test-refuse-claude-lines.sh
 
+      # The implementer agent's git hook, by its cases: git's reading commands it must let run, the ones that change
+      # git's state it must refuse, on any line or behind a cd, a pipe or a bash -c, and other agents' calls it passes.
+      - name: Implementer hook cases
+        run: bash .claude/hooks/test-implementer-git-read-only.sh
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
