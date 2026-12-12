@@ -227,10 +227,10 @@ internal sealed class ProtectionState(HistoryStore store)
     }
 
     /// <summary>
-    /// Throws, as no response from the lights, unless their output may be read back: qualified, and not stopped. A
-    /// lockout, a fault or the inhibit refuses nothing here.
+    /// Throws, as no response from the lights, unless a caller may read them, their output read back or their latest
+    /// reading answered: qualified, and not stopped. A lockout, a fault or the inhibit refuses nothing here.
     /// </summary>
-    public void ThrowUnlessReadBackMayGoAhead()
+    public void ThrowUnlessReadMayGoAhead()
     {
         lock (_gate)
         {

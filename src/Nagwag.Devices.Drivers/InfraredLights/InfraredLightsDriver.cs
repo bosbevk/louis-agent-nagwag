@@ -104,10 +104,13 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         InTurnAsync(async _ =>
         {
             // Asked inside the turn, so a read waiting behind the stop is refused once the stop has run.
-            _state.ThrowUnlessReadBackMayGoAhead();
+            _state.ThrowUnlessReadMayGoAhead();
             return await _switch.ReadBackAsync(cancellationToken) ??
                    throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
         }, cancellationToken);
+
+    /// <inheritdoc />
+    public LightsSample ReadLatest() => _monitor.ReadLatest();
 
     /// <inheritdoc />
     public void AssertInhibit() => _inhibit.Assert();

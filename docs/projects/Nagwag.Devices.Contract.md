@@ -159,16 +159,17 @@ and how often, isn't the speaker's to hold: the contract holds no speech limits,
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
-limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on
-with `TurnOnAsync`, which throws with nothing lit when the driver's protection refuses, and off with `TurnOffAsync`,
-which proves the output dark before it writes down that the lights are off, and is answered after the stop too.
+limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on with
+`TurnOnAsync`, which throws with nothing lit when the driver's protection refuses, and off with `TurnOffAsync`, which
+proves the output dark before it writes down that the lights are off, and is answered after the stop too.
 `ReadOutputAsync` reads the output back and answers off or on, throwing when the hardware doesn't answer in time, and
-refusing before the driver qualified and after its stop. `AssertInhibit` holds them dark at once
-and until the program ends, waiting for no other call, so a stop or a refused start can make them safe even when
-something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at the
-start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
-driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor
-its limits; they stay with the driver.
+refusing before the driver qualified and after its stop. `ReadLatest` answers the lights' latest trusted reading as a
+`LightsSample`, from memory and at once, and throws rather than give one older than the stale age. `AssertInhibit` holds
+them dark at once and until the program ends, waiting for no other call, so a stop or a refused start can make them safe
+even when something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at
+the start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
+driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
+limits; they stay with the driver.
 
 The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
 `Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
@@ -323,7 +324,7 @@ This is the place to look things up.
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
-| `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
+| `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `ReadLatest`, the latest trusted reading from memory, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
 | `Lights/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |

@@ -28,6 +28,13 @@ public interface IInfraredLights : IReportsHealth
     Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// The lights' latest trusted reading with the time it was read, answered from memory at once without asking the
+    /// hardware. Before qualification, after the stop, once their loop has ended or once the reading is older than the
+    /// stale age, it throws no response, never an old value.
+    /// </summary>
+    LightsSample ReadLatest();
+
+    /// <summary>
     /// Holds the lights dark at once, until the program ends, waiting for no other call and writing nothing down.
     /// </summary>
     void AssertInhibit();

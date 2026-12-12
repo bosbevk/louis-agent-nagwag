@@ -5,7 +5,10 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
 /// that throws ends it, and it says so, for the watchdog to see. Letting it go waits for a pass under way only so long.
 /// </summary>
 internal sealed class SafetyLoop(
-    TimeProvider time, TimeSpan period, TimeSpan letGoWait, Func<CancellationToken, Task> pass) : IAsyncDisposable
+    TimeProvider time,
+    TimeSpan period,
+    TimeSpan letGoWait,
+    Func<CancellationToken, Task> pass) : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private volatile Task? _running;
@@ -13,6 +16,9 @@ internal sealed class SafetyLoop(
 
     /// <summary>Whether the loop was started and has stopped running, for any reason.</summary>
     public bool HasEnded => _running is { IsCompleted: true };
+
+    /// <summary>Whether the loop was started and still runs: not ended, and not let go.</summary>
+    public bool IsRunning => _running is { IsCompleted: false } && Volatile.Read(ref _disposed) == 0;
 
     /// <summary>Starts the passes; the first runs one period from now.</summary>
     public void Start() => _running = RunAsync(_stop.Token);
