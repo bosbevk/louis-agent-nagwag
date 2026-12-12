@@ -1359,7 +1359,8 @@ This is the place to look things up.
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
 | `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
 | `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles`, `AdmissionFailedHoles` and `NoTicketHoles` |
-| `Messages/Reads/ReadMessage.cs` | What a reader hears when a resource isn't read, the SDK's own words, and the warning the service logs for a served resource the read gate has no rule for |
+| `Messages/Reads/ReadMessage.cs` | The warning the service logs for a served resource the read gate has no rule for |
+| `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact |
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's

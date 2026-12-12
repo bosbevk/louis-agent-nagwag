@@ -92,7 +92,7 @@ public class ReadGateTests
             Assert.That(_unruledRead, Is.False);
             Assert.That(refused.ErrorCode, Is.EqualTo(McpErrorCode.InvalidParams));
             // The client puts its own words in front of the server's.
-            Assert.That(refused.Message, Does.EndWith(MessageText.Format(ReadMessage.ResourceNotFound, notFound)));
+            Assert.That(refused.Message, Does.EndWith(MessageText.Format(ReadToolMessage.ResourceNotFound, notFound)));
             Assert.That(logger.Lines,
                 Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ReadMessage.NoReadRule, noRule)) }));
         });
