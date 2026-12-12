@@ -39,6 +39,7 @@
   <Folder Name="/.claude/agents/">
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
+    <File Path=".claude/agents/implementer.md" />
     <File Path=".claude/agents/investigator.md" />
     <File Path=".claude/agents/plan-reviewer.md" />
   </Folder>

@@ -12,7 +12,8 @@ A step is one commit with its test, small enough for Louis to review in about te
    failing output. The step is shown with it, and it is told there and in the pull request, never in a comment in
    the test: no "written first", no "failed on the red run" ([the framework's ADR 0050][f0050]).
 3. **A choice the plan doesn't settle stops the step.** Put it to Louis with
-   [`/put-a-finding`](../put-a-finding/SKILL.md). Nothing that depends on the choice is built first.
+   [`/put-a-finding`](../put-a-finding/SKILL.md); run as the implementer, hand it back to the session that started
+   you, which puts it. Nothing that depends on the choice is built first.
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
    byte-identical ([the framework's ADR 0054][f0054]).
@@ -110,6 +111,16 @@ suite".
   Before you change a shared file, search for who reads it, and run their tests.
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
+
+## Who builds it
+
+The step's code is built by the `implementer` agent (`.claude/agents/implementer.md`), never by the session that
+talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *A step's code is the implementer's*). The session reads
+the step as *Read before you write* says, then starts the agent with the model and the effort the plan's *Which
+model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. Its
+brief names the step, the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. The agent follows
+this skill and hands back the files it changed, the test failing and then passing, the tests it ran, and anything it
+stopped on. The session then reads the whole diff, reruns the touched tests itself, and puts any finding to Louis.
 
 ## Then
 

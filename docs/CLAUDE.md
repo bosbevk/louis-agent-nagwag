@@ -36,8 +36,11 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    (why). Update them rather than duplicating them.
 10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
-    written as asked, a part that doesn't fit), don't choose: put each finding to Louis on its own, with three
-    options, each with what it changes and what it costs, and the one you recommend and why. Wait for his pick.
+    written as asked, a part that doesn't fit), don't choose. First send each finding to the investigator
+    (`.claude/agents/investigator.md`) on its own, automatically, several side by side, whatever the work: a plan, a
+    step, a review (Louis, 2026-12-12: "you should always send it for investigation first automatically"). Then
+    put each to Louis on its own, from its answer, with three options, each with what it changes and what it costs,
+    and the one you recommend and why. Wait for his pick.
     A mechanical call (a local variable's name, a test's wording) is not a finding.
 11. **Look up the pattern, then give three options.** A design choice is never "your call" and never the first
     pattern that comes to mind: look up the patterns that fit, then put three options to Louis as rule 10 says, each
@@ -135,8 +138,12 @@ Five more ways of working, in his words:
   plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
-- **Do the work yourself.** Louis, 2026-11-04: "do not pass on the work you do it". No build work is handed to another
-  agent unless he asks for one.
+- **A step's code is the implementer's; the rest is yours.** Louis, 2026-12-12: "you will never implement the code
+  but hand it off to the implementer". Each step's code goes to `.claude/agents/implementer.md`, always passing the
+  model and effort: the plan's *Which model does which work*; with none, Haiku low for a move, rename or setting,
+  Sonnet medium for a step the plan spells out, Opus high for a limit, a state's check, the gate, a driver's
+  protection, storage, concurrency, a boundary or a hard test, and Fable only on his word. You brief it, check its
+  diff, rerun the touched tests, and show the step; nothing else is handed on unless he asks.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.

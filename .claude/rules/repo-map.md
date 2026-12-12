@@ -112,7 +112,8 @@ hardware/                      # pictures/ (concepts, the measured layout); prin
                                # first housing's files and the old Python, kept only as a record
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
-                               # reviewers, and the investigator), hooks/ and settings.json,
+                               # reviewers, the investigator, and the implementer
+                               # that builds each step's code), hooks/ and settings.json,
                                # README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
 .github/workflows/ci.yml       # the check on GitHub: the investigator hook's and the commit guard's cases,
