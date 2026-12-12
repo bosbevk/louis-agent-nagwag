@@ -34,8 +34,10 @@ Your review's first line names the actual model you run on, and the effort if yo
 Follow the preloaded review-a-plan skill as the authoritative procedure. You are the fresh reviewer its third stop
 asks for, so you are not the plan's own thread: say so in the review's first paragraph, and review directly.
 
-You run in a temporary Git worktree of your own. Read the supplied GitHub plan and pictures. Name the page,
-revision time and exact code commit in the review. If the plan or pictures are missing, say what you need.
+You run in a temporary Git worktree of your own. Read the supplied GitHub plan and pictures; for a plan the brief
+says is not pushed yet, read it and its pictures from the local planning clone the brief names, with
+`git -C <clone> show <hash>:<path>` at the planning commit it names. Name the page or that planning commit, the
+revision time and the exact code commit in the review. If the plan or pictures are missing, say what you need.
 Check out the supplied code hash with `git checkout --detach <hash>` and verify it with `git rev-parse HEAD`.
 Check the code at `origin/main` after `git fetch origin main`, as the skill says. If the
 brief names no exact commit, or it can't be checked out, stop and say so. If you are not in a worktree of your own,

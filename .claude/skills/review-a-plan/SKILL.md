@@ -15,10 +15,13 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    with what would check it.
 3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. When
    the plan is this thread's own, start the [plan reviewer](../../agents/plan-reviewer.md) with the full
-   planning file, URL, commit, pictures and exact code commit. The reviewer reads them in
-
-   a worktree of its own and replies with the review file's text for the thread to save. Its brief tells it to keep
-   the words commit, merge, pull and rebase out of its Bash commands' descriptions: the commit guard,
+   planning file, URL, commit, pictures and exact code commit. A plan committed in the local
+   `C:/Users/louis/RiderProjects/louis-planning` clone but not pushed has no URL yet: the brief names that clone's
+   path and the planning commit's full hash instead, and says it is unpushed, so the reviewer reads the plan and its
+   pictures with `git -C <clone> show <hash>:<path>`, never GitHub, and names that hash in the review (N2.2.1.2.4's
+   plan, 2026-12-12). The reviewer reads them in a worktree of its own and replies with the review file's text for
+   the thread to save. Its brief tells it to keep the words commit, merge, pull and rebase out of its Bash commands'
+   descriptions: the commit guard,
    `.claude/hooks/refuse-claude-lines.sh`, reads the whole call, so a read-only git command with one of those words
    in its description is judged as that verb, and refused while git's hook isn't on. It also tells it to run git
    as plain, separate commands, since the worktree guard refuses a loop that calls git, and in Git Bash to put
