@@ -109,8 +109,8 @@ the records, links, and how big a file that Claude loads may be.
 - **A write-up** (`docs/learning/`) closes every piece of work (Louis, 2026-11-13). Every part, fix and cleanup
   ends with its write-up, as rule 8 of [docs/CLAUDE.md](../../docs/CLAUDE.md) says: a part's is its own file, named
   for the part, and names the skills of the goal it exercised, as [the write-ups' index](../../docs/learning/README.md)
-  lists them. Claude writes them, for Louis to read afterwards (Louis, 2026-10-19). The framework's `WriteUpsTests`
-  holds it there; here it is checked by hand in each review until part 2 brings the tests.
+  lists them. Claude writes them, for Louis to read afterwards (Louis, 2026-10-19). No test holds it: the list of
+  finished work is in GitHub Issues, which an offline test can't read, so it is checked by hand in each review.
 
 ## Decision records
 
@@ -149,8 +149,8 @@ the records, links, and how big a file that Claude loads may be.
 ## What Claude loads stays small
 
 Every `CLAUDE.md`, every file in `.claude/rules/` and every skill holds at most 200 lines (Louis, 2026-10-29,
-CL25). The framework's `ClaudeMdSizeTests` holds it there; here it is checked by hand in each review until part 2
-brings the tests.
+CL25). The framework's `ClaudeMdSizeTests` holds it there; here it is checked by hand in each review until NCL3,
+the rule tests, brings it.
 
 What doesn't fit goes to a decision record (the why), a rules file (the how), a skill (a procedure) or a guide (the
 how-to), and the file it left keeps one line with the link. When each file is loaded is in

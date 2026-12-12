@@ -72,9 +72,10 @@ One step is one commit. These waits hold whether or not a skill is loaded.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
 
 **Which tests, and when.** Before a commit, run only the tests of what the step touched. Before a pull request,
-merge `main` into the branch first, and then the full suite of unit tests must pass. Until part 2 brings the
-first tests (Louis's pick, 5 December 2026), each step is checked by hand in its review, against the list in
-[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs).
+merge `main` into the branch first, and then the full suite of unit tests must pass. The rules no test holds yet
+are checked by hand in each review, against the list in
+[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), until NCL3, the rule
+tests, brings them.
 
 **In Rider, Rider's tools come first** ([the framework's ADR 0052](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md)).
 For any job a Rider tool covers (format, inspect, build, test, rename, find usages, symbol info, git status) use

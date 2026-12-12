@@ -45,7 +45,7 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
-  `LimitsAreGivenTests` holds it there; here it is checked by hand in each review until part 2 brings the tests.
+  `LimitsAreGivenTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests, brings it.
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -82,7 +82,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   option, with a `//` line saying why.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
     it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes: the framework's
-    `MessageHolesTests` holds that there; here it is checked by hand in each review until part 2 brings the tests.
+    `MessageHolesTests` holds that there; here it is checked by hand in each review until NCL3, the rule tests, brings
+    it.
   - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
     `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
     It is never built inside the call's parentheses.
@@ -109,7 +110,7 @@ line: could a type answer this? These shapes say none was asked.
 - **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
   the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
 - A file no step touches waits, or is fixed in a sweep a plan names. Where a breach can be counted, a rule test
-  holds it as a ratchet, once part 2 brings the tests.
+  holds it as a ratchet, once NCL3, the rule tests, brings them.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
@@ -118,16 +119,18 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 ## Size and shape
 
 - **A file holds at most 200 lines of code**, and a test file 400. Blank and comment lines don't count. The
-  framework's `FileSizeTests` holds it there; here it is checked by hand in each review until part 2 brings the tests.
+  framework's `FileSizeTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests,
+  brings it.
 - **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** The framework's
-  `FolderSizeTests` holds the count there; here it is checked by hand in each review until part 2 brings the tests.
+  `FolderSizeTests` holds the count there; here it is checked by hand in each review until NCL3, the rule tests,
+  brings it.
 - **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
   change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
 - **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
   `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
 - **Namespace = folder path, and dependencies run one way.** The framework's `ArchitectureTests` holds it there;
-  here it is checked by hand in each review until part 2 brings the tests.
+  here it is checked by hand in each review until NCL3, the rule tests, brings it.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 

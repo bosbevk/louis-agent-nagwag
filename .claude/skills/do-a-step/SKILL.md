@@ -1,6 +1,6 @@
 ---
 name: do-a-step
-description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the check by hand until part 2 brings the tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
+description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the rules checked by hand until NCL3 brings the rule tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
 ---
 
 # Do a step
@@ -35,8 +35,8 @@ A step is one commit with its test, small enough for Louis to review in about te
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six. Both are
-  checked by hand until part 2 brings the tests. A file or a folder the step would push over is a finding to put
-  before the code, with where the new part could go instead, never found after the test passes.
+  checked by hand until NCL3, the rule tests, brings them. A file or a folder the step would push over is a finding
+  to put before the code, with where the new part could go instead, never found after the test passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
@@ -64,7 +64,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
 not the pretend device's insides, and runs against the pretend device first. The same test then runs against the
 real device, in the part that brings it, and every place the two differ is written down.
 
-**Until part 2 brings the first tests**, a step is checked by hand in its review, against the list in
+**Until NCL3, the rule tests, brings them**, the rules no test holds yet are checked by hand in its review, against
+the list in
 [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
 checks it ran and what each found.
@@ -104,8 +105,8 @@ suite".
   changed.
 - **The rules that read the whole repo, when the step moves files, adds a project or adds a repeated name.** The
   framework holds them with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and
-  `PackagesTests`; here each is checked by hand until part 2 brings the tests: the project is in `Nagwag.slnx` and
-  named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
+  `PackagesTests`; here each is checked by hand until NCL3, the rule tests, brings it: the project is in
+  `Nagwag.slnx` and named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.

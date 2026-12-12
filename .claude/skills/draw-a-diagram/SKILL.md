@@ -39,7 +39,7 @@ a kind you have not written in this session.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
-   touches a picture, and in every review of one. Until part 2 brings the tests, this run by hand is the check.
+   touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
 
 ## The names an icon and a tone take
 

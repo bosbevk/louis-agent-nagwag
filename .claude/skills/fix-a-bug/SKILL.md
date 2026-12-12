@@ -82,8 +82,8 @@ In the commit that fixes it, or the one right after:
 
 ## Then
 
-[`/ship-it`](../ship-it/SKILL.md) ships the fix: `main` is merged in, and the full suite of unit tests passes, or
-the checks by hand until part 2 brings the tests, before the pull request.
+[`/ship-it`](../ship-it/SKILL.md) ships the fix: `main` is merged in, and the full suite of unit tests passes, with
+the checks by hand until NCL3 brings the rule tests, before the pull request.
 
 ## An example
 

@@ -16,8 +16,8 @@ first.
 3. **A live eval run waits for Louis's go.** It spends money ([the framework's ADR 0134][f0134]).
 4. **A new decision record waits for his yes.** Propose it in a few lines, the rule and its reason, before the file
    is written ([docs.md](../../rules/docs.md)).
-5. **`main` is merged in, and the full suite of unit tests passes, before the pull request.** Until part 2 brings
-   the tests, the checks by hand stand in for the suite.
+5. **`main` is merged in, and the full suite of unit tests passes, before the pull request.** The rules no test holds
+   yet are checked by hand beside it, until NCL3, the rule tests, brings them.
 
 ## Finishing a part
 
@@ -56,8 +56,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    built, what was measured, the trade-offs, what didn't work. It names the skills it exercised from Nagwag's
    [GOAL.md](../../../docs/GOAL.md): the framework's map by number, and Nagwag's own three by name. Claude writes
    it, for Louis to read afterwards. It opens with its overview picture, drawn from its JSON, and its files go into
-   `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. The framework's
-   `WriteUpsTests` holds that a done row has its write-up; here it is checked by hand until part 2 brings the tests.
+   `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. No test holds that
+   a finished part has its write-up, since the finished work is in GitHub Issues, which an offline test can't read;
+   it is checked by hand when the part is closed.
 9. **Keep the plan.** Move lasting details to the project doc, write-up or a decision record Louis approves.
    Give outstanding work separate Nagwag tasks. Mark only the finished plan Done in the private nagwag/docs folder.
 
@@ -74,7 +75,7 @@ Show Louis each, with what it found:
 - the four of stop 2, one by one, and for a hardware part the bench and its differences;
 - each completed Nagwag task has its write-up and the right completion date,
 - the `hosts.md` check of item 5;
-- `main` merged in, then the full suite of unit tests passing, once part 2 brings them; until then, each item of
+- `main` merged in, then the full suite of unit tests passing, and until NCL3 brings the rule tests, each item of
   the way of working's
   [list](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), checked by hand.
 

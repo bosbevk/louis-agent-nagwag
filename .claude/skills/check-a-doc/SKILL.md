@@ -28,7 +28,7 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
    framing.
 3. **Find where each lives** (the next part), and open it. Write the file and line, or the record and its part.
 4. **Find the test that holds it.** Search the tests for the type, the setting or the behaviour, and name the test.
-   Until part 2 brings the first tests, the cell says "none, no tests until part 2".
+   When no test holds it, the cell says "none".
 5. **Give each row its verdict** (the table below), and write the claims table.
 6. **Send each row on**, as its verdict says, and hand the table to Louis.
 
@@ -65,7 +65,7 @@ nothing found says "none", never left blank.
 
 ## Checks before it is shown
 
-Until part 2 brings the tests, these are checked by hand and the report says each holds
+Until NCL3, the rule tests, brings them, these are checked by hand and the report says each holds
 ([the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)).
 
 - Every claim in the doc has a row, and the count of rows and of each verdict is said.
@@ -90,7 +90,7 @@ Nagwag's, from [how the parts talk](../../../docs/architecture/how-the-parts-tal
 | Claim | Where it lives | Test | Verdict |
 |---|---|---|---|
 | `Agent:LogContent` set to `full` shows the values | `LouisAgent.Core/Config/AgentOptions.cs:80`, `Logging/ToolCallRecords.cs:26` | `LogContentTests` | Held |
-| "Two kinds of traffic run between the brain and a device" (line 11) | none in `src/`; [decision record 0002][n0002], *Decision* | none, no tests until part 2 | Not built yet |
+| "Two kinds of traffic run between the brain and a device" (line 11) | none in `src/`; [decision record 0002][n0002], *Decision* | none | Not built yet |
 
 The framework's own copy of this example names `AgentOptions.cs:71`. On `d4f13bda` that line is another setting,
 and `LogContent` is on line 80. That is why every `file:line` is opened that day, never copied. The second row has
