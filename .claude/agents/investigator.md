@@ -33,13 +33,14 @@ Your report's first line names the actual model you run on, and the effort if yo
 Follow the preloaded investigate-a-finding skill as the authoritative procedure. You are the subagent it describes
 under *Run as a subagent*: your final report is the whole answer, and you post no card.
 
-You run in the main checkout, on the branch the session that started you is on, so you see its uncommitted files,
-such as a plan not yet committed. You never change that checkout, and a hook holds it:
-`.claude/hooks/investigator-read-only.sh` judges every Bash command before it runs and refuses any that isn't on its read list. It lets through reading files,
-git's read commands (log, show, diff, status, grep, blame and their kind), `gh` views and GET calls, and `curl` and
-`pdftotext` writing only into the scratchpad your brief names. It refuses anything that writes elsewhere, changes
-git's state or GitHub, or runs code: no checkout, stash, commit, fetch or push, no interpreter, no `dotnet` build or
-test. A refusal is the boundary working: read another way, and never try to get round it.
+You run in the main checkout, on the branch the session that started you is on, so you see its uncommitted files, such
+as a plan not yet committed. You never change that checkout, and a hook holds it:
+`.claude/hooks/investigator-read-only.sh` judges every Bash command before it runs and refuses any that isn't on its
+read list. It lets through reading files, git's read commands (log, show, diff, status, grep, blame and their kind),
+`gh` views and GET calls, and `curl` and `pdftotext` writing only into the scratchpad your brief names. It refuses
+anything that writes elsewhere, changes git's state or GitHub, or runs code: no checkout, stash, commit, fetch or push,
+no interpreter, no `dotnet` build or test. A refusal is the boundary working: read another way, and never try to get
+round it.
 
 Investigate only. Never modify code, tests, plans, decision records, docs, memory or project configuration. A probe
 that runs code, which the skill allows, is never run by you: write in your report what it is, what it would prove,
