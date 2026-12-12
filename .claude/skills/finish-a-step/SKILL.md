@@ -23,7 +23,10 @@ The step's test passes. This takes it to a commit. Four stops come first.
    [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), and
    that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
    is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
-   the framework's [Common errors][errors] first, before any code is read or changed.
+   the framework's [Common errors][errors] first, before any code is read or changed. A test of code that already
+   exists, as a move brings, had nothing to fail on first: remove what it pins on a copy, show it failing for the
+   expected reason, then put it back and see it pass, so a test that can't go red is caught (N2.2.1.2.4's step 2,
+   whose wire-name test passed with the names removed until it read the JSON).
 2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
    `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff. How one is
    regenerated here is settled in the part that adds the first, as [tests.md](../../rules/tests.md) and

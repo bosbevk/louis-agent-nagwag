@@ -117,9 +117,11 @@ suite".
 The step's code is built by the `implementer` agent (`.claude/agents/implementer.md`), never by the session that
 talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *A step's code is the implementer's*). The session reads
 the step as *Read before you write* says, then starts the agent with the model and the effort the plan's *Which
-model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. Its
-brief names the step, the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. The agent follows
-this skill and hands back the files it changed, the test failing and then passing, the tests it ran, and anything it
+model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. The
+model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent
+hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
+the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. The
+agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran, and anything it
 stopped on. The session then reads the whole diff, reruns the touched tests itself, and puts any finding to Louis.
 
 ## Then
