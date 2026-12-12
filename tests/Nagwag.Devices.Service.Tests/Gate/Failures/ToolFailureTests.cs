@@ -147,7 +147,7 @@ public class ToolFailureTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
             Assert.That(_gateThrew, Is.Null);
             Assert.That(GateLines(), Has.Count.EqualTo(1));
             Assert.That(GateLines()[0].Level, Is.EqualTo(LogLevel.Information));
@@ -366,7 +366,7 @@ public class ToolFailureTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
             Assert.That(_gateThrew, Is.Null);
             Assert.That(GateLines().Select(line => line.Text),
                 Is.EqualTo([MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead)]));
@@ -388,7 +388,7 @@ public class ToolFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);

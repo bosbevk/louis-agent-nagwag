@@ -172,7 +172,7 @@ public class CameraToolsTests(AimAxis axis)
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
             Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }

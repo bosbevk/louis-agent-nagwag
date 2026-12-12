@@ -93,7 +93,7 @@ public sealed class LightsToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.ArgumentRefused, refused)));
+            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentRefused, refused)));
             Assert.That(_rig.Hardware.IsLit, Is.False);
             Assert.That(_rig.LightsHealth, Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
             Assert.That(_rig.LinesOf<ToolGate>(), Is.Empty);
@@ -115,7 +115,7 @@ public sealed class LightsToolsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, notNow)));
+            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, notNow)));
             Assert.That(_rig.LightsHealth, Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
             Assert.That(_rig.Hardware.IsLit, Is.False);
             Assert.That(_rig.LinesOf<LightsTurn>(), Is.Empty);
@@ -133,14 +133,14 @@ public sealed class LightsToolsTests
         _rig.Register.MarkDown(DevicePart.InfraredLights, PartReason.Overheated);
         var marked = _rig.LightsHealth;
         var part = new PartNotOkHoles("infrared_lights", "unavailable", "overheated");
-        var notOk = new PartsNotOkHoles(Tool, MessageText.Format(GateMessage.PartNotOk, part));
+        var notOk = new PartsNotOkHoles(Tool, MessageText.Format(GateToolMessage.PartNotOk, part));
 
         var result = await _rig.CallAsync(LightsOutput.On);
 
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, notOk)));
+            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, notOk)));
             Assert.That(_rig.LightsHealth, Is.EqualTo(marked));
             Assert.That(_rig.Hardware.IsLit, Is.False);
             Assert.That(_rig.LinesOf<LightsTurn>(), Is.Empty);
@@ -215,7 +215,7 @@ public sealed class LightsToolsTests
         {
             Assert.That(refused.IsError, Is.True);
             Assert.That(failed.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(failed), Does.EndWith(MessageText.Template(GateMessage.ToolFailed)));
+            Assert.That(LightsRig.TextOf(failed), Does.EndWith(MessageText.Template(GateToolMessage.ToolFailed)));
             Assert.That(_rig.LinesOf<LightsTurn>(), Is.Empty);
         });
     }
@@ -247,7 +247,7 @@ public sealed class LightsToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(result), Does.EndWith(MessageText.Template(GateMessage.ToolFailed)));
+            Assert.That(LightsRig.TextOf(result), Does.EndWith(MessageText.Template(GateToolMessage.ToolFailed)));
             Assert.That(rig.LinesOf<ToolGate>(),
                 Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(GateLogMessage.ToolFailed, failed)) }));
             Assert.That(rig.Hardware.IsLit, Is.False);
@@ -280,7 +280,7 @@ public sealed class LightsToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(LightsRig.TextOf(result), Does.EndWith(MessageText.Template(GateMessage.ToolFailed)));
+            Assert.That(LightsRig.TextOf(result), Does.EndWith(MessageText.Template(GateToolMessage.ToolFailed)));
             Assert.That(rig.LinesOf<ToolGate>(),
                 Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(GateLogMessage.ToolFailed, failed)) }));
             Assert.That(rig.Hardware.IsLit, Is.False);

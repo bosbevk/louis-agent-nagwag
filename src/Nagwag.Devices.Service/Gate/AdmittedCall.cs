@@ -66,7 +66,7 @@ public static class AdmittedCall
         }
 
         var notAdmitted = new NotAdmittedHoles(tool.Wire());
-        refusal = MessageText.Format(GateMessage.NotAdmitted, notAdmitted);
+        refusal = MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted);
         return false;
     }
 }

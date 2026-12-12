@@ -393,7 +393,7 @@ public class SensorToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(text, Does.EndWith(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(text, Does.EndWith(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
             Assert.That(sensor.Reading.IsCompleted, Is.False);
         });
     }
@@ -467,7 +467,7 @@ public class SensorToolsTests
         sensor.Release();
         var result = await reading;
 
-        var askAgain = MessageText.Template(GateMessage.StateChangedDuringCall);
+        var askAgain = MessageText.Template(GateToolMessage.StateChangedDuringCall);
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);

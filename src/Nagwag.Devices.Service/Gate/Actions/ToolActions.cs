@@ -44,7 +44,7 @@ public static class ToolActions
             return true;
 
         var refused = new ArgumentRefusedHoles(tool.Wire());
-        refusal = MessageText.Format(GateMessage.ArgumentRefused, refused);
+        refusal = MessageText.Format(GateToolMessage.ArgumentRefused, refused);
         return false;
     }
 

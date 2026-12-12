@@ -58,7 +58,7 @@ public sealed class LightsGateTests
         var set = new IlluminationSetHoles(LightsOutput.On.Wire());
         var expected = state == Verification
             ? MessageText.Format(LightsToolMessage.IlluminationSet, set)
-            : MessageText.Format(GateMessage.StateRefused, notNow);
+            : MessageText.Format(GateToolMessage.StateRefused, notNow);
 
         var result = await rig.CallAsync(LightsOutput.On);
 
@@ -77,13 +77,13 @@ public sealed class LightsGateTests
         rig.WalkTo(Verification);
         rig.Register.MarkDown(DevicePart.InfraredLights, PartReason.ProtectionLockout);
         var part = new PartNotOkHoles("infrared_lights", "unavailable", "protection_lockout");
-        var notOk = new PartsNotOkHoles(Tool, MessageText.Format(GateMessage.PartNotOk, part));
+        var notOk = new PartsNotOkHoles(Tool, MessageText.Format(GateToolMessage.PartNotOk, part));
 
         var result = await rig.CallAsync(LightsOutput.On);
 
         Assert.Multiple(() =>
         {
-            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, notOk)));
+            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, notOk)));
             Assert.That(rig.Hardware.IsLit, Is.False);
         });
     }

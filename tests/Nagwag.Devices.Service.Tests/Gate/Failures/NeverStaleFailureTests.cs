@@ -181,7 +181,7 @@ public class NeverStaleFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
         Assert.Multiple(() =>
         {

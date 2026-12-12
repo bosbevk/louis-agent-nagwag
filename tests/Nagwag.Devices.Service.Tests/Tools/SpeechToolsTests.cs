@@ -66,7 +66,7 @@ public class SpeechToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotAdmitted, notAdmitted)));
             Assert.That(speaker.Said, Is.Empty);
         });
     }
@@ -331,7 +331,7 @@ public class SpeechToolsTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.CutOffByStateChange)));
-            Assert.That(TextOf(result), Is.Not.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(TextOf(result), Is.Not.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
         });
     }
 

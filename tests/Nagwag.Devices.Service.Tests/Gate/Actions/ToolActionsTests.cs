@@ -108,7 +108,7 @@ public class ToolActionsTests
         Assert.Multiple(() =>
         {
             Assert.That(resolved, Is.False);
-            Assert.That(refusal, Is.EqualTo(MessageText.Format(GateMessage.ArgumentRefused, refused)));
+            Assert.That(refusal, Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentRefused, refused)));
         });
     }
 

@@ -142,7 +142,7 @@ public sealed class LightsLeaseTests
         await Register.RefreshAsync(CancellationToken.None);
         var health = await LightsHealthReadAsync();
 
-        var expected = $"An error occurred invoking '{Tool}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected = $"An error occurred invoking '{Tool}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         var partFailed = new ToolPartFailedHoles(Tool, PartReason.NoResponse.Wire());
         Assert.Multiple(() =>
         {
@@ -185,7 +185,7 @@ public sealed class LightsLeaseTests
         Assert.Multiple(() =>
         {
             Assert.That(answeredFirst, Is.True, "the on was answered only once the turn was let go");
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
             Assert.That(GateLines(),
                 Is.EqualTo(new[] { (LogLevel.Information, MessageText.Format(GateLogMessage.CallCutOff, cutOff)) }));
             Assert.That(_hardware.IsLit, Is.False);

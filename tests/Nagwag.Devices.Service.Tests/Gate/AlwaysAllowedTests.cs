@@ -106,7 +106,7 @@ public class AlwaysAllowedTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotATool, notATool)));
             Assert.That(_reached, Is.False);
         });
     }
@@ -125,7 +125,7 @@ public class AlwaysAllowedTests
 
         var result = await mcp.Client.CallToolAsync(Probe.Wire());
 
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         var failed = new AdmissionFailedHoles(Probe.Wire(), DiagnosticText.From(broken));
         Assert.Multiple(() =>
         {

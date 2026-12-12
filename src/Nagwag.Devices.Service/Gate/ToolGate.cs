@@ -94,7 +94,7 @@ public sealed class ToolGate(
         {
             tool = null;
             var notATool = new NotAToolHoles(name);
-            refused = Refusal(MessageText.Format(GateMessage.NotATool, notATool));
+            refused = Refusal(MessageText.Format(GateToolMessage.NotATool, notATool));
             return false;
         }
 
@@ -155,7 +155,7 @@ public sealed class ToolGate(
             var notRead = new ArgumentsNotReadHoles(tool.Wire(), DiagnosticText.From(failure));
             logger.LogInformation("{NotRead}", MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead));
             var unreadable = new ArgumentsUnreadableHoles(tool.Wire());
-            return Refusal(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable));
+            return Refusal(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable));
         }
 
         // The camera left the state the call was let in under, and the caller still waits for an answer. Only an action
@@ -164,7 +164,7 @@ public sealed class ToolGate(
         {
             var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
             logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));
-            return Refusal(MessageText.Template(GateMessage.StateChangedDuringCall));
+            return Refusal(MessageText.Template(GateToolMessage.StateChangedDuringCall));
         }
 
         logger.LogWarning("{Failed}", FailureInWords(tool, failure));
@@ -196,7 +196,7 @@ public sealed class ToolGate(
         if (!permissions.Allows(state, action))
         {
             var notNow = new StateRefusedHoles(tool.Wire(), state);
-            return Refusal(MessageText.Format(GateMessage.StateRefused, notNow));
+            return Refusal(MessageText.Format(GateToolMessage.StateRefused, notNow));
         }
 
         // The register alone says whether a need is met; a need it calls unmet names each of its parts, with why.
@@ -206,14 +206,14 @@ public sealed class ToolGate(
 
         var parts = string.Join(PartSeparator, failing.Select(PartInWords));
         var notOk = new PartsNotOkHoles(tool.Wire(), parts);
-        return Refusal(MessageText.Format(GateMessage.PartsNotOk, notOk));
+        return Refusal(MessageText.Format(GateToolMessage.PartsNotOk, notOk));
     }
 
     /// <summary>One part that fails a need, how it is and why, as the register holds it.</summary>
     private static string PartInWords(PartHealth health)
     {
         var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason?.Wire());
-        return MessageText.Format(GateMessage.PartNotOk, part);
+        return MessageText.Format(GateToolMessage.PartNotOk, part);
     }
 
     /// <summary>A refusal the caller reads as the tool's error.</summary>
