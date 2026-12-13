@@ -1,0 +1,68 @@
+{
+  "kind": "cards",
+  "title": "NCL3.1 at a glance",
+  "caption": "The rules Nagwag held by hand in every review, now tests in one project that reads the whole repository, each seen failing on a sample only it catches, with no list of exceptions.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "checks",
+            "title": "NCL3.1, the named checks",
+            "look": "highlight",
+            "text": "Ten steps in Nagwag.Rules.Tests, which runs whole on every step. Skills 7 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "files",
+            "icon": "folder",
+            "title": "Files and folders",
+            "text": "200 lines for instructions and code, 400 for tests, six files to a folder, skills in their shape."
+          },
+          {
+            "id": "projects",
+            "icon": "code",
+            "title": "Projects",
+            "text": "Test projects' references and kinds, integration tests marked and placed, every project in the solution."
+          },
+          {
+            "id": "compiled",
+            "icon": "search",
+            "title": "The compiled code",
+            "text": "No ToString() on an enum of ours, read from the IL of every src assembly."
+          },
+          {
+            "id": "messages",
+            "icon": "message",
+            "title": "Messages",
+            "text": "Every message enum held to the framework's four message checks, through CL95's package."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "walk",
+            "icon": "shield",
+            "title": "One walk, and samples that fail",
+            "text": "RepositoryFiles skips bin, obj and any folder holding .git; each check has a planted sample and a floor, never a pinned count."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "files" },
+      { "from": "top", "to": "projects" },
+      { "from": "top", "to": "compiled" },
+      { "from": "top", "to": "messages" },
+      { "from": "files", "to": "walk" },
+      { "from": "projects", "to": "walk" },
+      { "from": "compiled", "to": "walk" },
+      { "from": "messages", "to": "walk" }
+    ]
+  }
+}
