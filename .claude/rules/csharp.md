@@ -86,9 +86,9 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
   option, with a `//` line saying why.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
-    it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes: the framework's
-    `MessageHolesTests` holds that there; here it is checked by hand in each review until NCL3, the rule tests, brings
-    it.
+    it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes, and a template with holes
+    names its record: `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds both through the
+    framework's `LouisAgent.Abstractions.Testing`.
   - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
     `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
     It is never built inside the call's parentheses.

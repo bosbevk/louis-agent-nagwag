@@ -24,9 +24,10 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   exception's words, ends `Message`, as `LightsMessage` and `GateLogMessage` do. That differs on purpose from the
   framework core guide's `{Area}LogMessage` and `{Area}ErrorMessage`, since only the `ToolMessage` ending is read by
   anything here.
-- **Every member has a `[Description]` template, and its braces are well-formed named holes.** The framework's
-  `HostMessageEnumTests` checks them from source there; here it is checked by hand in each review until NCL3,
-  the rule tests, brings it.
+- **Every member has a `[Description]` template, and its braces are well-formed named holes.**
+  `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds that for every enum in a namespace with a
+  `Messages` segment, in each project that uses the framework's messages, and fails an enum with a text, or named
+  for one, that sits outside such a folder, since the check would never see it there.
 - The message rule itself is in the framework's core guide, under [Messages and logging][messages]. Programs
   staying thin is under its [Project layout][layout].
 

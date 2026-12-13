@@ -64,8 +64,6 @@ each one or says it stays by hand. A step that brings a test for one takes it of
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
 - No C# line over 120, except one long only for a web address (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
-- A message's holes record matches its template, and every program's message has its text (`csharp.md`,
-  `hosts.md`), which step 9 of NCL3.1 brings once the framework's package is released.
 - `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
 - A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
