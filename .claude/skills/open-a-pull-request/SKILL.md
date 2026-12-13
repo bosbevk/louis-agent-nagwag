@@ -51,6 +51,9 @@ heading. Leave out a section that has nothing to say, never write "n/a".
    longer goes wrong. No class names here.
 2. **What changed.** What the code now does, as a story in the order a reader follows it. A short list is fine for
    the files and parts touched, each with a few words on why.
+   A long branch is told in three groups, in this order: the plan's steps by number, the review's fixes, then the
+   commits that changed the way of working (skills, agents, hooks), so the code reads apart from the process
+   (N2.2.1.2.4's 51 commits, 2026-12-13).
 3. **Why this design.** Louis's pick of the three options, in his own words, the pattern by its plain name and its
    source. What was weighed and left out.
 4. **What was wrong.** A fix only: what was seen, and its proven cause.
