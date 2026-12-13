@@ -2,7 +2,9 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Service.Control;
@@ -20,11 +22,15 @@ namespace Nagwag.Devices.Service.Tests.Control.Lights;
 
 /// <summary>
 /// The camera's controller and its lights, on the pretend camera and the real lights' driver over the pretend
-/// hardware: off on entering Watching, on in Verification only when the lights were off and the scene is dark, and
-/// one line saying why for each Verification that changed nothing. The controller never waits for its lights.
+/// hardware: off on entering Watching, on in Verification only when the lights were off and the scene is dark, never
+/// switched or a scene read in any other state, and one line saying why for each Verification that changed nothing. The
+/// controller never waits for its lights.
 /// </summary>
 public sealed class ControllerLightsTests
 {
+    /// <summary>The one alert a test asks the camera for, and clears.</summary>
+    private readonly AlertRequestId _alertRequest = AlertRequestId.New();
+
     private PretendCamera _camera = null!;
     private ControllerRig _rig = null!;
 
@@ -162,6 +168,36 @@ public sealed class ControllerLightsTests
         });
     }
 
+    /// <summary>
+    /// Each of the seven states with no lights' work of its own, entered in the dark with the lights off, leaves them
+    /// off: no on, and no scene read but the one of the Verification a state was reached through.
+    /// </summary>
+    [TestCase(Boot, 0)]
+    [TestCase(Detection, 0)]
+    [TestCase(Tracking, 1)]
+    [TestCase(Interaction, 1)]
+    [TestCase(Alert, 0)]
+    [TestCase(Recovery, 0)]
+    [TestCase(Fault, 0)]
+    public async Task AStateWithNoLightsWork_EnteredInTheDark_LeavesTheLightsOff(
+        OperatingState state, int verificationReads)
+    {
+        await UntilAsync(() => Offs() == 1, "Watching's off");
+
+        await EnterInTheDarkAsync(state);
+
+        // The lights' work runs one task after another, so Watching's off comes only once the state's own has ended.
+        await WatchAgainFromAsync(state);
+        await UntilAsync(() => Offs() == 2, "Watching's off again");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Hardware.IsLit, Is.False);
+            Assert.That(_rig.TurnLogger.Lines, Does.Not.Contain(OnLine));
+            Assert.That(_camera.SceneReads, Is.EqualTo(verificationReads));
+        });
+    }
+
     /// <summary>A read-back of the output that fails changes nothing, reads no scene, and says so once.</summary>
     [Test]
     public async Task AFailedReadBack_ChangesNothing()
@@ -274,6 +310,126 @@ public sealed class ControllerLightsTests
         return new ControllerLights(_rig.Turn!, scenes, _rig.Register, logger);
     }
 
+    /// <summary>Takes the watching camera into this state, the scene dark and the lights off as it enters.</summary>
+    private Task EnterInTheDarkAsync(OperatingState state) =>
+        state switch
+        {
+            Boot => FaultThenBootAsync(),
+            Detection => _rig.WakeAsync(),
+            Tracking => TrackAsync(),
+            Interaction => InteractAsync(),
+            Alert => ControlTheAlertAsync(AlertControlKind.Request, Alert),
+            Recovery => RecoverFromDetectionAsync(),
+            Fault => LoseTheSpeakerAsync(),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+        };
+
+    /// <summary>
+    /// Takes the camera from this state back to Watching, the way that state is left; Boot's own check has already
+    /// brought it.
+    /// </summary>
+    private Task WatchAgainFromAsync(OperatingState state) =>
+        state switch
+        {
+            Boot => Task.CompletedTask,
+            Detection => RecoverThenWatchAsync(StateInput.PresenceGone(drivingEventAccepted: false)),
+            Tracking => RecoverThenWatchAsync(StateInput.PresenceGone(drivingEventAccepted: true)),
+            Interaction => RecoverThenWatchAsync(StateInput.TargetLeft()),
+            Alert => ClearTheAlertThenWatchAsync(),
+            Recovery => EndTheClearPeriodAsync(),
+            Fault => BootAsync(),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+        };
+
+    /// <summary>The controller hears this, which brings Recovery, and then Recovery's clear period ends.</summary>
+    private async Task RecoverThenWatchAsync(StateInput leaving)
+    {
+        Write(leaving);
+        await _rig.UntilAsync(Recovery);
+        await EndTheClearPeriodAsync();
+    }
+
+    /// <summary>The brain clears the test's alert, which brings Recovery, and then its clear period ends.</summary>
+    private async Task ClearTheAlertThenWatchAsync()
+    {
+        await ControlTheAlertAsync(AlertControlKind.Clear, Recovery);
+        await EndTheClearPeriodAsync();
+    }
+
+    /// <summary>
+    /// Recovery's clear period ends as its timer would say, without the clock moving, and the camera watches again.
+    /// </summary>
+    private async Task EndTheClearPeriodAsync()
+    {
+        Write(StateInput.ClearPeriodEnded());
+        await _rig.UntilAsync(Watching);
+    }
+
+    /// <summary>
+    /// Verifies on a light scene, so Verification reads it once and leaves the lights off, then darkens the scene and
+    /// confirms the event, so the camera tracks.
+    /// </summary>
+    private async Task TrackAsync()
+    {
+        _camera.Scene = SceneLight.Light;
+        var visit = await _rig.VerifyAsync();
+        await UntilAsync(() => Decisions() == 1, "Verification's decision");
+
+        _camera.Scene = SceneLight.Dark;
+        _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Confirmed));
+        await _rig.UntilAsync(Tracking);
+    }
+
+    /// <summary>Tracks in the dark, then the target comes into range.</summary>
+    private async Task InteractAsync()
+    {
+        await TrackAsync();
+        Write(StateInput.TargetInZone());
+        await _rig.UntilAsync(Interaction);
+    }
+
+    /// <summary>The camera wakes, and its target goes before the board accepts the event.</summary>
+    private async Task RecoverFromDetectionAsync()
+    {
+        await _rig.WakeAsync();
+        Write(StateInput.PresenceGone(drivingEventAccepted: false));
+        await _rig.UntilAsync(Recovery);
+    }
+
+    /// <summary>The brain asks for, or clears, the test's one alert, and the camera reaches this state.</summary>
+    private async Task ControlTheAlertAsync(AlertControlKind kind, OperatingState reached)
+    {
+        _rig.Flow.Send(new FlowInput.AlertControl(_alertRequest, kind));
+        await _rig.UntilAsync(reached);
+    }
+
+    /// <summary>A required part is lost, and the camera falls to Fault.</summary>
+    private async Task LoseTheSpeakerAsync()
+    {
+        _rig.Register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
+        await _rig.UntilAsync(Fault);
+    }
+
+    /// <summary>Every part answers again, so Fault ends in Boot, whose check brings Watching.</summary>
+    private async Task BootAsync()
+    {
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        await _rig.UntilAsync(Watching);
+    }
+
+    /// <summary>Falls to Fault and comes back through Boot to Watching.</summary>
+    private async Task FaultThenBootAsync()
+    {
+        await LoseTheSpeakerAsync();
+        await BootAsync();
+    }
+
+    /// <summary>Tells the controller this, stamped with the state now, as its own work would.</summary>
+    private void Write(StateInput input) => _rig.Queue.Write(new ControlInput.Made(input, _rig.States.Ticket));
+
+    /// <summary>How many offs the turn has written, the first at information and any after it at debug.</summary>
+    private int Offs() => _rig.TurnLogger.Lines.Count(line => line.Text == OffLine.Text);
+
     /// <summary>How many Verification entries have decided so far: each switches on or says why it didn't.</summary>
     private int Decisions() =>
         _rig.LightsLogger.Lines.Count + _rig.TurnLogger.Lines.Count(line => line == OnLine);
@@ -282,11 +438,11 @@ public sealed class ControllerLightsTests
     private PretendLightsHardware Hardware => _rig.Lights!.Hardware;
 
     /// <summary>The line the turn writes for the controller's off.</summary>
-    private static (LogLevel, string) OffLine =>
+    private static (LogLevel Level, string Text) OffLine =>
         LightsRig.SwitchLine(LogLevel.Information, LightsOutput.Off, LightsRequester.Controller);
 
     /// <summary>The line the turn writes for the controller's on.</summary>
-    private static (LogLevel, string) OnLine =>
+    private static (LogLevel Level, string Text) OnLine =>
         LightsRig.SwitchLine(LogLevel.Information, LightsOutput.On, LightsRequester.Controller);
 
     /// <summary>The controller's information line, with no holes, saying why its lights stayed as they were.</summary>

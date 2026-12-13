@@ -303,7 +303,12 @@ by `RigLights`, and `HeldSceneCamera`, a camera whose scene read answers only wh
 holds Watching darkening the lights, even after a quick exit from it; Verification lighting them on a dark scene and
 changing nothing on a light or unknown one, saying why; lights already on reading no scene; a Verification again
 reading the scene only while the lights are off; a failed read-back changing nothing; a run of Watching entries writing
-no information line; and the controller never waiting for its lights. `CallerSwitchTests` holds the controller's *on*
+no information line; and the controller never waiting for its lights. It also walks the camera, in the dark with the
+lights off, into each of the seven states that have no lights' work of their own: Boot, Detection, Tracking,
+Interaction, Alert, Recovery and Fault. From each it goes back to Watching and waits for Watching's *off*, which runs
+only once any lights' work before it has ended. Then it checks that the lights are still dark, that the turn never
+wrote an *on*, and that no scene was read beyond the one of the Verification that Tracking and Interaction are reached
+through. `CallerSwitchTests` holds the controller's *on*
 held back by a caller's *off* during the scene read or finishing after the change, a caller's *on* landing in Watching
 still darkened, and a Watching left before its entry switching nothing. `LightsHealthTests` holds that only ok lights
 read the scene, a caller's capture never refused busy while the lights are down, a latch the register hasn't seen
