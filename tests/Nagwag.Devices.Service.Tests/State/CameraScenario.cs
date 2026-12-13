@@ -23,6 +23,7 @@ using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.Hosting.Fakes;
 
 namespace Nagwag.Devices.Service.Tests.State;
 

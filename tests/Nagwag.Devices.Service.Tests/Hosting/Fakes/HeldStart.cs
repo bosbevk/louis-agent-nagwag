@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Hosting;
 
-namespace Nagwag.Devices.Service.Tests.Hosting;
+namespace Nagwag.Devices.Service.Tests.Hosting.Fakes;
 
 /// <summary>
 /// Work inside the service that holds its start at the very end, once the server already serves and before the service

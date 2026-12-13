@@ -364,14 +364,16 @@ scheme, a host and a port, and one that only looks like this machine. A refused 
 
 The start's two tests sit together in `Guards/Startup/`, a test folder of their own, while their two classes stay in
 the source's `Guards/`. `StartupGateTests` hold the service's start with `HeldStart`, work
-in `Hosting/` that waits once the server already serves and before the service checks its addresses. They hold
+in `Hosting/Fakes/` that waits once the server already serves and before the service checks its addresses. They hold
 that every request then, to `/mcp` or any other path, gets 503 with no body and never reaches the camera; that the
 same pan is served once the check passes and the camera has reached Detection; and that when the check refuses an
 address, the service is refused as before and still answers 503 afterwards. They also hold that only the service
 can open the gate: neither the gate nor the service's container is public.
 
-Its `Hosting/` tests hold the service as its builder puts it together, and every one of them, the guards' too, builds a
-complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that the
+Its `Hosting/` tests share two test doubles, kept apart in `Hosting/Fakes/`: `HeldStart` and `StoppingWork`, each told
+below where a test uses it. Its `Hosting/` tests hold the service as its builder puts it together, and every one of
+them, the guards' too, builds a complete camera through `CompleteCamera` unless it is about a part left out.
+`DeviceServiceBuilderTests` holds that the
 builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
 speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
 its register starts with each part as it was given: unchecked, not fitted or not monitored. A camera given no lights lists its

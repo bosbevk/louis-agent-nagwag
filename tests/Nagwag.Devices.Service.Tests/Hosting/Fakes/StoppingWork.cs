@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Hosting;
 
-namespace Nagwag.Devices.Service.Tests.Hosting;
+namespace Nagwag.Devices.Service.Tests.Hosting.Fakes;
 
 /// <summary>
 /// Work that runs inside the service and does what the test tells it as the service stops, such as giving up when
