@@ -6,11 +6,14 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Lights;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 using static Nagwag.Devices.Service.Tests.Control.Lights.ControllerLightsTests;
@@ -85,6 +88,31 @@ public sealed class SceneReadTests
             Assert.That(rig.LightsLogger.Lines, Is.Empty);
             Assert.That(rig.Lights!.Hardware.IsLit, Is.False);
             Assert.That(ModuleOf(rig), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+        });
+    }
+
+    /// <summary>
+    /// A read whose warning can't be written still frees the camera, so the next job on the camera takes it.
+    /// </summary>
+    [Test]
+    public void AWarningThatThrows_StillFreesTheCamera()
+    {
+        using var states = new CameraStates(TimeProvider.System);
+        var work = new CameraWork(states);
+        var camera = new HeldSceneCamera();
+        camera.Fail(new InvalidOperationException(Error));
+        var logger = new FailingLogger<SceneReads>();
+        var scenes = new SceneReads(camera, work, LonePartCalls.Create(), logger);
+        var ticket = states.Ticket;
+        Assert.That(async () => await scenes.ReadAsync(ticket, CancellationToken.None, CancellationToken.None),
+            Throws.InvalidOperationException);
+
+        var next = work.TakeWhenFreeAsync(CameraJob.ReadScene, ticket, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(async () => (await next.WaitAsync(Patience)).Dispose(), Throws.Nothing);
+            Assert.That(logger.Tries, Is.EqualTo(1));
         });
     }
 

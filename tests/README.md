@@ -175,8 +175,8 @@ another driver's part changes no part, leaves its own parts unseen, and is logge
 words.
 `Health/Monitoring/MonitoringStateTests` holds the newest check of each driver, and the faults handed out as a copy,
 in order. These four test doubles, with
-`UncheckableCamera`, the pretend camera whose health check a test can make throw, live in `Health/Fakes/`, as the
-tools' doubles live in `Tools/Fakes/`.
+`UncheckableCamera`, the pretend camera whose health check a test can make throw, and `FailingLogger`, a logger whose
+every line throws, live in `Health/Fakes/`, as the tools' doubles live in `Tools/Fakes/`.
 `Health/Reporting/HealthResourceTests` reads the health at `nagwag://health` through a real client and server
 joined in memory. It is listed under `health` as JSON, and a read answers one JSON text of the state, the readiness
 and every part in the inventory's order by its wire name, a thermal sensor not fitted and microphones not monitored
@@ -321,8 +321,9 @@ refused by the driver and said once, a recommissioning and a refresh letting the
 Watching's *off* running while the lights are down, and no scene read with no lights. `SceneReadTests` holds a module
 failing at the read bringing Fault with no line of its own, a software failure one warning, a hung read never holding
 back Watching's *off*, a caller's capture in Detection refused busy until the read ends, a read ending after
-Verification freeing the camera and reporting once, a Verification ended before the dark answer never lighting, and a
-read hanging at the stop letting the controller stop.
+Verification freeing the camera and reporting once, a Verification ended before the dark answer never lighting, a
+read hanging at the stop letting the controller stop, and, over `FailingLogger`, a logger whose every line throws, a
+read whose warning can't be written still freeing the camera for the next job.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the

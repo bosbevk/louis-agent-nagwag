@@ -49,9 +49,16 @@ public sealed class SceneReads(ICamera camera, CameraWork work, PartCalls calls,
     /// </summary>
     private void End(Task<SceneLight> done, CancellationTokenSource joined, StateTicket ticket)
     {
-        Report(done.Exception?.InnerException, joined.IsCancellationRequested, ticket.State);
-        joined.Dispose();
-        work.Free();
+        try
+        {
+            Report(done.Exception?.InnerException, joined.IsCancellationRequested, ticket.State);
+        }
+        finally
+        {
+            // Freed whatever the report does, a logger that throws too, so the camera is never left busy for good.
+            joined.Dispose();
+            work.Free();
+        }
     }
 
     /// <summary>Writes one warning for a read that failed with no part at fault, and nothing otherwise.</summary>

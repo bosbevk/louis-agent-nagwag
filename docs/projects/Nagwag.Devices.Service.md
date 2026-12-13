@@ -983,7 +983,9 @@ once, through `SceneReads`, which takes the camera once a caller's job has ended
 so a module that fails marks the camera module down and the camera leaves for Fault. The camera's call is asked to stop
 when Verification ends or the program stops, but the camera stays taken until the call really returns: the read's own
 end frees it and reports a failure once, and `SceneReads` waits for the answer only as long as Verification lasts, so
-the decision is never held by a camera that hangs and an answer that comes later is dropped. Only on dark does it
+the decision is never held by a camera that hangs and an answer that comes later is dropped. The read's end reports
+first and frees the camera after, but the freeing happens whatever the report does: a logger that throws while it
+writes the warning still leaves the camera free for the next job, never busy for good. Only on dark does it
 switch on, through the turn's own *on*. A driver that refuses, as a latch after the last check makes it, is said once
 with the driver's reason, the lights having been marked down by the call.
 
@@ -1874,8 +1876,10 @@ lighting them on a dark scene and changing nothing on a light or unknown one, sa
 scene, a caller's *off* during the scene read, or finishing after the change, holding the controller's *on* back, a caller's
 *on* landing in Watching still darkened, only ok lights reading the scene, a module failing at the read bringing
 Fault, a hung read never holding back Watching's *off* and a Verification
-ended before the dark answer never lighting. Given a ticket of their own, whose lease a test holds and never cancels,
-the lights entered by the test after a change before the read-back, or during one held by the hardware so the scene
+ended before the dark answer never lighting. Over `FailingLogger`, in the tests' `Health/Fakes/`, a logger whose every
+line throws, a read whose warning can't be written still frees the camera, so the next job takes it. Given a ticket
+of their own, whose lease a test holds and never cancels, the lights entered by the test after a change before the
+read-back, or during one held by the hardware so the scene
 read's take is refused, say Verification ended once and warn of nothing. `ControllerRig` can be given another
 camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
 controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
