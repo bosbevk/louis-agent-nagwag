@@ -56,7 +56,8 @@ come first.
    [design-rules.md](../../rules/design-rules.md) lists, each named "the framework's ADR" with its full link. Name
    each rule an option would keep or break.
 4. **Read the best practice for this kind of thing.** The tool's own docs first (Microsoft Learn for .NET, a
-   package's own docs and repository); then how the platform itself solves it (.NET's builders, an SDK's samples);
+   package's own docs and repository, and a compiler or analyzer package beside the SDK's own
+   `Roslyn/bincore/*.deps.json`); then how the platform itself solves it (.NET's builders, an SDK's samples);
    then the pattern catalogues for the shape (Refactoring.Guru, Fowler, Microsoft's .NET design guidelines). For a
    hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
    that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
@@ -123,6 +124,8 @@ reads, and downloads only into its scratchpad. A probe that runs code is named i
 asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
 folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
 Top-level types in a file are counted with one Grep for declarations that start at column 0.
+Lines over a length leaving out web addresses are one `git grep -nE '^.{121,}$' | grep -vE 'https?://'`, and a
+count of zero is proved by matching its complement's count, as 132 templates less 83 records gave the 49 found.
 Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
 source at its pinned version, and names that version.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
