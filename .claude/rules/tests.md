@@ -26,10 +26,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   why (*Keep tests platform-neutral*).
 - **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
   lines (*Where a test goes*).
-- **In an integration project when it leaves its process.** A test that starts a process, opens Mongo or needs a
-  tool lives in the project's `.IntegrationTests` project, and its class is `[Category("Integration")]`. The
-  framework's `IntegrationTestsAreMarkedTests` and `IntegrationPlacementTests` hold it there; here it is checked by
-  hand in each review until NCL3, the rule tests, brings it.
+- **In an integration project when it leaves its process.** A test that starts a process, binds a real socket,
+  opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
+  `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, holds that a class is
+  marked exactly when its project is an integration one, and that a class starting a process is marked: it reads
+  `Process.Start`, `ProcessStartInfo` and `new Process` in the code, with comments and strings blanked first. No key
+  sees a socket, Mongo or a tool, so those are checked in review.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
