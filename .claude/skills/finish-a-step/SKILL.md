@@ -70,6 +70,12 @@ The step's test passes. This takes it to a commit. Four stops come first.
 
 - **Before a commit: only the tests of what the step touched.** [`/do-a-step`](../do-a-step/SKILL.md) says which
   tests a step reaches.
+- **A failed test is named the first time it fails.** Never filter a test run down to its summary line: keep every
+  `Failed <name>` line with it, as `grep -E "Passed!|Failed!|^\s+Failed "`. A run in the background writes a results
+  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad>`, so a failure that
+  doesn't come back still has its name and message. A test that fails once and then passes is named and run again on
+  its own, and the step isn't offered for commit until it is understood (N2.2.1.2.4's step 8b, where a summary line
+  said one service test failed under load and no run said which).
 - **Before a pull request: `main` is merged in first, then the full suite of unit tests passes.** The commands
   are in [`/ship-it`](../ship-it/SKILL.md), *Before a pull request*.
 
@@ -155,6 +161,8 @@ his word, on its own, test and code together.
 - [Nagwag's goal](../../../docs/GOAL.md), for the concept a step is shown with
 - The framework's [Common errors][errors] and [finish-a-step](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/finish-a-step/SKILL.md),
   rewritten here
+- Microsoft Learn, [dotnet test with VSTest](https://learn.microsoft.com/dotnet/core/tools/dotnet-test-vstest), read
+  2026-12-13: `--logger "trx;logfilename=…"` and `--results-directory`
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [f0018]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0018-built-in-prompts-embedded.md
