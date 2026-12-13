@@ -34,9 +34,10 @@ A step is one commit with its test, small enough for Louis to review in about te
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
-  `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six. Both are
-  checked by hand until NCL3, the rule tests, brings them. A file or a folder the step would push over is a finding
-  to put before the code, with where the new part could go instead, never found after the test passes.
+  `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
+  `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
+  over is a finding to put before the code, with where the new part could go instead, never found after the test
+  passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
@@ -110,10 +111,10 @@ suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it
   changed.
-- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. The framework holds them
-  with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and `PackagesTests`; here those the
-  project doesn't hold yet are checked by hand until NCL3, the rule tests, brings them: the project is in
-  `Nagwag.slnx` and named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+  `FolderSizeTests` hold `csharp.md`'s sizes, and `SolutionListsEveryProjectTests` that every project in `src/` and
+  `tests/` is in `Nagwag.slnx`. Two are checked by hand until NCL3, the rule tests, brings them: a project is named
+  for its namespace, and no package goes in without Louis's yes.
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.

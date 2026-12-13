@@ -71,7 +71,7 @@ The framework holds its skills and docs to their rules with tests. The investiga
 
 ### The solution and its projects
 
-You asked for the solution and the project structure on 5 December, ahead of the rest. The solution is `Nagwag.slnx` at the root. It holds the docs, the folders and eleven empty projects, so Rider opens the repository as one tree. Each folder has a short README that says what goes in it.
+You asked for the solution and the project structure on 5 December, ahead of the rest. The solution is `Nagwag.slnx` at the root. It holds the docs, the folders and every project in `src/` and `tests/`, so Rider opens the repository as one tree; which of them hold code today is in [the building blocks](../architecture/05-building-block-view.md). Each folder has a short README that says what goes in it.
 
 The projects below are what the plan needs, by the part that makes each one. By your word of 5 December every project but the app was made ahead of its part, empty, with the build defaults they all share, and each is filled by the part named. The app waits because it needs the MAUI workload. Each gets a test project in `tests/` named for it with `.Tests` at the end, beside `Nagwag.Rules.Tests`, which holds the rules that read the whole repository. The names follow the framework's rule that a project is named for its namespace, and each name is settled in its part's own plan, so this table is a proposal and yours to change.
 
