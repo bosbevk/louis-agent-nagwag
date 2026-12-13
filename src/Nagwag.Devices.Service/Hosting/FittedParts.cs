@@ -17,7 +17,6 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
-using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
@@ -253,7 +252,7 @@ internal sealed class FittedParts
     }
 
     /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
-    private static void AddResource(McpServerOptions server, McpServerResource resource)
+    internal static void AddResource(McpServerOptions server, McpServerResource resource)
     {
         server.ResourceCollection ??= [];
         server.ResourceCollection.Add(resource);

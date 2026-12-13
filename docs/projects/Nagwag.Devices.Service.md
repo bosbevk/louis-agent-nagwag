@@ -720,6 +720,19 @@ part, condition and code is written by its wire name, such as `camera_module`, `
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
 
+When the infrared lights are fitted, their latest reading has an address of its own, `nagwag://infrared`, listed under
+`infrared` with the title `infrared.reading`. `LightsResource` serves it from the driver's memory: `ReadLatest` gives
+the newest pass the driver's loop trusted, so a read takes neither the lights' turn nor the hardware. The read goes
+through the part calls, as every call to a driver does, so when the driver refuses it, because that pass is older
+than the stale age or the loop has stopped, the read fails and the lights are marked down, `unavailable` with
+`no_response`. A failed read never hands back an older value. What a read answers is the contract's `LightsReply`,
+written as one JSON text with the MCP SDK's own settings: the current in amps and the board's temperature in °C, each
+saying whether it was measured and carrying its number only when it was, and the UTC time of the pass, ending in `Z`.
+So a pass with the lights dark that measured no current reads as
+`{"currentAmps":{"measured":false,"value":null},"boardCelsius":{"measured":true,"value":25},"readAtUtc":"2026-12-12T21:00:01Z"}`,
+and that is no failure: a value not measured says so. The service makes no decision of its own from a reading, however
+far it lies from the lights' limits; protecting them is the driver's. The read gate lets it through in every state.
+
 .NET's own health checks read the register too, through `RegisterHealthCheck`, added with `AddHealthChecks` under
 the name `register`. It reads the readiness as it stands: ready is healthy, waiting degraded and lost unhealthy, as
 is any readiness it doesn't know. Like the resource, it asks no driver and changes nothing. The service adds no
@@ -1220,7 +1233,8 @@ with no alias, so a resource served as `Health` or `CameraFrame` has no rule and
 `camera_frame`, is read in every state, Boot and Fault too: its capture was let in, and the state since doesn't
 take its link back. So a picture taken in Recovery is read there, read the same once the camera is back in
 Watching, and its stamp still says Recovery. The device's health, `health`, is read in every state too: Fault is
-where it matters most, since it says which part took the camera there and why.
+where it matters most, since it says which part took the camera there and why. The lights' reading, `infrared`, is
+read in every state as well, latched or not, since it only reports what the driver last trusted.
 
 A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
 not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
@@ -1246,7 +1260,8 @@ This is the place to look things up.
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
 | `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
-| `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn` and `LightsTools`, the tool served beside the other parts' |
+| `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn` and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
+| `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
 | `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`; and who asked, `Caller` or `Controller` |
 | `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket, or let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
 | `Messages/Lights/LightsToolMessage.cs` | What the lights' tool answers a caller in words: the output the lights now have |
@@ -1288,7 +1303,7 @@ This is the place to look things up.
 | `Gate/Actions/ToolActions.cs` | `TryResolve(tool, arguments)`, the call's action, or why it can't be read as one: each tool of one action that action, the lights' tool its *on* or *off* from exactly one argument, `output`, exactly `on` or `off`, anything else refused as `ArgumentRefused`; and `For(output)`, the lights' action for an output |
 | `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; and `Allows(state, action)` |
 | `Gate/Actions/ActionNeeds.cs` | `For(action)`, what each action needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor, the speaker its own and the lights' on the lights; the off nothing |
-| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture and the health in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under, and its action, read by `ActionOf`, from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TicketFor`, which every tool asks first, marks the call as begun before it looks, then gives the ticket or throws the device's own defect, naming the tool; `HasBegun` tells the gate whether the tool began |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
@@ -1447,7 +1462,8 @@ Then the pretend device and the real one refuse alike.
 A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
 resource takes its name from there. It also needs its own rule in `ReadGate.Allows`, saying in which states it may
 be read. Until it has one, the read gate answers every read of it as not found and logs why. `FittedParts` puts it in
-the server's list through `AddResource`, as it does the pictures and the health.
+the server's list through `AddResource`, as it does the pictures and the health; `FittedLights` does the same for
+the lights' reading.
 
 A new part is a new `With` method on the builder, taking the part's interface from the contract and handing it to a
 new `Fit` on `FittedParts`. Its tools are registered in `FittedParts.Register` only when it's given, as the camera's,
@@ -1856,10 +1872,10 @@ serves the whole service and fails the camera's motor, its pictures, the presenc
 thermal sensor's part and the speaker in turn, holding the same for all six tools, the motor failing a pan and a tilt
 alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or none, never reaches the camera: its caller
 is asked to check its arguments, and the SDK logs no error and nothing it held. `ReadGateTests` holds the read gate. A
-picture and the health are each readable in all nine states. An address nothing serves gets exactly the SDK's own
-answer, with nothing logged. A resource served under a name with no rule is never read: its reader hears the SDK's
-not-found and the service logs one warning naming its address, both behind the gate alone and in the whole service
-through `CameraScenario`. A resource is known only by its exact name: one served as `Health` or `CameraFrame` is
+picture, the health and the lights' reading are each readable in all nine states. An address nothing serves gets exactly
+the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read: its reader hears
+the SDK's not-found and the service logs one warning naming its address, both behind the gate alone and in the whole
+service through `CameraScenario`. A resource is known only by its exact name: one served as `Health` or `CameraFrame` is
 refused, and one served as `health` is read. And a picture taken in Recovery is read there, read the same back in
 Watching, and stamped Recovery with the generation it was taken under. `CameraCompositionTests` builds the service from
 `CameraComposition`, as both programs do, and holds that every device tool is served and that the controller opens the
@@ -1879,19 +1895,25 @@ lights' health changing neither the lights nor their health, one line for each s
 or failed one, a call let in with no action, or with an action that isn't its output, thrown for the gate to log and
 never reaching the driver, an *on* with no ticket, behind the real gate with a filter that loses it, answered with the
 gate's fixed failure and its line and never reaching the driver, and, with no lights fitted, an *off* never answered as
-a success. `LightsLeaseTests` runs the whole service: a caller's *on* waiting for the turn is asked again the moment its
-state ends, and a caller's *off* failing after its state ended is the lights' failure, never "ask again", the lights
-held dark by their inhibit and their health unavailable for `no_response`, the fault the off kept. `DeviceServiceTests`
-serves the whole service in memory over HTTP, where a picture is taken and read back at an address with the device's id
-from its settings, and a controller that fails stops the whole service, its `StopHost` seen biting: with the builder's
-line set to `Ignore`, that test fails. Its run then fails with that same failure, which a test holds too.
-`ProcessExitTests`, in the service's own `IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's
-own composition built and run as its program does, but on a board's flow that fails, as a real process, and holds that
-it ends with an exit code that isn't zero and names the failure; it carries the `Integration` category, so the unit
-tests' run leaves it out, and the check on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real
-loopback sockets at port 5100. So a copy of the service already running on the same machine makes those two Kestrel
-tests fail, and `ReloadTests` too. Those three bind a real loopback socket and carry no `Integration` category, so the
-check on GitHub runs them with every other unit test. [The tests' README](../../tests/README.md) says what each holds.
+a success. `LightsResourceTests`, in `Lights/Reporting/`, reads `nagwag://infrared` through a real client and server:
+the reading listed with its title and a description, each read the driver's latest trusted pass and never one older than
+the stale age, a pass past it and a stopped loop each a failed read that marks the lights down for `no_response`,
+readable while latched and in all nine states behind the real gate, a reading far past the limits leading to no decision
+of the service's, an unmeasured current read as `measured:false` with a null value and no failure, the whole text pinned
+with its time ending in `Z`, and a read that never takes the lights' turn or asks the hardware. `LightsLeaseTests` runs
+the whole service: a caller's *on* waiting for the turn is asked again the moment its state ends, and a caller's *off*
+failing after its state ended is the lights' failure, never "ask again", the lights held dark by their inhibit and their
+health unavailable for `no_response`, the fault the off kept. `DeviceServiceTests` serves the whole service in memory
+over HTTP, where a picture is taken and read back at an address with the device's id from its settings, and a controller
+that fails stops the whole service, its `StopHost` seen biting: with the builder's line set to `Ignore`, that test
+fails. Its run then fails with that same failure, which a test holds too. `ProcessExitTests`, in the service's own
+`IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
+program does, but on a board's flow that fails, as a real process, and holds that it ends with an exit code that isn't
+zero and names the failure; it carries the `Integration` category, so the unit tests' run leaves it out, and the check
+on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real loopback sockets at port 5100. So a
+copy of the service already running on the same machine makes those two Kestrel tests fail, and `ReloadTests` too. Those
+three bind a real loopback socket and carry no `Integration` category, so the check on GitHub runs them with every other
+unit test. [The tests' README](../../tests/README.md) says what each holds.
 
 ## Limits and plans
 

@@ -4,9 +4,10 @@ using Nagwag.Devices.Emulators.Lights;
 namespace Nagwag.Devices.Emulators.Tests.Lights;
 
 /// <summary>
-/// The faults only the pretend lights can be given: an output stuck on whatever it is told, and current that flows
-/// while it is off, each still darkened by the inhibit; a switch that honours its caller's token; and a hold, one at a
-/// time for each kind of call.
+/// The faults only the pretend lights can be given: an output stuck on whatever it is told, which the inhibit
+/// darkens, and current that leaks past the switch and the inhibit, which the inhibit doesn't stop; a current or a
+/// temperature no longer measured; a switch that honours its caller's token; and a hold, one at a time for each kind
+/// of call.
 /// </summary>
 public sealed class PretendLightsTests
 {
@@ -75,6 +76,73 @@ public sealed class PretendLightsTests
             Assert.That(readBack, Is.EqualTo(LightsOutput.Off));
             Assert.That(reading.CurrentAmps.IsAbove(0.29), Is.True);
             Assert.That(reading.CurrentAmps.IsAbove(0.31), Is.False);
+        });
+    }
+
+    /// <summary>The inhibit darkens the LEDs but doesn't stop a leak: its current still reads, and the output reads off.</summary>
+    [Test]
+    public async Task ALeak_IsNotStoppedByTheInhibit()
+    {
+        var hardware = new PretendLightsHardware();
+        hardware.Leak(0.3);
+        hardware.AssertInhibit();
+
+        var readBack = await hardware.ReadOutputAsync(CancellationToken.None);
+        var reading = await hardware.ReadAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hardware.IsLit, Is.False);
+            Assert.That(readBack, Is.EqualTo(LightsOutput.Off));
+            Assert.That(reading.CurrentAmps.IsAbove(0.29), Is.True);
+            Assert.That(reading.CurrentAmps.IsAbove(0.31), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Once the current isn't measured, a read gives no current whether the lights are off, lit or leaking, and still
+    /// gives the board's temperature.
+    /// </summary>
+    [Test]
+    public async Task OnceTheCurrentIsNotMeasured_NoReadGivesIt_ButTheBoardIsStillRead()
+    {
+        var hardware = new PretendLightsHardware();
+        hardware.StopMeasuringCurrent();
+
+        var off = await hardware.ReadAsync(CancellationToken.None);
+        await hardware.SwitchAsync(LightsOutput.On, CancellationToken.None);
+        var lit = await hardware.ReadAsync(CancellationToken.None);
+        await hardware.SwitchAsync(LightsOutput.Off, CancellationToken.None);
+        hardware.Leak(0.3);
+        var leaking = await hardware.ReadAsync(CancellationToken.None);
+
+        LightsReading[] reads = [off, lit, leaking];
+        Assert.Multiple(() =>
+        {
+            Assert.That(reads.Select(reading => reading.CurrentAmps.IsMeasured), Is.All.False);
+            Assert.That(reads.Select(reading => reading.BoardCelsius.IsMeasured), Is.All.True);
+        });
+    }
+
+    /// <summary>
+    /// Once the board's temperature isn't measured, a read gives no temperature whether the lights are off or lit,
+    /// and still gives the current.
+    /// </summary>
+    [Test]
+    public async Task OnceTheBoardIsNotMeasured_NoReadGivesIt_ButTheCurrentIsStillRead()
+    {
+        var hardware = new PretendLightsHardware();
+        hardware.StopMeasuringTemperature();
+
+        var off = await hardware.ReadAsync(CancellationToken.None);
+        await hardware.SwitchAsync(LightsOutput.On, CancellationToken.None);
+        var lit = await hardware.ReadAsync(CancellationToken.None);
+
+        LightsReading[] reads = [off, lit];
+        Assert.Multiple(() =>
+        {
+            Assert.That(reads.Select(reading => reading.BoardCelsius.IsMeasured), Is.All.False);
+            Assert.That(reads.Select(reading => reading.CurrentAmps.IsMeasured), Is.All.True);
         });
     }
 

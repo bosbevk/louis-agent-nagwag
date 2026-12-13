@@ -31,8 +31,9 @@ domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry
 lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend
 lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and an inhibit
 that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch whose
-token is already cancelled switches nothing, and that a second hold of a kind before the first is reached is refused,
-while one already reached may be followed by another. Run them with
+token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused,
+while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no
+read while the other still is, and that a leak keeps its current past the inhibit. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
@@ -250,8 +251,8 @@ and fails each of the six tools in its driver, the motor failing a pan and a til
 can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
 camera, and its caller is asked to check its arguments.
 
-`ReadGateTests` holds the read gate in front of every resource read. A picture and the health are each readable in
-all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
+`ReadGateTests` holds the read gate in front of every resource read. A picture, the health and the lights' reading
+are each readable in all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
 served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service
 logs one warning naming the address, with the gate alone and in the whole service. A resource is known only by its
 exact name: one served as `Health` or `CameraFrame` is refused, and one served as `health` is read. A picture taken
@@ -391,17 +392,21 @@ call the lights' *on* and that in the service only `LightsTurn` does, and show e
 tool, an argument not exactly `on` or `off` refused before the binder or the driver, a refused *on* changing neither the
 lights nor their health, one log line for each successful switch and none otherwise, a call let in with no action, or
 with one that isn't its output, thrown for the gate to log in its own words, never reaching the driver, an *on* with no
-ticket answered with the gate's fixed failure, and, with no lights fitted, an *off* never answered as a success.
-`DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test server in plain
-sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`, that a picture
-taken over HTTP is read back at an address carrying the device's id from its settings, that a pan cancelled over HTTP
-stops the camera where it got to, that a server with no address to tell is stopped, and that a controller that fails, on
-a board's flow whose read throws, stops the whole service, its run then failing with that same failure rather than
-ending as if all went well. With `StoppingWork`, work inside the service that does as the test says when it stops, it
-holds that a refused service stops and says why even when its caller cancels, and that a stop that fails sits beneath
-the refusal. Then it starts the service on Kestrel, on real loopback sockets at port 5100, and holds that it listens on
-the two loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running copy of the service
-on the same machine makes those two fail, and `ReloadTests` too. Run them with `dotnet test
+ticket answered with the gate's fixed failure, and, with no lights fitted, an *off* never answered as a success. Its
+`Lights/Reporting/LightsResourceTests` read `nagwag://infrared` through a real client and server: listed with its title,
+each read the latest trusted pass and never one older than the stale age, a stale pass and a stopped loop each a failed
+read that marks the lights down, readable while latched and in all nine states, an unmeasured current read as
+`measured:false` with no failure, the whole text pinned with its time ending in `Z`, and a read that never takes the
+lights' turn. `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test
+server in plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`,
+that a picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan
+cancelled over HTTP stops the camera where it got to, that a server with no address to tell is stopped, and that a
+controller that fails, on a board's flow whose read throws, stops the whole service, its run then failing with that same
+failure rather than ending as if all went well. With `StoppingWork`, work inside the service that does as the test says
+when it stops, it holds that a refused service stops and says why even when its caller cancels, and that a stop that
+fails sits beneath the refusal. Then it starts the service on Kestrel, on real loopback sockets at port 5100, and holds
+that it listens on the two loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running
+copy of the service on the same machine makes those two fail, and `ReloadTests` too. Run them with `dotnet test
 tests/Nagwag.Devices.Service.Tests`.
 
 The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the

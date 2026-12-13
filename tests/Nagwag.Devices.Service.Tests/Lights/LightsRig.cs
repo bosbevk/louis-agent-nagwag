@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Lights;
+using Nagwag.Devices.Service.Lights.Reporting;
 using Nagwag.Devices.Service.Messages.Lights;
 using Nagwag.Devices.Service.Messages.Lights.Holes;
 using Nagwag.Devices.Service.State;
@@ -28,9 +29,9 @@ using static Nagwag.Devices.Contract.State.OperatingState;
 namespace Nagwag.Devices.Service.Tests.Lights;
 
 /// <summary>
-/// The lights' tool served behind the real gate, over the real lights' driver on the pretend hardware, its history
-/// installed in a fake folder and qualified, on a clock that moves only when a test moves it, with every log kept. The
-/// camera's state is walked by its own inputs, with no controller to move it.
+/// The lights' tool and reading served behind the real gates, over the real lights' driver on the pretend hardware,
+/// its history installed in a fake folder and qualified, on a clock that moves only when a test moves it, with every
+/// log kept. The camera's state is walked by its own inputs, with no controller to move it.
 /// </summary>
 internal sealed class LightsRig : IAsyncDisposable
 {
@@ -71,6 +72,7 @@ internal sealed class LightsRig : IAsyncDisposable
     private readonly string _folder;
     private readonly FolderPlatform _platform;
     private readonly ILoggerFactory _factory;
+    private readonly PartCalls _calls;
     private InMemoryMcp? _mcp;
 
     /// <summary>A rig whose history folder is made and installed, nothing qualified or served yet.</summary>
@@ -84,7 +86,8 @@ internal sealed class LightsRig : IAsyncDisposable
             new ProtectionLog(_factory.CreateLogger<ProtectionLog>()), Clock);
         Register = new HealthRegister(DeviceProfile.Camera, [new HealthRegister.Source(Driver, Lights)],
             _factory.CreateLogger<HealthRegister>());
-        Turn = new LightsTurn(Driver, new PartCalls(Register), States, _factory.CreateLogger<LightsTurn>());
+        _calls = new PartCalls(Register);
+        Turn = new LightsTurn(Driver, _calls, States, _factory.CreateLogger<LightsTurn>());
     }
 
     /// <summary>The one part the lights answer for.</summary>
@@ -211,10 +214,16 @@ internal sealed class LightsRig : IAsyncDisposable
     /// <summary>The camera's real gate and permissions, over this rig's state and register, logging here.</summary>
     private ToolGate Gate() => new(States, CallPermissions.Camera, Register, _factory.CreateLogger<ToolGate>());
 
-    /// <summary>Serves the lights' tool behind these filters.</summary>
+    /// <summary>Serves the lights' tool behind these filters, and their reading behind the real read gate.</summary>
     private async Task ServeAsync(Action<McpRequestFilters> filters)
     {
         var tools = new LightsTools(Turn);
-        _mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: filters, logs: _factory);
+        var reading = new LightsResource(Driver, _calls);
+        var reads = new ReadGate(States, _factory.CreateLogger<ReadGate>());
+        _mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [reading], filters: all =>
+        {
+            filters(all);
+            all.ReadResourceFilters.Add(reads.Guard);
+        }, logs: _factory);
     }
 }

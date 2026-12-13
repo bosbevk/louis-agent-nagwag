@@ -44,6 +44,8 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
             (DeviceResource.CameraFrame, _) => true,
             // The health is read in every state, Fault above all, where it says what went wrong.
             (DeviceResource.Health, _) => true,
+            // The lights' reading only reports, from memory, so it is read in every state too.
+            (DeviceResource.Infrared, _) => true,
             _ => false
         };
 

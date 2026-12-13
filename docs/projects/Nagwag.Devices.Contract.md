@@ -42,7 +42,7 @@ underscores or hyphens. So a tool added later is checked the moment it's named.
 
 A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
 `DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`, and a device's
-health, `Health`, as `health`. The device registers the resource under that name, and its read gate knows the
+health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers the resource under that name, and its read gate knows the
 resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
 ### 2. A range of angles that answers for itself
@@ -315,7 +315,7 @@ This is the place to look things up.
 | File | What it is |
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
-| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame` and `health` |
+| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
@@ -392,7 +392,8 @@ same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number an
 `TimesAreWrittenZTests` that every time in the contract carries the converter.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
-resource, and that a camera's picture is listed as `camera_frame` and a device's health as `health`.
+resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
+reading as `infrared`.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
 `Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.

@@ -38,7 +38,10 @@ public sealed class MeasurementReplyTests
             Assert.That(MeasurementReply.Of(Measurement.NotMeasured), Is.EqualTo(new MeasurementReply(false, null)));
         });
 
-    /// <summary>A reply written as JSON reads back in C# with both cases kept, a zero staying a zero.</summary>
+    /// <summary>
+    /// The record reads back in C# with both cases kept, a zero staying a zero, once written as JSON. The wire's exact
+    /// text is pinned by the service's test of the lights' reading.
+    /// </summary>
     [TestCase(true, 0.0)]
     [TestCase(true, 2.5)]
     [TestCase(false, null)]

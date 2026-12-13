@@ -13,5 +13,8 @@ public enum DeviceResource
     [WireName("camera_frame")] CameraFrame,
 
     /// <summary>How the device is doing, as its health register and its state stand now.</summary>
-    [WireName("health")] Health
+    [WireName("health")] Health,
+
+    /// <summary>The infrared lights' latest trusted reading, from their driver's memory.</summary>
+    [WireName("infrared")] Infrared
 }

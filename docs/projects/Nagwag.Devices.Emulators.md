@@ -155,7 +155,8 @@ The lights are pretended one level lower than the other parts. Their protection 
 the hardware: `PretendLightsHardware`, in `Lights/`, fills that port, and the camera's service fits the driver over
 it. It starts dark at room temperature, and
 switches, reads back and reads at once. A test warms its board with `Warm`, sets the current it draws while lit with
-`Draw`, stops it measuring the temperature with `StopMeasuringTemperature`, and asks `IsLit`, which is true only
+`Draw`, stops it measuring the temperature with `StopMeasuringTemperature` or the current with
+`StopMeasuringCurrent`, and asks `IsLit`, which is true only
 while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until the test lets
 it go, standing for hardware that hangs. A second hold of a kind before any call has reached the first is refused,
 so a test that would lose its first hold fails at that line instead of waiting; once a call has reached it, the same
@@ -182,7 +183,7 @@ This is the place to look things up.
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
-| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
+| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 
@@ -251,7 +252,9 @@ then off reads back off, that readings are finite or not measured, that the limi
 temperature below the trip, that the inhibit asserted twice keeps on dark, and that the inhibit completes while a
 read is held and while a switch is held, the LEDs dark once each lets go. `PretendLightsTests`, beside it, holds the
 two faults only the pretend lights can be given: an output stuck on ignores off, reads back on and draws, until the
-inhibit darkens it, and a leak draws while the output is off and reads back off.
+inhibit darkens it, and a leak draws while the output is off and reads back off. It also holds the two readings a
+test can stop: once the current isn't measured no read gives it, off, lit or leaking, while the board is still read;
+and once the board isn't measured no read gives it, off or lit, while the current is still read.
 
 ## Limits and plans
 

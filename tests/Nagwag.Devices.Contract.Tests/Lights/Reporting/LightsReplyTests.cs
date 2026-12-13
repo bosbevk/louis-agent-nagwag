@@ -31,7 +31,10 @@ public sealed class LightsReplyTests
             new LightsReply(new MeasurementReply(false, null), new MeasurementReply(true, 41), ReadAt)));
     }
 
-    /// <summary>A reply written as JSON reads back in C# with both cases and its time kept.</summary>
+    /// <summary>
+    /// The record reads back in C# with both cases and its time kept, once written as JSON. The wire's exact text is
+    /// pinned by the service's test of the lights' reading.
+    /// </summary>
     [Test]
     public void AReply_ReadsBackAsItWasWritten()
     {

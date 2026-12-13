@@ -14,7 +14,6 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Messages.Reads;
 using Nagwag.Devices.Service.Messages.Reads.Holes;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 
@@ -50,6 +49,11 @@ public class ReadGateTests
     [Test]
     public void TheHealth_IsReadable_InEveryState([Values] OperatingState state) =>
         Assert.That(ReadGate.Allows(DeviceResource.Health, state), Is.True);
+
+    /// <summary>The lights' reading may be read whatever state the camera is in.</summary>
+    [Test]
+    public void TheLightsReading_IsReadable_InEveryState([Values] OperatingState state) =>
+        Assert.That(ReadGate.Allows(DeviceResource.Infrared, state), Is.True);
 
     /// <summary>
     /// An address nothing serves goes on to the SDK, which answers it exactly as it does with no gate, and nothing is

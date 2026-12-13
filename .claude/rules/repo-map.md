@@ -15,8 +15,8 @@ Nagwag.slnx                    # the solution: the projects of src/ and tests/, 
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
                                # today seven tools' names in DeviceTool, and the resources'
-                               # names, a camera's picture and a device's health, in
-                               # DeviceResource; in Aim/, a mount
+                               # names, a camera's picture, a device's health and the
+                               # lights' reading, in DeviceResource; in Aim/, a mount
                                # aimed on pan and tilt in one call, IAimMount, at an
                                # AimAngles within its Reach, an AimReach of two AngleRanges,
                                # and AimAxis, the two axes;
@@ -75,7 +75,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Settings/), health (Health/), state (State/), controller
                                # (Control/), the camera's one job at a time (Camera/),
                                # gate (Gate/), the lights' tool (Tools/), and the
-                               # lights' fitting, log, inhibit and one turn (Lights/);
+                               # lights' fitting, log, inhibit and one turn (Lights/),
+                               # and their reading at nagwag://infrared (Lights/Reporting/);
                                # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)

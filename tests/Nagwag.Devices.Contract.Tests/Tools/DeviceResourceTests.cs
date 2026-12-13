@@ -37,6 +37,11 @@ public class DeviceResourceTests
     public void Health_TravelsAsHealth() =>
         Assert.That(WireNameOf(DeviceResource.Health), Is.EqualTo("health"));
 
+    /// <summary>The infrared lights' reading travels as infrared.</summary>
+    [Test]
+    public void Infrared_TravelsAsInfrared() =>
+        Assert.That(WireNameOf(DeviceResource.Infrared), Is.EqualTo("infrared"));
+
     /// <summary>Reads the name a resource is marked with, or nothing when it isn't marked.</summary>
     private static string? WireNameOf(DeviceResource resource) =>
         typeof(DeviceResource).GetField(resource.ToString())!.GetCustomAttribute<WireNameAttribute>()?.Name;
