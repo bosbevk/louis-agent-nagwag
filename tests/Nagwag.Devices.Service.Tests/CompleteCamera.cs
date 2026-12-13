@@ -13,8 +13,9 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests;
 
 /// <summary>
-/// A camera with every part its profile has a driver for: the test's camera, and a pretend presence sensor, thermal
-/// sensor and speaker, in an area its settings name. Only a test of a missing part builds one with less.
+/// A camera with every part of its profile but the infrared lights: the test's camera, and a pretend presence sensor,
+/// thermal sensor and speaker, in an area its settings name. A test that needs the lights fits them itself, and only a
+/// test of a missing part builds one with less.
 /// </summary>
 internal static class CompleteCamera
 {
