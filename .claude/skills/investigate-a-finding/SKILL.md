@@ -122,6 +122,7 @@ its pro and its con, the paste block, the sources. It runs in the main checkout,
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
 asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
 folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
+Top-level types in a file are counted with one Grep for declarations that start at column 0.
 Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
 source at its pinned version, and names that version.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum

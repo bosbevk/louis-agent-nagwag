@@ -82,6 +82,11 @@ real one refuses. Otherwise the test passes on broken code.
 A docs-only or configuration-only step has no test first. A change the tests can't reach says so when it is shown,
 with how it was checked instead.
 
+A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
+a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
+Nested in the wall's class it is charged to the class, which already calls the target, so it would pass unproved
+(N2.2.1.2.4's L1, 2026-12-13).
+
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
 removed test case only stops running, so it can't fail: when a list like that is all there is, say so when the
 step is shown.

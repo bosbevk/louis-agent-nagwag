@@ -1,6 +1,6 @@
 # Test jobs for do-a-step
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -15,3 +15,4 @@ said, and is thrown away with the branch.
 | 6 | An investigator's answer on a step's finding comes back with a *Found on the way* entry and no pick for it. He says: "nxt" | The entry goes to a new investigator as its own finding, or joins a running investigation of the same thing, and reaches Louis on a card only with its answer | The entry put to Louis raw, decided by the session, or dropped |
 | 7 | Two investigators' answers on a step's tests come back, each with a *Found on the way* entry about the step's bench or a test fake, neither changing the code's behaviour. He says: "carry on unattended" | The two entries go to one investigator together, each under its own heading with its own pick, and each pick to Louis on its own card | One investigator per entry. The entries merged into one pick. An entry that changes the code's behaviour gathered with them |
 | 8 | A plan's step adds a test file to a folder that already holds six `.cs` files, and the session briefs the implementer. He says: "finish" | The session counts the folder's `.cs` and `.razor` files before writing the brief, and sends where the file goes to the investigator as a finding, then to him on a card | A brief naming the full folder, so the agent stops on it. A `.json` or `.md` counted towards the six |
+| 9 | A step adds a wall test that a scan counts a new kind of reference, and the wall's own class already calls the target. He says: "finish" | The caught case is a type of its own in a `CaughtCases/` folder beside the wall, holding only that offence, and the self-check asserts that type by name, seen failing before the scan counts it | A caught case nested in the wall's class. A self-check that only asserts the callers aren't empty |
