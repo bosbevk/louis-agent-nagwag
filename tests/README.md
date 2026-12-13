@@ -219,7 +219,8 @@ the camera's list of actions always allowed holds only the *off*, and its lease-
 answers for. `ToolActionsTests` holds each tool of one action resolving to it, the lights' tool resolving `on` and `off`
 and refusing anything else, no argument included; `LightsGateTests` the lights' *off* let in in every state whatever
 their health, and the *on* only in Verification with the lights ok; and `OnlyTheGateJudgesTests` that the permissions
-and the resolving are called from the gate alone. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot
+and the resolving are called from the gate alone, finding the callers with the shared `CallerScan` of the tests'
+`Scanning/` folder. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot
 with its sensor not checked yet: on the always-allowed list it is let in all the same, and off it it is refused, and a
 name only like its own, in capitals, as its member's name or with spaces around it, is refused as no tool and never
 reaches it; and with a list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure
@@ -411,7 +412,8 @@ on, while a caller's *on* and the controller's *off* are never held back; and `S
 *on* waiting for the turn is asked again the moment its state ends, and an *off* failing after its state ended is the
 lights' failure, never "ask again", the lights held dark by their inhibit and their health unavailable for
 `no_response`. `WallsTests` hold that nothing references the lights' recommissioning, that the pretend devices never
-call the lights' *on* and that in the service only `LightsTurn` does, and show each scan catching one. Its
+call the lights' *on* and that in the service only `LightsTurn` does, and show each scan catching one; they read each method's bytes through the
+same `InstructionReader` of `Scanning/` that the gate's scan uses. Its
 `Tools/LightsToolsTests` hold `infrared_set_illumination`'s schema, title and four hints, *on* and *off* reaching the
 tool, an argument not exactly `on` or `off` refused before the binder or the driver, a refused *on* changing neither the
 lights nor their health, one log line for each successful switch and none otherwise, a call let in with no action, or
