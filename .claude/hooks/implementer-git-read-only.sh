@@ -6,8 +6,10 @@
 # stages and commits (.claude/agents/implementer.md). The implementer's own words already say so; this hook holds it
 # whether it reads them or not. It judges only git: a command that runs git, on any line or after any cd, &&, ;, |,
 # $( or bash -c, passes only when git's subcommand reads, from the list check_git holds below, a copy of the
-# investigator's (investigator-read-only.sh), copied so that hook stays as it is. Every other command, such as dotnet,
-# passes. A PowerShell command that runs git is refused, since git is read from Bash, where this hook can parse it.
+# investigator's (investigator-read-only.sh). After branch, tag, remote or config every word is checked against that
+# subcommand's reading forms, so a reading option first can't carry a writing one in after it. Every other command,
+# such as dotnet, passes. A PowerShell command that runs git is refused, since git is read from Bash, where this hook
+# can parse it.
 #
 # It stops an honest slip, such as a git add or a git stash in the middle of a step, not a command built to hide git
 # (a name spelt in an escape this doesn't read, or piped into a shell as text). A git word in a heredoc's body is read
@@ -144,7 +146,8 @@ tokenize() {
 # A program's name as it runs: its last path part, in lower case, without .exe.
 name_of() { name="${1//\\//}"; name="${name##*/}"; name="${name,,}"; name="${name%.exe}"; }
 
-# git's options and subcommands that only read: a copy of investigator-read-only.sh's check_git, its message aside.
+# git's options and subcommands that only read: a copy of investigator-read-only.sh's check_git and check_listing,
+# their message aside, kept identical so both hooks let the same git commands through.
 check_git() {
     local -a a=("$@")
     local k=0 sub
@@ -170,12 +173,35 @@ check_git() {
     esac
     local first="${o[0]:-}"
     case "$sub:$first" in
-        branch:--list | branch:-l | branch:-a | branch:-r | branch:-v | branch:-vv | branch:--show-current | \
-            branch:--contains | branch:--merged | tag:--list | tag:-l | tag:--contains | tag:--points-at | \
-            remote:-v | remote:--verbose | config:--get | config:--get-all | config:--get-regexp | config:--list | \
-            config:-l | worktree:list | stash:list) return 0 ;;
+        worktree:list | stash:list) return 0 ;;
+        branch:?* | tag:*) check_listing "$sub" "${o[@]}"; return 0 ;;
+        remote:-v | remote:--verbose) [ ${#o[@]} -eq 1 ] || refuse "git remote $first given more after it"; return 0 ;;
+        config:--get | config:--get-all | config:--get-regexp | config:--list | config:-l)
+            for x in "${o[@]:1}"; do [[ "$x" != -* ]] || refuse "git config $first with the option $x"; done
+            return 0 ;;
     esac
     refuse "git $sub"
+}
+
+# git branch or git tag only when it lists: every word one of its listing options, the commit or object after
+# --contains, --merged or --points-at, and a name only as a pattern beside an option that makes git list.
+check_listing() {
+    local sub="$1" k lists=false named=false
+    local -a w=("${@:2}")
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        case "$sub:${w[k]}" in
+            branch:-v | branch:-vv | branch:-a | branch:-r | branch:--show-current) ;;
+            branch:--list | branch:-l | tag:--list | tag:-l) lists=true ;;
+            branch:--contains | branch:--merged | tag:--contains | tag:--points-at)
+                lists=true
+                k=$((k + 1))
+                [[ "${w[k]:-}" != -* ]] || refuse "git $sub ${w[k - 1]} given ${w[k]}" ;;
+            branch:-* | tag:-*) refuse "git $sub's option ${w[k]}" ;;
+            *) named=true ;;
+        esac
+    done
+    if $named && ! $lists; then refuse "git $sub given a name with no option that lists"; fi
+    return 0
 }
 
 # One command: past its assignments and the shell's keywords, git is judged, a wrapper's git found, and a shell's

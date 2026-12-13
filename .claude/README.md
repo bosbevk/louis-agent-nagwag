@@ -89,10 +89,13 @@ merge, a pull or a push, a new worktree or a deleted branch. Only the session th
 commits, while that session waits on it in the same checkout. The hook finds git wherever it sits in a command: as
 `git`, `git.exe` or a quoted full path, on any line, after a `cd` or a `&&`, inside a `$( )` or a `bash -c`. It lets
 git run only for a subcommand on the investigator hook's read list, such as `status`, `diff`, `log` or `show`, plus
-`branch --show-current`, `stash list` and `worktree list`. The list is copied rather than shared, so the investigator's
-hook stayed exactly as it was. A PowerShell command that names git is refused with a note to read git from Bash, where
-the hook can parse it. Like the investigator's, it ends with code 2 when it fails itself, and
-`test-implementer-git-read-only.sh` holds its cases. It stops an honest slip, not a command written to hide git.
+`stash list`, `worktree list` and the reading forms of `branch`, `tag`, `remote` and `config`. After one of those
+four, every word is checked against its read forms, not only the first, so `git branch -v -D x` is refused although
+`-v` alone would list: `branch` may only list or show the current branch, with a name only as a pattern beside an
+option that lists, `tag` may only list, `remote` takes `-v` and nothing after it, and `config` may only get or list
+values, with no further option. Both hooks hold that same check, copied word for word rather than shared. A
+PowerShell command that names git is refused with a note to read git from Bash, where the hook can parse it. Like the
+investigator's, it ends with code 2 when it fails itself, and `test-implementer-git-read-only.sh` holds its cases. It stops an honest slip, not a command written to hide git.
 
 The hooks for Louis's commit rule are extra safeguards and not where that rule lives. No hook of either kind runs in a cloud thread, which a
 check on 5 December 2026 confirmed in a cloud session on Nagwag alone; that session's own instructions even asked
