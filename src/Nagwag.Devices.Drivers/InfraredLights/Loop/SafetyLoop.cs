@@ -1,8 +1,8 @@
 namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
 
 /// <summary>
-/// Runs the driver's pass over its hardware once every period, on the clock it is given, until it is let go. A pass
-/// that throws ends it, and it says so, for the watchdog to see. Letting it go waits for a pass under way only so long.
+/// Runs the driver's pass over its hardware once every period, until it is let go. A pass that throws ends it, for
+/// the watchdog to see.
 /// </summary>
 internal sealed class SafetyLoop(
     TimeProvider time,

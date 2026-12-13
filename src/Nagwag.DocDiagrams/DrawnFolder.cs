@@ -13,6 +13,7 @@ public sealed record DrawnFolder(string Docs, string Root)
     /// <summary>The option that gives the tool a folder to draw.</summary>
     public const string Option = "--docs";
 
+    /// <summary>The file that marks the top of the repository.</summary>
     private const string SolutionFile = "Nagwag.slnx";
 
     /// <summary>
@@ -28,12 +29,16 @@ public sealed record DrawnFolder(string Docs, string Root)
         if (!hasValue) throw new ArgumentException(MessageText.Template(DocDiagramsUserText.NoDocsValue));
 
         string docs = Path.GetFullPath(arguments[at + 1], startFolder);
-        if (!Directory.Exists(docs)) throw Refused(DocDiagramsUserText.NoDocsFolder, new NoDocsFolderHoles(docs));
+        if (!Directory.Exists(docs))
+        {
+            var missing = new NoDocsFolderHoles(docs);
+            throw Refused(DocDiagramsUserText.NoDocsFolder, missing);
+        }
 
         return new DrawnFolder(docs, Path.GetDirectoryName(docs) ?? docs);
     }
 
-    // The docs of the repository found upward from where the tool runs.
+    /// <summary>The docs of the repository found upward from where the tool runs.</summary>
     private static DrawnFolder InRepository(string startFolder)
     {
         for (var dir = new DirectoryInfo(startFolder); dir is not null; dir = dir.Parent)
@@ -43,10 +48,11 @@ public sealed record DrawnFolder(string Docs, string Root)
             return new DrawnFolder(Path.Combine(dir.FullName, DiagramSync.DocsFolder), dir.FullName);
         }
 
-        throw Refused(DocDiagramsUserText.NoSolution, new NoSolutionHoles(startFolder, SolutionFile));
+        var missingSolution = new NoSolutionHoles(startFolder, SolutionFile);
+        throw Refused(DocDiagramsUserText.NoSolution, missingSolution);
     }
 
-    // The refusal the tool prints, with the message's holes filled.
+    /// <summary>The refusal the tool prints, with the message's holes filled.</summary>
     private static ArgumentException Refused(DocDiagramsUserText text, object holes) =>
         new(MessageText.Format(text, holes));
 }

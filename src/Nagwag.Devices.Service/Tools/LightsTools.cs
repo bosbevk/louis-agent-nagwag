@@ -58,7 +58,8 @@ public sealed class LightsTools
     [Description("""
         Switches the camera's infrared lights on or off. They light the scene for the camera alone, so it can see in
         the dark; people can barely see them, so they warn no one. Off is allowed at any time; on only while the
-        camera is verifying an event and the lights are ok. The device checks the request and refuses anything else.
+        camera is verifying an event and the lights are ok. The camera switches them on itself when the scene is too
+        dark, so a picture needs no call first. The device checks the request and refuses anything else.
         Answers the output the lights now have.
         """)]
     public async Task<CallToolResult> SetIlluminationAsync(
@@ -97,14 +98,14 @@ public sealed class LightsTools
         }
 
         var set = new IlluminationSetHoles(output.Wire());
-        return Answer(MessageText.Format(LightsToolMessage.IlluminationSet, set), isError: false);
+        return Answer(MessageText.Format(LightsToolMessage.IlluminationSet, set));
     }
 
-    /// <summary>The tool's answer in words, marked as an error when the lights were not switched.</summary>
-    private static CallToolResult Answer(string text, bool isError) =>
+    /// <summary>The tool's answer in words, once the lights are switched.</summary>
+    private static CallToolResult Answer(string text) =>
         new()
         {
             Content = [new TextContentBlock { Text = text }],
-            IsError = isError
+            IsError = false
         };
 }

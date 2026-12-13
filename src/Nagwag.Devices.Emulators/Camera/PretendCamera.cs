@@ -6,10 +6,8 @@ using Nagwag.Devices.Emulators.Health;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it. It starts at home, aims at once within its reach of -35 to 35 on each axis,
-/// refuses past it, and takes its pictures from a folder: the first by name, until a test shows another. Its camera
-/// module and head's position answer ok, until a test sets a failure; with its head failed, it can't aim. It judges
-/// the scene's light as a test sets it, and counts each read.
+/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, and takes its
+/// pictures from a folder. A test sets its failures and the scene's light, and can count each scene read.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a

@@ -7,7 +7,6 @@ using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Control.Work;
 

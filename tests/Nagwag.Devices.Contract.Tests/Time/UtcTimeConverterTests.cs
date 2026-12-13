@@ -10,9 +10,11 @@ public sealed class UtcTimeConverterTests
 {
     private static readonly MeasurementReply Taken = new(true, 0.8);
 
+    /// <summary>A lights' reply made at this time, written as the wire writes it.</summary>
     private static string Write(DateTimeOffset readAt) =>
         JsonSerializer.Serialize(new LightsReply(Taken, Taken, readAt), JsonSerializerOptions.Web);
 
+    /// <summary>A lights' reply as it arrives on the wire, with the given text for its time.</summary>
     private static string Wire(string readAt) =>
         $$"""
           {"currentAmps":{"measured":true,"value":0.8},"boardCelsius":{"measured":false},"readAtUtc":{{readAt}}}

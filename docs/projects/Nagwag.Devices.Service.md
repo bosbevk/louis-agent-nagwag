@@ -1172,7 +1172,8 @@ and the caller is told to ask again. An *off* runs on the caller's token alone, 
 one whose lights fail is answered as the lights' failure, never "ask again". A switch that succeeds answers the output
 the lights now have, such as "The infrared lights are on now." The tool's description says what the model needs: the
 lights light the scene for the camera alone, people can barely see them so they warn no one, an *off* is allowed at any
-time and an *on* only while the camera is verifying an event with the lights ok. The tool's title is
+time and an *on* only while the camera is verifying an event with the lights ok. It also says the camera switches the
+lights on itself when the scene is too dark, so a picture needs no call first. The tool's title is
 `infrared.set_illumination`. Its hints say it changes the world outside, destroys nothing, gives the same result asked
 twice, and reaches beyond the device.
 
@@ -1207,7 +1208,8 @@ logs it at Warning, cleaned: "Deciding whether thermal_get_hotspots may run fail
 failed", then the cleaned error. No tool is reached.
 
 A call its state and its parts allow is let in: the gate puts the ticket and the action it let in in the call's own
-request context, through `AdmittedCall`, and hands the call on. The gate keeps the action itself too, for when the
+request context, through `AdmittedCall`, and hands the call on. The SDK shares that context's items between a
+request's filters and its handler, so what the gate puts there goes with this one call and no other. The gate keeps the action itself too, for when the
 call is settled, and never reads it back from the call, since a filter can clear what the call carries.
 
 Every tool then looks for that ticket before anything else. The camera's tools and the speaker's take their turn

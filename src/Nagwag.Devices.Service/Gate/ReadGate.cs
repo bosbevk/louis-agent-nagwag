@@ -16,9 +16,9 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Gate;
 
 /// <summary>
-/// Stands in front of every resource read. A resource is read only when the gate has a rule for its name that the
-/// camera's state allows; an address nothing serves is left to the SDK; any other read is answered as not found, and
-/// logged, so an unknown resource is never read by default. A read that fails leaves as one fixed failure.
+/// Stands in front of every resource read, and lets one through only when it has a rule for that resource that the
+/// camera's state allows. Anything else is answered as not found and logged, and a read that fails leaves as one
+/// fixed failure.
 /// </summary>
 /// <remarks>
 /// A gatekeeper, as the tool gate is: the one place a read's permission is decided. It knows a resource by the name

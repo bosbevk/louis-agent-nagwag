@@ -9,10 +9,12 @@ namespace Nagwag.Devices.Contract.Tests.Time;
 /// </summary>
 public sealed class TimesAreWrittenZTests
 {
+    /// <summary>Every public property of every public type in the contract.</summary>
     private static IEnumerable<PropertyInfo> PublicProperties() =>
         typeof(UtcTimeConverter).Assembly.GetExportedTypes()
             .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance));
 
+    /// <summary>The property named as its type and its own name, so a failure says where to look.</summary>
     private static string Name(PropertyInfo property) => $"{property.DeclaringType!.Name}.{property.Name}";
 
     /// <summary>A time without the converter would go out with whatever offset it was made with.</summary>

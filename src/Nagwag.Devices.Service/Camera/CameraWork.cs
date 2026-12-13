@@ -2,13 +2,12 @@ using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>
-/// Knows what one camera is busy with, a turn or a picture, so it does one job at a time. A job takes the camera
-/// before it starts and frees it once it has ended.
+/// Knows what one camera is busy with, a turn, a picture or the scene read, so it does one job at a time. A job
+/// takes the camera before it starts and frees it once it has ended.
 /// </summary>
 /// <remarks>
 /// Balking: a job goes ahead only when the camera is free, and is refused at once otherwise, never queued. A motor

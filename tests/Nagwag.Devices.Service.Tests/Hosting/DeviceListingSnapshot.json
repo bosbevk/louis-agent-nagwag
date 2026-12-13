@@ -326,7 +326,7 @@
     {
       "name": "infrared_set_illumination",
       "title": "infrared.set_illumination",
-      "description": "Switches the camera's infrared lights on or off. They light the scene for the camera alone, so it can see in\nthe dark; people can barely see them, so they warn no one. Off is allowed at any time; on only while the\ncamera is verifying an event and the lights are ok. The device checks the request and refuses anything else.\nAnswers the output the lights now have.",
+      "description": "Switches the camera's infrared lights on or off. They light the scene for the camera alone, so it can see in\nthe dark; people can barely see them, so they warn no one. Off is allowed at any time; on only while the\ncamera is verifying an event and the lights are ok. The camera switches them on itself when the scene is too\ndark, so a picture needs no call first. The device checks the request and refuses anything else.\nAnswers the output the lights now have.",
       "inputSchema": {
         "type": "object",
         "properties": {
