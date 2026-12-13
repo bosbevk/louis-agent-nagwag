@@ -52,8 +52,24 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
-  sockets. It doesn't replace the full
-  suite run by hand before a pull request.
+  sockets. It doesn't replace the full suite run by hand before a pull request.
+
+## What is still checked by hand
+
+`Nagwag.Rules.Tests` holds every rule a test can read today, and each rules file names the test beside its rule.
+What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
+each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
+
+- A namespace is its folder, and dependencies run one way (`csharp.md`).
+- One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
+- No C# line over 120, except one long only for a web address (`csharp.md`).
+- A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
+- A message's holes record matches its template, and every program's message has its text (`csharp.md`,
+  `hosts.md`), which step 9 of NCL3.1 brings once the framework's package is released.
+- `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
+- A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
+- These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
+  could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 
 ## Golden files, and the rule tests
 

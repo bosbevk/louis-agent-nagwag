@@ -66,7 +66,7 @@ nothing found says "none", never left blank.
 ## Checks before it is shown
 
 Until NCL3, the rule tests, brings them, these are checked by hand and the report says each holds
-([the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)).
+([the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
 
 - Every claim in the doc has a row, and the count of rows and of each verdict is said.
 - Every `file:line` was opened in this session, and every test named exists. No line is written for code that

@@ -78,7 +78,7 @@ Show Louis each, with what it found:
 - the `hosts.md` check of item 5;
 - `main` merged in, then the full suite of unit tests passing, and until NCL3 brings the rule tests, each item of
   the way of working's
-  [list](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), checked by hand.
+  [list](../../rules/tests.md#what-is-still-checked-by-hand), checked by hand.
 
 ## Then
 

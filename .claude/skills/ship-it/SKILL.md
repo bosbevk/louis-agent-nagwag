@@ -77,7 +77,7 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 2. **Build the whole solution.** `dotnet build Nagwag.slnx`, which must end with no error.
 3. **The checks.** From part 2, the full suite of unit tests, `dotnet test Nagwag.slnx`, and it passes. Until then
    the checks by hand stand in
-   ([the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)), and
+   ([the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)), and
    when a picture changed, `dotnet run --project src/Nagwag.DocDiagrams -- --check` ends "0 stale, 0 that can't be
    drawn".
 4. **Ask Louis for the push.** Then the pull request, by [`/open-a-pull-request`](../open-a-pull-request/SKILL.md).

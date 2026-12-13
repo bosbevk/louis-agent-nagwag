@@ -69,7 +69,7 @@ real device, in the part that brings it, and every place the two differ is writt
 
 **Until NCL3, the rule tests, brings them**, the rules no test holds yet are checked by hand in its review, against
 the list in
-[the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
+[the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
 checks it ran and what each found.
 

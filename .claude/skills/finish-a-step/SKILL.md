@@ -20,7 +20,7 @@ The step's test passes. This takes it to a commit. Four stops come first.
 1. **Build and test** the projects the step touches, and `Nagwag.Rules.Tests` whole (in Rider, through its MCP
    server; elsewhere `dotnet build <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. Until
    NCL3, the rule tests, brings them, the rules no test holds yet are checked by hand too, against the list in
-   [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), and
+   [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand), and
    that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
    is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
    the framework's [Common errors][errors] first, before any code is read or changed. A test of code that already

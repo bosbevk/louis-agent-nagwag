@@ -27,7 +27,7 @@ the work means before it says how. Four stops come first.
 3. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
 4. The full suite of unit tests, and it must pass; and until NCL3 brings the rule tests, the checks by hand of each
-   step, as [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
+   step, as [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
    lists them.
 
 ## The title
