@@ -61,9 +61,16 @@ come first.
    hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
    that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
    rules differ, and why ours win here when they do.
-5. **Check each option's claims** against what steps 2 to 4 found. If the finding is already built, say so first,
-   with where, and put the pick on what is left. Mark each claim true, false or unconfirmed. Check which part or
-   step each option hands the work to against the plan's parts table (N2.2.1.2.4's B4 named part 3 for part 5's).
+5. **Check each option's claims** against what steps 2 to 4 found, the finding's own premise first, since a premise
+   that is false makes every option wrong. Earlier findings fell into these traps: a part that only shows a value
+   taken for one that acts on it; a start path read out of order, so trace it as the program runs it; a new
+   member's name never checked against `csharp-names.md`; two parts with no written arrow between them assumed
+   free of a cycle, when only a check proves it; a test of a process-wide event that counts any instance, when it
+   must filter by the one it caused; and a package's symbols that Rider can't find, where the nuspec names the
+   commit whose source to read. A case the code can't easily reach is often staged on the pretend twin.
+   If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
+   true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
+   table (N2.2.1.2.4's B4 named part 3 for part 5's).
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
@@ -109,7 +116,9 @@ final report is the whole answer, in the same order: the pick, why, the claims c
 its pro and its con, the paste block, the sources. It runs in the main checkout, and a hook,
 `.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
-asked runs it. Evidence that reaches it after its report, a run the session made, goes back as a short addendum
+asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
+folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
+Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
 card itself and waits. In
 Nagwag a design pick is never taken for Louis, even in work he left to finish unattended

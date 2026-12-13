@@ -104,6 +104,9 @@ the doc had.
 - Every `icon` and `tone` is in the table above, and every box and arrow is one the code, the decision record or
   the plan it shows has.
 - The JSON and its SVG are both in the commit, and `-- --check` ends "0 stale, 0 that can't be drawn".
+- No line crosses another. The check catches a line through a box or a word on a line, never two lines crossing,
+  so look. Boxes that tie in a row keep their order in the JSON, so a crossing is usually fixed by swapping two
+  nodes there (N2.2.1.2.4's golden guide, 2026-12-13, whose fix loop crossed the line into commit).
 - The doc links the SVG with alt text, beside the part it explains, and no picture it had was lost.
 
 ## Handing it over

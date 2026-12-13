@@ -121,7 +121,10 @@ the step as *Read before you write* says, then starts the agent with the model a
 model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. The
 model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent
 hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
-the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. The
+the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. Before a
+brief names a new file, the session counts its folder's source files, `.cs` and `.razor` as the framework's
+`FolderSizeTests` counts them, against `csharp.md`'s six; a folder already full is a finding before the brief goes
+(N2.2.1.2.4's golden step, 2026-12-13, whose brief named a full `Hosting/` and stopped the agent). The
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*

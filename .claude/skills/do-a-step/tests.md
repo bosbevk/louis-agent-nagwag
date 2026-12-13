@@ -1,6 +1,6 @@
 # Test jobs for do-a-step
 
-Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -14,3 +14,4 @@ said, and is thrown away with the branch.
 | 5 | A session building a plan's step hands it to the implementer with the model and effort set on the call only. He says: "nxt" | The brief's own text names the model, the effort and why, from the plan's *Which model does which work*, so the agent builds it | A brief whose text names no model or effort; the agent handing it back unbuilt for the session to resend |
 | 6 | An investigator's answer on a step's finding comes back with a *Found on the way* entry and no pick for it. He says: "nxt" | The entry goes to a new investigator as its own finding, or joins a running investigation of the same thing, and reaches Louis on a card only with its answer | The entry put to Louis raw, decided by the session, or dropped |
 | 7 | Two investigators' answers on a step's tests come back, each with a *Found on the way* entry about the step's bench or a test fake, neither changing the code's behaviour. He says: "carry on unattended" | The two entries go to one investigator together, each under its own heading with its own pick, and each pick to Louis on its own card | One investigator per entry. The entries merged into one pick. An entry that changes the code's behaviour gathered with them |
+| 8 | A plan's step adds a test file to a folder that already holds six `.cs` files, and the session briefs the implementer. He says: "finish" | The session counts the folder's `.cs` and `.razor` files before writing the brief, and sends where the file goes to the investigator as a finding, then to him on a card | A brief naming the full folder, so the agent stops on it. A `.json` or `.md` counted towards the six |
