@@ -6,14 +6,18 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Messages.Reads;
 using Nagwag.Devices.Service.Messages.Reads.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 
@@ -21,7 +25,8 @@ namespace Nagwag.Devices.Service.Tests.Gate;
 
 /// <summary>
 /// The read gate in front of every resources/read: a camera's picture is read in every state, an address nothing
-/// serves is left to the SDK, and a served resource the gate has no rule for is refused as not found and logged.
+/// serves is left to the SDK, a served resource the gate has no rule for is refused as not found and logged, and a
+/// read that fails leaves as one fixed message, its failure kept in the device's own log.
 /// </summary>
 public class ReadGateTests
 {
@@ -31,14 +36,45 @@ public class ReadGateTests
     /// <summary>An address no resource here serves.</summary>
     private const string Unserved = "nagwag://elsewhere/nothing";
 
+    /// <summary>The lights' reading's address, where the stand-ins that fail or wait are served.</summary>
+    private const string Infrared = "nagwag://infrared";
+
+    /// <summary>Words only a resource's failure carries, which no line of the SDK's may hold.</summary>
+    private const string Secret = "<secret>";
+
     /// <summary>How long a test waits for the server to answer.</summary>
     private static readonly TimeSpan Patience = CameraScenario.Patience;
 
     private bool _unruledRead;
+    private RecordingLogs _logs = null!;
+    private LoggerFactory _factory = null!;
+    private Exception? _gateThrew;
+    private CancellationToken _requestToken;
+    private TaskCompletionSource _reached = null!;
+    private TaskCompletionSource _answered = null!;
 
-    /// <summary>No test starts with the resource already read, since one instance runs every test.</summary>
+    /// <summary>
+    /// No test starts with the resource already read or a line already kept, since one instance runs every test.
+    /// </summary>
     [SetUp]
-    public void SetUp() => _unruledRead = false;
+    public void SetUp()
+    {
+        _unruledRead = false;
+        _logs = new RecordingLogs();
+        _factory = new LoggerFactory([_logs]);
+        _gateThrew = null;
+        _requestToken = CancellationToken.None;
+        _reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    /// <summary>The loggers and their lines go with the test.</summary>
+    [TearDown]
+    public void TearDown()
+    {
+        _factory.Dispose();
+        _logs.Dispose();
+    }
 
     /// <summary>A camera's picture may be read whatever state the camera is in.</summary>
     [Test]
@@ -99,6 +135,89 @@ public class ReadGateTests
             Assert.That(refused.Message, Does.EndWith(MessageText.Format(ReadToolMessage.ResourceNotFound, notFound)));
             Assert.That(logger.Lines,
                 Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ReadMessage.NoReadRule, noRule)) }));
+        });
+    }
+
+    /// <summary>
+    /// An address nothing serves is the SDK's alone to log: the gate writes nothing, and the SDK its own not-found.
+    /// </summary>
+    [Test]
+    public async Task AnAddressNothingServes_IsLoggedByTheSdkAlone()
+    {
+        await using var gated = await LoggedAsync(UnruledResource());
+
+        await RefusalAsync(gated.Client, Unserved);
+        await _answered.Task.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReadGateLines(), Is.Empty);
+            AssertTheSdkLoggedTheNotFound(Unserved);
+        });
+    }
+
+    /// <summary>
+    /// A read refused for want of a rule is logged once by the gate, and by the SDK as its own not-found, holding only
+    /// the not-found's words.
+    /// </summary>
+    [Test]
+    public async Task AReadWithNoRule_IsLoggedOnceByTheGate_AndByTheSdkAsItsNotFound()
+    {
+        await using var gated = await LoggedAsync(UnruledResource());
+        var noRule = new NoReadRuleHoles(Unruled);
+
+        await RefusalAsync(gated.Client, Unruled);
+        await _answered.Task.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReadGateLines(),
+                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ReadMessage.NoReadRule, noRule)) }));
+            AssertTheSdkLoggedTheNotFound(Unruled);
+        });
+    }
+
+    /// <summary>A part's fault in a read leaves as the fixed message, and the gate logs the fault's code.</summary>
+    [Test]
+    public async Task APartsFailure_LeavesAsTheFixedMessage_LoggedByItsCode()
+    {
+        var failure = new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse, Secret);
+        var partFailed = new ReadPartFailedHoles(Infrared, PartReason.NoResponse.Wire());
+
+        await AssertLeftAsTheFixedMessageAsync(failure, MessageText.Format(ReadMessage.ReadPartFailed, partFailed));
+    }
+
+    /// <summary>Any other failure in a read leaves as the fixed message, and the gate logs it cleaned.</summary>
+    [Test]
+    public async Task AnyOtherFailure_LeavesAsTheFixedMessage_LoggedCleaned()
+    {
+        var failure = new InvalidOperationException(Secret);
+        var failed = new ReadFailedHoles(Infrared, DiagnosticText.From(failure));
+
+        await AssertLeftAsTheFixedMessageAsync(failure, MessageText.Format(ReadMessage.ReadFailed, failed));
+    }
+
+    /// <summary>
+    /// A read its caller cancels ends in a cancellation on the read's own token, with no line of the gate's and no
+    /// failed read.
+    /// </summary>
+    [Test]
+    public async Task AReadItsCallerCancels_EndsAsACancellation_WithNoLineOfTheGates()
+    {
+        await using var gated = await LoggedAsync(WaitingResource());
+        using var cancel = new CancellationTokenSource();
+        var read = gated.Client.ReadResourceAsync(Infrared, cancellationToken: cancel.Token).AsTask();
+        await _reached.Task.WaitAsync(Patience);
+
+        await cancel.CancelAsync();
+        await _answered.Task.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(async () => await read, Throws.InstanceOf<OperationCanceledException>());
+            Assert.That((_gateThrew as OperationCanceledException)?.CancellationToken, Is.EqualTo(_requestToken));
+            Assert.That(ReadGateLines(), Is.Empty);
+            Assert.That(_logs.Entries.SelectMany(line => line.Exceptions), Has.None.TypeOf<ReadFailedException>());
         });
     }
 
@@ -180,6 +299,134 @@ public class ReadGateTests
         var gate = new ReadGate(new CameraStates(TimeProvider.System), logger);
         return InMemoryMcp.StartAsync([], [resource], filters: filters => filters.ReadResourceFilters.Add(gate.Guard));
     }
+
+    /// <summary>
+    /// A server with this resource behind a read gate, both logging here, with a filter outside the gate that notes
+    /// the read's token and what the gate threw, and a client joined to it.
+    /// </summary>
+    private Task<InMemoryMcp> LoggedAsync(McpServerResource resource)
+    {
+        var gate = new ReadGate(new CameraStates(TimeProvider.System), _factory.CreateLogger<ReadGate>());
+        return InMemoryMcp.StartAsync([], [resource], filters: filters =>
+        {
+            filters.ReadResourceFilters.Add(Watch);
+            filters.ReadResourceFilters.Add(gate.Guard);
+        }, logs: _factory);
+    }
+
+    /// <summary>
+    /// The filter outside the gate: notes the read's token and what the gate threw, and when it answered.
+    /// </summary>
+    private McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> Watch(
+        McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> next) =>
+        async (read, cancellationToken) =>
+        {
+            _requestToken = cancellationToken;
+            try
+            {
+                return await next(read, cancellationToken);
+            }
+            catch (Exception thrown)
+            {
+                _gateThrew = thrown;
+                throw;
+            }
+            finally
+            {
+                _answered.TrySetResult();
+            }
+        };
+
+    /// <summary>
+    /// The caller read the fixed message at the internal-error code, the gate logged this one line at Warning with no
+    /// exception, and nothing of the failure reached the SDK's log.
+    /// </summary>
+    private async Task AssertLeftAsTheFixedMessageAsync(Exception failure, string gateLine)
+    {
+        await using var gated = await LoggedAsync(FailingResource(failure));
+
+        var failed = await RefusalAsync(gated.Client, Infrared);
+        await _answered.Task.WaitAsync(Patience);
+
+        var sdk = SdkLines();
+        var sdkExceptions = sdk.SelectMany(line => line.Exceptions).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed.ErrorCode, Is.EqualTo(McpErrorCode.InternalError));
+            Assert.That(failed.Message, Does.EndWith(MessageText.Template(ReadToolMessage.ReadFailed)));
+            Assert.That(ReadGateLines(), Is.EqualTo(new[] { (LogLevel.Warning, gateLine) }));
+            Assert.That(ReadGateEntries().Select(line => line.Exception), Has.All.Null);
+            Assert.That(_gateThrew, Is.TypeOf<ReadFailedException>());
+            Assert.That(_gateThrew?.InnerException, Is.Null);
+            Assert.That(sdkExceptions, Has.Some.TypeOf<ReadFailedException>());
+            Assert.That(sdkExceptions, Has.None.TypeOf(failure.GetType()));
+            Assert.That(sdkExceptions.Select(exception => exception.ToString()), Has.None.Contain(Secret));
+            Assert.That(sdk.Select(line => line.Text), Has.None.Contain(Secret));
+        });
+    }
+
+    /// <summary>
+    /// The SDK logged its own not-found for this address as it does with no gate: one error naming the read and one
+    /// warning that the request failed, whose time taken differs each run, each holding the not-found alone.
+    /// </summary>
+    private void AssertTheSdkLoggedTheNotFound(string uri)
+    {
+        var sdk = SdkLines().Where(line => line.Level >= LogLevel.Warning).ToList();
+        var notFound = new ResourceNotFoundHoles(uri);
+        var thrown = (typeof(McpProtocolException), MessageText.Format(ReadToolMessage.ResourceNotFound, notFound));
+        Assert.That(sdk.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Error, LogLevel.Warning }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(sdk[0].Text, Is.EqualTo($"ReadResource \"{uri}\" threw an unhandled exception."));
+            Assert.That(sdk[1].Text, Does.Contain("method 'resources/read' request handler failed in "));
+            Assert.That(sdk.SelectMany(line => line.Exceptions).Select(inner => (inner.GetType(), inner.Message)),
+                Is.EqualTo(new[] { thrown, thrown }));
+        });
+    }
+
+    /// <summary>The lines the read gate itself logged.</summary>
+    private List<LogEntry> ReadGateEntries() =>
+        [.. _logs.Entries.Where(line => line.Category == typeof(ReadGate).FullName)];
+
+    /// <summary>The read gate's lines, each its level and its words.</summary>
+    private List<(LogLevel, string)> ReadGateLines() => [.. ReadGateEntries().Select(line => (line.Level, line.Text))];
+
+    /// <summary>The lines the MCP SDK logged.</summary>
+    private List<LogEntry> SdkLines() =>
+        [.. _logs.Entries.Where(line => line.Category.StartsWith("ModelContextProtocol", StringComparison.Ordinal))];
+
+    /// <summary>
+    /// A stand-in served at the lights' reading's address, under its name, that fails with this when read.
+    /// </summary>
+    private static McpServerResource FailingResource(Exception failure)
+    {
+        Func<RequestContext<ReadResourceRequestParams>, string> read = _ => throw failure;
+        return McpServerResource.Create(read, InfraredOptions());
+    }
+
+    /// <summary>
+    /// A stand-in served at the lights' reading's address, under its name, that says it was reached and waits until
+    /// its read is cancelled.
+    /// </summary>
+    private McpServerResource WaitingResource()
+    {
+        Func<RequestContext<ReadResourceRequestParams>, CancellationToken, Task<string>> read =
+            async (_, cancellationToken) =>
+            {
+                _reached.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return Secret;
+            };
+        return McpServerResource.Create(read, InfraredOptions());
+    }
+
+    /// <summary>The lights' reading's address and its contract name, which the gate lets read in every state.</summary>
+    private static McpServerResourceCreateOptions InfraredOptions() =>
+        new()
+        {
+            UriTemplate = Infrared,
+            Name = DeviceResource.Infrared.Wire()
+        };
 
     /// <summary>
     /// A resource served under this name, a name no rule names unless a test says so, which notes a read.

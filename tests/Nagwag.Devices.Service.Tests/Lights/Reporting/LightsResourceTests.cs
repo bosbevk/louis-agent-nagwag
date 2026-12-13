@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
@@ -9,9 +12,12 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Lights.Reporting;
+using Nagwag.Devices.Service.Messages.Reads;
+using Nagwag.Devices.Service.Messages.Reads.Holes;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Hosting;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -154,7 +160,7 @@ public sealed class LightsResourceTests
         Assert.Multiple(() =>
         {
             Assert.That(BoardOf(atTheStaleAge), Is.EqualTo(Room));
-            Assert.That(past.ErrorCode, Is.EqualTo(McpErrorCode.InternalError));
+            AssertLeftAsTheFixedMessage(past);
         });
     }
 
@@ -170,7 +176,7 @@ public sealed class LightsResourceTests
         Assert.Multiple(() =>
         {
             Assert.That(BoardOf(before), Is.EqualTo(Room));
-            Assert.That(stopped.ErrorCode, Is.EqualTo(McpErrorCode.InternalError));
+            AssertLeftAsTheFixedMessage(stopped);
         });
     }
 
@@ -270,7 +276,7 @@ public sealed class LightsResourceTests
         {
             Assert.That(BoardOf(JsonElement.Parse(text)), Is.EqualTo(Room));
             Assert.That(text, Does.Not.Contain("NaN"));
-            Assert.That(past.ErrorCode, Is.EqualTo(McpErrorCode.InternalError));
+            AssertLeftAsTheFixedMessage(past);
         });
     }
 
@@ -396,6 +402,22 @@ public sealed class LightsResourceTests
 
         Assert.Fail("The reading was answered");
         throw new UnreachableException();
+    }
+
+    /// <summary>
+    /// A failed read reached its caller as the read gate's fixed message at the internal-error code, and the gate
+    /// logged the lights' no response once, at Warning.
+    /// </summary>
+    private void AssertLeftAsTheFixedMessage(McpProtocolException failed)
+    {
+        var noResponse = new ReadPartFailedHoles(LightsResource.Address, PartReason.NoResponse.Wire());
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed.ErrorCode, Is.EqualTo(McpErrorCode.InternalError));
+            Assert.That(failed.Message, Does.EndWith(MessageText.Template(ReadToolMessage.ReadFailed)));
+            Assert.That(_rig.LinesOf<ReadGate>(),
+                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(ReadMessage.ReadPartFailed, noResponse)) }));
+        });
     }
 
     /// <summary>The board's temperature a reading answered, which must have been measured.</summary>

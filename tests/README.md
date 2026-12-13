@@ -251,12 +251,15 @@ and fails each of the six tools in its driver, the motor failing a pan and a til
 can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
 camera, and its caller is asked to check its arguments.
 
-`ReadGateTests` holds the read gate in front of every resource read. A picture, the health and the lights' reading
-are each readable in all nine states. An address nothing serves gets exactly the SDK's own answer, and nothing is logged. A resource
-served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and the service
-logs one warning naming the address, with the gate alone and in the whole service. A resource is known only by its
-exact name: one served as `Health` or `CameraFrame` is refused, and one served as `health` is read. A picture taken
-in Recovery is read there, read the same back in Watching, and its stamp says Recovery with the generation it was
+`ReadGateTests` holds the read gate in front of every resource read. A picture, the health and the lights' reading are
+each readable in all nine states. An address nothing serves gets exactly the SDK's own answer, with nothing logged by
+the gate and the SDK's own Error and Warning pinned. A read that fails leaves as the gate's fixed message with the
+internal-error code, logged once by the gate, a part's failure by its code and any other cleaned, with nothing of what
+the resource threw in the SDK's lines, and a read its caller cancelled ends as that cancellation with no line of the
+gate's. A resource served under a name the gate has no rule for is never read: its reader hears the SDK's not-found, and
+the service logs one warning naming the address, with the gate alone and in the whole service. A resource is known only
+by its exact name: one served as `Health` or `CameraFrame` is refused, and one served as `health` is read. A picture
+taken in Recovery is read there, read the same back in Watching, and its stamp says Recovery with the generation it was
 taken under.
 
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,

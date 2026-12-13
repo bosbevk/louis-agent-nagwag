@@ -1222,10 +1222,11 @@ with one fixed message and no inner exception. The SDK shows an `McpException`'s
 reads "An error occurred invoking 'camera_set_pan': The device failed this call. Diagnostic details are recorded in
 the device log." The SDK's own Error line then holds only that wrapper, never the driver's exception.
 
-A read of a resource never passes the call filter, so a second gate stands in front of every `resources/read`. The
-read gate, `ReadGate`, is the read filter the builder hands the same server. By the time it runs, the SDK has
-already matched the address to the resource that serves it. When nothing serves the address, the gate lets the read
-go on, and the SDK answers it exactly as it would with no gate there, and nothing is logged.
+A read of a resource never passes the call filter, so a second gate stands in front of every `resources/read`. The read
+gate, `ReadGate`, is the read filter the builder hands the same server. By the time it runs, the SDK has already matched
+the address to the resource that serves it. When nothing serves the address, the gate lets the read go on, and the SDK
+answers it exactly as it would with no gate there. The gate logs nothing of its own; the SDK writes its usual two lines
+for any read that fails, an Error saying the read threw and a Warning that the request handler failed.
 
 Otherwise the gate finds the matched resource by its exact contract name, one of `DeviceResource`'s, and asks that
 resource's rule, by the camera's state now. It matches the name as the tool gate matches a tool's: the same case,
@@ -1235,6 +1236,16 @@ take its link back. So a picture taken in Recovery is read there, read the same 
 Watching, and its stamp still says Recovery. The device's health, `health`, is read in every state too: Fault is
 where it matters most, since it says which part took the camera there and why. The lights' reading, `infrared`, is
 read in every state as well, latched or not, since it only reports what the driver last trusted.
+
+A read the gate let through can still fail, as the lights' reading does when it is stale. The gate settles that
+failure as the tool gate settles a call's. The SDK's own answers, its not-found among them, leave as they were thrown.
+A read its caller cancelled ends as that caller's cancellation, with nothing logged by the gate. Anything else the
+gate logs at Warning in the device's own words: a part's failure by its code alone, "nagwag://infrared failed with its
+part's fault, no_response.", and any other cleaned by `DiagnosticText`, never as an exception object. Then it throws
+`ReadFailedException`, an `McpException` with one fixed message and no inner exception, so the reader hears that the
+device failed this read and that the details are in the device's log, with the JSON-RPC code for an internal error.
+The SDK's two lines then hold only that wrapper, never what the resource threw. The part calls have already marked
+the part down, so the register keeps its one line.
 
 A resource the service serves under a name the gate has no rule for is never read. The reader hears the same
 not-found an address nothing serves gets, "Unknown resource URI: '…'", from `ResourceNotFound`. The service logs a
@@ -1298,12 +1309,13 @@ This is the place to look things up.
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
+| `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
 | `Gate/Actions/ToolActions.cs` | `TryResolve(tool, arguments)`, the call's action, or why it can't be read as one: each tool of one action that action, the lights' tool its *on* or *off* from exactly one argument, `output`, exactly `on` or `off`, anything else refused as `ArgumentRefused`; and `For(output)`, the lights' action for an output |
 | `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; and `Allows(state, action)` |
 | `Gate/Actions/ActionNeeds.cs` | `For(action)`, what each action needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor, the speaker its own and the lights' on the lights; the off nothing |
-| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning; a read that fails logged at Warning by its part's code or cleaned, and left as `ReadFailedException`, a cancelled one as the caller's cancellation |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under, and its action, read by `ActionOf`, from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TicketFor`, which every tool asks first, marks the call as begun before it looks, then gives the ticket or throws the device's own defect, naming the tool; `HasBegun` tells the gate whether the tool began |
 | `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
@@ -1374,8 +1386,8 @@ This is the place to look things up.
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
 | `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
 | `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles`, `AdmissionFailedHoles` and `NoTicketHoles` |
-| `Messages/Reads/ReadMessage.cs` | The warning the service logs for a served resource the read gate has no rule for |
-| `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact |
+| `Messages/Reads/ReadMessage.cs` | The warnings the service logs for a served resource the read gate has no rule for, and for a read it let through that failed, by its part's code or cleaned |
+| `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact, and when a read failed, one fixed message |
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
@@ -1873,9 +1885,12 @@ thermal sensor's part and the speaker in turn, holding the same for all six tool
 alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or none, never reaches the camera: its caller
 is asked to check its arguments, and the SDK logs no error and nothing it held. `ReadGateTests` holds the read gate. A
 picture, the health and the lights' reading are each readable in all nine states. An address nothing serves gets exactly
-the SDK's own answer, with nothing logged. A resource served under a name with no rule is never read: its reader hears
-the SDK's not-found and the service logs one warning naming its address, both behind the gate alone and in the whole
-service through `CameraScenario`. A resource is known only by its exact name: one served as `Health` or `CameraFrame` is
+the SDK's own answer, with nothing logged by the gate and the SDK's own Error and Warning pinned. A read that fails
+leaves as the gate's fixed message with the internal-error code, logged once by the gate, by its part's code or cleaned,
+with nothing of what the resource threw in the SDK's lines, and a read its caller cancelled ends as that cancellation
+with no line of the gate's. A resource served under a name with no rule is never read: its reader hears the SDK's
+not-found and the service logs one warning naming its address, both behind the gate alone and in the whole service
+through `CameraScenario`. A resource is known only by its exact name: one served as `Health` or `CameraFrame` is
 refused, and one served as `health` is read. And a picture taken in Recovery is read there, read the same back in
 Watching, and stamped Recovery with the generation it was taken under. `CameraCompositionTests` builds the service from
 `CameraComposition`, as both programs do, and holds that every device tool is served and that the controller opens the
