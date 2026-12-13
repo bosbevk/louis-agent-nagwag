@@ -66,7 +66,9 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **A choice is an enum.** A value from a fixed set is an enum. It is parsed once, where it enters, with the
   framework's `SettingChoice.TryParse` (`LouisAgent.Choices`: case ignored, aliases, never a number). It is written
   with `.Wire()`, the text on `[WireName]`, never `ToString()`. Code switches on the enum, and the "supported" list
-  comes from it.
+  comes from it. `EnumToStringTests`, in `tests/Nagwag.Rules.Tests`, finds a `ToString()` on one of our enums in the
+  compiled `src` code, all but a record's own text; it can't see one inside `$"{…}"` or a logger's arguments, so
+  those are checked in review.
 - **A protocol identifier is matched exactly** (Louis, 2026-12-07). When resolving an externally supplied protocol
   identifier for admission or dispatch, use its exact `Wire()` name with ordinal comparison. Do not use
   `SettingChoice.TryParse`, case folding or aliases for protocol identifiers whose matching rules are exact.

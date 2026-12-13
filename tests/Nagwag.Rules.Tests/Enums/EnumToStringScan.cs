@@ -1,0 +1,201 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+
+namespace Nagwag.Rules.Tests.Enums;
+
+/// <summary>
+/// Finds each method in compiled assemblies that turns one of their own enums into text with ToString, boxed or as
+/// the compiler's constrained call, all but a record's own text, which is for a person. It can't see an enum written
+/// into <c>$"{state}"</c>, which reaches <c>AppendFormatted&lt;T&gt;</c>, nor one handed to a logger as an argument.
+/// </summary>
+public static class EnumToStringScan
+{
+    /// <summary>The method an offending call names.</summary>
+    private const string TextMethod = "ToString";
+
+    /// <summary>The compiler's name for the method that writes a record's members as its text.</summary>
+    private const string RecordText = "PrintMembers";
+
+    /// <summary>The types whose ToString a boxed or constrained enum reaches.</summary>
+    private static readonly string[] TextTypes = ["System.Object", "System.Enum"];
+
+    /// <summary>Every instruction .NET names, by its value, so a method's body can be read one at a time.</summary>
+    private static readonly Dictionary<short, OpCode> Codes = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (OpCode)field.GetValue(null)!)
+        .ToDictionary(code => code.Value);
+
+    /// <summary>One method that calls ToString on an enum of ours: its assembly, the method, and the enum.</summary>
+    public sealed record EnumToStringCall(string Assembly, string Method, string Enum);
+
+    /// <summary>The src assemblies this test project references, as copied beside it, all but its own.</summary>
+    public static IReadOnlyList<string> FindSourceAssemblies()
+    {
+        string own = Path.GetFileName(typeof(EnumToStringScan).Assembly.Location);
+        return Directory.EnumerateFiles(AppContext.BaseDirectory, "Nagwag.*.dll")
+            .Where(path => Path.GetFileName(path) != own)
+            .Order()
+            .ToList();
+    }
+
+    /// <summary>Every call of ToString on an enum one of these assemblies declares.</summary>
+    public static IReadOnlyList<EnumToStringCall> FindCalls(IEnumerable<string> assemblyPaths)
+    {
+        var files = assemblyPaths.Select(path => (Path: path, Pe: new PEReader(File.OpenRead(path)))).ToList();
+        try
+        {
+            var ours = files.SelectMany(file => FindEnums(file.Pe.GetMetadataReader())).ToHashSet();
+            return files.SelectMany(file => FindCallsIn(file.Path, file.Pe, ours)).ToList();
+        }
+        finally
+        {
+            foreach (var file in files)
+                file.Pe.Dispose();
+        }
+    }
+
+    /// <summary>The full names of the enums the assembly declares.</summary>
+    private static IEnumerable<string> FindEnums(MetadataReader reader) =>
+        reader.TypeDefinitions
+            .Where(handle => NameTypeOf(reader, reader.GetTypeDefinition(handle).BaseType) == "System.Enum")
+            .Select(handle => NameTypeOf(reader, handle));
+
+    /// <summary>The calls in one assembly's method bodies that turn one of our enums into text.</summary>
+    private static IEnumerable<EnumToStringCall> FindCallsIn(string path, PEReader pe, HashSet<string> ours)
+    {
+        var reader = pe.GetMetadataReader();
+        string assembly = Path.GetFileNameWithoutExtension(path);
+        foreach (var handle in reader.MethodDefinitions)
+        {
+            // A method with no body, and a record's own text, are not read.
+            var method = reader.GetMethodDefinition(handle);
+            if (method.RelativeVirtualAddress == 0 || reader.GetString(method.Name) == RecordText)
+                continue;
+
+            var body = pe.GetMethodBody(method.RelativeVirtualAddress).GetILBytes()!;
+            string name = $"{NameTypeOf(reader, method.GetDeclaringType())}::{reader.GetString(method.Name)}";
+            foreach (string enumName in FindEnumsTurnedToText(reader, body).Where(ours.Contains).Distinct())
+                yield return new EnumToStringCall(assembly, name, enumName);
+        }
+    }
+
+    /// <summary>
+    /// The types a body boxes or constrains on just before a call of Object's or Enum's ToString, read one
+    /// instruction at a time; an instruction .NET doesn't name fails the scan rather than passing it quietly.
+    /// </summary>
+    private static List<string> FindEnumsTurnedToText(MetadataReader reader, byte[] body)
+    {
+        List<string> found = [];
+        string? held = null;
+        var position = 0;
+        while (position < body.Length)
+        {
+            var code = ReadCode(body, ref position);
+            if (held is not null && (code == OpCodes.Call || code == OpCodes.Callvirt) &&
+                IsTextCall(reader, Token(body, position)))
+                found.Add(held);
+
+            // A box or a constrained prefix names the value's type for the instruction that follows it.
+            held = code == OpCodes.Box || code == OpCodes.Constrained
+                ? NameTypeOf(reader, Token(body, position))
+                : null;
+            position += OperandSize(code, body, position);
+        }
+
+        return found;
+    }
+
+    /// <summary>The instruction starting here, moving past its one or two bytes.</summary>
+    private static OpCode ReadCode(byte[] body, ref int position)
+    {
+        short value = body[position++];
+        if (value == 0xFE)
+            value = (short)(0xFE00 | body[position++]);
+
+        return Codes.TryGetValue(value, out var code)
+            ? code
+            : throw new InvalidOperationException($"An instruction the scan doesn't know, {value:X4}, at {position}");
+    }
+
+    /// <summary>How many bytes follow the instruction, by the kind of its operand.</summary>
+    private static int OperandSize(OpCode code, byte[] body, int position) =>
+        code.OperandType switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+            OperandType.InlineVar => 2,
+            OperandType.InlineI8 or OperandType.InlineR => 8,
+            OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(body, position),
+            _ => 4
+        };
+
+    /// <summary>The metadata token an instruction carries as its operand.</summary>
+    private static EntityHandle Token(byte[] body, int position) =>
+        MetadataTokens.EntityHandle(BitConverter.ToInt32(body, position));
+
+    /// <summary>Whether the call names ToString on Object or Enum, which a boxed or constrained enum reaches.</summary>
+    private static bool IsTextCall(MetadataReader reader, EntityHandle handle)
+    {
+        if (handle.Kind != HandleKind.MemberReference)
+            return false;
+
+        var member = reader.GetMemberReference((MemberReferenceHandle)handle);
+        return reader.GetString(member.Name) == TextMethod && TextTypes.Contains(NameTypeOf(reader, member.Parent));
+    }
+
+    /// <summary>
+    /// A type's full name, a nested one after its outer type's with a plus, from its definition, a reference to
+    /// another assembly's, or a generic instance, named by its generic type; any other handle has no name here.
+    /// </summary>
+    private static string? NameTypeOf(MetadataReader reader, EntityHandle handle) =>
+        handle switch
+        {
+            // An interface, or the module's own type, has no base type: an empty handle.
+            { IsNil: true } => null,
+            _ => NameNonEmptyTypeOf(reader, handle)
+        };
+
+    /// <summary>The full name behind a handle that points at a row, whichever kind of type it names.</summary>
+    private static string? NameNonEmptyTypeOf(MetadataReader reader, EntityHandle handle) =>
+        handle.Kind switch
+        {
+            HandleKind.TypeDefinition => NameTypeOf(reader, (TypeDefinitionHandle)handle),
+            HandleKind.TypeReference => NameTypeOf(reader, (TypeReferenceHandle)handle),
+            HandleKind.TypeSpecification => NameGenericTypeOf(reader, (TypeSpecificationHandle)handle),
+            _ => null
+        };
+
+    /// <summary>The full name of a type this assembly declares.</summary>
+    private static string NameTypeOf(MetadataReader reader, TypeDefinitionHandle handle)
+    {
+        var type = reader.GetTypeDefinition(handle);
+        var outer = type.GetDeclaringType();
+        return outer.IsNil
+            ? $"{reader.GetString(type.Namespace)}.{reader.GetString(type.Name)}"
+            : $"{NameTypeOf(reader, outer)}+{reader.GetString(type.Name)}";
+    }
+
+    /// <summary>The full name of a type this assembly references in another.</summary>
+    private static string NameTypeOf(MetadataReader reader, TypeReferenceHandle handle)
+    {
+        var type = reader.GetTypeReference(handle);
+        return type.ResolutionScope.Kind == HandleKind.TypeReference
+            ? $"{NameTypeOf(reader, (TypeReferenceHandle)type.ResolutionScope)}+{reader.GetString(type.Name)}"
+            : $"{reader.GetString(type.Namespace)}.{reader.GetString(type.Name)}";
+    }
+
+    /// <summary>The generic type a generic instance is made from; any other specification has no name here.</summary>
+    private static string? NameGenericTypeOf(MetadataReader reader, TypeSpecificationHandle handle)
+    {
+        var signature = reader.GetBlobReader(reader.GetTypeSpecification(handle).Signature);
+        if (signature.ReadSignatureTypeCode() != SignatureTypeCode.GenericTypeInstance)
+            return null;
+
+        // The instance names whether it is a class or a value type, then the generic type itself.
+        signature.ReadSignatureTypeCode();
+        return NameTypeOf(reader, signature.ReadTypeHandle());
+    }
+}

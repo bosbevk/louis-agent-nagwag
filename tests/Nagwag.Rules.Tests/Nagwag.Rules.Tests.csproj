@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The rules that read the whole repository, held as tests that run on every step and in CI. It walks the
-       repository's files from the folder that holds Nagwag.slnx, and references no project of ours. -->
+       repository's files from the folder that holds Nagwag.slnx. It references every src project that holds code,
+       and no test project, so the enum scan reads each one's compiled assembly beside its own. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Rules.Tests</RootNamespace>
   </PropertyGroup>
@@ -11,6 +12,15 @@
     <PackageReference Include="NUnit" Version="4.3.2" />
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.DocDiagrams\Nagwag.DocDiagrams.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>
