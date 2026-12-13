@@ -3,6 +3,7 @@ using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Storage.Testing;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Protection;
 
@@ -87,6 +88,27 @@ public sealed class DarkTests
         {
             Assert.That(_bench.Hardware.IsInhibited, Is.True);
             Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.HardwareFault));
+        });
+    }
+
+    /// <summary>
+    /// A leak that keeps flowing over three passes is found once: noted once and saved once, so no later pass reaches
+    /// the second save, which the folder would fail.
+    /// </summary>
+    [Test]
+    public async Task ALeakThatKeepsFlowing_IsNotedAndSavedOnce()
+    {
+        await DarkAgainAsync();
+        _bench.Platform.FailAt(FolderCall.Rename, nth: 2);
+        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+
+        await _bench.PassAsync(3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.LitWhileOff), Is.EqualTo(1));
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.SaveFailed));
+            Assert.That(_bench.SavedHistory().Lockout, Is.EqualTo(ProtectionCause.LitWhileOff));
         });
     }
 

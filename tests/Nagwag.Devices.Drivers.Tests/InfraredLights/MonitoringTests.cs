@@ -98,6 +98,45 @@ public sealed class MonitoringTests
     }
 
     /// <summary>
+    /// With the lights on, a current no longer measured asserts the inhibit, though the board's temperature still is.
+    /// </summary>
+    [Test]
+    public async Task ACurrentNotMeasuredWhileOn_AssertsTheInhibit()
+    {
+        var driver = await LitAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+
+        _bench.Tick();
+
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+        await ThenLostAsync(driver);
+    }
+
+    /// <summary>
+    /// With the lights dark and the marker clear, a pass with no current but a measured board is enough: monitoring
+    /// stays, the lights stay ok, and nothing is inhibited.
+    /// </summary>
+    [Test]
+    public async Task ACurrentNotMeasuredWhileDark_KeepsMonitoring()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+        await driver.TurnOffAsync(CancellationToken.None);
+        _bench.Hardware.StopMeasuringCurrent();
+
+        await _bench.PassAsync(2);
+        var health = await LightsBench.HealthOf(driver);
+        _bench.Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(health, Is.EqualTo(Ok()));
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.MonitoringLost));
+        });
+    }
+
+    /// <summary>
     /// With the lights on and every pass stuck behind an off held in a switch that may take longer than the stale age,
     /// the watchdog asserts the inhibit at the first tick past the stale age, on its own timer.
     /// </summary>

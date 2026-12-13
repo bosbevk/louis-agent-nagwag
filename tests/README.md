@@ -453,17 +453,17 @@ power cut, it brings back what a rename whose folder sync failed replaced, and k
 A second hold while one is in use, before its writer gets there or while it waits, is refused with the first left in
 place, and once the held writer has returned the next hold is taken.
 
-The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not
-measured, and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a
-bench of the pretend lights, the durable write's fake and a fake clock: how it qualifies against its history, and how
-its write-ahead marker makes a start after the lights may have been on a lockout; and how its safety loop and the
-watchdog over it assert the inhibit the moment monitoring is lost while the lights may be on; and how an over-current
-trips them, saved so a restart keeps it counted, and how heat trips them when they may be its cause and only holds
-them when the weather is, how it keeps the record of the LEDs' exposure above their rating, and how a person's
-recommissioning clears a lockout. It holds the read-back and the switch, each bounded by its deadline and walked away
-from when it hangs, the look at the output and when it is refused, and that the deadlines fit the stale age. The
-bench's clock moves only once the driver has taken a released read's answer, so a tick never lands on a deadline
-the driver hasn't seen answered. Run them with
-`dotnet test tests/Nagwag.Devices.Drivers.Tests`.
+The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not measured,
+and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a bench of the
+pretend lights, the durable write's fake and a fake clock: how it qualifies against its history, and how its write-ahead
+marker makes a start after the lights may have been on a lockout; and how its safety loop and the watchdog over it
+assert the inhibit the moment monitoring is lost while the lights may be on, a current no longer measured among the
+losses only while they may be on; and how an over-current trips them, saved so a restart keeps it counted, and how heat
+trips them when they may be its cause and only holds them when the weather is, how it keeps the record of the LEDs'
+exposure above their rating, and how a person's recommissioning clears a lockout. It holds the read-back and the switch,
+each bounded by its deadline and walked away from when it hangs, the look at the output and when it is refused, and that
+the deadlines fit the stale age. The bench's clock moves only once the driver has taken a released read's answer, so a
+tick never lands on a deadline the driver hasn't seen answered. Run them with `dotnet test
+tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.

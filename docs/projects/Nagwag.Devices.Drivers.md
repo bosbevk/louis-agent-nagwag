@@ -462,17 +462,18 @@ written on the disk by its wire name; that a failed save before on never lights 
 the output dark asserts the inhibit; that a failed save after off keeps the marker set; that a file a power cut brings
 back after an uncertain save still holds the marker; and that on is refused after the inhibit, before qualifying and
 while locked out. `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a
-temperature no longer measured and a pass older than the stale age each assert the inhibit and leave the lights
-unavailable with monitoring lost noted; that a loop that throws, over a port whose read throws at once, ends, and the
-watchdog asserts the inhibit with the lights on; that an inhibit throwing in the watchdog's timer is noted once, the
-lights held unavailable and on refused, and asserted again at each tick until it holds; that after such a loss a new
-driver is locked out unless an off was proved; that with the lights off lost monitoring refuses on, saving nothing,
-until passes complete again; that a read that hangs is never joined by another, monitoring lost until it lets go; that a
-port that never measures the temperature doesn't qualify; and the race between on and the watchdog at each point, a
-stale pass before the watchdog's tick, the watchdog before on's check and the watchdog during on's switch, with nothing
-left lit. `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake clock, among
-them a wall clock stepped back an hour that still finds a stalled loop stale, and a loop that throws and ends.
-`OverCurrentTests` holds that an over-current trips on the loop alone, with no health check, dark and showing
+temperature no longer measured, a current no longer measured and a pass older than the stale age each assert the inhibit
+and leave the lights unavailable with monitoring lost noted; that with the lights dark and off proved, a current no
+longer measured keeps monitoring, the lights ok and no inhibit; that a loop that throws, over a port whose read throws
+at once, ends, and the watchdog asserts the inhibit with the lights on; that an inhibit throwing in the watchdog's timer
+is noted once, the lights held unavailable and on refused, and asserted again at each tick until it holds; that after
+such a loss a new driver is locked out unless an off was proved; that with the lights off lost monitoring refuses on,
+saving nothing, until passes complete again; that a read that hangs is never joined by another, monitoring lost until it
+lets go; that a port that never measures the temperature doesn't qualify; and the race between on and the watchdog at
+each point, a stale pass before the watchdog's tick, the watchdog before on's check and the watchdog during on's switch,
+with nothing left lit. `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake
+clock, among them a wall clock stepped back an hour that still finds a stalled loop stale, and a loop that throws and
+ends. `OverCurrentTests` holds that an over-current trips on the loop alone, with no health check, dark and showing
 over-current with on refused; that the trip is saved by its kind's wire name; that one clears at the next qualification;
 that the window's last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder
 sync, is a lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output
@@ -484,7 +485,8 @@ it; that a restart with cooling open counts one trip, cool or hot, and clears it
 cooling tail is still counted; and that a failed save closing cooling leaves it open. `DarkTests` holds that an output
 stuck on after a clean off is found on the next pass, inhibited, a hardware fault noted once, no trip counted, and saved
 as a lockout that holds at the next start; that with no history it is still inhibited; that a leak above the dark
-current is found the same way and one at it changes nothing; that a read-back that fails once while dark loses
+current is found the same way and one at it changes nothing; that a leak that keeps flowing over three passes is noted
+once and saved once, a second save made to fail so it would show; that a read-back that fails once while dark loses
 monitoring with no inhibit; that read-backs failing past the stale age assert the inhibit; that read-backs that recover
 in time assert none and start the count again; that a current above the dark limit is inhibited even when the same
 pass's read-back fails; that a read-back that hangs is never joined by another; that an inhibit that throws on the dark
