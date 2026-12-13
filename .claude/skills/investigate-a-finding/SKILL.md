@@ -75,13 +75,18 @@ come first.
    is often staged on the pretend twin.
    If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
    true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
-   table (N2.2.1.2.4's B4 named part 3 for part 5's).
+   table (N2.2.1.2.4's B4 named part 3 for part 5's). When a finding says one caller of a shared helper is exposed,
+   check every caller and say, for each, whether its own filter already hides the case (NCL3.1's walk: every check
+   but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the framework* fits
+   only Nagwag code to move out; a defect in the framework is a framework item.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
    says what the plan's step must hold, so it fits before any code exists.
-8. **Post the answer, then the card** (*Handing it over*).
+8. **Read again before the answer.** When the branch moves during the run, such as a commit landing, read what the
+   pick rests on again at the new commit, and name both commits in the answer.
+9. **Post the answer, then the card** (*Handing it over*).
 
 ## The three layers
 
