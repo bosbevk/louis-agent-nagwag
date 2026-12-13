@@ -30,11 +30,13 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   tool lives in the project's `.IntegrationTests` project, and its class is `[Category("Integration")]`. The
   framework's `IntegrationTestsAreMarkedTests` and `IntegrationPlacementTests` hold it there; here it is checked by
   hand in each review until NCL3, the rule tests, brings it.
-- **No test project references another.** The framework's `ProjectReferenceTests` holds it there; here it is
-  checked by hand in each review until NCL3, the rule tests, brings it.
+- **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
-  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake.
+  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, keeps the same three rules.
+  `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
+  `ProjectReferenceTests` does there.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
