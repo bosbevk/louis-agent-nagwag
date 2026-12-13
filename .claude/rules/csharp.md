@@ -122,9 +122,9 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 
 - **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
   `//` doesn't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's does there.
-- **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** The framework's
-  `FolderSizeTests` holds the count there; here it is checked by hand in each review until NCL3, the rule tests,
-  brings it.
+- **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** A source file is
+  a `.cs` or a `.razor`, a page's code-behind counted with its page. `FolderSizeTests`, in
+  `tests/Nagwag.Rules.Tests`, holds the count, as the framework's does there; two kinds of thing is checked in review.
 - **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
   change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
