@@ -231,7 +231,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-line uses" d="M1127 3711L1139 3711Q1151 3711 1151 3723L1151 3918Q1151 3942 1175 3942L1223 3942L1629 3942L1863 3942" marker-end="url(#open)" />
       <path class="cls-line uses" d="M1629 4191L1713 4191Q1737 4191 1737 4167L1737 3024Q1737 3000 1761 3000L1863 3000" marker-end="url(#open)" />
       <path class="cls-line uses" d="M1629 4191L1713 4191Q1737 4191 1737 4167L1737 3984Q1737 3960 1761 3960L1863 3960" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M2262 1791L2474 1791Q2498 1791 2498 1767L2498 1735Q2498 1711 2522 1711L2588 1711L3008 1711L3152 1711L3593 1711L3605 1711Q3617 1711 3617 1723L3617 1770Q3617 1791 3638 1791L3659 1791" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M2262 1791L2474 1791Q2498 1791 2498 1767L2498 1721Q2498 1697 2522 1697L2588 1697L3008 1697L3152 1697L3593 1697L3605 1697Q3617 1697 3617 1709L3617 1770Q3617 1791 3638 1791L3659 1791" marker-end="url(#open)" />
       <path class="cls-line uses" d="M3593 1071L3614 1071Q3635 1071 3635 1092L3635 1761Q3635 1773 3647 1773L3659 1773" marker-end="url(#open)" />
       <path class="cls-line uses" d="M2262 2511L2438 2511Q2462 2511 2462 2535L2462 3438Q2462 3462 2486 3462L2588 3462" marker-end="url(#open)" />
       <path class="cls-line uses" d="M1629 3711L1749 3711Q1773 3711 1773 3687L1773 3504Q1773 3480 1797 3480L1863 3480L2262 3480L2588 3480" marker-end="url(#open)" />
@@ -367,8 +367,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word" x="2317" y="4434" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip holds" x="2530.5" y="3942" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="2552" y="3954" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="2534" y="1702" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="2552" y="1714" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="2534" y="1688" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="2552" y="1700" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip holds" x="3094.5" y="822" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="3116" y="834" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip creates" x="3087.5" y="1062" width="57" height="18" rx="9" />
@@ -713,16 +713,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="2602" y="851" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
       <text class="cls-member" x="2602" y="865" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
       <text class="cls-member" x="2602" y="879" text-anchor="start">Free()</text>
-      <rect class="cls-cover" x="2588" y="1729" width="420" height="124" rx="14" />
-      <rect class="mrq-glass" x="2588" y="1729" width="420" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="2602" y="1747" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2616" y="1765.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2640" y="1757" text-anchor="start">LightsTurn</text>
-      <text class="pic-note" x="2640" y="1773" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2602 1793H2994" />
-      <text class="cls-member" x="2602" y="1811" text-anchor="start">one switch at a time, an on only while its state holds</text>
-      <text class="cls-member" x="2602" y="1825" text-anchor="start">SwitchAsync(requester, output, ticket, token)</text>
-      <text class="cls-member" x="2602" y="1839" text-anchor="start">CallerSwitchedIn(generation)</text>
+      <rect class="cls-cover" x="2588" y="1715" width="420" height="152" rx="14" />
+      <rect class="mrq-glass" x="2588" y="1715" width="420" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="2602" y="1733" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2616" y="1751.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2640" y="1743" text-anchor="start">LightsTurn</text>
+      <text class="pic-note" x="2640" y="1759" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2602 1779H2994" />
+      <text class="cls-member" x="2602" y="1797" text-anchor="start">one switch at a time, an on only while its state holds</text>
+      <text class="cls-member" x="2602" y="1811" text-anchor="start">SwitchAsync(requester, output, ticket, token)</text>
+      <text class="cls-member" x="2602" y="1825" text-anchor="start">TryTurnOnAsync(ticket, token)</text>
+      <text class="cls-member" x="2602" y="1839" text-anchor="start">TryReadOutputAsync(ticket, token)</text>
+      <text class="cls-member" x="2602" y="1853" text-anchor="start">CallerSwitchedIn(generation)</text>
       <rect class="cls-cover" x="2588" y="1983" width="420" height="96" rx="14" />
       <rect class="mrq-glass" x="2588" y="1983" width="420" height="96" rx="14" />
       <rect class="mrq-edge" x="2612" y="1982.5" width="372" height="1.6" rx="0" />

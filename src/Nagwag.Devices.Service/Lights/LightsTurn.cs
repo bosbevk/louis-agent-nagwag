@@ -32,12 +32,16 @@ public sealed class LightsTurn(IInfraredLights lights, PartCalls calls, CameraSt
     private LightsOutput? _lastSwitched;
 
     /// <summary>
-    /// Switches the lights to this output once the turn comes, for whoever asked under this ticket; an on whose state
-    /// has ended by then is cut off, and a fault the driver reports marks the lights down.
+    /// Switches the lights to this output once the turn comes, for a caller under this ticket or for the controller's
+    /// off; an on whose state has ended by then is cut off, and a fault the driver reports marks the lights down.
     /// </summary>
     public async Task SwitchAsync(
         LightsRequester requester, LightsOutput output, StateTicket ticket, CancellationToken cancellationToken)
     {
+        // The controller's own on has checks of its own, made only by TryTurnOnAsync.
+        if (requester == LightsRequester.Controller && output == LightsOutput.On)
+            throw new InvalidOperationException(MessageText.Template(LightsMessage.ControllerOnAsASwitch));
+
         await _turn.WaitAsync(cancellationToken);
         try
         {
@@ -46,10 +50,51 @@ public sealed class LightsTurn(IInfraredLights lights, PartCalls calls, CameraSt
             if (output == LightsOutput.On)
                 ThrowUnlessCurrent(ticket);
 
-            await calls.RunAsync(Lights, token => SwitchDriverAsync(output, token), cancellationToken);
+            await SwitchUnderTurnAsync(requester, output, cancellationToken);
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
 
-            // Kept before the turn is let go, so no other switch can come between the driver's answer and the note.
-            Note(requester, output);
+    /// <summary>
+    /// Switches the lights on for the controller once the turn comes, unless a caller switched them in the ticket's
+    /// state, and answers whether it did; a state that has ended by then cuts it off.
+    /// </summary>
+    public async Task<bool> TryTurnOnAsync(StateTicket ticket, CancellationToken cancellationToken)
+    {
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            // Checked inside the turn, so a caller's switch waiting for it can't land between the check and the on.
+            ThrowUnlessCurrent(ticket);
+            if (CallerSwitchedIn(ticket.Generation))
+                return false;
+
+            await SwitchUnderTurnAsync(LightsRequester.Controller, LightsOutput.On, cancellationToken);
+            return true;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <summary>
+    /// Reads back the lights' output for the controller once the turn comes, or nothing when a caller switched them in
+    /// the ticket's state; a state that has ended by then cuts it off.
+    /// </summary>
+    public async Task<LightsOutput?> TryReadOutputAsync(StateTicket ticket, CancellationToken cancellationToken)
+    {
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            ThrowUnlessCurrent(ticket);
+            if (CallerSwitchedIn(ticket.Generation))
+                return null;
+
+            return await calls.RunAsync(Lights, lights.ReadOutputAsync, cancellationToken);
         }
         finally
         {
@@ -70,6 +115,16 @@ public sealed class LightsTurn(IInfraredLights lights, PartCalls calls, CameraSt
         using var held = states.Hold();
         if (!held.IsCurrent(ticket))
             throw new OperationCanceledException(ticket.Lease);
+    }
+
+    /// <summary>Switches the lights with the turn already held, and notes the switch once it succeeded.</summary>
+    private async Task SwitchUnderTurnAsync(
+        LightsRequester requester, LightsOutput output, CancellationToken cancellationToken)
+    {
+        await calls.RunAsync(Lights, token => SwitchDriverAsync(output, token), cancellationToken);
+
+        // Kept before the turn is let go, so no other switch can come between the driver's answer and the note.
+        Note(requester, output);
     }
 
     /// <summary>Asks the driver for this output.</summary>

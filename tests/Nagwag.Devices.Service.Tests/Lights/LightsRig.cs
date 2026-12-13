@@ -175,9 +175,14 @@ internal sealed class LightsRig : IAsyncDisposable
     ];
 
     /// <summary>The line the turn writes for a switch, at this level.</summary>
-    public static (LogLevel Level, string Text) SwitchLine(LogLevel level, LightsOutput output)
+    public static (LogLevel Level, string Text) SwitchLine(LogLevel level, LightsOutput output) =>
+        SwitchLine(level, output, LightsRequester.Caller);
+
+    /// <summary>The line the turn writes for a switch this requester asked for, at this level.</summary>
+    public static (LogLevel Level, string Text) SwitchLine(
+        LogLevel level, LightsOutput output, LightsRequester requester)
     {
-        var switched = new SwitchedHoles(output.Wire(), LightsRequester.Caller.Wire());
+        var switched = new SwitchedHoles(output.Wire(), requester.Wire());
         return (level, MessageText.Format(LightsMessage.Switched, switched));
     }
 

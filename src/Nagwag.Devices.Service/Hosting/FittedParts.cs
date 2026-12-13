@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
@@ -139,7 +140,7 @@ internal sealed class FittedParts
         services.AddSingleton<ClosedRequests>();
         services.AddSingleton(CreateEventLedger);
         services.AddSingleton<ControlQueue>();
-        services.AddSingleton<ControllerActions>();
+        services.AddSingleton(CreateControllerActions);
         services.AddSingleton<HeadTurns>();
         services.AddSingleton<Sweep>();
         services.AddSingleton<RecoveryReturn>();
@@ -233,6 +234,14 @@ internal sealed class FittedParts
         var calls = services.GetRequiredService<PartCalls>();
         return new CameraTools(ranges, camera, store, address, work, calls);
     }
+
+    /// <summary>
+    /// What the controller does as it enters a state, with the lights' work only when lights are fitted.
+    /// </summary>
+    private static ControllerActions CreateControllerActions(IServiceProvider services) =>
+        new(services.GetRequiredService<HealthRegister>(), services.GetRequiredService<ControlQueue>(),
+            services.GetRequiredService<IOptions<ControllerOptions>>(), services.GetRequiredService<TimeProvider>(),
+            services.GetService<ControllerLights>());
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
     private static FrameStore CreateFrameStore(IServiceProvider services) =>

@@ -303,6 +303,8 @@
         "members": [
           "one switch at a time, an on only while its state holds",
           "+SwitchAsync(requester, output, ticket, token)",
+          "+TryTurnOnAsync(ticket, token)",
+          "+TryReadOutputAsync(ticket, token)",
           "+CallerSwitchedIn(generation)"
         ]
       },

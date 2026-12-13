@@ -4,12 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Lights;
@@ -118,6 +121,66 @@ public class CameraCompositionTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    /// <summary>
+    /// A camera with no lights builds and starts in Development, where the container checks every registration as
+    /// it is built.
+    /// </summary>
+    [Test]
+    public async Task ACameraWithNoLights_BuildsAndStartsInDevelopment()
+    {
+        await using var service = CompleteCamera.Create(new PretendCamera(), DevelopmentArgument)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+        await service.StartAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(service.Services.GetRequiredService<IHostEnvironment>().EnvironmentName,
+                Is.EqualTo(Environments.Development));
+            Assert.That(service.Services.GetService<IInfraredLights>(), Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A camera with lights builds and starts in Development, every registration the lights bring checked as the
+    /// container is built.
+    /// </summary>
+    [Test]
+    public async Task ACameraWithLights_BuildsAndStartsInDevelopment()
+    {
+        var folder = Directory.CreateTempSubdirectory("nagwag-camera-lights-").FullName;
+        using var platform = new FolderPlatform();
+        try
+        {
+            await InstallAsync(folder, platform);
+            await using var service = CameraComposition.Compose(
+                    CompleteCamera.Arguments([DevelopmentArgument, $"--Lights:HistoryFolder={folder}"]),
+                    new PretendEventFlow(), new PretendLightsHardware())
+                .WithHistoryWriter(platform.CreateWriter)
+                .WithWebHost(web => web.UseTestServer())
+                .Build();
+            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+
+            await service.StartAsync();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(service.Services.GetRequiredService<IHostEnvironment>().EnvironmentName,
+                    Is.EqualTo(Environments.Development));
+                Assert.That(service.Services.GetService<ControllerLights>(), Is.Not.Null);
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>The argument that runs a service in the Development environment.</summary>
+    private const string DevelopmentArgument = "--environment=Development";
 
     /// <summary>Installs a history in the empty folder, the one way a history is made, as a person would.</summary>
     internal static async Task InstallAsync(string folder, FolderPlatform platform)

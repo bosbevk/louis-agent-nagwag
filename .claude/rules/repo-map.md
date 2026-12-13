@@ -73,7 +73,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Hosting/Qualification/), the orderly stop
                                # (Hosting/Stopping/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
-                               # (Control/), the camera's one job at a time (Camera/),
+                               # (Control/), with its own lights (Control/Lights/),
+                               # the camera's one job at a time (Camera/),
                                # gate (Gate/), the lights' tool (Tools/), and the
                                # lights' fitting, log, inhibit and one turn (Lights/),
                                # and their reading at nagwag://infrared (Lights/Reporting/);

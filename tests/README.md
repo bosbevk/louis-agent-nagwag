@@ -297,6 +297,22 @@ tasks: its end bringing Watching, a new state or the service's stop ending it wi
 a clock that can't make it failing the controller, seen even while the controller waits for input. `ControlQueueTests`
 holds that a write is never refused, before a reader or after one stopped.
 
+Its `Control/Lights/` tests hold the camera's own lights, through `ControllerRig` given the lights over a real driver
+by `RigLights`, and `HeldSceneCamera`, a camera whose scene read answers only when a test lets it. `ControllerLightsTests`
+holds Watching darkening the lights, even after a quick exit from it; Verification lighting them on a dark scene and
+changing nothing on a light or unknown one, saying why; lights already on reading no scene; a Verification again
+reading the scene only while the lights are off; a failed read-back changing nothing; a run of Watching entries writing
+no information line; and the controller never waiting for its lights. `CallerSwitchTests` holds the controller's *on*
+held back by a caller's *off* during the scene read or finishing after the change, a caller's *on* landing in Watching
+still darkened, and a Watching left before its entry switching nothing. `LightsHealthTests` holds that only ok lights
+read the scene, a caller's capture never refused busy while the lights are down, a latch the register hasn't seen
+refused by the driver and said once, a recommissioning and a refresh letting the next Verification switch on,
+Watching's *off* running while the lights are down, and no scene read with no lights. `SceneReadTests` holds a module
+failing at the read bringing Fault with no line of its own, a software failure one warning, a hung read never holding
+back Watching's *off*, a caller's capture in Detection refused busy until the read ends, a read ending after
+Verification freeing the camera and reporting once, a Verification ended before the dark answer never lighting, and a
+read hanging at the stop letting the controller stop.
+
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
 `HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
@@ -382,10 +398,14 @@ keeps its default for the other, and the axis given none keeps both, where no `a
 axis's keys are spelt from the settings' own names. `WaitLimitsTests` holds the waits allowed to .NET's own delay and
 timer on the device's clock, both ends included. `CameraCompositionTests` builds the service from the camera's
 composition, as both programs do, and holds that every device tool is served, so every part is given, and that the
-controller opens the board's flow it was handed. Its `Lights/` tests hold the lights' one turn and their walls.
+controller opens the board's flow it was handed, and that a camera with lights and one without both build and start in
+Development, where the container checks every part it registers. Its `Lights/` tests hold the lights' one turn and their walls.
 `LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
 waiting its turn, never refused as busy; a successful *off* remembered under the generation current once it returned, a
-failed or cancelled one not; and a second *off* in a row written at debug. `LightsLeaseTests` run the whole service: an
+failed or cancelled one not; a second *off* in a row written at debug; the controller's own *on* and read-back,
+queued behind a caller's switch in the same Verification, held back inside the turn, and otherwise lighting and reading
+on, while a caller's *on* and the controller's *off* are never held back; and `SwitchAsync` refusing the controller's
+*on*. `LightsLeaseTests` run the whole service: an
 *on* waiting for the turn is asked again the moment its state ends, and an *off* failing after its state ended is the
 lights' failure, never "ask again", the lights held dark by their inhibit and their health unavailable for
 `no_response`. `WallsTests` hold that nothing references the lights' recommissioning, that the pretend devices never

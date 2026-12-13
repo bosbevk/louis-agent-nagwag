@@ -100,5 +100,11 @@ public enum LightsMessage
         asked.
         """)]
     [Holes(typeof(NoAdmittedActionHoles))]
-    NoAdmittedAction
+    NoAdmittedAction,
+
+    [Description("""
+        The camera's controller asked for the lights on as a caller's switch, which skips its own checks, so the
+        lights weren't asked.
+        """)]
+    ControllerOnAsASwitch
 }

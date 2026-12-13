@@ -204,10 +204,16 @@ public sealed class ToolGate(
         if (failing.Count == 0)
             return null;
 
-        var parts = string.Join(PartSeparator, failing.Select(PartInWords));
-        var notOk = new PartsNotOkHoles(tool.Wire(), parts);
+        var notOk = new PartsNotOkHoles(tool.Wire(), PartsInWords(failing));
         return Refusal(MessageText.Format(GateToolMessage.PartsNotOk, notOk));
     }
+
+    /// <summary>
+    /// The parts that fail an action's needs, each with how it is and why, as the gate and the controller's lights
+    /// both say them.
+    /// </summary>
+    internal static string PartsInWords(IEnumerable<PartHealth> failing) =>
+        string.Join(PartSeparator, failing.Select(PartInWords));
 
     /// <summary>One part that fails a need, how it is and why, as the register holds it.</summary>
     private static string PartInWords(PartHealth health)

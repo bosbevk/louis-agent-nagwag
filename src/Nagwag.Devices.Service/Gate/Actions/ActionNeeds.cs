@@ -5,8 +5,9 @@ using Nagwag.Devices.Service.Health;
 namespace Nagwag.Devices.Service.Gate.Actions;
 
 /// <summary>
-/// The parts each action needs to do its job, each need met by any one of its parts. The gate asks the register
-/// whether they are met; an action's needs are what it does, not which device it is on.
+/// The parts each action needs to do its job, each need met by any one of its parts. The gate, and the controller
+/// before its own lights' on, ask the register whether they are met; an action's needs are what it does, not which
+/// device it is on.
 /// </summary>
 public static class ActionNeeds
 {
