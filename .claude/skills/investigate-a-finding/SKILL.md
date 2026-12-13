@@ -126,6 +126,8 @@ folder's size counts only its `.cs` and `.razor` files, as the framework's `Fold
 Top-level types in a file are counted with one Grep for declarations that start at column 0.
 Lines over a length leaving out web addresses are one `git grep -nE '^.{121,}$' | grep -vE 'https?://'`, and a
 count of zero is proved by matching its complement's count, as 132 templates less 83 records gave the 49 found.
+Two lists are compared by two Grep calls set side by side, never `sed` as a filter or a jq regex, which the
+hook refuses.
 Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
 source at its pinned version, and names that version.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
