@@ -79,6 +79,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
+| A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
 
 ## The list it keeps
