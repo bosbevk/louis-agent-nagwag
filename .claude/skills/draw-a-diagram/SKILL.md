@@ -45,7 +45,7 @@ a kind you have not written in this session.
 
 The tool reads `icon` and `tone` as enums, so a name it doesn't hold stops the picture from being drawn ("can't be
 drawn: The diagram's file can't be read: The JSON value could not be converted to …DiagramIcon"). Pick from these, never from memory: `lock`, `orange`, `tool`,
-`check` and `list` look right and are refused.
+`eye`, `check` and `list` look right and are refused.
 
 | Field | The names |
 |---|---|
