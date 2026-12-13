@@ -8,15 +8,16 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
-using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
@@ -81,20 +82,9 @@ internal sealed class FittedParts
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
-            AddLights(services, lights);
+            FittedLights.Register(services, lights);
         AddHealth(services, profile);
         StartAndStop.Register(services, QualifyingIn);
-    }
-
-    /// <summary>
-    /// Holds the lights, made by the factory given, with the log their notes go to and the settings that say where
-    /// their history lives; and the inhibit, which a device with no lights answers with nothing.
-    /// </summary>
-    private static void AddLights(IServiceCollection services, Func<IServiceProvider, IInfraredLights> lights)
-    {
-        services.AddOptions<LightsOptions>().BindConfiguration(LightsOptions.Section);
-        services.AddSingleton<ProtectionLog>();
-        services.AddSingleton(lights);
     }
 
     /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>
@@ -150,7 +140,7 @@ internal sealed class FittedParts
         services.AddSingleton<ClosedRequests>();
         services.AddSingleton(CreateEventLedger);
         services.AddSingleton<ControlQueue>();
-        services.AddSingleton<ControllerActions>();
+        services.AddSingleton(CreateControllerActions);
         services.AddSingleton<HeadTurns>();
         services.AddSingleton<Sweep>();
         services.AddSingleton<RecoveryReturn>();
@@ -245,6 +235,14 @@ internal sealed class FittedParts
         return new CameraTools(ranges, camera, store, address, work, calls);
     }
 
+    /// <summary>
+    /// What the controller does as it enters a state, with the lights' work only when lights are fitted.
+    /// </summary>
+    private static ControllerActions CreateControllerActions(IServiceProvider services) =>
+        new(services.GetRequiredService<HealthRegister>(), services.GetRequiredService<ControlQueue>(),
+            services.GetRequiredService<IOptions<ControllerOptions>>(), services.GetRequiredService<TimeProvider>(),
+            services.GetService<ControllerLights>());
+
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
     private static FrameStore CreateFrameStore(IServiceProvider services) =>
         new(FrameLimits.Default, services.GetRequiredService<TimeProvider>());
@@ -263,14 +261,14 @@ internal sealed class FittedParts
     }
 
     /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
-    private static void AddResource(McpServerOptions server, McpServerResource resource)
+    internal static void AddResource(McpServerOptions server, McpServerResource resource)
     {
         server.ResourceCollection ??= [];
         server.ResourceCollection.Add(resource);
     }
 
     /// <summary>Puts a part's tools in the list the MCP server offers, beside any other part's.</summary>
-    private static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
+    internal static void AddTools(McpServerOptions server, IEnumerable<McpServerTool> tools)
     {
         server.ToolCollection ??= [];
         foreach (var tool in tools)

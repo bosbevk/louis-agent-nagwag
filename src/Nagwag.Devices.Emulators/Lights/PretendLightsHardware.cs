@@ -1,11 +1,12 @@
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 
 namespace Nagwag.Devices.Emulators.Lights;
 
 /// <summary>
-/// The lights' hardware with no LEDs behind it: a test warms its board, makes it draw current, holds or fails a call to
-/// stand for hardware that won't answer, and asks whether it is lit. Its limits are provisional, reasoned values until
-/// the real LED and its driver are measured on the bench.
+/// The lights' hardware with no LEDs behind it: a test warms its board, makes it draw current, stops measuring either
+/// and measures the current again, holds or fails a call to stand for hardware that won't answer, and asks whether it
+/// is lit. Its limits are provisional, reasoned values until the real LED and its driver are measured on the bench.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the lights' driver's port: the driver that will run on the farm runs over it unchanged, so its
@@ -27,15 +28,24 @@ public sealed class PretendLightsHardware : ILightsHardware
     private double _drawAmps = DrawWhenLitAmps;
     private double _boardCelsius = RoomCelsius;
     private bool _measuresTemperature = true;
+    private bool _measuresCurrent = true;
 
     /// <summary>
-    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's 85 °C.
+    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
+    /// 85 °C.
     /// </summary>
+    /// <remarks>
+    /// The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
+    /// before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
+    /// a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save. Part 7 measures
+    /// the real values.
+    /// </remarks>
     public static LightsLimits ProvisionalLimits { get; } = new(
-        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60),
+        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
+        clearingHold: TimeSpan.FromSeconds(60),
         tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
-        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(2),
-        staleAge: TimeSpan.FromSeconds(5));
+        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(1),
+        switchDeadline: TimeSpan.FromMilliseconds(500), staleAge: TimeSpan.FromSeconds(5));
 
     /// <inheritdoc />
     public LightsLimits Limits => ProvisionalLimits;
@@ -67,7 +77,9 @@ public sealed class PretendLightsHardware : ILightsHardware
             _drawAmps = amps;
     }
 
-    /// <summary>Sticks the output on from now on, as a shorted switch: off is ignored, and only the inhibit darkens it.</summary>
+    /// <summary>
+    /// Sticks the output on from now on, as a shorted switch: off is ignored, and only the inhibit darkens it.
+    /// </summary>
     public void StickOn()
     {
         lock (_gate)
@@ -77,7 +89,10 @@ public sealed class PretendLightsHardware : ILightsHardware
         }
     }
 
-    /// <summary>Makes current flow while the output is off, as a leak past the switch.</summary>
+    /// <summary>
+    /// Makes current flow as a leak past the switch and past the inhibit: it is read whenever the output isn't lit,
+    /// switched off or inhibited, so the inhibit darkens the LEDs but doesn't stop it.
+    /// </summary>
     public void Leak(double amps)
     {
         lock (_gate)
@@ -91,12 +106,34 @@ public sealed class PretendLightsHardware : ILightsHardware
             _measuresTemperature = false;
     }
 
-    /// <summary>Makes the next call of this kind wait until the test lets it go.</summary>
+    /// <summary>From now on the current isn't measured.</summary>
+    public void StopMeasuringCurrent()
+    {
+        lock (_gate)
+            _measuresCurrent = false;
+    }
+
+    /// <summary>From now on the current is measured again.</summary>
+    public void MeasureCurrentAgain()
+    {
+        lock (_gate)
+            _measuresCurrent = true;
+    }
+
+    /// <summary>
+    /// Makes the next call of this kind wait until the test lets it go; a second hold of a kind before the first is
+    /// reached is refused.
+    /// </summary>
     public HeldCall Hold(LightsCall call)
     {
         var held = new HeldCall();
         lock (_gate)
+        {
+            if (_holds.ContainsKey(call))
+                throw new InvalidOperationException();
             _holds[call] = held;
+        }
+
         return held;
     }
 
@@ -107,9 +144,13 @@ public sealed class PretendLightsHardware : ILightsHardware
             _failing.Add(call);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Switches the output on or off; a switch asked with a token already cancelled switches nothing, while one held
+    /// by a test ignores its token, as stuck hardware would.
+    /// </summary>
     public async Task SwitchAsync(LightsOutput output, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         await PassAsync(LightsCall.Switch);
         Apply(output);
     }
@@ -138,12 +179,16 @@ public sealed class PretendLightsHardware : ILightsHardware
             _switchedOn = _stuckOn || output == LightsOutput.On;
     }
 
-    /// <summary>What the board reads at this moment: its draw while it gives light, and any leak while it doesn't.</summary>
+    /// <summary>
+    /// What the board reads at this moment: its draw while it gives light, and any leak while it doesn't, each only
+    /// while it is measured.
+    /// </summary>
     private LightsReading ReadNow()
     {
         lock (_gate)
         {
-            var current = Measurement.Of(_switchedOn && !_inhibited ? _drawAmps : _leakAmps);
+            var amps = _switchedOn && !_inhibited ? _drawAmps : _leakAmps;
+            var current = _measuresCurrent ? Measurement.Of(amps) : Measurement.NotMeasured;
             var board = _measuresTemperature ? Measurement.Of(_boardCelsius) : Measurement.NotMeasured;
             return new LightsReading(current, board);
         }

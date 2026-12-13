@@ -10,15 +10,16 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -193,20 +194,22 @@ public class CaptureFrameTests
         });
     }
 
-    /// <summary>A picture no gate let in is refused, saying so, and the camera is never asked.</summary>
+    /// <summary>
+    /// A picture that reaches its tool with no ticket from the gate is the device's own defect: the caller reads the
+    /// gate's one fixed failure, the gate logs why, and the camera is never asked.
+    /// </summary>
     [Test]
-    public async Task APictureWithNoTicket_IsRefused_AndTheCameraIsNotAsked()
+    public async Task APictureWithNoTicket_IsTheDevicesDefect_AndTheCameraIsNotAsked()
     {
         var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
-        await using var mcp = await ServedAsync(camera, filters: null);
-        var notAdmitted = new NotAdmittedHoles(CaptureFrame);
+        using var gate = new TicketLosingGate();
+        await using var mcp = await ServedAsync(camera, gate.Filters);
 
         var result = await CaptureAsync(mcp.Client);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(DeviceTool.CameraCaptureFrame, result);
             Assert.That(camera.CapturesAsked, Is.Zero);
             Assert.That(_store.Count, Is.Zero);
         });
@@ -300,7 +303,34 @@ public class CaptureFrameTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
+            Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(_store.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// A picture under way when the camera leaves the state it was let in under is stopped at the camera, though its
+    /// caller never cancelled: the call answers an error, with no link, and nothing is kept.
+    /// </summary>
+    [Test]
+    public async Task APictureUnderWay_IsStoppedAtTheCamera_WhenItsStateEnds()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(0, 0));
+        await using var mcp = await ServedAsync(camera);
+        // Called with no timeout of its own, since the test waits its patience for the stop before it lets go.
+        var capture = mcp.Client.CallToolAsync(CaptureFrame).AsTask();
+        await camera.Capturing.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var stopped = await Task.WhenAny(camera.Cancelled, Task.Delay(Patience)) == camera.Cancelled;
+        camera.LetGo();
+        var result = await capture;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The state ended, and the camera's picture went on.");
+            Assert.That(result.IsError, Is.True);
             Assert.That(result.Content.OfType<ResourceLinkBlock>(), Is.Empty);
             Assert.That(_store.Count, Is.Zero);
         });
@@ -372,7 +402,9 @@ public class CaptureFrameTests
         ];
         var register = new HealthRegister(DeviceProfile.Camera, parts, NullLogger<HealthRegister>.Instance);
         await register.RefreshAsync(CancellationToken.None);
-        var permissions = new CallPermissions(new HashSet<DeviceTool> { DeviceTool.CameraCaptureFrame });
+        var alwaysAllowed = new HashSet<DeviceAction> { DeviceAction.CameraCaptureFrame };
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var permissions = new CallPermissions(alwaysAllowed, leaseBound);
         return new ToolGate(_states, permissions, register, NullLogger<ToolGate>.Instance);
     }
 

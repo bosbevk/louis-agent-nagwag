@@ -1,6 +1,6 @@
 ---
 name: do-a-step
-description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the check by hand until part 2 brings the tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
+description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the rules checked by hand until NCL3 brings the rule tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
 ---
 
 # Do a step
@@ -12,7 +12,8 @@ A step is one commit with its test, small enough for Louis to review in about te
    failing output. The step is shown with it, and it is told there and in the pull request, never in a comment in
    the test: no "written first", no "failed on the red run" ([the framework's ADR 0050][f0050]).
 3. **A choice the plan doesn't settle stops the step.** Put it to Louis with
-   [`/put-a-finding`](../put-a-finding/SKILL.md). Nothing that depends on the choice is built first.
+   [`/put-a-finding`](../put-a-finding/SKILL.md); run as the implementer, hand it back to the session that started
+   you, which puts it. Nothing that depends on the choice is built first.
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
    byte-identical ([the framework's ADR 0054][f0054]).
@@ -34,8 +35,8 @@ A step is one commit with its test, small enough for Louis to review in about te
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six. Both are
-  checked by hand until part 2 brings the tests. A file or a folder the step would push over is a finding to put
-  before the code, with where the new part could go instead, never found after the test passes.
+  checked by hand until NCL3, the rule tests, brings them. A file or a folder the step would push over is a finding
+  to put before the code, with where the new part could go instead, never found after the test passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
@@ -55,6 +56,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
 2. **See it fail for the right reason.** Run just that test, with
    `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
    `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
+   A red case inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack
+   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13).
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green.
 
@@ -63,7 +66,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
 not the pretend device's insides, and runs against the pretend device first. The same test then runs against the
 real device, in the part that brings it, and every place the two differ is written down.
 
-**Until part 2 brings the first tests**, a step is checked by hand in its review, against the list in
+**Until NCL3, the rule tests, brings them**, the rules no test holds yet are checked by hand in its review, against
+the list in
 [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
 checks it ran and what each found.
@@ -79,6 +83,11 @@ real one refuses. Otherwise the test passes on broken code.
 
 A docs-only or configuration-only step has no test first. A change the tests can't reach says so when it is shown,
 with how it was checked instead.
+
+A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
+a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
+Nested in the wall's class it is charged to the class, which already calls the target, so it would pass unproved
+(N2.2.1.2.4's L1, 2026-12-13).
 
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
 removed test case only stops running, so it can't fail: when a list like that is all there is, say so when the
@@ -103,13 +112,32 @@ suite".
   changed.
 - **The rules that read the whole repo, when the step moves files, adds a project or adds a repeated name.** The
   framework holds them with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and
-  `PackagesTests`; here each is checked by hand until part 2 brings the tests: the project is in `Nagwag.slnx` and
-  named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
+  `PackagesTests`; here each is checked by hand until NCL3, the rule tests, brings it: the project is in
+  `Nagwag.slnx` and named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
+
+## Who builds it
+
+The step's code is built by the `implementer` agent (`.claude/agents/implementer.md`), never by the session that
+talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *A step's code is the implementer's*). The session reads
+the step as *Read before you write* says, then starts the agent with the model and the effort the plan's *Which
+model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. The
+model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent
+hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
+the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. Before a
+brief names a new file, the session counts its folder's source files, `.cs` and `.razor` as the framework's
+`FolderSizeTests` counts them, against `csharp.md`'s six; a folder already full is a finding before the brief goes
+(N2.2.1.2.4's golden step, 2026-12-13, whose brief named a full `Hosting/` and stopped the agent). The
+agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
+and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
+finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*
+goes to the investigator as a finding of its own, before any card (N2.2.1.2.4's step 3, 2026-12-12, where one
+finding led on to seven more). Entries that only touch the step's own tests, its bench or a test fake, and change no
+behaviour of the code, are gathered into one investigation per round, each still its own finding with its own pick.
 
 ## Then
 

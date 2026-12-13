@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 
@@ -11,11 +12,14 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Protection;
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class DarkCheck(
-    ILightsHardware hardware, ProtectionState state, InhibitLatch inhibit, TimeProvider time)
+    ILightsHardware hardware,
+    LightsSwitch lightsSwitch,
+    ProtectionState state,
+    InhibitLatch inhibit,
+    TimeProvider time)
 {
     private bool _found;
     private long? _failingSince;
-    private Task? _hanging;
 
     /// <summary>
     /// Looks at one pass's reading, under the driver's turn: current past the dark limit is a fault on its own, and
@@ -35,13 +39,15 @@ internal sealed class DarkCheck(
             return;
         }
 
-        if (await ReadBackAsync(cancellationToken) is not { } output)
+        // The driver's one bounded read-back, which waits for one still hanging rather than joining it.
+        if (await lightsSwitch.ReadBackAsync(cancellationToken) is not { } output)
         {
             LoseSight(notes);
             return;
         }
 
         _failingSince = null;
+        state.RegainDarkSight();
         if (output == LightsOutput.On)
             Found(notes);
     }
@@ -61,40 +67,18 @@ internal sealed class DarkCheck(
     }
 
     /// <summary>
-    /// A read-back that failed loses sight of the lights, which refuses on. A glitch inhibits nothing, since nothing
-    /// is lit, but read-backs failing for longer than the stale age assert the inhibit, so a bus that is gone fails
-    /// closed.
+    /// A read-back that failed loses sight of the lights until one answers, which refuses on, noted once a run. A
+    /// glitch inhibits nothing, since nothing is lit, but read-backs failing for longer than the stale age assert the
+    /// inhibit, so a bus that is gone fails closed.
     /// </summary>
     private void LoseSight(List<ProtectionNote> notes)
     {
-        if (state.LoseMonitoring(out _))
+        if (state.LoseDarkSight())
             notes.Add(new ProtectionNote(ProtectionCause.MonitoringLost));
 
         // Measured on the steady clock from the first failure in a row; a read-back that answers starts it again.
         _failingSince ??= time.GetTimestamp();
         if (time.GetElapsedTime(_failingSince.Value) > hardware.Limits.StaleAge)
             inhibit.TryAssert(notes);
-    }
-
-    /// <summary>
-    /// Reads the output back within a read's deadline; one that fails or hangs answers nothing, and while one walked
-    /// away from still hangs no other is started, so read-backs never pile up on hardware that doesn't answer.
-    /// </summary>
-    private async Task<LightsOutput?> ReadBackAsync(CancellationToken cancellationToken)
-    {
-        if (_hanging is { IsCompleted: false })
-            return null;
-
-        Task<LightsOutput>? readBack = null;
-        try
-        {
-            readBack = hardware.ReadOutputAsync(cancellationToken);
-            return await readBack.WaitAsync(hardware.Limits.ReadDeadline, time, cancellationToken);
-        }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            _hanging = readBack;
-            return null;
-        }
     }
 }

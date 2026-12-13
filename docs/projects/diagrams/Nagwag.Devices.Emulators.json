@@ -46,6 +46,12 @@
             "icon": "exchange",
             "title": "PretendEventFlow",
             "text": "The board's word, as a test sends it, in its order."
+          },
+          {
+            "id": "lights",
+            "icon": "box",
+            "title": "PretendLightsHardware",
+            "text": "The lights' port with no LEDs: dark at 25 degrees until a test warms it, draws current through it, or holds or fails a call."
           }
         ]
       },
@@ -61,7 +67,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware."
           }
         ]
       }
@@ -71,7 +77,8 @@
       { "from": "top", "to": "presence" },
       { "from": "top", "to": "thermal" },
       { "from": "top", "to": "speaker" },
-      { "from": "top", "to": "flow" }
+      { "from": "top", "to": "flow" },
+      { "from": "top", "to": "lights" }
     ]
   }
 }

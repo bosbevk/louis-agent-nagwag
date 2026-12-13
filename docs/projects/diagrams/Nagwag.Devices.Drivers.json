@@ -47,7 +47,7 @@
             "id": "reading",
             "icon": "chart",
             "title": "LightsReading",
-            "text": "The current and the board's temperature, each a Measurement: a finite number or not measured."
+            "text": "The contract's reading: the current and the board's temperature, each a Measurement, a finite number or not measured."
           },
           {
             "id": "pretend",

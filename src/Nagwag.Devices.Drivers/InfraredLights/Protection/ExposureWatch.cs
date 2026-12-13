@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Loop;

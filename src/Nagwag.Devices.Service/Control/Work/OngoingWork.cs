@@ -78,7 +78,8 @@ public sealed class OngoingWork(
         {
             await work(joined.Token);
         }
-        catch (OperationCanceledException) when (joined.IsCancellationRequested)
+        // The state's end, a turn's refusal for a state already changed too, or the service's stop: no failure.
+        catch (OperationCanceledException ended) when (joined.IsCancellationRequested || ticket.IsEndedBy(ended))
         {
         }
         // The part's own call has marked it down, and the lost readiness moves the state; the work only stops.

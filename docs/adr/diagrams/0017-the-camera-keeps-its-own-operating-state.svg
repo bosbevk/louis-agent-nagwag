@@ -267,7 +267,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-name" x="171" y="262" text-anchor="start">Allows(state,</text>
-      <text class="crd-name" x="171" y="283" text-anchor="start">tool)</text>
+      <text class="crd-name" x="171" y="283" text-anchor="start">action)</text>
       <text class="pic-text" x="171" y="311" text-anchor="start">Checked on</text>
       <text class="pic-text" x="171" y="329" text-anchor="start">every call;</text>
       <text class="pic-text" x="171" y="347" text-anchor="start">silent means</text>

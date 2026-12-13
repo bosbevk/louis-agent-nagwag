@@ -2,11 +2,11 @@ using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Control.Work;
 

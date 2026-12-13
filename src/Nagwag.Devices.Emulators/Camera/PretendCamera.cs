@@ -6,9 +6,8 @@ using Nagwag.Devices.Emulators.Health;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it. It starts at home, aims at once within its reach of -35 to 35 on each axis,
-/// refuses past it, and takes its pictures from a folder: the first by name, until a test shows another. Its camera
-/// module and head's position answer ok, until a test sets a failure; with its head failed, it can't aim.
+/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, and takes its
+/// pictures from a folder. A test sets its failures and the scene's light, and can count each scene read.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a
@@ -26,6 +25,7 @@ public sealed class PretendCamera : ICamera
     private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
     private readonly Lazy<IReadOnlyList<string>> _pictures;
     private string? _shown;
+    private int _sceneReads;
 
     /// <summary>A camera that faces home and shows the first of its pictures.</summary>
     public PretendCamera() => _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
@@ -94,6 +94,27 @@ public sealed class PretendCamera : ICamera
 
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
         return new CameraFrame(jpeg, Clock.GetUtcNow());
+    }
+
+    /// <summary>How lit the scene is, as the camera answers it: what a test sets, unknown until then.</summary>
+    public SceneLight Scene { get; set; } = SceneLight.Unknown;
+
+    /// <summary>How many scene reads the camera has answered.</summary>
+    public int SceneReads => Volatile.Read(ref _sceneReads);
+
+    /// <inheritdoc />
+    public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
+    {
+        // A caller that has already given up gets no answer, and the read isn't counted.
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<SceneLight>(cancellationToken);
+
+        // A module a test failed gives no frame to judge: the read fails as a capture does, naming the module.
+        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+            return Task.FromException<SceneLight>(moduleFault);
+
+        Interlocked.Increment(ref _sceneReads);
+        return Task.FromResult(Scene);
     }
 
     /// <summary>

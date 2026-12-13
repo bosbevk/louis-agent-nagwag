@@ -11,7 +11,8 @@ public sealed record LightsLimits
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public LightsLimits(double currentLimitAmps, double darkCurrentAmps, double heatTripCelsius,
         double clearingCelsius, TimeSpan clearingHold, int tripsToLockout, TimeSpan tripWindow,
-        double ledRatingCelsius, TimeSpan samplingPeriod, TimeSpan readDeadline, TimeSpan staleAge)
+        double ledRatingCelsius, TimeSpan samplingPeriod, TimeSpan readDeadline, TimeSpan switchDeadline,
+        TimeSpan staleAge)
     {
         if (!double.IsFinite(currentLimitAmps) || currentLimitAmps <= 0)
             throw new ArgumentOutOfRangeException(nameof(currentLimitAmps));
@@ -26,6 +27,7 @@ public sealed record LightsLimits
         if (tripWindow <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(tripWindow));
         if (samplingPeriod <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(samplingPeriod));
         if (readDeadline <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(readDeadline));
+        if (switchDeadline <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(switchDeadline));
 
         // A pass is stale only once it is older than a period and a read's whole deadline, never sooner.
         if (staleAge <= samplingPeriod + readDeadline) throw new ArgumentOutOfRangeException(nameof(staleAge));
@@ -40,13 +42,16 @@ public sealed record LightsLimits
         LedRatingCelsius = ledRatingCelsius;
         SamplingPeriod = samplingPeriod;
         ReadDeadline = readDeadline;
+        SwitchDeadline = switchDeadline;
         StaleAge = staleAge;
     }
 
     /// <summary>The current above which the lights trip.</summary>
     public double CurrentLimitAmps { get; }
 
-    /// <summary>The most current an output that is off may draw; more means it is lit, or leaking, when it shouldn't be.</summary>
+    /// <summary>
+    /// The most current an output that is off may draw; more means it is lit, or leaking, when it shouldn't be.
+    /// </summary>
     public double DarkCurrentAmps { get; }
 
     /// <summary>The board temperature above which the lights trip, or hold for the weather.</summary>
@@ -72,6 +77,9 @@ public sealed record LightsLimits
 
     /// <summary>How long one read may take before monitoring counts as lost.</summary>
     public TimeSpan ReadDeadline { get; }
+
+    /// <summary>How long one switch of the output may take before the lights are inhibited.</summary>
+    public TimeSpan SwitchDeadline { get; }
 
     /// <summary>How old the last finished pass may be before monitoring counts as lost.</summary>
     public TimeSpan StaleAge { get; }

@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
@@ -130,9 +131,7 @@ public sealed class CameraTools
     private async Task<CallToolResult> MoveAsync(AimAxis axis, DeviceTool tool, int degrees,
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        // A call no gate let in runs nothing.
-        if (!AdmittedCall.TryFindTicket(call, tool, out var ticket, out var notAdmitted))
-            return Answer(notAdmitted, isError: true);
+        var ticket = AdmittedCall.TicketFor(call, tool);
 
         // Past the axis's range the camera is never asked: the caller hears why, marked as an error, so it can't be
         // read as a move that happened.
@@ -190,9 +189,7 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureFrameAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        // A call no gate let in runs nothing.
-        if (!AdmittedCall.TryFindTicket(call, DeviceTool.CameraCaptureFrame, out var ticket, out var notAdmitted))
-            return Answer(notAdmitted, isError: true);
+        var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureFrame);
 
         // In a state left since the call was let in, or while the camera is busy, the picture is refused, saying why,
         // and the camera isn't asked.

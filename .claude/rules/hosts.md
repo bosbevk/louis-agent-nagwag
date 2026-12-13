@@ -17,12 +17,16 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
 
 ## Each program's own texts
 
-- **A program keeps its own texts in its project's `Messages/` folder**, named for the program, as the framework's
-  `AcpLogMessage`, `CliUserText`, `OrchestratorToolMessage` and `ProbeUserText` are. The framework's core can't
-  know them.
+- **A program keeps its own texts in its project's `Messages/` folder, one folder for each area**, such as
+  `Messages/Gate/`, each enum named for its area with its `Holes/` beside it. The framework's core can't know them.
+  An enum whose words a model reads, a tool's answer or refusal, ends `ToolMessage`, as `CameraToolMessage` and
+  `GateToolMessage` do, so `prompts.md` loads for it and the golden finds it. Any other, a log line or an
+  exception's words, ends `Message`, as `LightsMessage` and `GateLogMessage` do. That differs on purpose from the
+  framework core guide's `{Area}LogMessage` and `{Area}ErrorMessage`, since only the `ToolMessage` ending is read by
+  anything here.
 - **Every member has a `[Description]` template, and its braces are well-formed named holes.** The framework's
-  `HostMessageEnumTests` checks them from source there; here it is checked by hand in each review until part 2
-  brings the tests.
+  `HostMessageEnumTests` checks them from source there; here it is checked by hand in each review until NCL3,
+  the rule tests, brings it.
 - The message rule itself is in the framework's core guide, under [Messages and logging][messages]. Programs
   staying thin is under its [Project layout][layout].
 
@@ -36,7 +40,7 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   `DOTNET_ENVIRONMENT` for a console one, so the development file is read, and a setting that differs between two
   profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). The framework's settings test
   fails on a key a program's `appsettings.json` doesn't name; here that is checked by hand in each review until
-  part 2 brings the tests.
+  NCL3, the rule tests, brings it.
 - **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
   settled in the part that builds the first program.
 - **No device's key is ever in a file of the repository** ([decision record 0008][n0008]).

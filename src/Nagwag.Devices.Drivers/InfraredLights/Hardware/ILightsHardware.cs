@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Lights;
+
 namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
 
 /// <summary>

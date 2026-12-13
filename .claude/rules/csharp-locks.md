@@ -16,7 +16,7 @@ at all. So the rule keeps every lock where none of that can happen.
   synchronous method of its own, called between the awaits: the run desk's `Free(going)`, the sub-sessions'
   `TakeAll()`. A lock inside a synchronous lambda, an event handler that never awaits, is fine. The framework's
   `LocksStaySynchronousTests` holds it over every C# file there; here it is checked by hand in each review until
-  part 2 brings the tests.
+  NCL3, the rule tests, brings it.
 - **Work that must await while it is guarded takes a `SemaphoreSlim(1, 1)`**, entered with `WaitAsync` and let go
   in a `finally`. Never the blocking `Wait()` in async code. `Wait(0)`, a try that never waits, is fine.
 - **Hold it short**: the read or the change it guards, and nothing else. Never a call out to the network or a model

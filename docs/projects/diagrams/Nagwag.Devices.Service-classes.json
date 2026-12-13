@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program hands CameraComposition the board's flow, and the composition asks the builder for the service, with the camera's profile and the parts it has, the lights among them as a factory the container calls with LightsInputs, which makes the lights' driver over the pretend hardware. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, asks CallPermissions whether its state allows the tool, then asks the register, for each need ToolNeeds names, whether a part meeting it is ok, and either refuses in GateMessage's words or lets the call in, AdmittedCall carrying the StateTicket in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call cut off by a change of state is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadMessage, which FrameResource answers an address that finds no picture with too.",
+  "caption": "The program hands CameraComposition the board's flow, and the composition asks the builder for the service, with the camera's profile and the parts it has, the lights among them as a factory the container calls with LightsInputs, which makes the lights' driver over the pretend hardware. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; for the lights, LightsTools, whose one tool switches them on or off through LightsTurn, one switch at a time, an on only while the state it was let in under holds, and LightsResource, which serves their latest trusted reading at nagwag://infrared from the driver's memory; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, reads the call's action through ToolActions, the lights' on or off from their one argument, refused in GateToolMessage's words when it isn't exactly one, asks CallPermissions whether its state allows the action, then asks the register, for each need ActionNeeds names, whether a part meeting it is ok, and either refuses in GateToolMessage's words or lets the call in, AdmittedCall carrying the StateTicket and the action in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call of an action bound to its state, cut off by a change of it, is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateToolMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture, the health and the lights' reading be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadToolMessage, which FrameResource answers an address that finds no picture with too. When a read it let through throws, ReadGate settles it as ToolGate does: the SDK's own answers leave as thrown, the caller's cancellation goes back as the caller's, and anything else is logged in ReadMessage's words and leaves as ReadFailedException, whose one fixed message is ReadToolMessage's.",
   "classes": {
     "types": [
       {
@@ -30,7 +30,9 @@
         "kind": "interface",
         "members": [
           "the lights' driver, also IQualifies:",
-          "+AssertInhibit(), +StopAsync(token)"
+          "+TurnOnAsync(token), +TurnOffAsync(token)",
+          "+AssertInhibit(), +StopAsync(token)",
+          "+ReadLatest(): the latest trusted reading"
         ]
       },
       {
@@ -273,7 +275,45 @@
         "kind": "enum",
         "members": [
           "TooLong, Blank, NotPlain, ControlCharacter",
-          "Speaking, CoolingDown, CutOff, Spoken"
+          "Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken"
+        ]
+      },
+      {
+        "id": "lightsTools",
+        "name": "LightsTools",
+        "kind": "class",
+        "members": [
+          "+ServerTools",
+          "+SetIlluminationAsync(output, call, token)"
+        ]
+      },
+      {
+        "id": "lightsReading",
+        "name": "LightsResource",
+        "kind": "class",
+        "members": [
+          "nagwag://infrared, listed as infrared",
+          "+ReadAsync(request, token): through PartCalls"
+        ]
+      },
+      {
+        "id": "lightsTurn",
+        "name": "LightsTurn",
+        "kind": "class",
+        "members": [
+          "one switch at a time, an on only while its state holds",
+          "+SwitchAsync(requester, output, ticket, token)",
+          "+TryTurnOnAsync(ticket, token)",
+          "+TryReadOutputAsync(ticket, token)",
+          "+CallerSwitchedIn(generation)"
+        ]
+      },
+      {
+        "id": "lightsSaid",
+        "name": "LightsToolMessage",
+        "kind": "enum",
+        "members": [
+          "IlluminationSet"
         ]
       },
       {
@@ -291,9 +331,9 @@
         "name": "CameraJob",
         "kind": "record",
         "members": [
-          "+Capture",
+          "+Capture, ReadScene",
           "+AimAt(aim), Move(axis, degrees)",
-          "Aiming(aim), Moving(axis, degrees), Capturing"
+          "Aiming(aim), Moving(axis, degrees), Capturing, ReadingScene"
         ]
       },
       {
@@ -311,7 +351,8 @@
         "kind": "interface",
         "members": [
           "extends IAimMount: Aim, Reach, AimAtAsync",
-          "+CaptureAsync(token)"
+          "+CaptureAsync(token)",
+          "+ReadSceneLightAsync(token)"
         ]
       },
       {
@@ -397,9 +438,9 @@
         "name": "AdmittedCall",
         "kind": "static",
         "members": [
-          "+Admit(call, ticket)",
-          "+TicketOf(call)",
-          "+TryFindTicket(call, tool, out ticket, out refusal): marks it begun first",
+          "+Admit(call, ticket, action)",
+          "+TicketOf(call), ActionOf(call)",
+          "+TicketFor(call, tool): marks it begun, throws with none",
           "+HasBegun(call)"
         ]
       },
@@ -419,8 +460,8 @@
         "name": "ToolGate",
         "members": [
           "+Guard(next): the call filter",
-          "-TryAdmit(call, out tool, out ticket, out refused)",
-          "-Settle(tool, ticket, begun, failure, token)"
+          "-TryAdmit(call, out tool, out ticket, out refused, out action)",
+          "-Settle(tool, action, ticket, begun, failure, token)"
         ]
       },
       {
@@ -435,27 +476,38 @@
         "id": "permissions",
         "name": "CallPermissions",
         "members": [
-          "+Camera: none always allowed",
-          "+AlwaysAllowed",
-          "+Allows(state, tool)"
+          "+Camera: the lights' off always allowed, never stale",
+          "+AlwaysAllowed, LeaseBound",
+          "+Allows(state, action)"
         ]
       },
       {
         "id": "needs",
-        "name": "ToolNeeds",
+        "name": "ActionNeeds",
         "kind": "static",
         "members": [
-          "+For(tool): one CapabilityRule per need"
+          "+For(action): one CapabilityRule per need"
+        ]
+      },
+      {
+        "id": "actions",
+        "name": "ToolActions",
+        "kind": "static",
+        "members": [
+          "+TryResolve(tool, arguments, out action, out refusal)",
+          "+For(output)",
+          "a DeviceAction: one per tool, the lights' on or off",
+          "  by exactly one argument, output"
         ]
       },
       {
         "id": "gateSaid",
-        "name": "GateMessage",
+        "name": "GateToolMessage",
         "kind": "enum",
         "members": [
-          "NotAdmitted, StateRefused, NotATool",
+          "StateRefused, NotATool",
           "PartsNotOk, PartNotOk",
-          "ArgumentsUnreadable",
+          "ArgumentsUnreadable, ArgumentRefused",
           "StateChangedDuringCall, ToolFailed"
         ]
       },
@@ -465,15 +517,17 @@
         "kind": "enum",
         "members": [
           "ArgumentsNotRead, CallCutOff",
-          "ToolPartFailed, ToolFailed"
+          "ToolPartFailed, ToolFailed",
+          "AdmissionFailed, NoTicket"
         ]
       },
       {
         "id": "readGate",
         "name": "ReadGate",
         "members": [
-          "+Guard(next): the read filter",
-          "+Allows(resource, state): a picture in every state"
+          "+Guard(next): the read filter, settling a failed read",
+          "+Allows(resource, state): a picture, the health",
+          "and the lights' reading in every state"
         ]
       },
       {
@@ -489,7 +543,24 @@
         "name": "ReadMessage",
         "kind": "enum",
         "members": [
-          "ResourceNotFound, NoReadRule"
+          "NoReadRule",
+          "ReadPartFailed, ReadFailed"
+        ]
+      },
+      {
+        "id": "readToolSaid",
+        "name": "ReadToolMessage",
+        "kind": "enum",
+        "members": [
+          "ResourceNotFound, ReadFailed"
+        ]
+      },
+      {
+        "id": "readFailed",
+        "name": "ReadFailedException",
+        "members": [
+          "McpException, one fixed message",
+          "no inner exception"
         ]
       }
     ],
@@ -801,7 +872,17 @@
       },
       {
         "from": "notFound",
-        "to": "readSaid",
+        "to": "readToolSaid",
+        "kind": "uses"
+      },
+      {
+        "from": "readGate",
+        "to": "readFailed",
+        "kind": "creates"
+      },
+      {
+        "from": "readFailed",
+        "to": "readToolSaid",
         "kind": "uses"
       },
       {
@@ -827,6 +908,11 @@
       {
         "from": "toolGate",
         "to": "needs",
+        "kind": "uses"
+      },
+      {
+        "from": "toolGate",
+        "to": "actions",
         "kind": "uses"
       },
       {
@@ -867,6 +953,36 @@
       {
         "from": "speech",
         "to": "admitted",
+        "kind": "uses"
+      },
+      {
+        "from": "fitted",
+        "to": "lightsTools",
+        "kind": "creates"
+      },
+      {
+        "from": "lightsTools",
+        "to": "lightsTurn",
+        "kind": "holds"
+      },
+      {
+        "from": "lightsTools",
+        "to": "lightsSaid",
+        "kind": "uses"
+      },
+      {
+        "from": "lightsTurn",
+        "to": "lights",
+        "kind": "holds"
+      },
+      {
+        "from": "fitted",
+        "to": "lightsReading",
+        "kind": "creates"
+      },
+      {
+        "from": "lightsReading",
+        "to": "lights",
         "kind": "uses"
       }
     ]

@@ -97,6 +97,33 @@ public sealed class HeatTests
         });
     }
 
+    /// <summary>
+    /// A heat trip whose off can't be proved, its switch held past the deadline, inhibits the lights, and verified
+    /// cooling after it still leaves them locked out, since only a restart clears the inhibit.
+    /// </summary>
+    [Test]
+    public async Task AHeatTripWhoseOffCantBeProved_StaysLockedOut_AfterCooling()
+    {
+        await OnAsync();
+        var held = _bench.Hardware.Hold(Emulators.Lights.LightsCall.Switch);
+        _bench.Hardware.Warm(Hot);
+        _bench.Tick();
+        await held.Reached.WaitAsync(LightsBench.Wait);
+
+        _bench.Time.Advance(_bench.Hardware.Limits.SwitchDeadline);
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+        held.Release();
+        _bench.Hardware.Warm(Room);
+        await _bench.PassAsync(HoldPasses());
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.HeatTrip));
+            Assert.That(await LightsBench.HealthOf(_driver), Is.EqualTo(Locked()));
+        });
+        _bench.Settle();
+    }
+
     /// <summary>Repeated heat trips reach the lockout, and a restart doesn't clear it.</summary>
     [Test]
     public async Task RepeatedHeat_IsALockout_ThatARestartKeeps()

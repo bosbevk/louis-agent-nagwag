@@ -74,8 +74,8 @@ Nagwag's own tool draws them, by [`/draw-a-diagram`][draw], which holds this sam
 | Plan | Those of its four pictures that fit (`/plan-a-feature`) |
 
 A project doc states its kind in its first lines (library, contracts library, program or console tool), the way the
-framework's project docs do, so the kind's pictures can be checked. Until part 2 brings the tests, a review checks
-them by hand.
+framework's project docs do, so the kind's pictures can be checked. Until NCL3, the rule tests, brings them, a review
+checks them by hand.
 
 ## The sentence rules
 
@@ -104,7 +104,7 @@ in ([the docs rules](../../rules/docs.md#what-every-doc-is), "explanatory and de
 
 ## Checks before it is shown
 
-Until part 2 brings the tests that hold the docs, each is checked by hand and the review says it holds
+Until NCL3, the rule tests, brings the tests that hold the docs, each is checked by hand and the review says it holds
 ([the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)).
 
 - Every fact from the old text is in the new, and each was checked in the code, a data sheet or the bench. Say

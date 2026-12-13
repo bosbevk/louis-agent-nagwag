@@ -6,9 +6,10 @@ namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 
 /// <summary>
 /// A speaker that keeps playing until the test lets it stop, cancelled or not, so a test can ask for more while it
-/// speaks. Like a real one, it returns only once its playback has stopped.
+/// speaks. Like a real one, it returns only once its playback has stopped. Made deaf, it ignores its token and returns
+/// normally once the test lets it go.
 /// </summary>
-internal sealed class HeldSpeaker : ISpeaker
+internal sealed class HeldSpeaker(bool deaf = false) : ISpeaker
 {
     private readonly Lock _gate = new();
     private readonly List<Utterance> _said = [];
@@ -50,7 +51,8 @@ internal sealed class HeldSpeaker : ISpeaker
         // takes a moment to fall silent; only then does it say it was cancelled.
         await using var noted = cancellationToken.Register(() => _cancelled.TrySetResult());
         await _letGo.Task;
-        cancellationToken.ThrowIfCancellationRequested();
+        if (!deaf)
+            cancellationToken.ThrowIfCancellationRequested();
     }
 
     /// <summary>Keeps what it was asked to say, in the order it was asked.</summary>

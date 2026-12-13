@@ -1,15 +1,6 @@
 # Work log
 
-> **Reference.** The one record of Nagwag's work: what is still open, in the order of the plan, and what was
-> finished, every part (`N`), fix (`NFX`) and cleanup (`NCL`), one row each, newest first. **Elsewhere:** the why
-> of each in the [decision records](adr/README.md), an open item's plan in [plans/](plans/), what a fix broke and
-> why in [fixes](fixes/README.md), and the whole in [the plan](plans/nagwag-plan.md).
->
-> A new item takes the next id of its kind and an open row. When it finishes, its open row goes and its done row is
-> added. The ids carry an N in front, so in a thread with louis-agent open too, a Nagwag id is never read as one of
-> the framework's.
-
-## Counts
+> Historical snapshot through f76ba6d. Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for all updates.
 
 | Kind | Done | Open |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 ![Five ideas every project keeps: limits in code, knowing who calls, written down first, a pretend twin, and strangers' words as data](diagrams/08-crosscutting-concepts.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Most of it isn't built yet; the lights' heat, below, is. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Most of it isn't built yet; the lights' heat and the device's gate, below, are. As each part is built, its page here is checked against the code and this note goes.
 
 **A limit is held in code, at the place it protects.** How long a siren may sound and how hot a light may run are numbers in the device, checked on every call. What the agent may conclude is a typed record that code checks. A prompt asks the model to behave, and code makes sure of it.
 
@@ -14,6 +14,13 @@ too many trips in their window lock the lights out until a person recommissions 
 the board hot, the lights are only held off, never counted. Either way they may go on again only after the board has
 read below its clearing temperature for a continuous hold, and clearing never lights them. How it works is in
 [the drivers' design doc](../projects/Nagwag.Devices.Drivers.md).
+
+**What a call may do is decided at the device, by its action, and that part is built.** The device service's gate
+reads what a call asks, its action, from the tool and its arguments, never from the tool's name alone: the lights' one
+tool is an *on* or an *off* by its one argument, and anything it can't read is refused. It then asks one table whether
+the camera's state allows that action, and then whether the parts the action needs are ok, and only then lets the call
+in. The lights' *off* is let in in every state, since it can only darken. How it works is in
+[the device service's design doc](../projects/Nagwag.Devices.Service.md#18-the-gate-a-tool-only-in-a-state-that-allows-it).
 
 **Every caller proves who it is.** A tool call carries a short-lived token from the token server in the brain ([record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md)). A device proves itself to the broker with its own name and key, and may write only as itself ([record 0008](../adr/0008-a-device-proves-itself-with-its-own-name-and-key.md)). The brain remembers each device's certificate by its fingerprint and refuses a device that shows another.
 

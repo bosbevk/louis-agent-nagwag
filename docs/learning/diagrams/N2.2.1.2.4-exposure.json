@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N2.2.1.2.4 at a glance",
+  "caption": "Exposure: the first thing that may switch the 940 nm lights on, through a gate that decides by action, one tool, one turn, a reading in every state, and the camera's own lights in Verification.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "gate",
+            "icon": "shield",
+            "title": "The gate decides by action",
+            "look": "highlight",
+            "text": "Off in all nine states, on only in Verification with the lights ok; the only judge, failing closed."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "tool",
+            "icon": "settings",
+            "title": "infrared_set_illumination",
+            "text": "Only \"on\" or \"off\", through one lights turn, every read-back and switch bounded."
+          },
+          {
+            "id": "reading",
+            "icon": "chart",
+            "title": "nagwag://infrared",
+            "text": "The loop's latest trusted pass, with its age, in every state."
+          },
+          {
+            "id": "controller",
+            "icon": "clock",
+            "title": "The camera's own lights",
+            "text": "Off on entering Watching, on in Verification only on a dark scene, fenced by the state's generation."
+          },
+          {
+            "id": "walls",
+            "icon": "checks",
+            "title": "Walls and goldens",
+            "text": "Tests that read the compiled code for who may switch, and two files pinning what the model reads."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "gate", "to": "tool" },
+      { "from": "gate", "to": "reading" },
+      { "from": "gate", "to": "controller" },
+      { "from": "gate", "to": "walls" }
+    ]
+  }
+}

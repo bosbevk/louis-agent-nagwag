@@ -48,7 +48,7 @@ public class ToolGateTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, refused)));
         });
     }
 
@@ -87,7 +87,7 @@ public class ToolGateTests
         Assert.Multiple(() =>
         {
             Assert.That(swept, Is.Not.Zero, "the sweep never turned the head");
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, refused)));
             Assert.That(_scenario.Camera.Aim, Is.EqualTo(swept));
         });
     }
@@ -110,7 +110,7 @@ public class ToolGateTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotATool, notATool)));
             Assert.That(_scenario.Camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
@@ -125,7 +125,7 @@ public class ToolGateTests
         await _scenario.StartWatchingAsync();
         _scenario.Register.MarkDown(DevicePart.ThermalSensor, PartReason.NoResponse);
         var part = new PartNotOkHoles("thermal_sensor", "unavailable", "no_response");
-        var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), MessageText.Format(GateMessage.PartNotOk, part));
+        var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), MessageText.Format(GateToolMessage.PartNotOk, part));
 
         var result = await CallAsync(ThermalGetHotspots);
 
@@ -133,7 +133,7 @@ public class ToolGateTests
         {
             Assert.That(_scenario.States.Current, Is.EqualTo(Watching));
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, refused)));
         });
     }
 
@@ -161,7 +161,7 @@ public class ToolGateTests
             Assert.That(tilt.IsError, Is.True);
             Assert.That(head.Reason, Is.EqualTo(PartReason.PositionLost));
             Assert.That(pan.IsError, Is.True);
-            Assert.That(TextOf(pan), Is.EqualTo(MessageText.Format(GateMessage.StateRefused, refused)));
+            Assert.That(TextOf(pan), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, refused)));
             Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
@@ -193,7 +193,7 @@ public class ToolGateTests
         var radar = new PartNotOkHoles("radar", "unavailable", "no_response");
         var heat = new PartNotOkHoles("heat_sensor", "unavailable", "bad_readings");
         var both =
-            $"{MessageText.Format(GateMessage.PartNotOk, radar)}; {MessageText.Format(GateMessage.PartNotOk, heat)}";
+            $"{MessageText.Format(GateToolMessage.PartNotOk, radar)}; {MessageText.Format(GateToolMessage.PartNotOk, heat)}";
         var refused = new PartsNotOkHoles(MotionGetPresence.Wire(), both);
 
         var result = await CallAsync(MotionGetPresence);
@@ -201,7 +201,7 @@ public class ToolGateTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.PartsNotOk, refused)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, refused)));
         });
     }
 

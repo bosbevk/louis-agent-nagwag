@@ -1,22 +1,24 @@
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
-/// What the camera's controller does as it enters a state: Boot checks every part, and Recovery starts its clear
-/// period, which the controller watches as one of its own tasks. What each finds comes back through the controller's
-/// queue, stamped with the state it was made in.
+/// What the camera's controller does as it enters a state: Boot checks every part, Recovery starts its clear period,
+/// and Watching and Verification start their lights' work when lights are fitted, each watched by the controller as one
+/// of its own tasks. What each finds comes back through the controller's queue, stamped with the state it was made in.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class ControllerActions(
     HealthRegister register,
     ControlQueue queue,
     IOptions<ControllerOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ControllerLights? lights)
 {
     /// <summary>
     /// The health revision Boot's last check read, so its own announcement of the same readiness isn't heard twice.
@@ -31,11 +33,17 @@ public sealed class ControllerActions(
     }
 
     /// <summary>
-    /// Starts the timer this state runs on, Recovery's clear period, and hands it back for the controller to watch;
-    /// any other state starts none. The state's end or the controller's stop ends it with no failure.
+    /// Starts this state's one entry task, Recovery's clear period or the lights' work of Watching and Verification,
+    /// and hands it back for the controller to watch; any other state starts none. It ends with no failure.
     /// </summary>
-    public Task StartTimer(OperatingState state, StateTicket ticket, CancellationToken cancellationToken) =>
-        state == OperatingState.Recovery ? EndClearPeriodAsync(ticket, cancellationToken) : Task.CompletedTask;
+    public Task StartEntryTask(OperatingState state, StateTicket ticket, CancellationToken cancellationToken) =>
+        (state, lights) switch
+        {
+            (OperatingState.Recovery, _) => EndClearPeriodAsync(ticket, cancellationToken),
+            (OperatingState.Watching or OperatingState.Verification, { } fitted) =>
+                fitted.Enter(state, ticket, cancellationToken),
+            _ => Task.CompletedTask
+        };
 
     /// <summary>Asks every part how it is, and answers whether the camera may go on to watch.</summary>
     private async Task CheckPartsAsync(StateTicket ticket, CancellationToken cancellationToken)

@@ -17,6 +17,7 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
+using Nagwag.Devices.Service.Tests.Hosting.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 

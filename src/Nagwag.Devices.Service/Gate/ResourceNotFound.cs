@@ -21,7 +21,7 @@ public static class ResourceNotFound
     public static McpProtocolException For(string uri, string? agreedVersion)
     {
         var missing = new ResourceNotFoundHoles(uri);
-        var message = MessageText.Format(ReadMessage.ResourceNotFound, missing);
+        var message = MessageText.Format(ReadToolMessage.ResourceNotFound, missing);
         var code = string.CompareOrdinal(agreedVersion, InvalidParamsSince) >= 0
             ? McpErrorCode.InvalidParams
             : McpErrorCode.ResourceNotFound;

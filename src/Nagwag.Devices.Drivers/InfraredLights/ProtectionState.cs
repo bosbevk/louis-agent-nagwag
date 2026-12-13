@@ -7,11 +7,13 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 
 /// <summary>
 /// What the lights' driver holds about its protection: the history last saved, the lockout and the fault that hold,
-/// whether it qualified, whether its monitoring holds and whether the inhibit was asserted, and the health they make.
+/// whether it qualified, whether its monitoring and the dark check's sight hold, whether the last reading kept measured
+/// the current, whether the inhibit was asserted or the driver stopped, and the health they make.
 /// </summary>
 /// <remarks>
-/// The driver's turn makes every change but one: the watchdog marks monitoring lost without it. So each change and
-/// each check is made under one small lock, and the watchdog and on can never both miss the other.
+/// Not every change comes under the driver's turn: the watchdog marks monitoring lost and asserts the inhibit without
+/// it, and the stop and a caller's inhibit come from outside. So each change and each check is made under one small
+/// lock, and the watchdog and on can never both miss the other.
 /// </remarks>
 internal sealed class ProtectionState(HistoryStore store)
 {
@@ -26,6 +28,8 @@ internal sealed class ProtectionState(HistoryStore store)
     private PartFailedException? _fault;
     private bool _qualified;
     private bool _monitoringLost;
+    private bool _darkSightLost;
+    private bool _currentUnmeasured;
     private bool _ambientHold;
     private bool _exposureOwed;
     private bool _savesStopped;
@@ -124,11 +128,20 @@ internal sealed class ProtectionState(HistoryStore store)
     /// <summary>Marks qualification finished in time.</summary>
     public void MarkQualified() => Change(() => _qualified = true);
 
-    /// <summary>Marks the inhibit asserted, for good.</summary>
-    public void MarkInhibited() => _inhibited = true;
+    /// <summary>Marks the inhibit asserted, for good, so the lights show a lockout until a restart.</summary>
+    public void MarkInhibited()
+    {
+        // The flag is set before the lock is taken, as on's check reads it, and then the health shows it.
+        _inhibited = true;
+        Change(() => { });
+    }
 
-    /// <summary>Marks the driver stopped, for good, so no new on is admitted.</summary>
-    public void MarkStopped() => _stopped = true;
+    /// <summary>Marks the driver stopped, for good, so no new on is admitted and the lights show a lockout.</summary>
+    public void MarkStopped()
+    {
+        _stopped = true;
+        Change(() => { });
+    }
 
     /// <summary>Keeps a fault the hardware reported as the lights' health.</summary>
     public void Keep(PartFailedException fault) => Change(() => _fault = fault);
@@ -155,8 +168,39 @@ internal sealed class ProtectionState(HistoryStore store)
         }
     }
 
-    /// <summary>Marks monitoring back after a pass, unless the inhibit was asserted, which holds for good.</summary>
-    public void MarkMonitored() => Change(() => _monitoringLost = _monitoringLost && _inhibited);
+    /// <summary>
+    /// Marks monitoring back after a reading the driver keeps, unless the inhibit was asserted, which holds for good,
+    /// and keeps whether that reading measured the current; answers whether the current is newly unmeasured.
+    /// </summary>
+    public bool MarkMonitored(bool currentMeasured)
+    {
+        lock (_gate)
+        {
+            var newlyUnmeasured = !currentMeasured && !_currentUnmeasured;
+            _monitoringLost = _monitoringLost && _inhibited;
+            _currentUnmeasured = !currentMeasured;
+            Publish();
+            return newlyUnmeasured;
+        }
+    }
+
+    /// <summary>
+    /// Marks the dark check's sight of the lights lost, answering whether it was newly lost; only a read-back that
+    /// answers gives it back, whatever the pass reads.
+    /// </summary>
+    public bool LoseDarkSight()
+    {
+        lock (_gate)
+        {
+            var newlyLost = !_darkSightLost;
+            _darkSightLost = true;
+            Publish();
+            return newlyLost;
+        }
+    }
+
+    /// <summary>Gives the dark check its sight back, once a read-back has answered.</summary>
+    public void RegainDarkSight() => Change(() => _darkSightLost = false);
 
     /// <summary>
     /// Saves a history that protects the lights, and keeps it. A save that fails locks the lights out at once, and no
@@ -182,8 +226,8 @@ internal sealed class ProtectionState(HistoryStore store)
     }
 
     /// <summary>
-    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: qualified, monitored,
-    /// not locked out, no fault, and no inhibit.
+    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: their health is ok,
+    /// so qualified, monitored, the current measured, nothing locked out, faulted or held, and no inhibit.
     /// </summary>
     public void ThrowUnlessOnMayGoAhead()
     {
@@ -193,6 +237,19 @@ internal sealed class ProtectionState(HistoryStore store)
                 throw new PartFailedException(DevicePart.InfraredLights, _health.Reason!.Value);
             if (_inhibited || _stopped || _history is null)
                 throw new PartFailedException(DevicePart.InfraredLights, PartReason.ProtectionLockout);
+        }
+    }
+
+    /// <summary>
+    /// Throws, as no response from the lights, unless a caller may read them, their output read back or their latest
+    /// reading answered: qualified, and not stopped. A lockout, a fault or the inhibit refuses nothing here.
+    /// </summary>
+    public void ThrowUnlessReadMayGoAhead()
+    {
+        lock (_gate)
+        {
+            if (!_qualified || _stopped)
+                throw new PartFailedException(DevicePart.InfraredLights, PartReason.NoResponse);
         }
     }
 
@@ -212,10 +269,13 @@ internal sealed class ProtectionState(HistoryStore store)
         {
             ({ }, _, _, _, _, _) => Unavailable(PartReason.ProtectionLockout),
             (_, { } fault, _, _, _, _) => Unavailable(fault.Reason),
+            _ when _inhibited || _stopped => Unavailable(PartReason.ProtectionLockout),
             (_, _, false, _, _, _) => NotQualified,
             (_, _, _, { OverCurrentLatched: true }, _, _) => Unavailable(PartReason.OverCurrent),
             (_, _, _, { HeatLatched: true }, _, _) or (_, _, _, _, true, _) => Unavailable(PartReason.Overheated),
             (_, _, _, _, _, true) => Unavailable(PartReason.NoResponse),
+            _ when _darkSightLost => Unavailable(PartReason.NoResponse),
+            _ when _currentUnmeasured => Unavailable(PartReason.BadReadings),
             _ when _exposureOwed => Unavailable(PartReason.Overheated),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };

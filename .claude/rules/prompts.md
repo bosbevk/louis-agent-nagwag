@@ -25,10 +25,12 @@ header and words follow `write-a-skill`.
   subagent or a lookup agent names its `metadata.level`, and a role may name its `metadata.toolsets`. The reader
   is strict: an unknown key, a name that isn't the file's, or a missing description refuses the file and says
   what to change. The framework's code reads Nagwag's prompts, so its reader is strict here too. The framework's
-  `PromptHeadersTests` holds it there; here it is checked by hand in each review until part 2 brings the tests.
+  `PromptHeadersTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests, brings
+  it.
 - **A changed prompt or tool text changes a golden file.** What the model reads is pinned. So regenerate the
-  golden files and review their diff before the step is shown. How one is regenerated here is settled in the part
-  that adds the first.
+  golden files, by running their tests with `LOUIS_UPDATE_GOLDEN=1`, and review their diff before the step is shown.
+  In PowerShell, clear the variable after the run. The commands are in
+  [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A built-in prompt is read only from the assembly** ([the framework's ADR 0018][f0018]). A host or a container
   that is running shows a changed prompt only after a build.
 

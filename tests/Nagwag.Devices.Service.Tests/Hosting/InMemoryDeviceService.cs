@@ -35,8 +35,11 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     /// <summary>The client, connected to the service's /mcp.</summary>
     public McpClient Client { get; }
 
+    /// <summary>The service's own parts, as its container holds them.</summary>
+    public IServiceProvider Services => _service.Services;
+
     /// <summary>The service's own start and stop, as the host tells them.</summary>
-    public IHostApplicationLifetime Lifetime => _service.Services.GetRequiredService<IHostApplicationLifetime>();
+    public IHostApplicationLifetime Lifetime => Services.GetRequiredService<IHostApplicationLifetime>();
 
     /// <summary>
     /// Builds a complete camera around this one, with these arguments, serves it in memory, and connects.

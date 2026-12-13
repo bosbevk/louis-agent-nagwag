@@ -135,6 +135,10 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
             _aimsAsked.Add(aim);
     }
 
+    /// <summary>It judges no scene: only its aims and pictures are held.</summary>
+    public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>
+        Task.FromException<SceneLight>(new NotSupportedException());
+
     /// <inheritdoc />
     public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
     {

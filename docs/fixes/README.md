@@ -1,6 +1,6 @@
 # Fixes
 
-One page for each thing that broke: what happened, what caused it, and the test that now holds it. A fix's id starts with NFX.
+> Historical snapshot through f76ba6d. Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag+label%3Afix) for all updates.
 
 | Id | Fix | Status | Symptom | Cause | Tests | Commit(s) |
 |---|---|---|---|---|---|---|

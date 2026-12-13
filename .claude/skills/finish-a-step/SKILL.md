@@ -1,6 +1,6 @@
 ---
 name: finish-a-step
-description: Takes a built step in Nagwag's repository from its passing test to a commit. Use when a step's code is written and its test passes, before the step is shown to Louis and before any commit. Holds the order of tests, golden files, docs, pictures and formatting with Rider's tools, the check by hand until part 2 brings the tests, a bench step's differences from its pretend twin, what Louis is shown, and what to do after a Rider reformat.
+description: Takes a built step in Nagwag's repository from its passing test to a commit. Use when a step's code is written and its test passes, before the step is shown to Louis and before any commit. Holds the order of tests, golden files, docs, pictures and formatting with Rider's tools, the rules checked by hand until NCL3 brings the rule tests, a bench step's differences from its pretend twin, what Louis is shown, and what to do after a Rider reformat.
 ---
 
 # Finish a step
@@ -19,15 +19,21 @@ The step's test passes. This takes it to a commit. Four stops come first.
 
 1. **Build and test** the projects the step touches (in Rider, through its MCP server; elsewhere `dotnet build
    <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. Until
-   part 2 brings the first tests, the step is checked by hand instead, against the list in
+   NCL3, the rule tests, brings them, the rules no test holds yet are checked by hand too, against the list in
    [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), and
    that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
    is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
-   the framework's [Common errors][errors] first, before any code is read or changed.
+   the framework's [Common errors][errors] first, before any code is read or changed. A test of code that already
+   exists, as a move brings, had nothing to fail on first: remove what it pins on a copy, show it failing for the
+   expected reason, then put it back and see it pass, so a test that can't go red is caught (N2.2.1.2.4's step 2,
+   whose wire-name test passed with the names removed until it read the JSON).
 2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
-   `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff. How one is
-   regenerated here is settled in the part that adds the first, as [tests.md](../../rules/tests.md) and
-   [prompts.md](../../rules/prompts.md) say. Until then, say that the step changed what a golden file would pin.
+   `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff, as
+   [tests.md](../../rules/tests.md) and [prompts.md](../../rules/prompts.md) say:
+   `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"`,
+   the variable cleared after the run in PowerShell ([Regenerate a golden file][golden]).
+   `git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'` names each test project's golden helper, so no project's goldens are
+   missed.
 3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
    design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
@@ -61,12 +67,22 @@ The step's test passes. This takes it to a commit. Four stops come first.
 5. **Show the step** before committing (Louis, 2026-10-28): the files it changes, the commit message (what changed and
    why) and the explanation (what it means, why this design, the test failing before the code and passing after),
    and wait for Louis's ok. He reviews the step while it can still change; a commit is harder to reshape than a diff.
+   Each thing an agent of the step found and left unchanged, an implementer's note or a docs agent's "found but not
+   changed", is settled before the step is shown: a choice goes to the investigator as a finding, and anything else is
+   named in the step's report with why it waits (N2.2.1.2.4's step 10, 2026-12-13, where two such items reached Louis
+   only in the report's last lines).
 6. **Commit** the step on its own, test and code together, and stop. Never push without asking.
 
 ## Which tests, and when
 
 - **Before a commit: only the tests of what the step touched.** [`/do-a-step`](../do-a-step/SKILL.md) says which
   tests a step reaches.
+- **A failed test is named the first time it fails.** Never filter a test run down to its summary line: keep every
+  `Failed <name>` line with it, as `grep -E "Passed!|Failed!|^\s+Failed "`. A run in the background writes a results
+  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad>`, so a failure that
+  doesn't come back still has its name and message. A test that fails once and then passes is named and run again on
+  its own, and the step isn't offered for commit until it is understood (N2.2.1.2.4's step 8b, where a summary line
+  said one service test failed under load and no run said which).
 - **Before a pull request: `main` is merged in first, then the full suite of unit tests passes.** The commands
   are in [`/ship-it`](../ship-it/SKILL.md), *Before a pull request*.
 
@@ -78,8 +94,8 @@ Item 5, part by part.
 - **The commit message**: what changed, and why in its body.
 - **The explanation**, in plain words, the way a friend would. What it means first, then what changed, why this
   design and not the alternatives, and what to look at closely. A term is explained the first time it is used.
-- **The test**, failing before the code and passing after, and which tests ran. Until part 2 brings the tests,
-  the check by hand instead, each item with what it found.
+- **The test**, failing before the code and passing after, and which tests ran. Until NCL3 brings the rule tests,
+  the check by hand beside them, each item with what it found.
 - **The bench**, for a step on a real device: what the bench showed, and each way the device differed from its
   pretend twin, written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8, and
   [decision record 0001][n0001]). With no record of what the bench showed, ask Louis for it, and say the step isn't
@@ -152,8 +168,11 @@ his word, on its own, test and code together.
 - [Nagwag's goal](../../../docs/GOAL.md), for the concept a step is shown with
 - The framework's [Common errors][errors] and [finish-a-step](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/finish-a-step/SKILL.md),
   rewritten here
+- Microsoft Learn, [dotnet test with VSTest](https://learn.microsoft.com/dotnet/core/tools/dotnet-test-vstest), read
+  2026-12-13: `--logger "trx;logfilename=…"` and `--results-directory`
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [f0018]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0018-built-in-prompts-embedded.md
 [f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
 [errors]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/common-errors.md
+[golden]: ../../../docs/guides/regenerate-a-golden-file.md

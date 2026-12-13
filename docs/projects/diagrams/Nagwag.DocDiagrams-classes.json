@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.DocDiagrams: its types",
-  "caption": "The program asks DiagramSync for the pictures and syncs each, counting what happened by SyncOutcome; its words are DocDiagramsUserText, each filled from its holes record.",
+  "caption": "The program asks DrawnFolder which folder to draw, its docs found upward or the one given with --docs, then asks DiagramSync for the pictures and syncs each, counting what happened by SyncOutcome; its words are DocDiagramsUserText, each filled from its holes record.",
   "classes": {
     "types": [
       {
@@ -10,8 +10,16 @@
         "kind": "class",
         "members": [
           "--check",
-          "Report(outcome, path)",
-          "FindRepoRoot()"
+          "Report(outcome, path)"
+        ]
+      },
+      {
+        "id": "drawn",
+        "name": "DrawnFolder",
+        "kind": "record",
+        "members": [
+          "+Docs, Root",
+          "+From(arguments, startFolder)"
         ]
       },
       {
@@ -39,7 +47,8 @@
         "kind": "enum",
         "members": [
           "Written, Stale",
-          "Unreadable, NoSolution, Summary"
+          "Unreadable, NoSolution, Summary",
+          "NoDocsValue, NoDocsFolder"
         ]
       },
       {
@@ -48,11 +57,12 @@
         "kind": "record",
         "members": [
           "Written, Stale, Unreadable",
-          "NoSolution, Summary"
+          "NoSolution, NoDocsFolder, Summary"
         ]
       }
     ],
     "relations": [
+      { "from": "program", "to": "drawn", "kind": "uses" },
       { "from": "program", "to": "sync", "kind": "uses" },
       { "from": "sync", "to": "outcome", "kind": "creates" },
       { "from": "program", "to": "text", "kind": "uses" },

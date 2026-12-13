@@ -104,7 +104,9 @@ public sealed class MarkerTests
         });
     }
 
-    /// <summary>An off that can't prove the output dark asserts the inhibit, so a stuck output goes dark anyway.</summary>
+    /// <summary>
+    /// An off that can't prove the output dark asserts the inhibit, so a stuck output goes dark anyway.
+    /// </summary>
     [Test]
     public async Task AnOffThatCantProveDark_AssertsTheInhibit()
     {
@@ -196,6 +198,40 @@ public sealed class MarkerTests
             Assert.That(async () => await lockedOut.TurnOnAsync(CancellationToken.None),
                 Throws.TypeOf<PartFailedException>());
             Assert.That(_bench.Hardware.IsLit, Is.False);
+        });
+    }
+
+    /// <summary>
+    /// An on given up while its marker is saved, whose clearing save then fails, still surfaces as given up: the lights
+    /// locked out, nothing lit, and a start with no stop after finds the session interrupted.
+    /// </summary>
+    [Test]
+    public async Task AnOnGivenUp_WhoseClearFails_StillSurfacesAsGivenUp_AndLocksOut()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        using var givenUp = new CancellationTokenSource();
+        var token = givenUp.Token;
+        _bench.Platform.HoldAt(FolderCall.Rename);
+        _bench.Platform.FailAt(FolderCall.Rename, 2);
+        var on = Task.Run(() => driver.TurnOnAsync(token));
+        Assert.That(_bench.Platform.WaitUntilHeld(LightsBench.Wait), Is.True);
+
+        await givenUp.CancelAsync();
+        _bench.Platform.Release();
+
+        Assert.That(async () => await on.WaitAsync(LightsBench.Wait), Throws.InstanceOf<OperationCanceledException>());
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.SaveFailed));
+        });
+        await driver.DisposeAsync();
+        var next = await QualifiedAgainAsync();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(next), Is.EqualTo(Locked()));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.InterruptedSession));
         });
     }
 

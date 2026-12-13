@@ -12,10 +12,11 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Messages.Gate.Holes.Arguments;
 using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
@@ -73,11 +74,13 @@ public class ToolFailureTests
         _requestCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var permissions = new CallPermissions(new HashSet<DeviceTool>
+        var alwaysAllowed = new HashSet<DeviceAction>
         {
-            Probe,
-            Unserved
-        });
+            DeviceAction.ThermalGetHotspots,
+            DeviceAction.AudioSpeak
+        };
+        var leaseBound = Enum.GetValues<DeviceAction>().ToHashSet();
+        var permissions = new CallPermissions(alwaysAllowed, leaseBound);
         HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
         var register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
         var gate = new ToolGate(_states, permissions, register, _factory.CreateLogger<ToolGate>());
@@ -139,18 +142,20 @@ public class ToolFailureTests
         _letGo.SetResult();
         var result = await call.WaitAsync(Patience);
 
-        var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateMessage.StateChangedDuringCall)));
-            Assert.That(_gateThrew, Is.Null);
-            Assert.That(GateLines(), Has.Count.EqualTo(1));
-            Assert.That(GateLines()[0].Level, Is.EqualTo(LogLevel.Information));
-            Assert.That(GateLines()[0].Text, Is.EqualTo(MessageText.Format(GateLogMessage.CallCutOff, cutOff)));
-            Assert.That(GateLines()[0].Exception, Is.Null);
-            AssertTheSdkSawNothingOfTheFailure();
-        });
+        AssertToldToAskAgain(result);
+    }
+
+    /// <summary>
+    /// A tool refused for a state already changed, as a turn is before the old lease is cancelled, throws a
+    /// cancellation on that lease while it still reads as live: the caller is still told to ask again.
+    /// </summary>
+    [Test]
+    public async Task ACancellationOnTheLeaseBeforeItEnds_TheCallerIsToldToAskAgain()
+    {
+        var lease = _states.Ticket.Lease;
+        _failure = _ => new OperationCanceledException(Secret, lease);
+
+        AssertToldToAskAgain(await CallLetGoAsync());
     }
 
     /// <summary>The state changes and the caller cancels too: the caller's cancellation wins.</summary>
@@ -362,12 +367,33 @@ public class ToolFailureTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.ArgumentsUnreadable, unreadable)));
+            Assert.That(TextOf(result),
+                Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
             Assert.That(_gateThrew, Is.Null);
             Assert.That(GateLines().Select(line => line.Text),
                 Is.EqualTo([MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead)]));
             Assert.That(GateLines().Select(line => line.Level), Is.EqualTo([LogLevel.Information]));
             Assert.That(GateLines().Select(line => line.Exception), Is.EqualTo(new Exception?[] { null }));
+            AssertTheSdkSawNothingOfTheFailure();
+        });
+    }
+
+    /// <summary>
+    /// The caller read "ask again", and the gate logged once, at Information, which tool and state, with no exception,
+    /// and threw nothing; the SDK logged nothing of the failure.
+    /// </summary>
+    private void AssertToldToAskAgain(CallToolResult result)
+    {
+        var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
+            Assert.That(_gateThrew, Is.Null);
+            Assert.That(GateLines(), Has.Count.EqualTo(1));
+            Assert.That(GateLines()[0].Level, Is.EqualTo(LogLevel.Information));
+            Assert.That(GateLines()[0].Text, Is.EqualTo(MessageText.Format(GateLogMessage.CallCutOff, cutOff)));
+            Assert.That(GateLines()[0].Exception, Is.Null);
             AssertTheSdkSawNothingOfTheFailure();
         });
     }
@@ -384,7 +410,8 @@ public class ToolFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected =
+            $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
@@ -485,12 +512,17 @@ public class ToolFailureTests
     private async Task<string> RunProbeAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        // A tool with no ticket fails as the sensors' tools do.
+        // A tool with no ticket fails as every tool does, and what it threw is kept for the test.
         StateTicket? ticket = null;
-        if (_begins && !AdmittedCall.TryFindTicket(call, Probe, out ticket, out var notAdmitted))
+        try
         {
-            _toolThrew = new McpException(notAdmitted);
-            throw _toolThrew;
+            if (_begins)
+                ticket = AdmittedCall.TicketFor(call, Probe);
+        }
+        catch (InvalidOperationException noTicket)
+        {
+            _toolThrew = noTicket;
+            throw;
         }
 
         ticket ??= AdmittedCall.TicketOf(call)!;

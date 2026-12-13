@@ -18,9 +18,11 @@
     <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/.claude/hooks/">
+    <File Path=".claude/hooks/implementer-git-read-only.sh" />
     <File Path=".claude/hooks/investigator-read-only.sh" />
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
+    <File Path=".claude/hooks/test-implementer-git-read-only.sh" />
     <File Path=".claude/hooks/test-investigator-read-only.sh" />
     <File Path=".claude/hooks/test-refuse-claude-lines.sh" />
   </Folder>
@@ -39,6 +41,7 @@
   <Folder Name="/.claude/agents/">
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
+    <File Path=".claude/agents/implementer.md" />
     <File Path=".claude/agents/investigator.md" />
     <File Path=".claude/agents/plan-reviewer.md" />
   </Folder>
@@ -156,6 +159,7 @@
   </Folder>
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
+    <File Path="docs/guides/regenerate-a-golden-file.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
@@ -169,6 +173,7 @@
     <File Path="docs/learning/N2.2.1.2.1-tilt.md" />
     <File Path="docs/learning/N2.2.1.2.2-the-durable-write.md" />
     <File Path="docs/learning/N2.2.1.2.3-the-lights-protection.md" />
+    <File Path="docs/learning/N2.2.1.2.4-exposure.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">
@@ -212,6 +217,7 @@
     <Project Path="tests/Nagwag.Devices.Service.FailingHost/Nagwag.Devices.Service.FailingHost.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
+    <Project Path="tests/Nagwag.DocDiagrams.Tests/Nagwag.DocDiagrams.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
   </Folder>

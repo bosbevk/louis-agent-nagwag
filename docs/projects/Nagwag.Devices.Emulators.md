@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker and a pretend event flow, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow and the pretend lights' hardware, which fills the drivers' lights port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -30,7 +30,9 @@ and last the lights' hardware. The table after it is the place to look things up
 `PretendCamera` keeps the contract's `ICamera`, a camera that aims on two axes and takes pictures. It starts at
 home, pan and tilt both at 0, and keeps the aim it faces in memory as one value. When you aim it, it faces the new
 pan and tilt at once, both together: no motor, no travel time, and no moment where a reader sees one axis moved and
-not the other.
+not the other. It judges the scene's light as a test sets it in `Scene`, unknown until then, and counts each read it
+answers in `SceneReads`. A read whose token is already cancelled gets no answer and isn't counted, and with its
+camera module failed a read fails naming the module, as a picture does, while a failed head alone still reads.
 
 Martin Fowler calls this a fake in [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html): a
 working object that takes a shortcut. Here the shortcut is an aim in memory instead of a motor. It isn't a
@@ -149,28 +151,30 @@ reader, the camera's, and a connection is a cancellation source that `Drop` canc
 ### 9. The lights' hardware, under the real driver
 
 The lights are pretended one level lower than the other parts. Their protection lives in a driver written once in
-[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), over a small hardware port, so what is pretended here is only
-the hardware: `PretendLightsHardware`, in `Lights/`, fills that port, and the camera's service fits the driver over
-it. It starts dark at room temperature, and
-switches, reads back and reads at once. A test warms its board with `Warm`, sets the current it draws while lit with
-`Draw`, stops it measuring the temperature with `StopMeasuringTemperature`, and asks `IsLit`, which is true only
-while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until the test lets
-it go, standing for hardware that hangs, and `Fail` makes the next one throw, as a bus that didn't answer. `StickOn`
-stands for a switch that failed shorted: the output goes on, ignores every off, reads back on and draws its current,
-until the inhibit darkens it. `Leak` makes current flow while the output is off. The limits hold a dark current too,
-0.05 A, the most an output that is off may draw. The inhibit is never held or failed: it is a flag that any call sees, and once set, nothing lights again. Its limits are
-provisional, reasoned values until part 7 measures the real LED and driver, with the LED's rating, 85 °C, from its
-data sheet.
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), over a small hardware port, so what is pretended here is only the
+hardware: `PretendLightsHardware`, in `Lights/`, fills that port, and the camera's service fits the driver over it. It
+starts dark at room temperature, and switches, reads back and reads at once. A test warms its board with `Warm`, sets
+the current it draws while lit with `Draw`, stops it measuring the temperature with `StopMeasuringTemperature` or the
+current with `StopMeasuringCurrent`, starts measuring the current again with `MeasureCurrentAgain`, and asks `IsLit`,
+which is true only while it is switched on and not inhibited. `Hold` makes the next switch, read-back or read wait until
+the test lets it go, standing for hardware that hangs. A second hold of a kind before any call has reached the first is
+refused, so a test that would lose its first hold fails at that line instead of waiting; once a call has reached it, the
+same kind may be held again. `Fail` makes the next one throw, as a bus that didn't answer. `StickOn` stands for a switch
+that failed shorted: the output goes on, ignores every off, reads back on and draws its current, until the inhibit
+darkens it. `Leak` makes current flow while the output is off. The limits hold a dark current too, 0.05 A, the most an
+output that is off may draw. The inhibit is never held or failed: it is a flag that any call sees, and once set, nothing
+lights again. Its limits are provisional, reasoned values until part 7 measures the real LED and driver, with the LED's
+rating, 85 °C, from its data sheet.
 
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, and PretendLightsHardware fills the drivers' ILightsHardware](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
@@ -178,7 +182,7 @@ This is the place to look things up.
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
-| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
+| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 
@@ -221,14 +225,17 @@ kept.
 
 For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
 failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
-refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan
-fails naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its
-module failed a picture fails naming the module and the reason, while a camera with only its head failed still takes
-one. `PretendPresenceSensorTests` holds that the radar and the heat sensor answer apart, that the radar failed leaves
-the heat sensor ok, and that the speaker's health is refused. It also holds that the radar reaches 5 metres, and that
-a reading past the reach is still read as it was set. The thermal sensor's and the speaker's tests hold that each
-answers ok, then the failure a test set, and that once failed each fails its call naming itself and the reason: the
-thermal sensor though a test had it sense someone and set it only degraded, and the speaker keeping nothing as said.
+refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan fails
+naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its module
+failed a picture fails naming the module and the reason, while a camera with only its head failed still takes one.
+`PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is what a read answers and
+changes the next answer when set again, each read is counted, with its module failed a read fails naming the module
+while a failed head alone does not, and a read already cancelled throws and isn't counted. `PretendPresenceSensorTests`
+holds that the radar and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the
+speaker's health is refused. It also holds that the radar reaches 5 metres, and that a reading past the reach is still
+read as it was set. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
+and that once failed each fails its call naming itself and the reason: the thermal sensor though a test had it sense
+someone and set it only degraded, and the speaker keeping nothing as said.
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
@@ -238,13 +245,15 @@ ends the read under way as lost, a read after it is refused until the flow is op
 meanwhile are read after that, in their order.
 
 `LightsHardwareContract`, in `Lights/`, is the lights' hardware port's contract, one generic fixture over a rig that
-gives it the port, whether the LEDs are really lit, and a way to hold a call. `PretendLightsRig` is the rig today,
-and part 7's real board is the second. It holds that a hardware just made is dark and reads back off, that on and
-then off reads back off, that readings are finite or not measured, that the limits are stated with a clearing
-temperature below the trip, that the inhibit asserted twice keeps on dark, and that the inhibit completes while a
-read is held and while a switch is held, the LEDs dark once each lets go. `PretendLightsTests`, beside it, holds the
-two faults only the pretend lights can be given: an output stuck on ignores off, reads back on and draws, until the
-inhibit darkens it, and a leak draws while the output is off and reads back off.
+gives it the port, whether the LEDs are really lit, and a way to hold a call. `PretendLightsRig` is the rig today, and
+part 7's real board is the second. It holds that a hardware just made is dark and reads back off, that on and then off
+reads back off, that readings are finite or not measured, that the limits are stated with a clearing temperature below
+the trip, that the inhibit asserted twice keeps on dark, and that the inhibit completes while a read is held and while a
+switch is held, the LEDs dark once each lets go. `PretendLightsTests`, beside it, holds the two faults only the pretend
+lights can be given: an output stuck on ignores off, reads back on and draws, until the inhibit darkens it, and a leak
+draws while the output is off and reads back off. It also holds the two readings a test can stop: once the current isn't
+measured no read gives it, off, lit or leaking, while the board is still read; and once the board isn't measured no read
+gives it, off or lit, while the current is still read; and once the current is measured again, a read gives it again.
 
 ## Limits and plans
 

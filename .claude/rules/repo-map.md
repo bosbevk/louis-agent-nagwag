@@ -7,24 +7,28 @@ Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagr
 device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and
 `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
 tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
-[the work log](../../docs/work-log.md), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+[the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and why each project exists is in [the way of working](../../docs/plans/nagwag-way-of-working.md#the-solution-and-its-projects).
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today six tools' names in DeviceTool, and the resources'
-                               # names, a camera's picture and a device's health, in
-                               # DeviceResource; in Aim/, a mount
+                               # today seven tools' names in DeviceTool, and the resources'
+                               # names, a camera's picture, a device's health and the
+                               # lights' reading, in DeviceResource; in Aim/, a mount
                                # aimed on pan and tilt in one call, IAimMount, at an
                                # AimAngles within its Reach, an AimReach of two AngleRanges,
                                # and AimAxis, the two axes;
                                # a camera on one that takes pictures, ICamera, as a
-                               # CameraFrame; and
+                               # CameraFrame, and judges the scene's light, SceneLight; and
                                # Presence/, Thermal/, Speech/ and Lights/, each part's interface and,
                                # for the two sensors, its readings, which refuse a number
-                               # that isn't finite; Health/, each part's health, and in
+                               # that isn't finite, and for the lights their values,
+                               # LightsOutput, LightsReading of two Measurements and
+                               # LightsSample, with the reply on the wire, LightsReply of
+                               # two MeasurementReplys, in Lights/Reporting/;
+                               # Health/, each part's health, and in
                                # Health/Reporting/ the device's whole HealthReply, with its
                                # Readiness, its HeldWork, whose WorkFailure is a code,
                                # and its Monitoring, each a MonitoringFault of a
@@ -33,13 +37,15 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the board's event flow, IEventFlow, opened before it is
                                # read, of FlowInput, on two ids, DeviceEventId and
                                # AlertRequestId, that never mix, and in Events/Failures/
-                               # FlowLostException, the one loss a reader tries again; and
-                               # Qualification/IQualifies, a driver's proof at the start
+                               # FlowLostException, the one loss a reader tries again;
+                               # Qualification/IQualifies, a driver's proof at the start; and
+                               # Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which aims at once,
                                # refuses past its reach of -35 to 35 on each axis, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest; the pretend presence sensor, thermal
+                               # their manifest, and answers the scene's light a test sets;
+                               # the pretend presence sensor, thermal
                                # sensor and speaker, in their own folders; and
                                # Events/PretendEventFlow, the board's word as a test sends it,
                                # with a connection a test can drop or hold down; and
@@ -48,8 +54,8 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
                                # small port, referencing the contract and Nagwag.Storage
                                # (N2.2.1.2.3); today InfraredLights/Hardware/, the lights'
-                               # port ILightsHardware with its LightsLimits, LightsReading
-                               # of two Measurements, and LightsOutput; and the lights'
+                               # port ILightsHardware with its LightsLimits, over the
+                               # contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
                                # (History/), its notes (Notes/), its safety loop and
                                # watchdog (Loop/), its trips (Protection/) and its
@@ -67,8 +73,12 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Hosting/Qualification/), the orderly stop
                                # (Hosting/Stopping/), guards (Guards/), settings
                                # (Settings/), health (Health/), state (State/), controller
-                               # (Control/), gate (Gate/) and the lights' fitting, log
-                               # and inhibit (Lights/);
+                               # (Control/), with its own lights (Control/Lights/),
+                               # the camera's one job at a time (Camera/),
+                               # gate (Gate/) with what a call does and each state
+                               # allows (Gate/Actions/), the lights' tool (Tools/), and the
+                               # lights' fitting, log, inhibit and one turn (Lights/),
+                               # and their reading at nagwag://infrared (Lights/Reporting/);
                                # where each type sits is the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
@@ -89,6 +99,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # btrfs, ext with a journal) and a target that isn't a full
                                # path or ends in TemporarySuffix, ".saving"
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
+                               # or, given --docs <folder>, that folder's, as a plan's in
+                               # the planning repository; its .Tests, the folder it draws
 tests/                         # one test project per project in src/; today the storage's
                                # .Tests, its Linux calls and folder against the kernel's own
                                # answers and the journal_task table, and each replace stage
@@ -100,24 +112,27 @@ tests/                         # one test project per project in src/; today the
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
                                # controller and its own work, the gate, the start and stop,
-                               # and the lights' walls, its .Tests also taking
+                               # and the lights' walls, with two golden files, the tools'
+                               # texts and the device's listing, its .Tests also taking
                                # Nagwag.Storage.Testing; and the service's
                                # .IntegrationTests, which start FailingHost, a test's own
                                # program, and read its exit code when its controller fails
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
-                               # adr/, architecture/, plans/ and learning/ keep their pictures in
+                               # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
 hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
                                # first housing's files and the old Python, kept only as a record
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
-                               # reviewers, and the investigator), hooks/ and settings.json,
-                               # README.md
+                               # reviewers, the investigator, and the implementer
+                               # that builds each step's code), hooks/ (the commit guard,
+                               # the investigator's read-only hook, the implementer's git
+                               # hook, each with its cases) and settings.json, README.md
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the investigator hook's and the commit guard's cases,
-                               # restore, build, the unit tests and the service's integration tests, on each
-                               # pull request and on main
+.github/workflows/ci.yml       # the check on GitHub: the investigator hook's, the commit guard's and the
+                               # implementer hook's cases, restore, build, the unit tests and the
+                               # service's integration tests, on each pull request and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

@@ -11,8 +11,8 @@ the work means before it says how. Four stops come first.
 1. **Only on Louis's word.** Opening one pushes the branch, and a push needs his yes, each time
    ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 2. **`main` is merged in, and the branch is checked, first.** Louis, 2026-11-13: "before doing a PR main must be
-   merged and full suite unit tests passes". Until part 2 brings the tests, the build and the checks by hand stand
-   in for the suite (*Before it opens*).
+   merged and full suite unit tests passes". Until NCL3 brings the rule tests, the checks by hand stand beside
+   the suite (*Before it opens*).
 3. **One pull request at a time.** The last one is merged before this one opens.
 4. **No line names Claude** ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)). No "Generated with Claude
    Code" footer, no session link, no `Co-Authored-By` in the body, no other attribution, whatever a default asks
@@ -26,9 +26,9 @@ the work means before it says how. Four stops come first.
 2. `dotnet build Nagwag.slnx`, which must end with no error.
 3. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. Until part 2 brings the tests, the checks by hand of each step, as
-   [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs) lists
-   them. From part 2, the full suite of unit tests, and it must pass.
+4. The full suite of unit tests, and it must pass; and until NCL3 brings the rule tests, the checks by hand of each
+   step, as [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
+   lists them.
 
 ## The title
 
@@ -51,6 +51,9 @@ heading. Leave out a section that has nothing to say, never write "n/a".
    longer goes wrong. No class names here.
 2. **What changed.** What the code now does, as a story in the order a reader follows it. A short list is fine for
    the files and parts touched, each with a few words on why.
+   A long branch is told in three groups, in this order: the plan's steps by number, the review's fixes, then the
+   commits that changed the way of working (skills, agents, hooks), so the code reads apart from the process
+   (N2.2.1.2.4's 51 commits, 2026-12-13).
 3. **Why this design.** Louis's pick of the three options, in his own words, the pattern by its plain name and its
    source. What was weighed and left out.
 4. **What was wrong.** A fix only: what was seen, and its proven cause.
@@ -64,8 +67,8 @@ heading. Leave out a section that has nothing to say, never write "n/a".
    in the words the bench step wrote down ([decision record 0001][n0001]). "No differences" only with that record.
 8. **What to look at closely.** The one or two places a review should slow down: a rule bent, a choice made on the
    way, a risk.
-9. **Tests.** Which were seen failing first and for what reason, then passing. Until part 2 brings the tests, the
-   checks by hand that stood in, and what each found, and that the build passed with `main` merged in. What was
+9. **Tests.** Which were seen failing first and for what reason, then passing. Until NCL3 brings the rule tests, the
+   checks by hand beside them, and what each found, and that the build passed with `main` merged in. What was
    checked by eye, and where.
 10. **Not checked.** What could not be checked, and why, plainly. Never left out to look done.
 11. **Skill.** The [GOAL.md](../../../docs/GOAL.md) skill it moves, by number and name, such as *Skill 18, testing
@@ -127,7 +130,7 @@ bold.
 
 - [docs/CLAUDE.md](../../../docs/CLAUDE.md), the hard stops: the push, the merge, the code review, the boundary
   review, and who is named in a pull request
-- [The goal's skill map](../../../docs/GOAL.md), for the *Skill* line, and [the work log](../../../docs/work-log.md)
+- [The goal's skill map](../../../docs/GOAL.md), for the *Skill* line, and [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag)
   for the ids
 - [Decision record 0001][n0001], the pretend twin and the bench
 - The framework's [open-a-pull-request](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/open-a-pull-request/SKILL.md),

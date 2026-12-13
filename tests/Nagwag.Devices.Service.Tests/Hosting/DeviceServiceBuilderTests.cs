@@ -155,11 +155,11 @@ public class DeviceServiceBuilderTests
     }
 
     /// <summary>
-    /// A complete camera serves the six tools of its parts, its pictures' address as a template, and its health as
-    /// the one resource listed.
+    /// A camera given no lights serves the six tools of its other parts, its pictures' address as a template and its
+    /// health as the one resource listed; neither the lights' tool nor their reading is offered.
     /// </summary>
     [Test]
-    public async Task ACompleteCamera_ListsItsSixTools_ItsPictures_AndItsHealth()
+    public async Task ACameraWithNoLights_ListsItsSixTools_ItsPictures_AndItsHealth()
     {
         await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
 

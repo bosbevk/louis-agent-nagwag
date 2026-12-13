@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.Hosting.Fakes;
 using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Guards.Startup;

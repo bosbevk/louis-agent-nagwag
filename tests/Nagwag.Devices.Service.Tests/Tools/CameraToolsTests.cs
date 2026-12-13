@@ -9,12 +9,12 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
-using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -157,20 +157,22 @@ public class CameraToolsTests(AimAxis axis)
         });
     }
 
-    /// <summary>A move no gate let in is refused, saying so, and the camera is never asked to move.</summary>
+    /// <summary>
+    /// A move that reaches its tool with no ticket from the gate is the device's own defect: the caller reads the
+    /// gate's one fixed failure, the gate logs why, and the camera is never asked to move.
+    /// </summary>
     [Test]
-    public async Task AMoveWithNoTicket_IsRefused_AndTheHeadStaysPut()
+    public async Task AMoveWithNoTicket_IsTheDevicesDefect_AndTheHeadStaysPut()
     {
         var camera = new PretendCamera();
-        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera));
-        var notAdmitted = new NotAdmittedHoles(Tool.Wire());
+        using var gate = new TicketLosingGate();
+        await using var mcp = await InMemoryMcp.StartAsync(ToolsFor(camera), [], filters: gate.Filters);
 
         var result = await MoveAsync(mcp.Client, 20);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotAdmitted, notAdmitted)));
+            gate.AssertFailedWithNoTicket(Tool, result);
             Assert.That(camera.Aim, Is.EqualTo(AimAngles.Home));
         });
     }
@@ -354,6 +356,37 @@ public class CameraToolsTests(AimAxis axis)
         {
             Assert.That(TextOf(next), Is.EqualTo(Answered(Facing(20))));
             Assert.That(camera.Aim, Is.EqualTo(Facing(20)));
+        });
+    }
+
+    /// <summary>
+    /// A move under way when the camera leaves the state it was let in under is stopped at the head, though its
+    /// caller never cancelled: the head stops where it reached, the call answers an error, and the camera is free for
+    /// the next move.
+    /// </summary>
+    [Test]
+    public async Task AMoveUnderWay_StopsWhereItReached_WhenItsStateEnds()
+    {
+        var camera = new HeldCamera(stopsAt: Facing(12));
+        await using var mcp = await ServedAsync(camera);
+        // Called with no timeout of its own, since the test waits its patience for the stop before it lets go.
+        var arguments = new Dictionary<string, object?> { ["degrees"] = 30 };
+        var move = mcp.Client.CallToolAsync(Tool.Wire(), arguments).AsTask();
+        await camera.Turning.WaitAsync(Patience);
+
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var stopped = await Task.WhenAny(camera.Cancelled, Task.Delay(Patience)) == camera.Cancelled;
+        camera.LetGo();
+        var result = await move;
+        var reached = camera.Aim;
+
+        var next = await MoveAsync(mcp.Client, 20);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The state ended, and the head kept turning.");
+            Assert.That(reached, Is.EqualTo(Facing(12)));
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(next), Is.EqualTo(Answered(Facing(20))));
         });
     }
 

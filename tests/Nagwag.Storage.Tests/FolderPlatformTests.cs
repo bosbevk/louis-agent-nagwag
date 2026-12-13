@@ -5,10 +5,12 @@ namespace Nagwag.Storage.Tests;
 
 /// <summary>
 /// The fake can fail one chosen call of a kind, the n-th from now, and only that one, so a test can let some saves
-/// through and fail the one it means.
+/// through and fail the one it means; and it holds one writer at a time, until that writer has moved on.
 /// </summary>
 public sealed class FolderPlatformTests
 {
+    private static readonly TimeSpan HoldWait = TimeSpan.FromSeconds(10);
+
     private string _folder = "";
     private FolderPlatform _platform = null!;
 
@@ -27,6 +29,72 @@ public sealed class FolderPlatformTests
     {
         _platform.Dispose();
         Directory.Delete(_folder, recursive: true);
+    }
+
+    /// <summary>
+    /// A second hold while the first is still waiting to be reached is refused, and the first still holds the next
+    /// writer.
+    /// </summary>
+    [Test]
+    public void ASecondHoldBeforeTheFirstIsReached_IsRefused()
+    {
+        _platform.HoldAt(FolderCall.Rename);
+
+        var refused = Refused(() => _platform.HoldAt(FolderCall.Rename));
+
+        var writer = StartWriter();
+        var held = _platform.WaitUntilHeld(HoldWait);
+        _platform.Release();
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused, Is.TypeOf<InvalidOperationException>());
+            Assert.That(held, Is.True);
+            Assert.That(writer.Wait(HoldWait), Is.True);
+        });
+    }
+
+    /// <summary>A second hold while a writer waits at the first is refused.</summary>
+    [Test]
+    public void ASecondHoldWhileAWriterIsHeld_IsRefused()
+    {
+        _platform.HoldAt(FolderCall.Rename);
+        var writer = StartWriter();
+        var held = _platform.WaitUntilHeld(HoldWait);
+
+        var refused = Refused(() => _platform.HoldAt(FolderCall.Rename));
+
+        _platform.Release();
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(refused, Is.TypeOf<InvalidOperationException>());
+            Assert.That(writer.Wait(HoldWait), Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Once the held writer has been let go and has returned, a new hold is taken, and holds the next one.
+    /// </summary>
+    [Test]
+    public void AHoldAfterTheHeldWriterReturned_IsTaken_AndHoldsTheNext()
+    {
+        _platform.HoldAt(FolderCall.Rename);
+        var first = StartWriter();
+        _platform.WaitUntilHeld(HoldWait);
+        _platform.Release();
+        Assert.That(first.Wait(HoldWait), Is.True);
+
+        var refused = Refused(() => _platform.HoldAt(FolderCall.Rename));
+
+        var second = StartWriter();
+        var held = _platform.WaitUntilHeld(HoldWait);
+        _platform.Release();
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused, Is.Null);
+            Assert.That(held, Is.True);
+            Assert.That(second.Wait(HoldWait), Is.True);
+        });
     }
 
     /// <summary>
@@ -107,4 +175,27 @@ public sealed class FolderPlatformTests
     public void ACountBelowOne_IsRefused() =>
         Assert.That(() => _platform.FailAt(FolderCall.Write, 0),
             Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("nth"));
+
+    /// <summary>A writer replacing a file in the folder, on a thread of its own, so a hold can stop it.</summary>
+    private Task StartWriter()
+    {
+        var target = Path.Combine(_folder, "history");
+        return Task.Run(() => _platform.CreateWriter().Replace(target, "held"u8));
+    }
+
+    /// <summary>
+    /// What this call threw, if anything, kept rather than thrown, so a test lets its writer go before it asserts.
+    /// </summary>
+    private static Exception? Refused(Action call)
+    {
+        try
+        {
+            call();
+            return null;
+        }
+        catch (Exception refusal)
+        {
+            return refusal;
+        }
+    }
 }

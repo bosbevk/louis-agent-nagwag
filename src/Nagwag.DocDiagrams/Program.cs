@@ -4,28 +4,34 @@ using Nagwag.DocDiagrams;
 using Nagwag.DocDiagrams.Messages;
 using Nagwag.DocDiagrams.Messages.Holes;
 
-// Draws every picture in Nagwag's docs: each docs/**/diagrams/*.json becomes the SVG beside it, written only when it
-// changed. Run it after changing a picture's JSON, and commit what it writes; --check writes nothing and fails naming
-// each stale picture, so a review can see that every SVG is what its JSON draws.
+// Draws every picture in Nagwag's docs by default: each docs/**/diagrams/*.json becomes the SVG beside it, written
+// only when it changed. Run it after changing a picture's JSON, and commit what it writes; --check writes nothing and
+// fails naming each stale picture, so a review can see that every SVG is what its JSON draws.
 //
-//   dotnet run --project src/Nagwag.DocDiagrams [-- --check]
-const string solutionFile = "Nagwag.slnx", checkOption = "--check";
+// With --docs <folder> it draws that folder instead, and names its pictures from the folder's parent.
+//
+//   dotnet run --project src/Nagwag.DocDiagrams [-- [--docs <folder>] [--check]]
+const string checkOption = "--check";
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 bool check = args.Contains(checkOption);
-string? repoRoot = FindRepoRoot();
-if (repoRoot is null)
+DrawnFolder drawn;
+try
 {
-    var noSolution = new NoSolutionHoles(Directory.GetCurrentDirectory(), solutionFile);
-    Console.Error.WriteLine(MessageText.Format(DocDiagramsUserText.NoSolution, noSolution));
+    drawn = DrawnFolder.From(args, Directory.GetCurrentDirectory());
+}
+// A refused argument, or no repository above, says why on the errors and fails the run.
+catch (ArgumentException ex)
+{
+    Console.Error.WriteLine(ex.Message);
     return 1;
 }
 
 var counts = Enum.GetValues<SyncOutcome>().ToDictionary(outcome => outcome, _ => 0);
 int failed = 0;
-foreach (string json in DiagramSync.Find(Path.Combine(repoRoot, DiagramSync.DocsFolder)))
+foreach (string json in DiagramSync.Find(drawn.Docs))
 {
-    string relative = Path.GetRelativePath(repoRoot, json).Replace('\\', '/');
+    string relative = Path.GetRelativePath(drawn.Root, json).Replace('\\', '/');
     try
     {
         var outcome = DiagramSync.Sync(json, check);
@@ -61,15 +67,4 @@ static void Report(SyncOutcome outcome, string relative)
 
     var stale = new StaleHoles(svg);
     Console.Error.WriteLine(MessageText.Format(DocDiagramsUserText.Stale, stale));
-}
-
-// The folder holding Nagwag's solution, found upward from where the tool runs, or null past the drive's root.
-static string? FindRepoRoot()
-{
-    for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir is not null; dir = dir.Parent)
-    {
-        if (File.Exists(Path.Combine(dir.FullName, solutionFile))) return dir.FullName;
-    }
-
-    return null;
 }

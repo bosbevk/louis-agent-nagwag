@@ -87,8 +87,9 @@ internal static class HealthLines
     /// </summary>
     public static string CheckAnsweredSetup(IReadOnlyCollection<DevicePart> parts, PartHealth claim)
     {
+        // A setup claim is never ok, and the contract gives every part that isn't ok its reason.
         var answered = new HealthCheckAnsweredSetupHoles(
-            Named(parts), claim.Part.Wire(), claim.Condition.Wire(), claim.Reason?.Wire());
+            Named(parts), claim.Part.Wire(), claim.Condition.Wire(), claim.Reason!.Value.Wire());
         return MessageText.Format(HealthCheckMessage.HealthCheckAnsweredSetup, answered);
     }
 

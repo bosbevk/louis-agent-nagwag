@@ -51,4 +51,8 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
     /// <summary>It takes no pictures: only its aims are under test.</summary>
     public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
         Task.FromException<CameraFrame>(new NotSupportedException());
+
+    /// <summary>It judges no scene: only its aims are under test.</summary>
+    public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>
+        Task.FromException<SceneLight>(new NotSupportedException());
 }

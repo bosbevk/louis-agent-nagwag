@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. FlowReader opens the event flow and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails with no part at fault is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. With lights fitted, ControllerActions also starts ControllerLights' work as Watching and Verification begin, watched the same way: Watching switches the lights off through LightsTurn, and Verification asks the register what the lights' on needs, reads the output back and, through SceneReads, the scene once, and switches on only on dark, its read-back and its on held back inside the turn after a caller's switch in that Verification. FlowReader opens the event flow and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails with no part at fault is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -57,9 +57,42 @@
           "+CheckedRevision",
           "+EnterAsync(state, ticket, token)",
           "  Boot checks every part",
-          "+StartTimer(state, ticket, token)",
-          "  Recovery's clear period, for the",
-          "  controller to watch"
+          "+StartEntryTask(state, ticket, token)",
+          "  Recovery's clear period, or the lights'",
+          "  work, for the controller to watch"
+        ]
+      },
+      {
+        "id": "lights",
+        "name": "ControllerLights",
+        "kind": "class",
+        "members": [
+          "+Enter(state, ticket, token)",
+          "  Watching: off, on the stop alone",
+          "  Verification: the register's check, the",
+          "  read-back, the scene once, on only on dark",
+          "  each state's work chained after the last"
+        ]
+      },
+      {
+        "id": "scenes",
+        "name": "SceneReads",
+        "kind": "class",
+        "members": [
+          "+ReadAsync(ticket, token)",
+          "  takes the camera once it is free, and",
+          "  frees it and reports once at the read's end"
+        ]
+      },
+      {
+        "id": "lightsTurn",
+        "name": "LightsTurn",
+        "kind": "class",
+        "members": [
+          "+SwitchAsync(requester, output, ticket, token)",
+          "+TryTurnOnAsync(ticket, token)",
+          "+TryReadOutputAsync(ticket, token)",
+          "  held back after a caller's switch"
         ]
       },
       {
@@ -178,6 +211,10 @@
       { "from": "input", "to": "change", "kind": "holds" },
       { "from": "actions", "to": "queue", "kind": "uses" },
       { "from": "actions", "to": "options", "kind": "uses" },
+      { "from": "actions", "to": "lights", "kind": "holds" },
+      { "from": "lights", "to": "scenes", "kind": "uses" },
+      { "from": "lights", "to": "lightsTurn", "kind": "uses" },
+      { "from": "lights", "to": "said", "kind": "uses" },
       { "from": "sampler", "to": "queue", "kind": "uses" },
       { "from": "sampler", "to": "evidence", "kind": "uses" },
       { "from": "sampler", "to": "edges", "kind": "creates" },

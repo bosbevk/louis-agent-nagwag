@@ -8,8 +8,9 @@ Loaded when a file in a test project is read or edited: under `tests/`, which ho
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. The C#
 rules in `csharp.md` apply to a test too.
 
-The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes, the table of golden files,
-and how a test project is added. This file holds the rules, and names the part of that guide for each.
+The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
+added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
+one is written again, are in [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 
 ## What every test is
 
@@ -26,12 +27,12 @@ and how a test project is added. This file holds the rules, and names the part o
 - **In an integration project when it leaves its process.** A test that starts a process, opens Mongo or needs a
   tool lives in the project's `.IntegrationTests` project, and its class is `[Category("Integration")]`. The
   framework's `IntegrationTestsAreMarkedTests` and `IntegrationPlacementTests` hold it there; here it is checked by
-  hand in each review until part 2 brings the tests.
+  hand in each review until NCL3, the rule tests, brings it.
 - **No test project references another.** The framework's `ProjectReferenceTests` holds it there; here it is
-  checked by hand in each review until part 2 brings the tests.
+  checked by hand in each review until NCL3, the rule tests, brings it.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
-  as `Nagwag.Storage.Testing`, the durable write's fake, is referenced, or as the framework's `LouisAgent.Testing`.
+  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
@@ -49,9 +50,10 @@ and how a test project is added. This file holds the rules, and names the part o
 
 ## Golden files, and the rule tests
 
-- **What the model reads is pinned to a golden file.** A deliberate change regenerates the file, and how one is
-  regenerated here is settled in the part that adds the first. Its diff is read before the commit: the diff is the
-  review of the change (*Regenerate a golden file*).
+- **What the model reads is pinned to a golden file.** A deliberate change regenerates the file, by running its
+  tests with `LOUIS_UPDATE_GOLDEN=1`. In PowerShell, clear the variable after the run. Its diff is read before the
+  commit: the diff is the review of the change. The commands are in Nagwag's
+  [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A rule test that fails means the change broke a rule.** Fix the change, not the test. Never add a file to a
   ratchet list to get green (*Keep the rule tests green*).
 

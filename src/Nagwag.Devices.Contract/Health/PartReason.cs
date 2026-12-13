@@ -40,7 +40,8 @@ public enum PartReason
     [WireName("over_current")] OverCurrent,
 
     /// <summary>
-    /// Its driver locked it out after repeated trips or lost evidence, until a person recommissions it.
+    /// Its driver locked it out: after repeated trips or lost evidence, until a person recommissions it, or by an
+    /// inhibit or a stop, which only a restart clears.
     /// </summary>
     [WireName("protection_lockout")] ProtectionLockout,
 

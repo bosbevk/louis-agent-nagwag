@@ -33,17 +33,19 @@ a kind you have not written in this session.
    - `classes`: the types of a project and how they relate.
 2. **Draw it.** `dotnet run --project src/Nagwag.DocDiagrams`, from anywhere in the repository. It draws every
    picture under `docs/` whose SVG differs from its JSON, names each one it writes, and names a JSON it can't
-   read with the reason.
+   read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
+   `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
+   which draws the folder it is given; `--check` works after it the same way.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
-   touches a picture, and in every review of one. Until part 2 brings the tests, this run by hand is the check.
+   touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
 
 ## The names an icon and a tone take
 
 The tool reads `icon` and `tone` as enums, so a name it doesn't hold stops the picture from being drawn ("can't be
 drawn: The diagram's file can't be read: The JSON value could not be converted to …DiagramIcon"). Pick from these, never from memory: `lock`, `orange`, `tool`,
-`check` and `list` look right and are refused.
+`eye`, `check` and `list` look right and are refused.
 
 | Field | The names |
 |---|---|
@@ -102,6 +104,9 @@ the doc had.
 - Every `icon` and `tone` is in the table above, and every box and arrow is one the code, the decision record or
   the plan it shows has.
 - The JSON and its SVG are both in the commit, and `-- --check` ends "0 stale, 0 that can't be drawn".
+- No line crosses another. The check catches a line through a box or a word on a line, never two lines crossing,
+  so look. Boxes that tie in a row keep their order in the JSON, so a crossing is usually fixed by swapping two
+  nodes there (N2.2.1.2.4's golden guide, 2026-12-13, whose fix loop crossed the line into commit).
 - The doc links the SVG with alt text, beside the part it explains, and no picture it had was lost.
 
 ## Handing it over

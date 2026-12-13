@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Nagwag.Devices.Contract.Time;
+
 namespace Nagwag.Devices.Contract.Camera;
 
 /// <summary>
@@ -24,5 +27,6 @@ public sealed record CameraFrame
     public ReadOnlyMemory<byte> Jpeg => _jpeg;
 
     /// <summary>The moment the camera took it.</summary>
+    [JsonConverter(typeof(UtcTimeConverter))]
     public DateTimeOffset TakenAtUtc { get; }
 }

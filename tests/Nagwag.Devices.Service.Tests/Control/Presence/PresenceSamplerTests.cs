@@ -56,10 +56,9 @@ public class PresenceSamplerTests
         await _rig.StartWatchingAsync();
         _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
 
-        _rig.Presence.Sense(Warmth());
-        await _rig.PassTimeUntilAsync(Detection, TimeSpan.FromSeconds(3));
+        var woken = await _rig.WakeAsync(Warmth());
 
-        Assert.That(_rig.Ledger.Driving, Is.Not.Null);
+        Assert.That(_rig.Ledger.Driving, Is.EqualTo(woken));
     }
 
     /// <summary>
@@ -191,8 +190,7 @@ public class PresenceSamplerTests
     public async Task Presence_NeverFinishesAnEvent_NorEndsTheAlert()
     {
         await _rig.StartWatchingAsync();
-        await _rig.SenseUntilAsync(Radar(4), Detection);
-        var visit = _rig.Ledger.Driving!.Value;
+        var visit = await _rig.WakeAsync(Radar(4));
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.DangerConfirmed));
         await _rig.UntilAsync(Alert);
 
@@ -212,8 +210,7 @@ public class PresenceSamplerTests
     private async Task ReachTrackingAsync()
     {
         await _rig.StartWatchingAsync();
-        await _rig.SenseUntilAsync(Radar(4), Detection);
-        var visit = _rig.Ledger.Driving!.Value;
+        var visit = await _rig.WakeAsync(Radar(4));
 
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Accepted));
         await _rig.UntilAsync(Verification);

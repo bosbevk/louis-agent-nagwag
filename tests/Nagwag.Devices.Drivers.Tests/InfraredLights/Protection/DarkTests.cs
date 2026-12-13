@@ -3,6 +3,7 @@ using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Storage.Testing;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Protection;
 
@@ -91,6 +92,27 @@ public sealed class DarkTests
     }
 
     /// <summary>
+    /// A leak that keeps flowing over three passes is found once: noted once and saved once, so no later pass reaches
+    /// the second save, which the folder would fail.
+    /// </summary>
+    [Test]
+    public async Task ALeakThatKeepsFlowing_IsNotedAndSavedOnce()
+    {
+        await DarkAgainAsync();
+        _bench.Platform.FailAt(FolderCall.Rename, nth: 2);
+        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+
+        await _bench.PassAsync(3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.LitWhileOff), Is.EqualTo(1));
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.SaveFailed));
+            Assert.That(_bench.SavedHistory().Lockout, Is.EqualTo(ProtectionCause.LitWhileOff));
+        });
+    }
+
+    /// <summary>
     /// Current above the dark limit is a fault on its own, so a read-back that fails in the same pass doesn't delay it.
     /// </summary>
     [Test]
@@ -111,14 +133,14 @@ public sealed class DarkTests
     }
 
     /// <summary>
-    /// A read-back that hangs is never joined by another: while it still hangs, each pass starts none, so read-backs
-    /// never pile up on hardware that doesn't answer.
+    /// A read-back that hangs is never joined by another: while it still hangs, each pass waits for it within a read's
+    /// deadline and starts none of its own, so read-backs never pile up on hardware that doesn't answer.
     /// </summary>
     [Test]
     public async Task AReadBackThatHangs_IsNeverJoinedByAnother()
     {
         var port = new BrokenPort(_bench.Hardware);
-        var driver = await DarkOverAsync(port);
+        await DarkOverAsync(port);
         var before = port.ReadOutputCalls;
         var held = _bench.Hardware.Hold(LightsCall.ReadOutput);
         _bench.Tick();
@@ -179,17 +201,16 @@ public sealed class DarkTests
 
         // The held pass finishes with the inhibit still broken, and the next one throws at its read, ending the loop.
         port.IsReadBroken = true;
-        _bench.Settle();
-        _bench.Tick();
+        await _bench.SettleAndTickAsync();
         await LightsBench.EventuallyAsync(() => port.BrokenReads > 0);
         port.IsInhibitBroken = false;
-        await LightsBench.EventuallyAsync(() =>
-        {
-            _bench.Tick();
-            return _bench.Hardware.IsInhibited;
-        });
 
-        Assert.That(_bench.Hardware.IsInhibited, Is.True);
+        // The throwing pass ran inside the last tick, so the loop has ended; one more tick leaves the stamp fresh,
+        // and only the ended loop can make the watchdog retry the owed inhibit.
+        _bench.Tick();
+        await LightsBench.EventuallyAsync(() => _bench.Hardware.IsInhibited);
+
+        Assert.That(port.BrokenReads, Is.EqualTo(1));
     }
 
     /// <summary>Current at the dark limit is a dark output's own, and changes nothing.</summary>
@@ -228,6 +249,42 @@ public sealed class DarkTests
     }
 
     /// <summary>
+    /// Sight lost by a failed read-back holds into the next pass until a read-back answers: while that pass's
+    /// read-back is still out, the lights stay unavailable for no response, with no inhibit.
+    /// </summary>
+    [Test]
+    public async Task SightLostByAReadBack_HoldsUntilAReadBackAnswers()
+    {
+        var driver = await DarkAgainAsync();
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+        await _bench.PassAsync();
+        var readBack = _bench.Hardware.Hold(LightsCall.ReadOutput);
+
+        _bench.Settle();
+        await readBack.Reached.WaitAsync(LightsBench.Wait);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+        });
+        readBack.Release();
+    }
+
+    /// <summary>
+    /// A run of failing read-backs short of the stale age notes monitoring lost once, not once a pass.
+    /// </summary>
+    [Test]
+    public async Task ARunOfFailingReadBacks_NotesMonitoringLostOnce()
+    {
+        await DarkAgainAsync();
+
+        await FailedReadBacksAsync(StalePeriods() - 1);
+
+        Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.MonitoringLost), Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// Read-backs that keep failing while the lights are dark, for longer than the stale age, assert the inhibit, so a
     /// bus that is really gone fails closed.
     /// </summary>
@@ -263,6 +320,49 @@ public sealed class DarkTests
         {
             Assert.That(_bench.Hardware.IsInhibited, Is.False);
             Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+        });
+    }
+
+    /// <summary>
+    /// The driver's limit: with the marker clear and the current unmeasured, a leak past the switch with the board past
+    /// the heat trip is held for the weather and nothing more, no inhibit and no lockout saved, since the output reads
+    /// back off and the leak's current can't be seen.
+    /// </summary>
+    [Test]
+    public async Task ALeakWithTheCurrentUnmeasured_AndTheBoardPastTheHeatTrip_IsNotInhibited()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Warm(PretendLightsHardware.ProvisionalLimits.HeatTripCelsius + 10);
+
+        await _bench.PassAsync(2);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+            Assert.That(_bench.SavedHistory().Lockout, Is.Null);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.Overheated));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.AmbientHold));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.CurrentUnmeasured));
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.LitWhileOff));
+        });
+    }
+
+    /// <summary>A dark check that lost its sight shows no response above the current unmeasured.</summary>
+    [Test]
+    public async Task ALostSight_ShowsAboveTheCurrentUnmeasured()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+
+        await _bench.PassAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.CurrentUnmeasured));
         });
     }
 

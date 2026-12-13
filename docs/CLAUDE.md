@@ -4,17 +4,17 @@
 
 Nagwag is a night watcher a home, a farm or a business can trust: hardware and software built on the louis-agent
 framework. Louis is a software engineer learning to become an AI engineer, and Nagwag is where the framework meets
-the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](plans/nagwag-plan.md).
+the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md).
 
 1. **Louis drives the code.** Implement only what Louis asks for, one step at a time; planning, reviews and learning
    write-ups happen in the Claude project, so don't start the next part on your own.
 2. **Small steps, small parts.** Each step is one commit with its test, small enough to review in about ten
    minutes. A part holds at most about ten steps; anything bigger is a parent with dotted children (`N4.1`), each
    its own plan, branch, pull request to `main`, done-when and write-up, so `main` moves every few days.
-3. **Plan first, and keep the plan.** Before the first step, the plan Louis approved is saved to [plans/](plans/)
-   and committed on its branch; it changes only under *Approved during the build*. Every plan names the model and
-   the effort for each kind of work (Louis, 5 December 2026). When the work is done the plan goes: its lasting parts
-   move to a decision record, a project doc or a write-up, and the file is deleted.
+3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
+   Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
+   Move lasting decisions into approved records, project docs or write-ups and mark the plan Done.
+
 4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
@@ -28,14 +28,19 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    the same change. A part is done when its done-when is met, its tests pass, its docs match the code and Louis has
    read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
    written down (his answer of 5 December 2026).
-9. **Source of truth:** [the work log](work-log.md) (what's next and what's done), [plans/](plans/) (how we're
-   building it now), [fixes/](fixes/README.md) (what broke and why), [projects/](projects/README.md) (how each
+9. **Source of truth.** [Nagwag planning](https://github.com/bosbevk/louis-planning/tree/main/nagwag) holds plans and history.
+   For N2.2.1.2.4 read [exposure](https://github.com/bosbevk/louis-planning/issues/26) and its parent plan.
+   Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
+   Git holds [projects/](projects/README.md) (how each
    project works), [architecture/](architecture/README.md) (how the whole is laid out) and [adr/](adr/README.md)
    (why). Update them rather than duplicating them.
 10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
-    written as asked, a part that doesn't fit), don't choose: put each finding to Louis on its own, with three
-    options, each with what it changes and what it costs, and the one you recommend and why. Wait for his pick.
+    written as asked, a part that doesn't fit), don't choose. First send each finding to the investigator
+    (`.claude/agents/investigator.md`) on its own, automatically, several side by side, whatever the work: a plan, a
+    step, a review (Louis, 2026-12-12: "you should always send it for investigation first automatically"). Then
+    put each to Louis on its own, from its answer, with three options, each with what it changes and what it costs,
+    and the one you recommend and why. Wait for his pick.
     A mechanical call (a local variable's name, a test's wording) is not a finding.
 11. **Look up the pattern, then give three options.** A design choice is never "your call" and never the first
     pattern that comes to mind: look up the patterns that fit, then put three options to Louis as rule 10 says, each
@@ -67,9 +72,10 @@ One step is one commit. These waits hold whether or not a skill is loaded.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
 
 **Which tests, and when.** Before a commit, run only the tests of what the step touched. Before a pull request,
-merge `main` into the branch first, and then the full suite of unit tests must pass. Until part 2 brings the
-first tests (Louis's pick, 5 December 2026), each step is checked by hand in its review, against the list in
-[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs).
+merge `main` into the branch first, and then the full suite of unit tests must pass. The rules no test holds yet
+are checked by hand in each review, against the list in
+[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), until NCL3, the rule
+tests, brings them.
 
 **In Rider, Rider's tools come first** ([the framework's ADR 0052](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md)).
 For any job a Rider tool covers (format, inspect, build, test, rename, find usages, symbol info, git status) use
@@ -133,8 +139,12 @@ Five more ways of working, in his words:
   plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
-- **Do the work yourself.** Louis, 2026-11-04: "do not pass on the work you do it". No build work is handed to another
-  agent unless he asks for one.
+- **A step's code is the implementer's; the rest is yours.** Louis, 2026-12-12: "you will never implement the code
+  but hand it off to the implementer". Each step's code goes to `.claude/agents/implementer.md`, always passing the
+  model and effort: the plan's *Which model does which work*; with none, Haiku low for a move, rename or setting,
+  Sonnet medium for a step the plan spells out, Opus high for a limit, a state's check, the gate, a driver's
+  protection, storage, concurrency, a boundary or a hard test, and Fable only on his word. You brief it, check its
+  diff, rerun the touched tests, and show the step; nothing else is handed on unless he asks.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
@@ -183,4 +193,4 @@ over from the framework, rewritten for Nagwag.
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---
-[Docs index](README.md) · [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)
+[Docs index](README.md) · [The plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md) · [Decisions](adr/README.md) · [Architecture](architecture/README.md)

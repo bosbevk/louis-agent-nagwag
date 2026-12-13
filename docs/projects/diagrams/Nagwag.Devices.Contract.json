@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Contract at a glance",
-  "caption": "A contracts library: what a device, the device service and the tests all agree on, referencing nothing of Nagwag's.",
+  "caption": "A contracts library: what a device, the device service and the tests all agree on, referencing nothing of Nagwag's, with every time on a wire written in UTC with a Z.",
   "cards": {
     "rows": [
       {
@@ -21,13 +21,13 @@
             "id": "tool",
             "icon": "tag",
             "title": "DeviceTool",
-            "text": "Five tools' names, as they travel."
+            "text": "Seven tools' names, as they travel."
           },
           {
             "id": "camera",
             "icon": "box",
             "title": "ICamera",
-            "text": "On an IAimMount within an AngleRange, and takes a CameraFrame it owns."
+            "text": "On an IAimMount within an AngleRange, takes a CameraFrame it owns, and judges the scene's light."
           },
           {
             "id": "presence",
@@ -46,6 +46,12 @@
             "icon": "message",
             "title": "ISpeaker",
             "text": "Says an utterance, and answers once it is silent."
+          },
+          {
+            "id": "lights",
+            "icon": "shield",
+            "title": "IInfraredLights",
+            "text": "On, off and read back, and the latest trusted reading, each number or not measured."
           },
           {
             "id": "health",
@@ -84,6 +90,7 @@
       { "from": "top", "to": "presence" },
       { "from": "top", "to": "thermal" },
       { "from": "top", "to": "speaker" },
+      { "from": "top", "to": "lights" },
       { "from": "top", "to": "health" }
     ]
   }

@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
@@ -21,13 +22,19 @@ using Nagwag.Devices.Service.Tests.Health.Fakes;
 namespace Nagwag.Devices.Service.Tests.Gate;
 
 /// <summary>
-/// A tool on the always-allowed list passes the gate whatever the camera's state and whatever its parts, as a stop
-/// must; the same tool off the list is held to both, and a name only like it gets nothing. The gate stands in front of
-/// a probe tool of that name, in Boot, with the thermal sensor not checked yet.
+/// A tool whose action is on the always-allowed list passes the gate whatever the camera's state and whatever its
+/// parts, as an off must; the same tool off the list is held to both, and a name only like it gets nothing. The gate
+/// stands in front of a probe tool of that name, in Boot, with the thermal sensor not checked yet.
 /// </summary>
 public class AlwaysAllowedTests
 {
     private const DeviceTool Probe = DeviceTool.ThermalGetHotspots;
+
+    /// <summary>The one action the probe's tool asks for.</summary>
+    private const DeviceAction ProbeAction = DeviceAction.ThermalGetHotspots;
+
+    /// <summary>Every action bound to its state's lease, so a change of state cuts off any call of them.</summary>
+    private static readonly IReadOnlySet<DeviceAction> EveryAction = Enum.GetValues<DeviceAction>().ToHashSet();
 
     private CameraStates _states = null!;
     private HealthRegister _register = null!;
@@ -53,7 +60,7 @@ public class AlwaysAllowedTests
     [Test]
     public async Task AToolAlwaysAllowed_IsLetIn_WhateverTheStateAndItsParts()
     {
-        var permissions = new CallPermissions(new HashSet<DeviceTool> { Probe });
+        var permissions = new CallPermissions(new HashSet<DeviceAction> { ProbeAction }, EveryAction);
         await using var mcp = await ServedAsync(permissions);
 
         var result = await mcp.Client.CallToolAsync(Probe.Wire());
@@ -90,7 +97,7 @@ public class AlwaysAllowedTests
     [TestCase(" thermal_get_hotspots ")]
     public async Task ANameOnlyLikeTheTools_IsRefusedAsNoTool(string name)
     {
-        var permissions = new CallPermissions(new HashSet<DeviceTool> { Probe });
+        var permissions = new CallPermissions(new HashSet<DeviceAction> { ProbeAction }, EveryAction);
         await using var mcp = await ServedAsync(permissions);
         var notATool = new NotAToolHoles(name);
 
@@ -99,7 +106,7 @@ public class AlwaysAllowedTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateMessage.NotATool, notATool)));
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.NotATool, notATool)));
             Assert.That(_reached, Is.False);
         });
     }
@@ -113,11 +120,12 @@ public class AlwaysAllowedTests
     public async Task AFailureWhileDeciding_IsAnsweredWithTheGatesFixedFailure()
     {
         var broken = new InvalidOperationException("lost /dev/i2c-1\r\nfail: forged line");
-        await using var mcp = await ServedAsync(new CallPermissions(new BrokenToolList(broken)));
+        var brokenPermissions = new CallPermissions(new BrokenActionList(broken), EveryAction);
+        await using var mcp = await ServedAsync(brokenPermissions);
 
         var result = await mcp.Client.CallToolAsync(Probe.Wire());
 
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateMessage.ToolFailed)}";
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         var failed = new AdmissionFailedHoles(Probe.Wire(), DiagnosticText.From(broken));
         Assert.Multiple(() =>
         {
@@ -125,10 +133,7 @@ public class AlwaysAllowedTests
             Assert.That(TextOf(result), Is.EqualTo(expected));
             Assert.That(_reached, Is.False);
             Assert.That(_log.Lines,
-                Is.EqualTo(new[]
-                {
-                    (LogLevel.Warning, MessageText.Format(GateLogMessage.AdmissionFailed, failed))
-                }));
+                Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Format(GateLogMessage.AdmissionFailed, failed)) }));
         });
     }
 

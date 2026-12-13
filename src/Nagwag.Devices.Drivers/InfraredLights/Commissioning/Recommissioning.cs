@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
@@ -7,12 +8,15 @@ using Nagwag.Storage.Failures;
 namespace Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 
 /// <summary>
-/// A person's reset of the lights' protection, under the driver's turn and in a fixed order: the output off, the
-/// hardware checked safe, the old history kept in an audit file, a new generation saved, and only then every lockout
-/// cleared. From an empty folder it is installation, after the same check. It never lights the LEDs.
+/// A person's reset of the lights' protection, which clears every lockout only once the hardware is checked safe and
+/// a new history is saved. From an empty folder it is installation, and it never lights the LEDs.
 /// </summary>
 internal sealed class Recommissioning(
-    ILightsHardware hardware, LightsSwitch lightsSwitch, HistoryStore store, ProtectionState state, TimeProvider time)
+    ILightsHardware hardware,
+    LightsSwitch lightsSwitch,
+    HistoryStore store,
+    ProtectionState state,
+    TimeProvider time)
 {
     /// <summary>Recommissions, or installs, and answers what it came to, noting it.</summary>
     public async Task<RecommissioningAnswer> RunAsync(List<ProtectionNote> notes, CancellationToken cancellationToken)

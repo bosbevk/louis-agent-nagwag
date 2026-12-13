@@ -14,4 +14,11 @@ public interface ICamera : IAimMount
     /// only once the motor has stopped.
     /// </summary>
     Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge answers
+    /// <see cref="SceneLight.Unknown"/>, never an exception; only a module that can't give a frame fails, as a
+    /// capture does.
+    /// </summary>
+    Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken);
 }

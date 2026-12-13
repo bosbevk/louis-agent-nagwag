@@ -40,11 +40,14 @@ internal sealed class CameraController(
 {
     private readonly Lock _gate = new();
 
-    /// <summary>The timers its states started that haven't been seen to end well, watched beside its parts.</summary>
-    private readonly List<Task> _timers = [];
+    /// <summary>
+    /// The entry tasks its states started, a clear period or the lights' work, that haven't been seen to end well,
+    /// watched beside its parts.
+    /// </summary>
+    private readonly List<Task> _entryTasks = [];
 
-    /// <summary>Says a timer was added since the watched ones were last taken.</summary>
-    private TaskCompletionSource _timerAdded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>Says an entry task was added since the watched ones were last taken.</summary>
+    private TaskCompletionSource _entryTaskAdded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>The newest health revision the controller has read, so an older one heard later is old news.</summary>
     private long _newestRevision;
@@ -78,7 +81,7 @@ internal sealed class CameraController(
 
     /// <summary>
     /// Samples the sensors, reads the event flow and reads the queue, side by side, until the service stops, and
-    /// watches every timer a state starts beside them. One that fails stops the others, and its failure ends the
+    /// watches every entry task a state starts beside them. One that fails stops the others, and its failure ends the
     /// controller.
     /// </summary>
     private async Task RunAsync(CancellationToken stoppingToken)
@@ -90,43 +93,44 @@ internal sealed class CameraController(
             [sampler.RunAsync(running.Token), flow.RunAsync(running.Token), ReadQueueAsync(running.Token)];
         while (parts.Count > 0)
         {
-            // A timer added while this waits wakes it, so its failure is seen even while the queue waits for input.
-            var (timers, added) = WatchedTimers();
-            var ended = await Task.WhenAny([.. parts, .. timers, added]);
+            // An entry task added while this waits wakes it, so its failure is seen even while the queue waits for
+            // input.
+            var (entryTasks, added) = WatchedEntryTasks();
+            var ended = await Task.WhenAny([.. parts, .. entryTasks, added]);
             parts.Remove(ended);
             if (!ended.IsFaulted)
                 continue;
 
             await running.CancelAsync();
-            await Task.WhenAll([.. parts, .. WatchedTimers().Timers])
+            await Task.WhenAll([.. parts, .. WatchedEntryTasks().EntryTasks])
                 .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             await ended;
         }
 
-        await Task.WhenAll(WatchedTimers().Timers);
+        await Task.WhenAll(WatchedEntryTasks().EntryTasks);
     }
 
-    /// <summary>Hands a timer a state started to the controller to watch.</summary>
-    private void Watch(Task timer)
+    /// <summary>Hands an entry task a state started to the controller to watch.</summary>
+    private void Watch(Task entryTask)
     {
         lock (_gate)
         {
-            _timers.Add(timer);
-            _timerAdded.TrySetResult();
+            _entryTasks.Add(entryTask);
+            _entryTaskAdded.TrySetResult();
         }
     }
 
     /// <summary>
-    /// The timers still to watch, those that ended well let go, and the signal of the next one added.
+    /// The entry tasks still to watch, those that ended well let go, and the signal of the next one added.
     /// </summary>
-    private (Task[] Timers, Task Added) WatchedTimers()
+    private (Task[] EntryTasks, Task Added) WatchedEntryTasks()
     {
         lock (_gate)
         {
-            _timers.RemoveAll(timer => timer.IsCompletedSuccessfully);
-            if (_timerAdded.Task.IsCompleted)
-                _timerAdded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            return ([.. _timers], _timerAdded.Task);
+            _entryTasks.RemoveAll(entryTask => entryTask.IsCompletedSuccessfully);
+            if (_entryTaskAdded.Task.IsCompleted)
+                _entryTaskAdded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return ([.. _entryTasks], _entryTaskAdded.Task);
         }
     }
 
@@ -220,7 +224,7 @@ internal sealed class CameraController(
             return;
 
         await actions.EnterAsync(transition.To, ticket, cancellationToken);
-        Watch(actions.StartTimer(transition.To, ticket, cancellationToken));
+        Watch(actions.StartEntryTask(transition.To, ticket, cancellationToken));
         if (states.Ticket.Generation == ticket.Generation)
             ongoing.Start(transition.To, ticket, cancellationToken);
     }

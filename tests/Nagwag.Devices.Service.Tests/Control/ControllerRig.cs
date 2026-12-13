@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
@@ -8,19 +9,22 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control.Lights;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
-using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Control;
 
@@ -63,11 +67,15 @@ internal sealed class ControllerRig : IAsyncDisposable
     {
     }
 
-    /// <summary>The controller and everything it reads, on this camera and this clock, not yet started.</summary>
-    private ControllerRig(ICamera camera, FakeTimeProvider clock)
+    /// <summary>
+    /// The controller and everything it reads, on this camera and this clock, with these lights or none, not yet
+    /// started.
+    /// </summary>
+    private ControllerRig(ICamera camera, FakeTimeProvider clock, RigLights? lights = null)
     {
         Clock = clock;
         Camera = camera;
+        Lights = lights;
         States = new CameraStates(Clock);
         Work = new CameraWork(States);
         _frames = new FrameStore(FrameLimits.Default, Clock);
@@ -77,7 +85,8 @@ internal sealed class ControllerRig : IAsyncDisposable
             new(camera, [DevicePart.CameraModule, DevicePart.HeadPosition]),
             new(_frames, [DevicePart.FrameStore]),
             new(Presence, [DevicePart.Radar, DevicePart.HeatSensor]),
-            new(new PretendSpeaker(), [DevicePart.Speaker])
+            new(new PretendSpeaker(), [DevicePart.Speaker]),
+            .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
         Ledger = new EventLedger(Area, new ClosedRequests(), NullLogger<EventLedger>.Instance);
@@ -90,7 +99,16 @@ internal sealed class ControllerRig : IAsyncDisposable
         var sweep = new Sweep(head, range, options, Clock);
         var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
-        var actions = new ControllerActions(Register, Queue, options, Clock);
+        // The lights, when fitted, are reached only through their one turn, and the scene through the camera's work.
+        ControllerLights? controllerLights = null;
+        if (lights is not null)
+        {
+            Turn = new LightsTurn(lights.Driver, calls, States, TurnLogger);
+            var scenes = new SceneReads(camera, Work, calls, ScenesLogger);
+            controllerLights = new ControllerLights(Turn, scenes, Register, LightsLogger);
+        }
+
+        var actions = new ControllerActions(Register, Queue, options, Clock, controllerLights);
         var evidence = new PresenceEvidence(Register);
         var sampler =
             new PresenceSampler(Presence, evidence, calls, Register, States, Queue, options, Clock, SamplerLogger);
@@ -98,6 +116,32 @@ internal sealed class ControllerRig : IAsyncDisposable
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, reader, Logger);
     }
+
+    /// <summary>
+    /// The controller and everything it reads on this camera, or the pretend one, fitted with lights qualified on the
+    /// rig's clock, ok or locked out, not yet started.
+    /// </summary>
+    public static async Task<ControllerRig> WithLightsAsync(ICamera? camera = null, bool lockedOut = false)
+    {
+        var clock = new FakeTimeProvider(NineAtNight);
+        var lights = await RigLights.QualifiedAsync(clock, lockedOut);
+        return new ControllerRig(camera ?? new PretendCamera(), clock, lights);
+    }
+
+    /// <summary>The lights fitted, or none.</summary>
+    public RigLights? Lights { get; }
+
+    /// <summary>The lights' one turn, when lights are fitted.</summary>
+    public LightsTurn? Turn { get; }
+
+    /// <summary>What the lights' turn logged.</summary>
+    public RecordingLogger<LightsTurn> TurnLogger { get; } = new();
+
+    /// <summary>What the scene reads logged.</summary>
+    public RecordingLogger<SceneReads> ScenesLogger { get; } = new();
+
+    /// <summary>What the controller's lights logged.</summary>
+    public RecordingLogger<ControllerLights> LightsLogger { get; } = new();
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
     public FakeTimeProvider Clock { get; }
@@ -238,6 +282,58 @@ internal sealed class ControllerRig : IAsyncDisposable
         return PassTimeUntilAsync(state, TimeSpan.FromSeconds(60));
     }
 
+    /// <summary>Someone is sensed, and the event that wakes the camera is its id.</summary>
+    public async Task<DeviceEventId> WakeAsync(PresenceReading reading)
+    {
+        Presence.Sense(reading);
+        // The state turns before the ledger opens the event, so time passes until the event is there.
+        await PassTimeUntilAsync(() => Ledger.Driving is not null, "The wake's event", TimeSpan.FromSeconds(60));
+        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection));
+        return Ledger.Driving!.Value;
+    }
+
+    /// <summary>
+    /// Someone is sensed, told to the controller as its sampler would without the clock moving, and the event that
+    /// wakes the camera is its id.
+    /// </summary>
+    public async Task<DeviceEventId> WakeAsync()
+    {
+        Queue.Write(new ControlInput.Made(StateInput.PresenceSensed(), States.Ticket));
+        // The state turns before the ledger opens the event, so this waits until the event is there.
+        await UntilAsync(() => Ledger.Driving is not null, "The wake's event");
+        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection));
+        return Ledger.Driving!.Value;
+    }
+
+    /// <summary>The board accepts this event, and the camera verifies it.</summary>
+    public async Task AcceptAsync(DeviceEventId visit)
+    {
+        Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Accepted));
+        await UntilAsync(OperatingState.Verification);
+    }
+
+    /// <summary>
+    /// Someone is sensed and their event accepted, so the camera verifies it; answers the event's id.
+    /// </summary>
+    public async Task<DeviceEventId> VerifyAsync()
+    {
+        var visit = await WakeAsync();
+        await AcceptAsync(visit);
+        return visit;
+    }
+
+    /// <summary>
+    /// The event isn't confirmed, so the camera recovers, and its clear period ends as its timer would say without
+    /// the clock moving, so it watches again.
+    /// </summary>
+    public async Task WatchAgainAsync(DeviceEventId visit)
+    {
+        Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.NotConfirmed));
+        await UntilAsync(OperatingState.Recovery);
+        Queue.Write(new ControlInput.Made(StateInput.ClearPeriodEnded(), States.Ticket));
+        await UntilAsync(OperatingState.Watching);
+    }
+
     /// <summary>Stops the controller and lets go of what it held.</summary>
     public async ValueTask DisposeAsync()
     {
@@ -245,5 +341,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         _controller.Dispose();
         States.Dispose();
         _frames.Dispose();
+        if (Lights is not null)
+            await Lights.DisposeAsync();
     }
 }

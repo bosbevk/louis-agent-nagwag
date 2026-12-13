@@ -42,4 +42,8 @@ internal sealed class ReusingCamera(int size) : ICamera
         Array.Fill(_buffer, _taken);
         return Task.FromResult(new CameraFrame(_buffer, DateTimeOffset.UnixEpoch));
     }
+
+    /// <inheritdoc />
+    public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(SceneLight.Unknown);
 }

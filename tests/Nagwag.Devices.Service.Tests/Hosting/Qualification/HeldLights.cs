@@ -77,6 +77,13 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Not asked in these tests.</summary>
     public Task TurnOffAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    /// <summary>Not asked in these tests.</summary>
+    public Task<LightsOutput> ReadOutputAsync(CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    /// <summary>Not asked in these tests.</summary>
+    public LightsSample ReadLatest() => throw new NotSupportedException();
+
     /// <summary>Whether the stop hangs, never honouring its token.</summary>
     public bool StopHangs { get; init; }
 

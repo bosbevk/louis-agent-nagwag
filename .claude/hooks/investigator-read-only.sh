@@ -135,12 +135,35 @@ check_git() {
     esac
     local first="${o[0]:-}"
     case "$sub:$first" in
-        branch:--list | branch:-l | branch:-a | branch:-r | branch:-v | branch:-vv | branch:--show-current | \
-            branch:--contains | branch:--merged | tag:--list | tag:-l | tag:--contains | tag:--points-at | \
-            remote:-v | remote:--verbose | config:--get | config:--get-all | config:--get-regexp | config:--list | \
-            config:-l | worktree:list | stash:list) return 0 ;;
+        worktree:list | stash:list) return 0 ;;
+        branch:?* | tag:*) check_listing "$sub" "${o[@]}"; return 0 ;;
+        remote:-v | remote:--verbose) [ ${#o[@]} -eq 1 ] || refuse "git remote $first given more after it"; return 0 ;;
+        config:--get | config:--get-all | config:--get-regexp | config:--list | config:-l)
+            for x in "${o[@]:1}"; do [[ "$x" != -* ]] || refuse "git config $first with the option $x"; done
+            return 0 ;;
     esac
     refuse "git $sub"
+}
+
+# git branch or git tag only when it lists: every word one of its listing options, the commit or object after
+# --contains, --merged or --points-at, and a name only as a pattern beside an option that makes git list.
+check_listing() {
+    local sub="$1" k lists=false named=false
+    local -a w=("${@:2}")
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        case "$sub:${w[k]}" in
+            branch:-v | branch:-vv | branch:-a | branch:-r | branch:--show-current) ;;
+            branch:--list | branch:-l | tag:--list | tag:-l) lists=true ;;
+            branch:--contains | branch:--merged | tag:--contains | tag:--points-at)
+                lists=true
+                k=$((k + 1))
+                [[ "${w[k]:-}" != -* ]] || refuse "git $sub ${w[k - 1]} given ${w[k]}" ;;
+            branch:-* | tag:-*) refuse "git $sub's option ${w[k]}" ;;
+            *) named=true ;;
+        esac
+    done
+    if $named && ! $lists; then refuse "git $sub given a name with no option that lists"; fi
+    return 0
 }
 
 check_gh() {

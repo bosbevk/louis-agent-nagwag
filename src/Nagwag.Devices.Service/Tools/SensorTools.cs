@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using LouisAgent.Choices;
-using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -96,15 +95,13 @@ public sealed class SensorTools
 
     /// <summary>
     /// The call's token joined to the lease of the state the gate let it in under, so the sensor stops when either
-    /// ends, and a reading answered after either ended is dropped. A reading no gate let in reads nothing: its answer
-    /// is a record, so the refusal is thrown, and the SDK answers it as the tool's error, with these words.
+    /// ends, and a reading answered after either ended is dropped. A reading with no ticket from the gate reads
+    /// nothing.
     /// </summary>
     private static CancellationTokenSource JoinedToItsState(
         RequestContext<CallToolRequestParams> call, DeviceTool tool, CancellationToken cancellationToken)
     {
-        if (!AdmittedCall.TryFindTicket(call, tool, out var ticket, out var notAdmitted))
-            throw new McpException(notAdmitted);
-
+        var ticket = AdmittedCall.TicketFor(call, tool);
         return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
     }
 

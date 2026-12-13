@@ -49,6 +49,9 @@ public enum ProtectionCause
     /// <summary>The driver lost sight of its hardware: a read failed, hung or went stale.</summary>
     [WireName("monitoring_lost")] MonitoringLost,
 
+    /// <summary>The lights' current isn't measured, so on is held off until a pass reads it again.</summary>
+    [WireName("current_unmeasured")] CurrentUnmeasured,
+
     /// <summary>The hardware's inhibit threw when the driver lost sight of lit lights; it is asserted again.</summary>
     [WireName("inhibit_failed")] InhibitFailed,
 

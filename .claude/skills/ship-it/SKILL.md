@@ -73,7 +73,7 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 
 1. **Merge `main` in.** `git fetch origin`, then `git merge origin/main`, authored as Louis. A merge, never a
    rebase: `git ls-remote --heads origin <branch>` says whether the branch is on the remote. After it, read the
-   work log's rows again: a merge can bring back an open row this branch closed.
+   Nagwag task in GitHub Issues again and verify its status against the merged code.
 2. **Build the whole solution.** `dotnet build Nagwag.slnx`, which must end with no error.
 3. **The checks.** From part 2, the full suite of unit tests, `dotnet test Nagwag.slnx`, and it passes. Until then
    the checks by hand stand in

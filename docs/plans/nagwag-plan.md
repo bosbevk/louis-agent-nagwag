@@ -1,5 +1,7 @@
 # Nagwag: the plan
 
+> Historical reference. Read and update the [current plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md) in the private planning repository.
+
 5 December 2026. Approved by Louis on 5 December 2026, 20:49, in his words: "approved go". Nothing is built from it yet. Each part gets its own plan, which he approves before its first step.
 
 ## The short version
