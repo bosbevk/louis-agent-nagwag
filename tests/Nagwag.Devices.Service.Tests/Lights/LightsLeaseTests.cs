@@ -228,16 +228,18 @@ public sealed class LightsLeaseTests
     }
 
     /// <summary>
-    /// From Watching, the radar sees someone for a sample period, and the board accepts the event, so the camera is in
-    /// Verification; the clock then stands still.
+    /// From Watching, the radar sees someone for a sample period, and once the event is open the board accepts it, so
+    /// the camera is in Verification; the clock then stands still.
     /// </summary>
     private async Task WalkToVerificationAsync()
     {
         _presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
         _clock.Advance(TimeSpan.FromMilliseconds(500));
-        await UntilAsync(() => States.Current == Detection, "Detection");
+        // The camera's state changes first and the ledger opens the event a moment later, so we wait for both.
+        var ledger = _device.Services.GetRequiredService<EventLedger>();
+        await UntilAsync(() => States.Current == Detection && ledger.Driving.HasValue, "Detection with its event open");
 
-        var visit = _device.Services.GetRequiredService<EventLedger>().Driving!.Value;
+        var visit = ledger.Driving!.Value;
         _flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Accepted));
         await UntilAsync(() => States.Current == Verification, "Verification");
     }
