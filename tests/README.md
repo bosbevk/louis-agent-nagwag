@@ -1,6 +1,9 @@
 # The tests
 
-One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process.
+One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test
+leaves its own process. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole
+repository and runs whole on every step, the shared test library `Nagwag.Storage.Testing`, and
+`Nagwag.Devices.Service.FailingHost`, a test's own program.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a

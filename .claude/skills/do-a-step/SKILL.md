@@ -110,9 +110,9 @@ suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it
   changed.
-- **The rules that read the whole repo, when the step moves files, adds a project or adds a repeated name.** The
-  framework holds them with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and
-  `PackagesTests`; here each is checked by hand until NCL3, the rule tests, brings it: the project is in
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. The framework holds them
+  with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and `PackagesTests`; here those the
+  project doesn't hold yet are checked by hand until NCL3, the rule tests, brings them: the project is in
   `Nagwag.slnx` and named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.

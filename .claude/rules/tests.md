@@ -5,8 +5,10 @@ paths: ["tests/**"]
 # Tests: the how of every rule
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
-`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. The C#
-rules in `csharp.md` apply to a test too.
+`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. Beside them
+are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the shared test library
+`Nagwag.Storage.Testing`, and `Nagwag.Devices.Service.FailingHost`, a test's own program. The C# rules in
+`csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -39,7 +41,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 
 ## Which tests run, and when
 
-- **While a step is built**: the tests of what the step touched.
+- **While a step is built**: the tests of what the step touched, and `Nagwag.Rules.Tests` whole.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to

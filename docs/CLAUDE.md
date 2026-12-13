@@ -71,9 +71,9 @@ One step is one commit. These waits hold whether or not a skill is loaded.
    before the code and passing after. No commit before Louis's ok.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
 
-**Which tests, and when.** Before a commit, run only the tests of what the step touched. Before a pull request,
-merge `main` into the branch first, and then the full suite of unit tests must pass. The rules no test holds yet
-are checked by hand in each review, against the list in
+**Which tests, and when.** Before a commit, run the tests of what the step touched, and `Nagwag.Rules.Tests` whole,
+since it reads the whole repository. Before a pull request, merge `main` into the branch first, and then the full
+suite of unit tests must pass. The rules no test holds yet are checked by hand in each review, against the list in
 [the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), until NCL3, the rule
 tests, brings them.
 

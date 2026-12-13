@@ -149,8 +149,8 @@ the records, links, and how big a file that Claude loads may be.
 ## What Claude loads stays small
 
 Every `CLAUDE.md`, every file in `.claude/rules/` and every skill holds at most 200 lines (Louis, 2026-10-29,
-CL25). The framework's `ClaudeMdSizeTests` holds it there; here it is checked by hand in each review until NCL3,
-the rule tests, brings it.
+CL25). The framework's `ClaudeMdSizeTests` holds it there, and here `InstructionFileSizeTests`, in
+`tests/Nagwag.Rules.Tests`, holds it.
 
 What doesn't fit goes to a decision record (the why), a rules file (the how), a skill (a procedure) or a guide (the
 how-to), and the file it left keeps one line with the link. When each file is loaded is in
