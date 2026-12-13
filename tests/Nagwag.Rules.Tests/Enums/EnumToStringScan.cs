@@ -8,8 +8,10 @@ namespace Nagwag.Rules.Tests.Enums;
 
 /// <summary>
 /// Finds each method in compiled assemblies that turns one of their own enums into text with ToString, boxed or as
-/// the compiler's constrained call, all but a record's own text, which is for a person. It can't see an enum written
-/// into <c>$"{state}"</c>, which reaches <c>AppendFormatted&lt;T&gt;</c>, nor one handed to a logger as an argument.
+/// the compiler's constrained call, all but a record's own text, which is for a person. It misses an enum in
+/// <c>$"{…}"</c>, one boxed into any object parameter (<c>Convert.ToString</c>, <c>string.Format</c>, a logger's
+/// arguments), <c>ToString</c> given a format alone as in <c>ToString("D")</c>, and <c>ToString</c> inside a
+/// generic method on a type parameter, so a review checks those.
 /// </summary>
 public static class EnumToStringScan
 {

@@ -118,7 +118,10 @@ to Rider, and the pick goes under the plan's *Approved during the build*. The sk
 **Run as a subagent**, the `investigator` agent (`.claude/agents/investigator.md`) started by a session building
 the work, with its scratchpad named in its brief, it has no card to post and no Louis to tap one, so its
 final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
-its pro and its con, the paste block, the sources. It runs in the main checkout, and a hook,
+its pro and its con, the paste block, the sources. Its model is picked by the finding's difficulty, as rule 10 of
+[docs/CLAUDE.md](../../../docs/CLAUDE.md) says: no model passed keeps its own Opus 5.5 at high, and Sonnet medium is
+passed only for wording, naming or a doc's claim; its first line names the model it runs on. It runs in the main
+checkout, and a hook,
 `.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
 asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a

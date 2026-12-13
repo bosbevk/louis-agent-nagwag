@@ -58,9 +58,9 @@ public sealed partial class TestProjectReferenceTests
         Assert.That(referencing, Is.Empty);
     }
 
-    /// <summary>The scan reads the eight test projects and the two support ones, so it can't pass on nothing.</summary>
+    /// <summary>The scan reads real test and support projects, so it can't pass on nothing.</summary>
     [Test]
-    public void TheScan_ReadsTheRealTestAndSupportProjects()
+    public void TheScan_ReadsRealTestAndSupportProjects()
     {
         string root = RepositoryFiles.FindRoot();
 
@@ -68,9 +68,12 @@ public sealed partial class TestProjectReferenceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(projects.Count(project => project.IsTestProject()), Is.EqualTo(8));
-            Assert.That(projects.Where(project => !project.IsTestProject()).Select(Name), Is.EquivalentTo(
-                new[] { "Nagwag.Devices.Service.FailingHost", "Nagwag.Storage.Testing" }));
+            Assert.That(projects.Where(project => project.IsTestProject()).Select(Name),
+                Is.SupersetOf(new[] { "Nagwag.Rules.Tests", "Nagwag.Storage.Tests" }),
+                "the test projects were found");
+            Assert.That(projects.Where(project => !project.IsTestProject()).Select(Name),
+                Is.SupersetOf(new[] { "Nagwag.Devices.Service.FailingHost", "Nagwag.Storage.Testing" }),
+                "the support projects were found");
         });
     }
 

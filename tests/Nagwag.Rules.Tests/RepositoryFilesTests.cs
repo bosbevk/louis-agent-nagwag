@@ -22,8 +22,9 @@ public sealed class RepositoryFilesTests
         Write(_root, "root.md");
 
         // A worktree marks its top folder with a .git file, a clone with a .git folder.
-        Write(Path.Combine(_root, "worktree"), ".git");
-        Write(Path.Combine(_root, "worktree"), "worktree.md");
+        string worktree = Path.Combine(_root, ".claude", "worktrees", "agent");
+        Write(worktree, ".git");
+        Write(worktree, "worktree.md");
         Directory.CreateDirectory(Path.Combine(_root, "clone", ".git"));
         Write(Path.Combine(_root, "clone"), "clone.md");
 

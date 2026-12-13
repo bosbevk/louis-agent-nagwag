@@ -31,10 +31,22 @@ public sealed class EnumToStringTests
     [Test]
     public void AConstrainedToString_IsFound()
     {
-        var calls = FindCaughtCalls(typeof(ConstrainedToString));
+        var calls = FindCaughtCalls(typeof(ConstrainedToString))
+            .Where(call => call.Method.EndsWith("::NameOf", StringComparison.Ordinal));
 
         Assert.That(calls.Select(Describe),
             Is.EqualTo(new[] { $"{typeof(ConstrainedToString).FullName}::NameOf ({typeof(Shade).FullName})" }));
+    }
+
+    /// <summary>An enum joined to a string with a plus reaches the same constrained ToString, and is found.</summary>
+    [Test]
+    public void AnEnumConcatenatedIntoAString_IsFound()
+    {
+        var calls = FindCaughtCalls(typeof(ConstrainedToString))
+            .Where(call => call.Method.EndsWith("::Labelled", StringComparison.Ordinal));
+
+        Assert.That(calls.Select(Describe),
+            Is.EqualTo(new[] { $"{typeof(ConstrainedToString).FullName}::Labelled ({typeof(Shade).FullName})" }));
     }
 
     /// <summary>A ToString on an enum declared in a generic type, named through a generic instance, is found.</summary>
