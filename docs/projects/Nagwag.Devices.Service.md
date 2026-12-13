@@ -826,6 +826,15 @@ caught by a change of state stops where it reached, as a cancelled pan always do
 A ticket's lease may already be ended and let go by the time it is joined, and its token still reads as cancelled and
 still cancels what it is joined to, so work that starts that late stops as it starts.
 
+There is one short moment the other way round. `TryChange` moves the generation on inside the gate, but cancels the old
+lease only after letting the gate go, so for that moment a ticket is no longer current while its lease still reads as
+live. A turn that checks its ticket just then is refused all the same: the controller's take of the camera and the
+lights' turn each throw a cancellation on the ticket's own lease. Whoever reads that failure can't tell it from the
+state's end by asking the lease alone, since the lease isn't cancelled yet. So the ticket answers it itself, through
+`IsEndedBy`: a failure is the end of the ticket's state when its lease is cancelled, or when it is a cancellation on
+that very lease. The controller's lights, the scene read they wait on, the controller's own work and the gate all ask
+the ticket this way, so a turn refused in that moment is read as the state's end everywhere, never as a failure.
+
 Every turn is taken with a ticket now. A caller's tool brings the one its call was let in with, as part 18 tells, and
 the controller's own turns of the head bring their state's, as part 17 tells. The camera's tools and the controller
 are given the one `CameraWork` the builder makes, rather than each making their own, so one camera has one turn.
@@ -971,6 +980,12 @@ the decision is never held by a camera that hangs and an answer that comes later
 switch on, through the turn's own *on*. A driver that refuses, as a latch after the last check makes it, is said once
 with the driver's reason, the lights having been marked down by the call.
 
+Verification ending before the decision is said once too, "Verification ended before the camera decided on its
+lights", however it was found out: the token ending, or a turn refused because the state had already changed in the
+moment before its lease was cancelled, as part 14 tells. A read-back or a take of the camera refused in that moment is
+asked of the ticket, so it is never warned of as lights' work that failed, and the scene read never swallows it as a
+failed read that says nothing.
+
 Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
 radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
 asked again at the next sample. It reads the camera's ticket before the sensors, so what a reading says is stamped
@@ -1104,7 +1119,9 @@ isn't served first. While the controller's turn runs, a caller's pan is refused,
 
 The work runs on a token joined to its state's lease and to the service's stop. So a change of state stops a turn
 where it reached, and no new turn starts. The controller waits for that work to end before anything of the new state
-begins, so two states' work never overlap.
+begins, so two states' work never overlap. A turn refused because the state had already changed, in the moment before
+its lease was cancelled, ends the work the same way: `OngoingWork` asks the ticket, as part 14 tells, so that refusal
+is the state's end, neither warned of nor queued as a failure.
 
 When the work fails with anything but a cancellation or a part's fault, `OngoingWork` doesn't decide what the failure
 means. It gives the failure two names, one for the world and one for the device's own log. What the failure is comes
@@ -1244,7 +1261,9 @@ lease reaches a call before its tool began, so a change of state can't be why it
 Next, the lease of the ticket the call was let in under, for an action bound to its state. `CallPermissions` says
 which actions are: for the camera, every action but the lights' *off*, which belongs to no state and is never stale.
 When the camera left the state of a bound action while the caller still waits, the work was cut off on purpose, as
-part 14 tells. That's no failure of the device, so the gate answers the
+part 14 tells. The gate asks the ticket whether the failure ended its state, so a tool refused by a turn in the moment
+before the old lease is cancelled, a cancellation on that lease, counts as cut off too. That's no failure of the
+device, so the gate answers the
 call itself, marked `isError`: "The camera's state changed while this call ran; ask again." It logs one line at
 Information, naming the tool and the state it was let in under, read from that ticket, never the state now:
 "camera_set_pan was cut off as the camera left Detection, and its caller was told to ask again." No exception is
@@ -1373,7 +1392,7 @@ This is the place to look things up.
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the pan's range, naming the pan's two keys, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
-| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends |
+| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
@@ -1848,8 +1867,10 @@ lighting them on a dark scene and changing nothing on a light or unknown one, sa
 scene, a caller's *off* during the scene read, or finishing after the change, holding the controller's *on* back, a caller's
 *on* landing in Watching still darkened, only ok lights reading the scene, a module failing at the read bringing
 Fault, a hung read never holding back Watching's *off* and a Verification
-ended before the dark answer never lighting. `ControllerRig` can be given another camera than the pretend one, such as
-`HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
+ended before the dark answer never lighting. Given a ticket of their own, whose lease a test holds and never cancels,
+the lights entered by the test after a change before the read-back, or during one held by the hardware so the scene
+read's take is refused, say Verification ended once and warn of nothing. `ControllerRig` can be given another
+camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
 controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
 back, two seconds between turns, someone sensed mid-turn stopping the turn where it reached with no turn after, a
@@ -1872,9 +1893,10 @@ the camera itself could tilt that far, and the camera is left free for the next 
 `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the work held on the register with its state and
 `CameraOperationFailed`, logged as an error, the state, readiness and parts unmoved; each failure logged as a warning
 with its code and the driver's own word of why; a change during a rest cancelling the retry; held work forgotten at the
-next change; a turn that fails as its state ends dropped as stale, neither retried nor held; and a failure whose message
-carries a line break, an escape and a bell logged as one clean line each time it fails, and the held line with its code
-alone. The `Control/Work/Failures/` tests sit with the classes they test. `WorkFailuresTests` holds the head's turn
+next change; a turn that fails as its state ends dropped as stale, neither retried nor held; the sweep's turn home
+refused under a ticket of a state already changed, its lease live, neither warned of nor queued; and a failure whose
+message carries a line break, an escape and a bell logged as one clean line each time it fails, and the held line with
+its code alone. The `Control/Work/Failures/` tests sit with the classes they test. `WorkFailuresTests` holds the head's turn
 failing as a camera operation, and any other failure as the controller's own work, even one of the type a driver throws
 with a driver's message, an out-of-range argument, a timeout or a cancellation; and the head's turn told by the driver's
 own failure inside it, any other failure as it is. `DiagnosticTextTests`, in `Diagnostics/`, holds the word itself: a
@@ -1919,7 +1941,8 @@ with both down, naming each with its reason. `Gate/Failures/` holds what leaves 
 log line kept by `RecordingLogs`, the MCP SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held
 until the test lets it go, with a filter outside the gate that sees what the gate gives back. It holds a caller's
 cancellation ending in a fresh cancellation on the caller's own token, with no inner exception; a change of state
-answered "ask again" with one Information line naming the tool and Boot; the caller winning when both cancel; and a
+answered "ask again" with one Information line naming the tool and Boot, and so a cancellation on the call's lease
+while that lease still reads as live; the caller winning when both cancel; and a
 stray cancellation, a part's failure and any other failure each leaving as the fixed message, logged by code or cleaned.
 Before the probe began, a failure asks its caller to check its arguments, with one Information line and no exception,
 even when the state changed, while the caller's cancellation still wins and the SDK's own protocol error is thrown on as

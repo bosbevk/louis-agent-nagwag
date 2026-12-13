@@ -142,18 +142,20 @@ public class ToolFailureTests
         _letGo.SetResult();
         var result = await call.WaitAsync(Patience);
 
-        var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
-            Assert.That(_gateThrew, Is.Null);
-            Assert.That(GateLines(), Has.Count.EqualTo(1));
-            Assert.That(GateLines()[0].Level, Is.EqualTo(LogLevel.Information));
-            Assert.That(GateLines()[0].Text, Is.EqualTo(MessageText.Format(GateLogMessage.CallCutOff, cutOff)));
-            Assert.That(GateLines()[0].Exception, Is.Null);
-            AssertTheSdkSawNothingOfTheFailure();
-        });
+        AssertToldToAskAgain(result);
+    }
+
+    /// <summary>
+    /// A tool refused for a state already changed, as a turn is before the old lease is cancelled, throws a
+    /// cancellation on that lease while it still reads as live: the caller is still told to ask again.
+    /// </summary>
+    [Test]
+    public async Task ACancellationOnTheLeaseBeforeItEnds_TheCallerIsToldToAskAgain()
+    {
+        var lease = _states.Ticket.Lease;
+        _failure = _ => new OperationCanceledException(Secret, lease);
+
+        AssertToldToAskAgain(await CallLetGoAsync());
     }
 
     /// <summary>The state changes and the caller cancels too: the caller's cancellation wins.</summary>
@@ -372,6 +374,26 @@ public class ToolFailureTests
                 Is.EqualTo([MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead)]));
             Assert.That(GateLines().Select(line => line.Level), Is.EqualTo([LogLevel.Information]));
             Assert.That(GateLines().Select(line => line.Exception), Is.EqualTo(new Exception?[] { null }));
+            AssertTheSdkSawNothingOfTheFailure();
+        });
+    }
+
+    /// <summary>
+    /// The caller read "ask again", and the gate logged once, at Information, which tool and state, with no exception,
+    /// and threw nothing; the SDK logged nothing of the failure.
+    /// </summary>
+    private void AssertToldToAskAgain(CallToolResult result)
+    {
+        var cutOff = new CallCutOffHoles(Probe.Wire(), OperatingState.Boot);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
+            Assert.That(_gateThrew, Is.Null);
+            Assert.That(GateLines(), Has.Count.EqualTo(1));
+            Assert.That(GateLines()[0].Level, Is.EqualTo(LogLevel.Information));
+            Assert.That(GateLines()[0].Text, Is.EqualTo(MessageText.Format(GateLogMessage.CallCutOff, cutOff)));
+            Assert.That(GateLines()[0].Exception, Is.Null);
             AssertTheSdkSawNothingOfTheFailure();
         });
     }

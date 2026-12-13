@@ -1,10 +1,16 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Control.Work;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -189,6 +195,63 @@ public class OngoingWorkTests
             Assert.That(rig.Logger.Lines.Concat(rig.WorkLogger.Lines).SelectMany(line => line.Text),
                 Has.None.Matches<char>(char.IsControl));
         });
+    }
+
+    /// <summary>
+    /// The sweep's turn home refused because its state already changed, while the old lease isn't cancelled yet, is
+    /// the state's end: no warning, and nothing queued for the controller.
+    /// </summary>
+    [Test]
+    public async Task ATurnRefusedBeforeItsLeaseEnds_IsNeitherLoggedNorQueued()
+    {
+        await using var rig = new ControllerRig();
+        await rig.Camera.AimAtAsync(new AimAngles(10, 0), CancellationToken.None);
+        using var lease = new CancellationTokenSource();
+        var ticket = new StateTicket(rig.States.Ticket.Generation, Watching, NineAtNight, lease.Token);
+        rig.States.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        var work = WorkOutsideTheController(rig);
+
+        work.Start(Watching, ticket, CancellationToken.None);
+        await work.WaitUntilEndedAsync().WaitAsync(ATry);
+        var queued = await QueuedAsync(rig.Queue);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.WorkLogger.Lines, Is.Empty);
+            Assert.That(queued, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The state's work a second time, over the rig's own camera, register, queue and logger, started by the test
+    /// alone, so it can hand it a ticket of its own.
+    /// </summary>
+    private static OngoingWork WorkOutsideTheController(ControllerRig rig)
+    {
+        var range = Options.Create(new CameraOptions());
+        var options = Options.Create(new ControllerOptions());
+        var head = new HeadTurns(rig.Camera, rig.Work, new PartCalls(rig.Register), range);
+        var sweep = new Sweep(head, range, options, rig.Clock);
+        var recoveryReturn = new RecoveryReturn(head, options, rig.Clock);
+        return new OngoingWork(sweep, recoveryReturn, rig.Queue, rig.Clock, rig.WorkLogger);
+    }
+
+    /// <summary>Whatever the queue holds, read until it has stayed empty for a moment.</summary>
+    private static async Task<List<ControlInput>> QueuedAsync(ControlQueue queue)
+    {
+        var queued = new List<ControlInput>();
+        using var moment = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        try
+        {
+            await foreach (var input in queue.ReadAllAsync(moment.Token))
+                queued.Add(input);
+        }
+        // The moment ending is how the read stops, once the queue has nothing more.
+        catch (OperationCanceledException) when (moment.IsCancellationRequested)
+        {
+        }
+
+        return queued;
     }
 
     /// <summary>The line the controller logs as it holds a state's work, with the head's code.</summary>

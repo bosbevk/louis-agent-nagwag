@@ -160,7 +160,7 @@ public sealed class ToolGate(
 
         // The camera left the state the call was let in under, and the caller still waits for an answer. Only an action
         // bound to that state's lease was cut off by it; a never-stale one, such as the lights' off, failed on its own.
-        if (permissions.LeaseBound.Contains(action) && ticket.Lease.IsCancellationRequested)
+        if (permissions.LeaseBound.Contains(action) && ticket.IsEndedBy(failure))
         {
             var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
             logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));

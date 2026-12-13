@@ -83,8 +83,9 @@ public sealed class ControllerLights(
         {
             await DecideWhileCurrentAsync(ticket, ending.Token, stoppingToken);
         }
-        // The state's end is said once; the program's stop says nothing.
-        catch (OperationCanceledException) when (ending.IsCancellationRequested)
+        // The state's end is said once, a turn's refusal for a state already changed too; the program's stop says
+        // nothing.
+        catch (OperationCanceledException ended) when (ending.IsCancellationRequested || ticket.IsEndedBy(ended))
         {
             if (!stoppingToken.IsCancellationRequested)
                 Say(ControllerMessage.VerificationEndedBeforeScene);
@@ -157,12 +158,13 @@ public sealed class ControllerLights(
         StateTicket ticket, CancellationToken token, CancellationToken stopping)
     {
         // Verification's end cuts the wait short and asks the camera's call to stop, but the camera stays held until
-        // that call really returns, never freed before the read ends.
+        // that call really returns, never freed before the read ends. A take refused for a state already changed goes
+        // up as that end too, so it is said once.
         try
         {
             return await scenes.ReadAsync(ticket, token, stopping);
         }
-        catch (Exception) when (!token.IsCancellationRequested)
+        catch (Exception failure) when (!token.IsCancellationRequested && !ticket.IsEndedBy(failure))
         {
             return null;
         }
