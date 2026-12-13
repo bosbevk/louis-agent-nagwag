@@ -78,7 +78,7 @@
           {
             "id": "choices",
             "icon": "stack",
-            "title": "LouisAgent.Choices 0.2.0",
+            "title": "LouisAgent.Choices 0.3.0",
             "text": "The framework's package, for the wire names."
           }
         ]

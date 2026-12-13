@@ -373,7 +373,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M4 12l8 4l8 -4" />
         <path d="M4 16l8 4l8 -4" />
       </g>
-      <text class="crd-name quiet" x="662" y="532" text-anchor="start">LouisAgent.Choices 0.2.0</text>
+      <text class="crd-name quiet" x="662" y="532" text-anchor="start">LouisAgent.Choices 0.3.0</text>
       <text class="pic-text" x="632" y="558" text-anchor="start">The framework's package, for the wire</text>
       <text class="pic-text" x="632" y="575" text-anchor="start">names.</text>
     </g>

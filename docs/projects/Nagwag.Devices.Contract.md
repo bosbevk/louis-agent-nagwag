@@ -368,7 +368,7 @@ This is the place to look things up.
 
 ## Configuration
 
-It has no settings. It takes one package, the framework's `LouisAgent.Choices` at 0.2.0, for `[WireName]`, from the
+It has no settings. It takes one package, the framework's `LouisAgent.Choices` at 0.3.0, for `[WireName]`, from the
 framework's GitHub Packages feed. The framework comes only as released packages, by
 [decision record 0015](../adr/0015-the-framework-only-as-released-packages.md).
 

@@ -1459,7 +1459,7 @@ This is the place to look things up.
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
-`LouisAgent.Abstractions` 0.1.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
+`LouisAgent.Abstractions` 0.2.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
 driver, `Nagwag.Storage`, since it makes the history's durable writer, and `Nagwag.Devices.Emulators` for the pretend
 devices; the contract comes with them.
 
