@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
@@ -237,6 +238,16 @@ internal sealed class ControllerRig : IAsyncDisposable
     {
         Presence.Sense(reading);
         return PassTimeUntilAsync(state, TimeSpan.FromSeconds(60));
+    }
+
+    /// <summary>Someone is sensed, and the event that wakes the camera is its id.</summary>
+    public async Task<DeviceEventId> WakeAsync(PresenceReading reading)
+    {
+        Presence.Sense(reading);
+        // The state turns before the ledger opens the event, so time passes until the event is there.
+        await PassTimeUntilAsync(() => Ledger.Driving is not null, "The wake's event", TimeSpan.FromSeconds(60));
+        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection));
+        return Ledger.Driving!.Value;
     }
 
     /// <summary>Stops the controller and lets go of what it held.</summary>

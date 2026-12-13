@@ -74,8 +74,7 @@ public class CameraControllerTests
     {
         await _rig.StartWatchingAsync();
 
-        await _rig.SenseUntilAsync(Radar(4), Detection);
-        var visit = _rig.Ledger.Driving!.Value;
+        var visit = await _rig.WakeAsync(Radar(4));
         await OutcomeUntilAsync(visit, OutcomeKind.Accepted, Verification);
         await OutcomeUntilAsync(visit, OutcomeKind.Confirmed, Tracking);
         await _rig.SenseUntilAsync(Radar(2), Interaction);
@@ -193,10 +192,7 @@ public class CameraControllerTests
     public async Task ADangerInFault_IsKept_AndBringsAlertOnceThePartsAreBack()
     {
         await _rig.StartWatchingAsync();
-        await _rig.SenseUntilAsync(Radar(4), Detection);
-        // The ledger opens the visit's event a step after the state turns, so the test waits for it too.
-        await ControllerRig.UntilAsync(() => _rig.Ledger.Driving is not null, "The visit's event");
-        var visit = _rig.Ledger.Driving!.Value;
+        var visit = await _rig.WakeAsync(Radar(4));
 
         _rig.Register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         await _rig.UntilAsync(Fault);

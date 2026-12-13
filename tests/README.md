@@ -262,40 +262,39 @@ by its exact name: one served as `Health` or `CameraFrame` is refused, and one s
 taken in Recovery is read there, read the same back in Watching, and its stamp says Recovery with the generation it was
 taken under.
 
-Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass,
-that each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is
-refused as written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a
-sample period of half the window or more is refused beside one just under half that passes, that an observe time as
-long as the clear period is refused, that a sweep step
-wider than the range is refused beside one as wide that passes, held to the pan's range alone, so a tilt range
-narrower than the step passes, that an interaction distance past the radar's reach
-is refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
-`Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three
-metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from the last
-sighting or the state's start. It holds a half left out as no evidence too: with no half that counts nothing is
-said, and such a stretch starts the window again, while the heat sensor alone, the radar left out, says someone,
-never in the zone, and its quiet never says gone or left. A reading of nobody after a gap longer than two sample
-periods, as a read that hung gives, is no evidence either, so its readings come at the sampler's half-second pace,
-while a sighting after a gap still counts. `PresenceSamplerTests` holds the same through the whole
-controller, with the radar marked down while the pretend radar still reads someone: its word wakes nothing, a warm
-body felt wakes the camera and keeps Detection and Interaction, the heat sensor feeling nobody for a minute ends none
-of Detection, Tracking and Interaction, a radar back ok counts again, one read that hangs fifteen seconds and then
-says nobody leaves Detection standing until a whole window of readings later, and in Alert presence finishes no
-event and releases no cause. `SamplingFailureTests`, over `FailingPresence`, holds that readings failing with no part
-at fault wake nothing, end no visit before a whole window after they come back, and leave the controller running; a
-streak is logged once, cleaned, as it starts and once as it ends, and three in a row report presence sampling
-failing until a reading clears it, while a part's own fault is the part's alone. `UnseenPresenceTests`, over
-`FailingPresence` with its health check failing, holds that sensors the check can't see, reading nobody, never end a
-visit, nor do sensors whose check fails and answers again during each read, and that once it sees them again a visit
-ends a whole window later. `CameraControllerTests` drives the
-controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the
-test moves. It holds nothing checked before the start signal, Boot's check bringing Watching, a clean end while
-waiting, a visit walking the states on their real inputs, an input from a state already left dropped, an input with
-no row logged, Boot's own announcement heard once, a danger in Fault kept until the parts are back, a readiness older
-than one already read, or than Boot's check, dropped, and an alert request sent while the flow is down bringing Alert
-once it opens again. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own tasks: its end
-bringing Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`, a clock
-that can't make it failing the controller, seen even while the controller waits for input. `ControlQueueTests`
+Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass, that
+each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is refused as
+written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a sample period
+of half the window or more is refused beside one just under half that passes, that an observe time as long as the clear
+period is refused, that a sweep step wider than the range is refused beside one as wide that passes, held to the pan's
+range alone, so a tilt range narrower than the step passes, that an interaction distance past the radar's reach is
+refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
+`Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three metres,
+warmth alone never in the zone, and gone and left only once the window has passed, counted from the last sighting or the
+state's start. It holds a half left out as no evidence too: with no half that counts nothing is said, and such a stretch
+starts the window again, while the heat sensor alone, the radar left out, says someone, never in the zone, and its quiet
+never says gone or left. A reading of nobody after a gap longer than two sample periods, as a read that hung gives, is
+no evidence either, so its readings come at the sampler's half-second pace, while a sighting after a gap still counts.
+`PresenceSamplerTests` holds the same through the whole controller, with the radar marked down while the pretend radar
+still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
+heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
+one read that hangs fifteen seconds and then says nobody leaves Detection standing until a whole window of readings
+later, and in Alert presence finishes no event and releases no cause. `SamplingFailureTests`, over `FailingPresence`,
+holds that readings failing with no part at fault wake nothing, end no visit before a whole window after they come back,
+and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three in a row
+report presence sampling failing until a reading clears it, while a part's own fault is the part's alone.
+`UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
+reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
+sees them again a visit ends a whole window later. `CameraControllerTests` drives the controller through
+`ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the test moves; its
+`WakeAsync` waits for the event that wakes the camera itself, never only for the state, since the controller opens the
+event a moment after the state turns. It holds nothing checked before the start signal, Boot's check bringing Watching,
+a clean end while waiting, a visit walking the states on their real inputs, an input from a state already left dropped,
+an input with no row logged, Boot's own announcement heard once, a danger in Fault kept until the parts are back, a
+readiness older than one already read, or than Boot's check, dropped, and an alert request sent while the flow is down
+bringing Alert once it opens again. `ClearPeriodTests` holds Recovery's clear period as one of the controller's own
+tasks: its end bringing Watching, a new state or the service's stop ending it with no failure, and, over `BrokenClock`,
+a clock that can't make it failing the controller, seen even while the controller waits for input. `ControlQueueTests`
 holds that a write is never refused, before a reader or after one stopped.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
