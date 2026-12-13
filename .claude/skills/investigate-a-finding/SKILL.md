@@ -67,7 +67,11 @@ come first.
    member's name never checked against `csharp-names.md`; two parts with no written arrow between them assumed
    free of a cycle, when only a check proves it; a test of a process-wide event that counts any instance, when it
    must filter by the one it caused; and a package's symbols that Rider can't find, where the nuspec names the
-   commit whose source to read. A case the code can't easily reach is often staged on the pretend twin.
+   commit whose source to read; an opcode's operand kind guessed from its name, not read in the runtime's
+   `opcode.def`; and a metadata row, a MemberRef or a TypeRef, counted as a use, when one row serves every use of a
+   member. The same cause found at another site of the shared type goes among the claims checked, since it changes
+   how the options compare, and still under *Found on the way* for its own pick. A case the code can't easily reach
+   is often staged on the pretend twin.
    If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
    true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
    table (N2.2.1.2.4's B4 named part 3 for part 5's).
@@ -118,6 +122,8 @@ its pro and its con, the paste block, the sources. It runs in the main checkout,
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
 asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
 folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
+Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
+source at its pinned version, and names that version.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
 card itself and waits. In
