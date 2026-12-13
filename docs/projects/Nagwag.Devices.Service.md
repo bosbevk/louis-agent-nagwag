@@ -167,8 +167,9 @@ lights unavailable for `protection_lockout`, which its first check in Boot reads
 The service holds that driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
 the lights' *on* from anywhere but `LightsTurn`, the one way the service switches them. The pretend devices never
-call it. `WallsTests` reads both from the compiled assemblies' own references, so a call added anywhere else in either
-project fails it.
+call it. `WallsTests` reads both from the compiled assemblies: the recommissioning from the types they reference, and
+the *on* from every method's own instructions, where a call, a method's address and an expression tree of the *on* all
+count. So a use added anywhere else in either project fails it.
 
 `LightsTurn` takes one switch at a time. A second switch waits for its turn, and is never refused as busy, since an
 *off* turned away would leave lit lights someone asked to darken; that is Guarded Suspension, where the camera's and
@@ -189,6 +190,12 @@ which would then light the lights against it. A caller's switch in that generati
 nothing switched and no line written, and the read answer nothing. A read-back writes no line, since a look isn't a
 switch. `SwitchAsync` stays the way for a caller's switches and for the controller's *off*, which nothing holds back,
 and it refuses the controller's *on* as a defect, so no *on* of the controller's can go round that check.
+
+Who may ask the turn is held too. `WallsTests` reads the service's compiled instructions and finds `TryTurnOnAsync`
+asked by `ControllerLights` alone, and `SwitchAsync` by `LightsTools` and `ControllerLights` alone, so a new caller of
+either fails it. Each of these walls is seen catching a call and an expression tree, each tree in a class of its own
+under the tests' `Lights/CaughtCases/` folder. A method reached only by its name in a string, through `GetMethod`,
+`CreateDelegate` or `UnsafeAccessor`, is beyond what any reading of instructions can see.
 
 Once refused, the service holds the lights dark first, through `LightsInhibit`, which asserts the driver's inhibit
 through `PartCalls` and waits for no other call; a device with no lights has nothing to hold. Then it stops whatever
@@ -1922,7 +1929,9 @@ action but the *off* has its needs, that each action needs exactly its own parts
 need names a part no driver answers for. `AdmittedCallTests` holds that an admitted call carries the action it was let
 in for, and that anything else under its key is no action. `OnlyTheGateJudgesTests` reads the service's compiled code
 and finds `CallPermissions.Allows` and `ToolActions.TryResolve` called from `ToolGate` alone, an async method and a
-lambda charged to their outer type, and shows its scan catches one of each. `AlwaysAllowedTests` puts the gate in front
+lambda charged to their outer type, an expression tree of either counted as a use too. It shows its scan catches one
+of each, the tree in the tests' `Gate/CaughtCases/` folder, and passes over a tree that reads a field. A method reached
+only by its name in a string is beyond what a reading of instructions can see. `AlwaysAllowedTests` puts the gate in front
 of a probe tool, in Boot with the thermal sensor not checked yet, and holds that the tool on the always-allowed list is
 let in all the same, and refused off it. A name only like the probe's, in capitals, as its member's name or with spaces
 around it, is refused as no tool and never reaches it, though the probe is always allowed. Over this in-memory transport

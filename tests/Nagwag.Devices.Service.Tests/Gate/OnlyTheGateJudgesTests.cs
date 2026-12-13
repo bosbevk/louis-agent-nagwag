@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
+using Nagwag.Devices.Service.Tests.Gate.CaughtCases;
 using Nagwag.Devices.Service.Tests.Scanning;
 
 namespace Nagwag.Devices.Service.Tests.Gate;
@@ -11,7 +12,8 @@ namespace Nagwag.Devices.Service.Tests.Gate;
 /// The gate stays the only judge of a call: in the service's compiled assembly, the permissions' check and the
 /// action's resolving are reached from the tool gate alone, so no tool or other part decides a call for itself. Each
 /// method's instructions are read, a lambda's or an async method's counted as the type they are written in, and the
-/// scan is seen catching one of each in this very file.
+/// scan is seen catching a call, a lambda and an expression tree. A method reached by a name in a string, through
+/// GetMethod, CreateDelegate or UnsafeAccessor, is out of any instruction scan's reach.
 /// </summary>
 public sealed class OnlyTheGateJudgesTests
 {
@@ -35,8 +37,8 @@ public sealed class OnlyTheGateJudgesTests
         Assert.That(CallerScan.CallersOf(Service, TryResolve), Is.EqualTo(new[] { typeof(ToolGate) }));
 
     /// <summary>
-    /// The scan finds each where it is: here, in this very file's caught case, a lambda and an async method counted
-    /// as this class.
+    /// The scan finds each where it is: in this class's caught case, a lambda and an async method counted as this
+    /// class, and in <see cref="PermissionsInATree"/>, an expression tree.
     /// </summary>
     [Test]
     public void TheScan_CatchesOneOfEach()
@@ -46,9 +48,18 @@ public sealed class OnlyTheGateJudgesTests
         Assert.Multiple(() =>
         {
             Assert.That(CallerScan.CallersOf(tests, Allows), Does.Contain(typeof(OnlyTheGateJudgesTests)));
+            Assert.That(CallerScan.CallersOf(tests, Allows), Does.Contain(typeof(PermissionsInATree)));
             Assert.That(CallerScan.CallersOf(tests, TryResolve), Does.Contain(typeof(OnlyTheGateJudgesTests)));
         });
     }
+
+    /// <summary>
+    /// A tree that reads another assembly's field, as <see cref="PermissionsInATree"/> holds, names no method, so the
+    /// scan passes over it.
+    /// </summary>
+    [Test]
+    public void TheScan_PassesOverATreeOfAField() =>
+        Assert.That(() => CallerScan.CallersOf(typeof(PermissionsInATree).Assembly, Allows), Throws.Nothing);
 
     /// <summary>
     /// The caught case, never run: a lambda asks the permissions, and an async method resolves a call, so the scan has

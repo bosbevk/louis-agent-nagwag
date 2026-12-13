@@ -1,11 +1,13 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 
 namespace Nagwag.Devices.Service.Tests.Scanning;
 
 /// <summary>
-/// Finds which types of an assembly call a method, from every method's own instructions. A lambda or an async
-/// method counts as the type it is written in.
+/// Finds which types of an assembly call a method, take its address or build an expression tree of it, from every
+/// method's own instructions. A lambda or an async method counts as the type it is written in.
 /// </summary>
 internal static class CallerScan
 {
@@ -22,7 +24,8 @@ internal static class CallerScan
             .ToList();
 
     /// <summary>
-    /// Whether any instruction of the method's body names the target, as a call or as a method's address.
+    /// Whether any instruction of the method's body names the target: as a call, as a method's address, or as the
+    /// token an expression tree is built from.
     /// </summary>
     private static bool Names(MethodBase method, MethodBase target)
     {
@@ -34,7 +37,7 @@ internal static class CallerScan
         while (position < body.Length)
         {
             var code = InstructionReader.CodeAt(body, ref position);
-            if (code.OperandType == OperandType.InlineMethod &&
+            if (code.OperandType is OperandType.InlineMethod or OperandType.InlineTok &&
                 IsTarget(method, BitConverter.ToInt32(body, position), target))
                 return true;
 
@@ -44,13 +47,22 @@ internal static class CallerScan
         return false;
     }
 
-    /// <summary>Whether this token, read in the method's own generic context, is the target method.</summary>
+    /// <summary>
+    /// Whether this token, read in the method's own generic context, is the target method; a token of a type, a field,
+    /// or any other member that isn't a method, is not.
+    /// </summary>
     private static bool IsTarget(MethodBase method, int token, MethodBase target)
     {
+        // Only a method of this assembly, a member of another, or a generic method given its type arguments is read.
+        if (MetadataTokens.EntityHandle(token).Kind is not (HandleKind.MethodDefinition or HandleKind.MemberReference
+            or HandleKind.MethodSpecification))
+            return false;
+
+        // A member of another assembly may be a field, which is resolved as one and so never matches.
         var typeArguments = method.DeclaringType!.IsGenericType ? method.DeclaringType.GetGenericArguments() : null;
         var methodArguments = method.IsGenericMethod ? method.GetGenericArguments() : null;
-        var named = method.Module.ResolveMethod(token, typeArguments, methodArguments);
-        return named is not null && named.Module == target.Module && named.MetadataToken == target.MetadataToken;
+        var named = method.Module.ResolveMember(token, typeArguments, methodArguments);
+        return named is MethodBase && named.Module == target.Module && named.MetadataToken == target.MetadataToken;
     }
 
     /// <summary>

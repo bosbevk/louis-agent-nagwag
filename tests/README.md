@@ -220,9 +220,14 @@ answers for. `ToolActionsTests` holds each tool of one action resolving to it, t
 and refusing anything else, no argument included; `LightsGateTests` the lights' *off* let in in every state whatever
 their health, and the *on* only in Verification with the lights ok; and `OnlyTheGateJudgesTests` that the permissions
 and the resolving are called from the gate alone, finding the callers with the shared `CallerScan` of the tests'
-`Scanning/` folder. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot
-with its sensor not checked yet: on the always-allowed list it is let in all the same, and off it it is refused, and a
-name only like its own, in capitals, as its member's name or with spaces around it, is refused as no tool and never
+`Scanning/` folder. That scan reads every method's instructions, and counts a call, a method's address and an
+expression tree's token of the method. It sees one of each caught: a lambda and an async method in the test class
+itself, and an expression tree of the permissions' check in `Gate/CaughtCases/PermissionsInATree`, a class that is
+never run. Beside that tree sits one that reads a field of .NET's own, `string.Empty`, which the scan passes over
+without failing. A method reached only by its name in a string, through `GetMethod`, `CreateDelegate` or
+`UnsafeAccessor`, is out of any instruction scan's reach. `AlwaysAllowedTests` puts the gate in front of a probe tool,
+in Boot with its sensor not checked yet: on the always-allowed list it is let in all the same, and off it it is
+refused, and a name only like its own, in capitals, as its member's name or with spaces around it, is refused as no tool and never
 reaches it; and with a list that fails as it is asked, the gate's deciding fails, answered with its one fixed failure
 and logged cleaned. `ToolGateTests` drives the whole service through `CameraScenario`. Five calls their state doesn't
 allow, such as a pan or a tilt in Watching or the speaker in Detection, are refused in the gate's words, naming the tool
@@ -417,8 +422,13 @@ on, while a caller's *on* and the controller's *off* are never held back; and `S
 *on* waiting for the turn is asked again the moment its state ends, and an *off* failing after its state ended is the
 lights' failure, never "ask again", the lights held dark by their inhibit and their health unavailable for
 `no_response`. `WallsTests` hold that nothing references the lights' recommissioning, that the pretend devices never
-call the lights' *on* and that in the service only `LightsTurn` does, and show each scan catching one; they read each method's bytes through the
-same `InstructionReader` of `Scanning/` that the gate's scan uses. Its
+call the lights' *on*, and that in the service only `LightsTurn` does. They also hold who may ask the turn itself:
+its *on* for the controller, `TryTurnOnAsync`, is asked by `ControllerLights` alone, and a switch, `SwitchAsync`, by
+`LightsTools` and `ControllerLights` alone, through the shared `CallerScan`. Every scan counts a call, a method's
+address and an expression tree's token, and each is seen catching a call made from inside an async method of the test
+class and an expression tree in a class of its own that is never run, in `Lights/CaughtCases/`: `LightsOnInATree` for
+the lights' *on*, and `TurnInTrees` for the turn's two ways. They read each method's bytes through the same
+`InstructionReader` of `Scanning/` that the gate's scan uses. Its
 `Tools/LightsToolsTests` hold `infrared_set_illumination`'s schema, title and four hints, *on* and *off* reaching the
 tool, an argument not exactly `on` or `off` refused before the binder or the driver, a refused *on* changing neither the
 lights nor their health, one log line for each successful switch and none otherwise, a call let in with no action, or

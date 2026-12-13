@@ -7,18 +7,24 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Lights;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Lights.CaughtCases;
 using Nagwag.Devices.Service.Tests.Scanning;
+using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Tests.Lights;
 
 /// <summary>
 /// The walls around the lights: the service and the pretend devices make the lights' driver and hold it as the lights
-/// and a qualification, but never reach its recommissioning, a person's job; and the lights' <c>on</c> is called in the
-/// service by its lights turn alone, and never by the pretend devices. Each is read from the compiled assembly: the
-/// on's callers from every method's own instructions, a lambda's or an async method's counted as the type they are
-/// written in, and every reference to the on must be one of the calls found. Each scan is seen catching one here.
+/// and a qualification, but never reach its recommissioning, a person's job; the lights' <c>on</c> is called in the
+/// service by its lights turn alone, and never by the pretend devices; and of the turn, the controller's on is asked by
+/// the controller's lights alone, a switch by the lights' tool and the controller's lights alone. Each is read from the
+/// compiled assembly, the callers from every method's own instructions, a lambda's or an async method's counted as the
+/// type they are written in, and each scan is seen catching a call and an expression tree. A method reached by a name
+/// in a string, through GetMethod, CreateDelegate or UnsafeAccessor, is out of any instruction scan's reach.
 /// </summary>
 public sealed class WallsTests
 {
@@ -31,8 +37,17 @@ public sealed class WallsTests
         (typeof(InfraredLightsDriver).Namespace!, nameof(InfraredLightsDriver))
     ];
 
-    /// <summary>The instructions that name a method to call or to take the address of.</summary>
-    private static readonly OpCode[] Calls = [OpCodes.Call, OpCodes.Callvirt, OpCodes.Ldftn, OpCodes.Ldvirtftn];
+    /// <summary>
+    /// The instructions that name a method to call, to take the address of, or to build an expression tree from.
+    /// </summary>
+    private static readonly OpCode[] Calls =
+        [OpCodes.Call, OpCodes.Callvirt, OpCodes.Ldftn, OpCodes.Ldvirtftn, OpCodes.Ldtoken];
+
+    /// <summary>The turn's on for the controller, which checks a caller's switch first.</summary>
+    private static readonly MethodBase TryTurnOn = typeof(LightsTurn).GetMethod(nameof(LightsTurn.TryTurnOnAsync))!;
+
+    /// <summary>The turn's switch, for a caller's on or off and the controller's off.</summary>
+    private static readonly MethodBase Switch = typeof(LightsTurn).GetMethod(nameof(LightsTurn.SwitchAsync))!;
 
     /// <summary>The service, which may call the on through its turn alone.</summary>
     private static readonly Assembly Service = typeof(CameraComposition).Assembly;
@@ -58,9 +73,23 @@ public sealed class WallsTests
     public void TheLightsOn_IsNeverCalled_ByThePretendDevices() =>
         Assert.That(LightsOnCallersIn(Pretend), Is.Empty);
 
+    /// <summary>In the service, the turn's on for the controller is asked by the controller's lights alone.</summary>
+    [Test]
+    public void TheControllersOn_IsAskedOfTheTurn_ByTheControllersLightsAlone() =>
+        Assert.That(CallerScan.CallersOf(Service, TryTurnOn), Is.EquivalentTo(new[] { typeof(ControllerLights) }));
+
     /// <summary>
-    /// The scans find each where it is: here, in this very file's caught case, whose call of the on sits in an async
-    /// method's state machine, counted as this class.
+    /// In the service, a switch is asked of the turn by the lights' tool and the controller's lights alone.
+    /// </summary>
+    [Test]
+    public void ASwitch_IsAskedOfTheTurn_ByTheToolAndTheControllersLightsAlone() =>
+        Assert.That(CallerScan.CallersOf(Service, Switch),
+            Is.EquivalentTo(new[] { typeof(LightsTools), typeof(ControllerLights) }));
+
+    /// <summary>
+    /// The scans find each where it is: in this class's caught case, whose calls sit in an async method's state
+    /// machine, counted as this class, and in <see cref="LightsOnInATree"/> and <see cref="TurnInTrees"/>, expression
+    /// trees.
     /// </summary>
     [Test]
     public void EachScan_CatchesOne()
@@ -71,18 +100,26 @@ public sealed class WallsTests
         {
             Assert.That(TypeReferencesIn(tests), Does.Contain(nameof(IRecommissions)));
             Assert.That(LightsOnCallersIn(tests), Does.Contain(typeof(WallsTests).FullName));
+            Assert.That(LightsOnCallersIn(tests), Does.Contain(typeof(LightsOnInATree).FullName));
+            Assert.That(CallerScan.CallersOf(tests, TryTurnOn), Does.Contain(typeof(WallsTests)));
+            Assert.That(CallerScan.CallersOf(tests, TryTurnOn), Does.Contain(typeof(TurnInTrees)));
+            Assert.That(CallerScan.CallersOf(tests, Switch), Does.Contain(typeof(WallsTests)));
+            Assert.That(CallerScan.CallersOf(tests, Switch), Does.Contain(typeof(TurnInTrees)));
         });
     }
 
     /// <summary>
-    /// The caught case, never run: it names the recommissioning and calls the lights' on from inside an async method,
-    /// so the scans have one of each to find, the call in a type the compiler made.
+    /// The caught case, never run: it names the recommissioning, and calls the lights' on and both of the turn's ways
+    /// from inside an async method, so the scans have one of each to find, the calls in a type the compiler made.
     /// </summary>
-    private static async Task CaughtCaseAsync(IInfraredLights lights, IRecommissions recommissions)
+    private static async Task CaughtCaseAsync(
+        IInfraredLights lights, IRecommissions recommissions, LightsTurn turn, StateTicket ticket)
     {
         GC.KeepAlive(recommissions);
         await Task.Yield();
         await lights.TurnOnAsync(CancellationToken.None);
+        await turn.SwitchAsync(LightsRequester.Caller, LightsOutput.Off, ticket, CancellationToken.None);
+        await turn.TryTurnOnAsync(ticket, CancellationToken.None);
     }
 
     /// <summary>The names of every type the assembly references from another.</summary>
@@ -96,16 +133,14 @@ public sealed class WallsTests
     }
 
     /// <summary>
-    /// The outermost types whose methods call the lights' on or take its address, each once, by full name. Every
-    /// reference the assembly holds to the on must be one such call, so a use the walk can't see fails the scan.
+    /// The outermost types whose methods call the lights' on, take its address or build an expression tree of it,
+    /// each once, by full name.
     /// </summary>
     private static IReadOnlyList<string> LightsOnCallersIn(Assembly assembly)
     {
         using var file = new PEReader(File.OpenRead(assembly.Location));
         var metadata = file.GetMetadataReader();
-        var references = metadata.MemberReferences.Where(handle => IsLightsOn(metadata, handle)).ToHashSet();
 
-        var reached = new HashSet<MemberReferenceHandle>();
         var callers = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var typeHandle in metadata.TypeDefinitions)
         {
@@ -116,15 +151,12 @@ public sealed class WallsTests
                 if (address == 0)
                     continue;
 
-                var called = CalledIn(file.GetMethodBody(address).GetILBytes()!).Where(references.Contains).ToList();
-                reached.UnionWith(called);
-                if (called.Count > 0)
+                var body = file.GetMethodBody(address).GetILBytes()!;
+                if (CalledIn(body).Any(handle => IsLightsOn(metadata, handle)))
                     callers.Add(outermost);
             }
         }
 
-        var unreached = references.Except(reached).Count();
-        Assert.That(unreached, Is.Zero, $"References to the lights' on no call in {assembly.GetName().Name} reaches");
         return [.. callers];
     }
 
@@ -140,7 +172,10 @@ public sealed class WallsTests
         return LightsTypes.Contains(named);
     }
 
-    /// <summary>What a method body calls or takes the address of, read one instruction at a time.</summary>
+    /// <summary>
+    /// What a method body calls, takes the address of or builds an expression tree from, read one instruction at a
+    /// time.
+    /// </summary>
     private static IEnumerable<MemberReferenceHandle> CalledIn(byte[] body)
     {
         var position = 0;
