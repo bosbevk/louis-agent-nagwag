@@ -33,6 +33,12 @@ rule that every commit is his, and that only one co-author line names Claude, ha
 tooling by [decision record 0001](../docs/adr/0001-three-standing-rules.md). The two in `hooks/` start from the
 framework's, and Nagwag's no longer match them byte for byte.
 
+Rule 10's table for the investigator's model has one too, `hooks/investigator-model-by-difficulty.sh`, run before
+every Agent call. It judges only a start of the `investigator` and lets two pairs through: no model and no effort,
+for its own Opus 5.5 at high, or Sonnet with medium effort. Anything else it refuses with the two pairs named, and
+Fable it always refuses, since that runs only on Louis's word and he starts it himself. Its cases are in
+`hooks/test-investigator-model-by-difficulty.sh`, which the check on GitHub runs.
+
 The commit itself is judged by git's own hook, `.githooks/commit-msg`, since 5 December 2026 (Louis's pick, "Git's
 own hooks + a small guard"). Three boundary reviews kept finding new ways to spell an author or a message in a
 command that a hook reading the command's text missed. Git's hook runs inside git, after the command is parsed, so

@@ -48,6 +48,11 @@ jobs:
       - name: Implementer hook cases
         run: bash .claude/hooks/test-implementer-git-read-only.sh
 
+      # The investigator's model hook, by its cases: the two pairs a start of the investigator may give, its own Opus
+      # 5.5 at high and Sonnet at medium, every other model or effort it must refuse, and other agents' starts it passes.
+      - name: Investigator model hook cases
+        run: bash .claude/hooks/test-investigator-model-by-difficulty.sh
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x

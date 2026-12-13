@@ -131,13 +131,14 @@ film/                          # the product film's script, its pages and the sc
 .claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
                                # reviewers, the investigator, and the implementer
                                # that builds each step's code), hooks/ (the commit guard,
-                               # the investigator's read-only hook, the implementer's git
-                               # hook, each with its cases) and settings.json, README.md
+                               # the investigator's read-only hook and its model hook, the
+                               # implementer's git hook, each with its cases) and
+                               # settings.json, README.md
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the investigator hook's, the commit guard's and the
-                               # implementer hook's cases, restore, build, the unit tests and the
+.github/workflows/ci.yml       # the check on GitHub: the investigator's two hooks', the commit guard's
+                               # and the implementer hook's cases, restore, build, the unit tests and the
                                # service's integration tests, on each pull request and on main
 ```
 
