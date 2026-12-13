@@ -7,14 +7,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.IntegrationTests.Hosting;
 
-namespace Nagwag.Devices.Service.Tests.Guards;
+namespace Nagwag.Devices.Service.IntegrationTests.Guards;
 
 /// <summary>
 /// The device service on Kestrel, on real loopback sockets, while its settings file changes under it: an endpoint
 /// written into the file while it runs is never bound, so it still listens on 127.0.0.1 and [::1] alone.
 /// </summary>
+[Category("Integration")]
 [NonParallelizable]
 public class ReloadTests
 {
@@ -63,7 +64,7 @@ public class ReloadTests
     [Test]
     public async Task AnEndpointWrittenWhileItRuns_IsNeverBound()
     {
-        await using var service = CompleteCamera.Create(new PretendCamera(), "--contentRoot", _contentRoot).Build();
+        await using var service = RealCamera.Create(new PretendCamera(), "--contentRoot", _contentRoot).Build();
         await service.StartAsync();
         var reloaded = ReloadOf(service.Services.GetRequiredService<IConfiguration>());
 
@@ -73,7 +74,7 @@ public class ReloadTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(AddressesOf(service), Is.EquivalentTo(InMemoryDeviceService.LoopbackAddresses));
+            Assert.That(AddressesOf(service), Is.EquivalentTo(RealCamera.LoopbackAddresses));
             Assert.That(opened, Is.False, $"{Sneaky} accepted a connection");
         });
     }
@@ -95,7 +96,7 @@ public class ReloadTests
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed < patience)
         {
-            if (AddressesOf(service).Length > InMemoryDeviceService.LoopbackAddresses.Length)
+            if (AddressesOf(service).Length > RealCamera.LoopbackAddresses.Length)
                 return true;
             if (await AcceptsAsync(Sneaky))
                 return true;

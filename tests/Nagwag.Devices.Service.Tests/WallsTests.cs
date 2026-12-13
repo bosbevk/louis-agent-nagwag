@@ -1,0 +1,97 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+using Nagwag.Devices.Service.Hosting;
+
+namespace Nagwag.Devices.Service.Tests;
+
+/// <summary>
+/// The walls around what the service lets its tests see: its insides are open to its two test projects and to
+/// nothing else, and no shipping project or test program can pass itself off as either.
+/// </summary>
+public sealed class WallsTests
+{
+    private const string Tests = "Nagwag.Devices.Service.Tests";
+    private const string IntegrationTests = "Nagwag.Devices.Service.IntegrationTests";
+    private const string Solution = "Nagwag.slnx";
+    private const string FailingHost = "Nagwag.Devices.Service.FailingHost";
+
+    private static readonly string[] Friends = [Tests, IntegrationTests];
+    private static readonly string[] BuildFileKinds = ["*.csproj", "*.props", "*.targets"];
+
+    /// <summary>The service's insides are open to its two test projects, and to nothing else.</summary>
+    [Test]
+    public void TheFriends_AreExactlyTheTwo()
+    {
+        var friends = typeof(DeviceService).Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
+            .Select(friend => friend.AssemblyName);
+
+        Assert.That(friends, Is.EquivalentTo(Friends));
+    }
+
+    /// <summary>
+    /// No project in src, and not the test program that fails on purpose, is called one of the two friends: neither
+    /// by its project file's name nor by an assembly name it sets.
+    /// </summary>
+    [Test]
+    public void NoOtherProject_TakesEitherName()
+    {
+        var root = RepositoryRoot();
+        var buildFiles = BuildFileKinds
+            .SelectMany(kind => Directory.GetFiles(Path.Combine(root, "src"), kind, SearchOption.AllDirectories))
+            .Concat(BuildFileKinds.SelectMany(kind => Directory.GetFiles(root, kind)))
+            .Concat(Directory.GetFiles(Path.Combine(root, "tests", FailingHost), "*.csproj"))
+            .ToList();
+        var taken = buildFiles.SelectMany(file => Takes(file, XDocument.Load(file)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(buildFiles, Is.Not.Empty);
+            Assert.That(taken, Is.Empty);
+        });
+    }
+
+    /// <summary>Each way a build file could take a friend's name as its assembly's is caught.</summary>
+    [TestCase("""<PropertyGroup><AssemblyName>Nagwag.Devices.Service.Tests</AssemblyName></PropertyGroup>""")]
+    [TestCase(
+        """<PropertyGroup><AssemblyName>Nagwag.Devices.Service.IntegrationTests</AssemblyName></PropertyGroup>""")]
+    public void ANameTaken_IsCaught(string body) =>
+        Assert.That(Takes("Nagwag.Anything.csproj", XDocument.Parse($"<Project>{body}</Project>")), Is.Not.Empty);
+
+    /// <summary>A project file with its own name and its own assembly name takes neither.</summary>
+    [Test]
+    public void AnOwnName_TakesNeither()
+    {
+        var project =
+            XDocument.Parse(
+                "<Project><PropertyGroup><AssemblyName>Nagwag.Other</AssemblyName></PropertyGroup></Project>");
+
+        Assert.That(Takes("Nagwag.Other.csproj", project), Is.Empty);
+    }
+
+    /// <summary>
+    /// The friend's name this build file's assembly would carry: from the project file's own name, which an assembly
+    /// takes unless one is set, or from the one set.
+    /// </summary>
+    private static IEnumerable<string> Takes(string file, XDocument buildFile)
+    {
+        var set = buildFile.Descendants()
+            .Where(element => element.Name.LocalName == "AssemblyName" && !element.HasElements)
+            .Select(element => element.Value);
+        return set.Append(Path.GetFileNameWithoutExtension(file))
+            .Where(name => Friends.Contains(name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The repository's root, the folder holding the solution, found by walking up from the tests.</summary>
+    private static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, Solution)))
+        {
+            folder = folder.Parent;
+        }
+
+        Assert.That(folder, Is.Not.Null, "The tests don't run inside the repository.");
+        return folder!.FullName;
+    }
+}

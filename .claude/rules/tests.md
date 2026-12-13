@@ -51,7 +51,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
-  the device service's, which starts a program built beside it and reads its exit code. It doesn't replace the full
+  the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
+  sockets. It doesn't replace the full
   suite run by hand before a pull request.
 
 ## Golden files, and the rule tests
