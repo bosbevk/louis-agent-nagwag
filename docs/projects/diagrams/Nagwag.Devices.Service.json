@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Service at a glance",
-  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, lets a tool in only in a state that allows it, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, and says one plain utterance at a time within the speaker's limits. Once its addresses are checked, its controller runs the camera's states on the sensors, the event flow and each part's health.",
+  "caption": "A program that offers the tools of the parts a device has over MCP at /mcp, to this machine alone, lets a tool in only in a state that allows it, refuses what the camera mustn't do before the camera is asked, serves back the pictures it took, answers the sensors' readings as records, says one plain utterance at a time within the speaker's limits, and switches the infrared lights on or off through one turn and serves their latest trusted reading. Once its addresses are checked, its controller runs the camera's states on the sensors, the event flow and each part's health.",
   "cards": {
     "rows": [
       {
@@ -92,6 +92,12 @@
             "icon": "book",
             "title": "Its events",
             "text": "The driving event, the pending ones and the alert's causes, which outlive a fault."
+          },
+          {
+            "id": "lights",
+            "icon": "shield",
+            "title": "Its lights",
+            "text": "infrared_set_illumination, one switch at a time, a caller's on only in Verification; their reading at nagwag://infrared; the controller lights them for a dark scene."
           },
           {
             "id": "controller",

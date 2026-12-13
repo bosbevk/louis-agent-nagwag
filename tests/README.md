@@ -374,8 +374,8 @@ Its `Hosting/` tests hold the service as its builder puts it together, and every
 complete camera through `CompleteCamera` unless it is about a part left out. `DeviceServiceBuilderTests` holds that the
 builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
 speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
-its register starts with each part as it was given: unchecked, not fitted or not monitored. A complete camera lists its
-seven tools, its pictures' address as its one template and its health as its one resource, and the web host change is
+its register starts with each part as it was given: unchecked, not fitted or not monitored. A camera given no lights lists its
+six tools, its pictures' address as its one template and its health as its one resource, and the web host change is
 internal, for the tests alone. It refuses an address setting before anything is built, even one a web host change adds.
 The camera's ranges are read as an option, each axis under its own keys; a pan range set the wrong way round, leaving
 out 0 or wider than the camera turns is refused before the service serves, naming the pan's keys, one ending at 0

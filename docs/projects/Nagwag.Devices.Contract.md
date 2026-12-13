@@ -4,7 +4,7 @@
 > **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
 > that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures, a presence sensor, a thermal sensor, a speaker, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -16,10 +16,10 @@ camera turn? What does a picture, a reading or a warm spot look like? This libra
 C#, so nobody answers them twice and gets them different.
 
 Today it holds what seven tools need, and how every part of the camera says how it is doing. The story below starts
-with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on one and
-takes pictures, then the radar and heat sensor, the thermal sensor and the speaker, each part's health, the camera's
-nine states, and last what the siren's board tells the camera about its events. The table after it is the place to
-look things up.
+with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on
+one and takes pictures, then the radar and heat sensor, the thermal sensor, the speaker and the infrared lights with
+the time every value carries, each part's health, the camera's nine states, and last what the siren's board tells the
+camera about its events. The table after it is the place to look things up.
 
 ## How it works
 
@@ -151,7 +151,7 @@ When a tool answers the hotspots, it answers a `ThermalReading`: a record that h
 sensor found them. A tool's structured answer over MCP is always a JSON object, never a bare list, so the list sits
 inside one, and a caller reads `hotspots` from it.
 
-### 7. A speaker that answers once it is silent
+### 7. A speaker that answers once it is silent, and lights that guard themselves
 
 `ISpeaker` says an utterance aloud with `SpeakAsync`, given the text and a volume in percent. It completes normally
 only once all of it was said. When a cancellation cuts it short, it stops the sound, waits until the speaker is
@@ -310,7 +310,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -438,15 +438,15 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 ## Limits and plans
 
-It holds seven tools' names and four kinds of part: a camera, a presence sensor, a thermal sensor and a speaker. The
-emulators have a pretend part for each of the four, and the device service serves six of the tools on them, and the
-seventh, the lights', on the lights' driver. It names all thirteen of the camera's parts for their health, but only
-those four kinds of part and the lights, `IInfraredLights`, have an interface, so the sonar, the microphones, the
-supplies, the frame store and the board link have none yet. The frame store answers for itself inside the device
-service, and the device service's register holds the rest as not monitored. The other tools of the plan's eighteen, such
-as listening, aren't named here yet. The name the agent will see has the device's name in front of it, such as
-`gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together isn't
-checked here, since the prefix is made by the framework's side of part 1.
+It holds seven tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
+infrared lights. The emulators have a pretend part for each of the first four, and a pretend hardware for the lights'
+driver. The device service serves six of the tools on the pretend parts, and the seventh, the lights', on the lights'
+driver. It names all thirteen of the camera's parts for their health, but only those five kinds of part have an
+interface, so the sonar, the microphones, the supplies, the frame store and the board link have none yet. The frame
+store answers for itself inside the device service, and the device service's register holds the rest as not monitored.
+The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the
+device's name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest
+tool name still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1.
 
 The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its

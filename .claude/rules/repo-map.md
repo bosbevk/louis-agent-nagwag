@@ -75,7 +75,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotl
                                # (Settings/), health (Health/), state (State/), controller
                                # (Control/), with its own lights (Control/Lights/),
                                # the camera's one job at a time (Camera/),
-                               # gate (Gate/), the lights' tool (Tools/), and the
+                               # gate (Gate/) with what a call does and each state
+                               # allows (Gate/Actions/), the lights' tool (Tools/), and the
                                # lights' fitting, log, inhibit and one turn (Lights/),
                                # and their reading at nagwag://infrared (Lights/Reporting/);
                                # where each type sits is the

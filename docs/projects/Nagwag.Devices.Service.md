@@ -1,12 +1,12 @@
 # Nagwag.Devices.Service
 
-> **Explanation.** How the device service offers a device's tools over MCP, for the camera, the sensors and the
-> speaker it is given, refuses what they mustn't do, serves back the pictures it took, and keeps to this machine, and
-> where to look in it. **Elsewhere:** the names and the interfaces it serves are
+> **Explanation.** How the device service offers a device's tools over MCP, for the camera, the sensors, the
+> speaker and the lights it is given, refuses what they mustn't do, serves back the pictures it took and the lights'
+> latest reading, and keeps to this machine, and where to look in it. **Elsewhere:** the names and the interfaces it serves are
 > [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -41,10 +41,12 @@ The story below follows one run. The service starts, a request is checked for wh
 tools, a pan works, two are refused, and one is cancelled halfway. Then a picture is taken, kept and read back, and
 an address that finds no picture is answered not found. Then the two sensors are read, each answer a typed record.
 Then the speaker says an utterance, refuses what it won't say, and is cut off past its deadline. Last come the
-record the service keeps of each part's health, the table of what changes the camera's state, the generation and
-lease that keep work inside its state, the ledger of what the camera knows of its events, and the controller that
-puts them all to work. The gate comes last, which lets a caller's tool in only in a state that allows it. The types
-and the settings come after it, to look things up.
+record the service keeps of each part's health, with the lights' reading, the table of what changes the camera's
+state, the generation and lease that keep work inside its state, the ledger of what the camera knows of its events,
+and the controller that puts them all to work, the lights among them. The gate comes last, which lets a caller's tool
+in only in a state that allows it, and its action, which for the lights is their *on* or their *off*. The lights have
+no part of their own: their turn is told with the start in part 1, their reading in part 12, the controller's own
+lighting in part 16 and their tool in part 18. The types and the settings come after it, to look things up.
 
 ## How it works
 
@@ -309,7 +311,7 @@ carry is what says who.
 
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
-A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all four parts, so the
+A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all its parts, so the
 service answers with seven tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
 sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the speaker's `audio_speak`, which part
 11 tells, and the lights' `infrared_set_illumination`, which part 18 tells. Their names come from the contract's
@@ -593,9 +595,9 @@ judges that, by `Source.AnswersWhole`, since it is the source that knows which p
 that names a part of another driver's, names one of its own twice, or leaves one out is set aside whole, its own
 parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
 half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored`, or gives one of the
-register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored` or `no_driver`, under any condition, is set
-aside whole the same way. A driver says how its parts work, ok, degraded or unavailable, and why only by one of its
-five reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
+register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored`, `no_driver` or `driver_timed_out`, under
+any condition, is set aside whole the same way. A driver says how its parts work, ok, degraded or unavailable, and why only by one of its
+seven reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
 watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
 turn a fitted part into one the register no longer asks about, nor show a reason only the register gives, and the
 driver's next answer that holds is taken as usual, with no restart. A warning names the driver's parts, the part,
@@ -1626,8 +1628,8 @@ camera through `CompleteCamera`, and only the tests of a missing part leave one 
 the builder's refusals: a builder given nothing, refused for its camera module, a camera with no speaker, refused naming
 it, and one with nothing that senses presence, refused naming the radar or the heat sensor. Beside them, a camera with
 no thermal sensor is built. It holds that the register starts with each part as the builder was given it, and that a
-complete camera lists its six tools, its pictures' address as its one template and its health as its one resource. It
-holds that the ranges are read as an option, each axis under its own keys, that a pan range leaving out 0 is refused
+camera given no lights lists its six tools, its pictures' address as its one template and its health as its one
+resource. It holds that the ranges are read as an option, each axis under its own keys, that a pan range leaving out 0 is refused
 naming the pan's keys beside two ending at 0 that start, that a narrower range is the one the tool keeps, that a head
 left outside both narrowed ranges is brought inside by the next pan or tilt and a pan past its range then moves neither
 axis, and that a key under `Camera` no setting has, the old `Camera:MinDegrees`, a misspelt `Camera:Tilt:Bogus`, or one
@@ -1735,7 +1737,8 @@ the speaker. `HealthResourceTests`, in `Health/Reporting/`, reads the health thr
 memory. The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
 readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
 sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work is
-read with its state and its code, `controller_work_failed`. Each of a driver's five reasons is read as its own code. No
+read with its state and its code, `controller_work_failed`. `no_response`, `bad_readings`, `position_lost`,
+`overheated` and `hardware_fault` are each read as their own code. No
 way of watching fails until one does, and then it is read as `presence_sampling_failed` with its parts, `radar` and
 `heat_sensor`. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not checked
 yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the camera
@@ -1836,7 +1839,14 @@ the controller still running, and the service's stop in Recovery ending it with 
 clock that throws its own failure for a timer of one length, a clock that can't make the clear period fails the
 controller with that failure, and the failure is seen while the controller waits for its next input, with the clock
 standing still. `ControlQueueTests` holds that a write is never refused: one before any reader and one after a reader
-stopped both reach the next reader, in order. `ControllerRig` can be given another camera than the pretend one, such as
+stopped both reach the next reader, in order. The `Control/Lights/` tests hold the camera's own lights through the
+same rig, given the lights over a real driver by `RigLights`, and `HeldSceneCamera`, a camera whose scene read answers
+only when a test lets it. They hold Watching darkening the lights, even after a quick exit from it, Verification
+lighting them on a dark scene and changing nothing on a light or unknown one, saying why, lights already on reading no
+scene, a caller's *off* during the scene read, or finishing after the change, holding the controller's *on* back, a caller's
+*on* landing in Watching still darkened, only ok lights reading the scene, a module failing at the read bringing
+Fault, a hung read never holding back Watching's *off* and a Verification
+ended before the dark answer never lighting. `ControllerRig` can be given another camera than the pretend one, such as
 `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
 controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
@@ -1917,8 +1927,8 @@ its code and no cut-off line, a stray cancellation after it as a failure, and th
 A tool the SDK doesn't know stays its protocol error, and a probe that began and found no ticket is the device's
 failure. In each, no line the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests`
 serves the whole service and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the
-thermal sensor's part and the speaker in turn, holding the same for all six tools, the motor failing a pan and a tilt
-alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or none, never reaches the camera: its caller
+thermal sensor's part and the speaker in turn, holding the same for all six tools of the camera, the sensors and the
+speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or none, never reaches the camera: its caller
 is asked to check its arguments, and the SDK logs no error and nothing it held. `ReadGateTests` holds the read gate. A
 picture, the health and the lights' reading are each readable in all nine states. An address nothing serves gets exactly
 the SDK's own answer, with nothing logged by the gate and the SDK's own Error and Warning pinned. A read that fails
