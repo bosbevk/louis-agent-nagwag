@@ -5,6 +5,7 @@ are written for Louis to read after the work, and each names the skills of the [
 
 | Part | Write-up | Skills |
 |---|---|---|
+| N2.2.1.2.4 | [Exposure](N2.2.1.2.4-exposure.md): a gate that decides by what a call does, one lights tool through one turn with every switch bounded, a reading in every state, the camera's own lights in Verification on a dark scene, one question for a state's end, and walls that read the compiled code | 4, 5, 9, 11, 14, 15, 17, 18, 19 |
 | N2.2.1.2.3 | [The lights' protection](N2.2.1.2.3-the-lights-protection.md): one driver written once over a small hardware port, a sealed history with a marker saved before the lights go on, its own safety loop and a watchdog over it, a reset only a person makes that counts once durable, and a service that qualifies it within a deadline and stops it inhibit first | 9, 14, 15, 17, 18 |
 | N2.2.1.2.2 | [The durable write](N2.2.1.2.2-the-durable-write.md): a file replaced so a power cut leaves what was there before or the new content, never a mix, with syncs of our own proved by `strace`, every name anchored to one locked folder, only file systems that keep a rename, and a test-only fake walled off from what ships | 14, 15, 18 |
 | N2.2.1.2.1 | [Tilt](N2.2.1.2.1-tilt.md): one two-axis head aimed in one call, each axis's range checked on its own and only narrowing it, `camera_set_tilt` beside `camera_set_pan` over one move, and a sweep that starts from home | 4, 14, 15, 18 |
