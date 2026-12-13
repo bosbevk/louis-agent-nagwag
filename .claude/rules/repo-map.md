@@ -112,13 +112,14 @@ tests/                         # one test project per project in src/; today the
                                # flow and the pictures' manifest, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
                                # controller and its own work, the gate, the start and stop,
-                               # and the lights' walls, its .Tests also taking
+                               # and the lights' walls, with two golden files, the tools'
+                               # texts and the device's listing, its .Tests also taking
                                # Nagwag.Storage.Testing; and the service's
                                # .IntegrationTests, which start FailingHost, a test's own
                                # program, and read its exit code when its controller fails
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
-                               # adr/, architecture/, plans/ and learning/ keep their pictures in
+                               # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
 hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
                                # first housing's files and the old Python, kept only as a record

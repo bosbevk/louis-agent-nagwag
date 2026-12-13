@@ -8,8 +8,9 @@ Loaded when a file in a test project is read or edited: under `tests/`, which ho
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. The C#
 rules in `csharp.md` apply to a test too.
 
-The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes, the table of golden files,
-and how a test project is added. This file holds the rules, and names the part of that guide for each.
+The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
+added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
+one is written again, are in [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 
 ## What every test is
 
@@ -49,9 +50,10 @@ and how a test project is added. This file holds the rules, and names the part o
 
 ## Golden files, and the rule tests
 
-- **What the model reads is pinned to a golden file.** A deliberate change regenerates the file, and how one is
-  regenerated here is settled in the part that adds the first. Its diff is read before the commit: the diff is the
-  review of the change (*Regenerate a golden file*).
+- **What the model reads is pinned to a golden file.** A deliberate change regenerates the file, by running its
+  tests with `LOUIS_UPDATE_GOLDEN=1`. In PowerShell, clear the variable after the run. Its diff is read before the
+  commit: the diff is the review of the change. The commands are in Nagwag's
+  [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A rule test that fails means the change broke a rule.** Fix the change, not the test. Never add a file to a
   ratchet list to get green (*Keep the rule tests green*).
 

@@ -28,9 +28,12 @@ The step's test passes. This takes it to a commit. Four stops come first.
    expected reason, then put it back and see it pass, so a test that can't go red is caught (N2.2.1.2.4's step 2,
    whose wire-name test passed with the names removed until it read the JSON).
 2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
-   `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff. How one is
-   regenerated here is settled in the part that adds the first, as [tests.md](../../rules/tests.md) and
-   [prompts.md](../../rules/prompts.md) say. Until then, say that the step changed what a golden file would pin.
+   `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff, as
+   [tests.md](../../rules/tests.md) and [prompts.md](../../rules/prompts.md) say:
+   `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"`,
+   the variable cleared after the run in PowerShell ([Regenerate a golden file][golden]).
+   `git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'` names each test project's golden helper, so no project's goldens are
+   missed.
 3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
    design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
@@ -172,3 +175,4 @@ his word, on its own, test and code together.
 [f0018]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0018-built-in-prompts-embedded.md
 [f0052]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md
 [errors]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/common-errors.md
+[golden]: ../../../docs/guides/regenerate-a-golden-file.md

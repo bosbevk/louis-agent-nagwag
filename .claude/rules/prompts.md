@@ -28,8 +28,9 @@ header and words follow `write-a-skill`.
   `PromptHeadersTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests, brings
   it.
 - **A changed prompt or tool text changes a golden file.** What the model reads is pinned. So regenerate the
-  golden files and review their diff before the step is shown. How one is regenerated here is settled in the part
-  that adds the first.
+  golden files, by running their tests with `LOUIS_UPDATE_GOLDEN=1`, and review their diff before the step is shown.
+  In PowerShell, clear the variable after the run. The commands are in
+  [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A built-in prompt is read only from the assembly** ([the framework's ADR 0018][f0018]). A host or a container
   that is running shows a changed prompt only after a build.
 

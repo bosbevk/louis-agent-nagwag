@@ -159,6 +159,7 @@
   </Folder>
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
+    <File Path="docs/guides/regenerate-a-golden-file.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />

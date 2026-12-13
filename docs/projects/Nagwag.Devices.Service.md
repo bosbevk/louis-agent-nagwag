@@ -1977,6 +1977,17 @@ copy of the service already running on the same machine makes those two Kestrel 
 three bind a real loopback socket and carry no `Integration` category, so the check on GitHub runs them with every other
 unit test. [The tests' README](../../tests/README.md) says what each holds.
 
+Two golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a
+copy of a text, committed beside its test, that the test makes again and compares. `ToolMessageSnapshotTests`, in the
+tests' `Messages/`, holds every `*ToolMessage` enum's template, each keyed by its enum and member with its holes left
+as the source writes them, to `ToolMessageSnapshot.json`. `DeviceListingSnapshotTests`, in `Hosting/`, starts the
+camera as its program composes it, lights and all, and holds what a real client lists to `DeviceListingSnapshot.json`.
+That is every tool in order with its title, description, schemas and four hints, and every resource and template with
+its title, address, MIME type and description. It pairs with `DeviceServiceBuilderTests`' camera with no lights, which
+lists six tools. A failed match names the first line that differs. A change made on purpose writes the files again
+with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes nothing, as
+[Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.
+
 ## Limits and plans
 
 It offers seven tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and

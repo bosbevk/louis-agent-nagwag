@@ -431,8 +431,15 @@ failure rather than ending as if all went well. With `StoppingWork`, work inside
 when it stops, it holds that a refused service stops and says why even when its caller cancels, and that a stop that
 fails sits beneath the refusal. Then it starts the service on Kestrel, on real loopback sockets at port 5100, and holds
 that it listens on the two loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running
-copy of the service on the same machine makes those two fail, and `ReloadTests` too. Run them with `dotnet test
-tests/Nagwag.Devices.Service.Tests`.
+copy of the service on the same machine makes those two fail, and `ReloadTests` too. Two golden files hold what the
+model reads, each beside its test and compared through the project's own `Golden` helper.
+`Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum and member, to
+`Messages/ToolMessageSnapshot.json`.
+`Hosting/DeviceListingSnapshotTests` holds the whole listing of a complete pretend camera with its lights fitted, every
+tool in order with its schemas and hints and every resource and template, to `Hosting/DeviceListingSnapshot.json`.
+Each has a second test that makes its text twice and finds it the same. A change made on purpose writes them again with
+`LOUIS_UPDATE_GOLDEN=1`, never on CI, as [Regenerate a golden file](../docs/guides/regenerate-a-golden-file.md) says.
+Run them with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
 The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
 `Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after
