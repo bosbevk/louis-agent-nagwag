@@ -120,9 +120,8 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 
 ## Size and shape
 
-- **A file holds at most 200 lines of code**, and a test file 400. Blank and comment lines don't count. The
-  framework's `FileSizeTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests,
-  brings it.
+- **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
+  `//` doesn't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's does there.
 - **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** The framework's
   `FolderSizeTests` holds the count there; here it is checked by hand in each review until NCL3, the rule tests,
   brings it.
