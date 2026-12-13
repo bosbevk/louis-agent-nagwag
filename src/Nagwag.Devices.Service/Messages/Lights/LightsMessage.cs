@@ -55,6 +55,9 @@ public enum LightsMessage
     [Description("The lights' driver lost sight of their hardware, so they are held off.")]
     MonitoringLost,
 
+    [Description("The lights' current isn't measured, so they are held off until their driver reads it again.")]
+    CurrentUnmeasured,
+
     [Description("""
         The lights' inhibit failed while their driver had lost sight of them lit, so they may still give light; it is
         asserted again at each check of the watchdog, and the lights are held as a hardware fault.

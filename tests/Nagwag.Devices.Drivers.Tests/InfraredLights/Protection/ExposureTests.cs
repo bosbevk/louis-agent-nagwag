@@ -116,6 +116,36 @@ public sealed class ExposureTests
         });
     }
 
+    /// <summary>
+    /// With an exposure record still owed after the heat has cleared, a current unmeasured shows above it, as bad
+    /// readings.
+    /// </summary>
+    [Test]
+    public async Task TheCurrentUnmeasured_ShowsAboveAnOwedRecord()
+    {
+        _bench.Hardware.StopMeasuringCurrent();
+        _bench.Platform.FailAt(FolderCall.Rename);
+        _bench.Hardware.Warm(90);
+        await _bench.PassAsync();
+        _bench.Hardware.Warm(Room);
+        for (var pass = 0; pass < HoldPasses(); pass++)
+        {
+            _bench.Platform.FailAt(FolderCall.Rename);
+            await _bench.PassAsync();
+        }
+
+        var held = await LightsBench.HealthOf(_driver);
+        _bench.Platform.FailAt(FolderCall.Rename);
+        _bench.Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo(
+                new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.BadReadings)));
+            Assert.That(_bench.SavedHistory().Exposure.Count, Is.Zero);
+        });
+    }
+
     /// <summary>A reading exactly at the rating records nothing.</summary>
     [Test]
     public async Task AReadingAtTheRating_RecordsNothing()

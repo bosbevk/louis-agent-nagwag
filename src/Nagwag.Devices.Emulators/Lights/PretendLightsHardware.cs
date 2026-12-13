@@ -4,9 +4,9 @@ using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 namespace Nagwag.Devices.Emulators.Lights;
 
 /// <summary>
-/// The lights' hardware with no LEDs behind it: a test warms its board, makes it draw current, stops measuring either,
-/// holds or fails a call to stand for hardware that won't answer, and asks whether it is lit. Its limits are
-/// provisional, reasoned values until the real LED and its driver are measured on the bench.
+/// The lights' hardware with no LEDs behind it: a test warms its board, makes it draw current, stops measuring either
+/// and measures the current again, holds or fails a call to stand for hardware that won't answer, and asks whether it
+/// is lit. Its limits are provisional, reasoned values until the real LED and its driver are measured on the bench.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the lights' driver's port: the driver that will run on the farm runs over it unchanged, so its
@@ -111,6 +111,13 @@ public sealed class PretendLightsHardware : ILightsHardware
     {
         lock (_gate)
             _measuresCurrent = false;
+    }
+
+    /// <summary>From now on the current is measured again.</summary>
+    public void MeasureCurrentAgain()
+    {
+        lock (_gate)
+            _measuresCurrent = true;
     }
 
     /// <summary>

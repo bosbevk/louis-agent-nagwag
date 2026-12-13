@@ -1376,7 +1376,7 @@ This is the place to look things up.
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down by a call's fault with its code, with or without its driver's words, the warning for a fault named for a part the call didn't hold, and a part whose driver answers a new condition, with or without its reason |
 | `Messages/Health/Holes/` | `PartMarkedDownHoles`, `PartMarkedDownSayingHoles`, `FailedPartNotInCallHoles`, `PartAnsweredHoles` and `PartAnsweredBecauseHoles`, the five lines' holes |
-| `Lights/ProtectionLog.cs` | The lights' `IProtectionJournal`: each `ProtectionNote` written as one line in the program's own words, a lockout an error, a trip, a hold or a recommissioning that didn't hold a warning, and the rest information, with the note's failure through `DiagnosticText` on the same line |
+| `Lights/ProtectionLog.cs` | The lights' `IProtectionJournal`: each `ProtectionNote` written as one line in the program's own words, a lockout an error, a trip, a hold, a current not measured or a recommissioning that didn't hold a warning, and the rest information, with the note's failure through `DiagnosticText` on the same line |
 | `Messages/Lights/` | `LightsMessage`, one line for each `ProtectionCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles`; `Switched`, one line for each switch that succeeded, naming the output and who asked, in `Holes/SwitchedHoles`; and the words of the two defects the lights' tool throws for the gate to log: `NoAdmittedAction`, naming the output, in `Holes/NoAdmittedActionHoles`, and `NotTheAdmittedAction`, naming the output and the action, in `Holes/NotTheAdmittedActionHoles`; the tool's own answer's holes are `Holes/IlluminationSetHoles` |
 | `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, one that reports a fault for a part not its own, and one that says a part isn't fitted or isn't monitored |
 | `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles`, `HealthCheckNamedAnotherPartHoles` and `HealthCheckAnsweredSetupHoles`, the six lines' holes |
@@ -1906,17 +1906,18 @@ one. `LightsTurnTests`, on `LightsRig`, holds a caller's *on* whose state ended,
 returned, a failed or cancelled one not remembered, and a second *off* in a row written at debug. `LightsToolsTests`
 holds the tool's schema, taking `output` as `off` or `on`, its title and four hints, *on* and *off* reaching the tool,
 an argument not exactly `on` or `off` refused before the binder or the driver, an *on* refused for the state or for the
-lights' health changing neither the lights nor their health, one line for each successful switch and none for a refused
-or failed one, a call let in with no action, or with an action that isn't its output, thrown for the gate to log and
-never reaching the driver, an *on* with no ticket, behind the real gate with a filter that loses it, answered with the
-gate's fixed failure and its line and never reaching the driver, and, with no lights fitted, an *off* never answered as
-a success. `LightsResourceTests`, in `Lights/Reporting/`, reads `nagwag://infrared` through a real client and server:
-the reading listed with its title and a description, each read the driver's latest trusted pass and never one older than
-the stale age, a pass past it and a stopped loop each a failed read that marks the lights down for `no_response`,
-readable while latched and in all nine states behind the real gate, a reading far past the limits leading to no decision
-of the service's, an unmeasured current read as `measured:false` with a null value and no failure, the whole text pinned
-with its time ending in `Z`, and a read that never takes the lights' turn or asks the hardware. `LightsLeaseTests` runs
-the whole service: a caller's *on* waiting for the turn is asked again the moment its state ends, and a caller's *off*
+lights' health changing neither the lights nor their health, an *on* while the lights' current isn't measured refused
+for `bad_readings` with nothing lit, one line for each successful switch and none for a refused or failed one, a call
+let in with no action, or with an action that isn't its output, thrown for the gate to log and never reaching the
+driver, an *on* with no ticket, behind the real gate with a filter that loses it, answered with the gate's fixed failure
+and its line and never reaching the driver, and, with no lights fitted, an *off* never answered as a success.
+`LightsResourceTests`, in `Lights/Reporting/`, reads `nagwag://infrared` through a real client and server: the reading
+listed with its title and a description, each read the driver's latest trusted pass and never one older than the stale
+age, a pass past it and a stopped loop each a failed read that marks the lights down for `no_response`, readable while
+latched and in all nine states behind the real gate, a reading far past the limits leading to no decision of the
+service's, an unmeasured current read as `measured:false` with a null value and no failure, the whole text pinned with
+its time ending in `Z`, and a read that never takes the lights' turn or asks the hardware. `LightsLeaseTests` runs the
+whole service: a caller's *on* waiting for the turn is asked again the moment its state ends, and a caller's *off*
 failing after its state ended is the lights' failure, never "ask again", the lights held dark by their inhibit and their
 health unavailable for `no_response`, the fault the off kept. `DeviceServiceTests` serves the whole service in memory
 over HTTP, where a picture is taken and read back at an address with the device's id from its settings, and a controller

@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.InfraredLights.Commissioning;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Storage.Testing;
 
 namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Commissioning;
@@ -150,6 +151,50 @@ public sealed class RecommissioningTests
         {
             Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
             Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(Locked()));
+        });
+    }
+
+    /// <summary>
+    /// A recommissioning leaves the current unmeasured as it found it, so on is still refused for bad readings, the
+    /// LEDs dark, until the next pass reads the current and the lights are ok again.
+    /// </summary>
+    [Test]
+    public async Task ARecommissioning_LeavesTheCurrentUnmeasured_UntilTheNextPass()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        await _bench.PassAsync();
+        Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(BadReadings()));
+
+        // The held pass reads the current still unmeasured; the read held next is recommissioning's own, which
+        // measures it again.
+        _bench.Settle();
+        var recommissioningRead = _bench.Hardware.Hold(LightsCall.Read);
+        var recommissioning = LightsBench.RecommissionAsync(driver);
+        await recommissioningRead.Reached.WaitAsync(LightsBench.Wait);
+        _bench.Hardware.MeasureCurrentAgain();
+        recommissioningRead.Release();
+        var answer = await recommissioning.WaitAsync(LightsBench.Wait);
+        var afterRecommissioning = await LightsBench.HealthOf(driver);
+        var on = () => driver.TurnOnAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Is.EqualTo(RecommissioningAnswer.Done));
+            Assert.That(afterRecommissioning, Is.EqualTo(BadReadings()));
+            Assert.That(on, Throws.TypeOf<PartFailedException>()
+                .With.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.BadReadings));
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+        });
+
+        await _bench.PassAsync();
+        var afterPass = await LightsBench.HealthOf(driver);
+        _bench.Settle();
+        await driver.TurnOnAsync(CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterPass, Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+            Assert.That(_bench.Hardware.IsLit, Is.True);
         });
     }
 
@@ -321,4 +366,8 @@ public sealed class RecommissioningTests
     /// <summary>The lights' health while locked out.</summary>
     private static PartHealth Locked() =>
         new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout);
+
+    /// <summary>The lights' health while their current isn't measured.</summary>
+    private static PartHealth BadReadings() =>
+        new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.BadReadings);
 }

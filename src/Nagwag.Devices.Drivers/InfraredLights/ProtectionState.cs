@@ -7,8 +7,8 @@ namespace Nagwag.Devices.Drivers.InfraredLights;
 
 /// <summary>
 /// What the lights' driver holds about its protection: the history last saved, the lockout and the fault that hold,
-/// whether it qualified, whether its monitoring and the dark check's sight hold, whether the inhibit was asserted or
-/// the driver stopped, and the health they make.
+/// whether it qualified, whether its monitoring and the dark check's sight hold, whether the last reading kept measured
+/// the current, whether the inhibit was asserted or the driver stopped, and the health they make.
 /// </summary>
 /// <remarks>
 /// Not every change comes under the driver's turn: the watchdog marks monitoring lost and asserts the inhibit without
@@ -29,6 +29,7 @@ internal sealed class ProtectionState(HistoryStore store)
     private bool _qualified;
     private bool _monitoringLost;
     private bool _darkSightLost;
+    private bool _currentUnmeasured;
     private bool _ambientHold;
     private bool _exposureOwed;
     private bool _savesStopped;
@@ -167,8 +168,21 @@ internal sealed class ProtectionState(HistoryStore store)
         }
     }
 
-    /// <summary>Marks monitoring back after a pass, unless the inhibit was asserted, which holds for good.</summary>
-    public void MarkMonitored() => Change(() => _monitoringLost = _monitoringLost && _inhibited);
+    /// <summary>
+    /// Marks monitoring back after a reading the driver keeps, unless the inhibit was asserted, which holds for good,
+    /// and keeps whether that reading measured the current; answers whether the current is newly unmeasured.
+    /// </summary>
+    public bool MarkMonitored(bool currentMeasured)
+    {
+        lock (_gate)
+        {
+            var newlyUnmeasured = !currentMeasured && !_currentUnmeasured;
+            _monitoringLost = _monitoringLost && _inhibited;
+            _currentUnmeasured = !currentMeasured;
+            Publish();
+            return newlyUnmeasured;
+        }
+    }
 
     /// <summary>
     /// Marks the dark check's sight of the lights lost, answering whether it was newly lost; only a read-back that
@@ -212,8 +226,8 @@ internal sealed class ProtectionState(HistoryStore store)
     }
 
     /// <summary>
-    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: qualified, monitored,
-    /// not locked out, no fault, and no inhibit.
+    /// Throws, as a fault of the lights with the reason that holds them, unless on may go ahead: their health is ok,
+    /// so qualified, monitored, the current measured, nothing locked out, faulted or held, and no inhibit.
     /// </summary>
     public void ThrowUnlessOnMayGoAhead()
     {
@@ -261,6 +275,7 @@ internal sealed class ProtectionState(HistoryStore store)
             (_, _, _, { HeatLatched: true }, _, _) or (_, _, _, _, true, _) => Unavailable(PartReason.Overheated),
             (_, _, _, _, _, true) => Unavailable(PartReason.NoResponse),
             _ when _darkSightLost => Unavailable(PartReason.NoResponse),
+            _ when _currentUnmeasured => Unavailable(PartReason.BadReadings),
             _ when _exposureOwed => Unavailable(PartReason.Overheated),
             _ => PartHealth.Ok(DevicePart.InfraredLights)
         };

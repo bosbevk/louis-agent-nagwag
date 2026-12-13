@@ -54,9 +54,9 @@ internal sealed class LightsMonitor : IAsyncDisposable
 
     /// <summary>
     /// The first reading, under the caller's turn: hardware that doesn't answer, or never measures the temperature,
-    /// can't qualify.
+    /// can't qualify, and one that doesn't measure the current qualifies with the lights showing it.
     /// </summary>
-    public async Task<LightsReading> ReadFirstAsync(CancellationToken cancellationToken)
+    public async Task<LightsReading> ReadFirstAsync(List<ProtectionNote> notes, CancellationToken cancellationToken)
     {
         var readAt = _time.GetTimestamp();
         var readAtUtc = _time.GetUtcNow();
@@ -66,6 +66,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
             throw new PartFailedException(DevicePart.InfraredLights, PartReason.BadReadings);
 
         Stamp(reading, readAt, readAtUtc);
+        Keep(reading, notes);
         return reading;
     }
 
@@ -126,7 +127,7 @@ internal sealed class LightsMonitor : IAsyncDisposable
             }
 
             Stamp(reading, readAt, readAtUtc);
-            _state.MarkMonitored();
+            Keep(reading, notes);
             await _inspect(reading, RunningTime, notes, cancellationToken);
         }
         finally
@@ -160,6 +161,16 @@ internal sealed class LightsMonitor : IAsyncDisposable
     /// <summary>The temperature always, and the current too whenever the lights may be on.</summary>
     private bool IsEnoughForProtection(LightsReading reading) =>
         reading.BoardCelsius.IsMeasured && (reading.CurrentAmps.IsMeasured || !_state.MayBeOn);
+
+    /// <summary>
+    /// Takes a reading the driver keeps, at qualification or on a pass, as monitoring back, and decides from it alone
+    /// whether the current is unmeasured, noted once as it becomes so.
+    /// </summary>
+    private void Keep(LightsReading reading, List<ProtectionNote> notes)
+    {
+        if (_state.MarkMonitored(reading.CurrentAmps.IsMeasured))
+            notes.Add(new ProtectionNote(ProtectionCause.CurrentUnmeasured));
+    }
 
     /// <summary>
     /// Marks a pass completed, as of when its read began, keeps it as the latest trusted pass, and adds what the loop

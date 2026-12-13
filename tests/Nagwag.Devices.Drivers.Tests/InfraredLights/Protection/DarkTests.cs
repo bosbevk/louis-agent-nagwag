@@ -323,6 +323,49 @@ public sealed class DarkTests
         });
     }
 
+    /// <summary>
+    /// The driver's limit: with the marker clear and the current unmeasured, a leak past the switch with the board past
+    /// the heat trip is held for the weather and nothing more, no inhibit and no lockout saved, since the output reads
+    /// back off and the leak's current can't be seen.
+    /// </summary>
+    [Test]
+    public async Task ALeakWithTheCurrentUnmeasured_AndTheBoardPastTheHeatTrip_IsNotInhibited()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Warm(PretendLightsHardware.ProvisionalLimits.HeatTripCelsius + 10);
+
+        await _bench.PassAsync(2);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(_bench.Hardware.IsInhibited, Is.False);
+            Assert.That(_bench.SavedHistory().Lockout, Is.Null);
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.Overheated));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.AmbientHold));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.CurrentUnmeasured));
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.LitWhileOff));
+        });
+    }
+
+    /// <summary>A dark check that lost its sight shows no response above the current unmeasured.</summary>
+    [Test]
+    public async Task ALostSight_ShowsAboveTheCurrentUnmeasured()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        _bench.Hardware.Fail(LightsCall.ReadOutput);
+
+        await _bench.PassAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That((await LightsBench.HealthOf(driver)).Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.CurrentUnmeasured));
+        });
+    }
+
     /// <summary>Runs passes whose output read-back fails, one after another.</summary>
     private async Task FailedReadBacksAsync(int passes)
     {

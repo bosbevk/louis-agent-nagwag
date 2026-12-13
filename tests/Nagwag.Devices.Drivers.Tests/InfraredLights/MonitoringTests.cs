@@ -9,7 +9,8 @@ namespace Nagwag.Devices.Drivers.Tests.InfraredLights;
 
 /// <summary>
 /// The safety loop and its watchdog: lost monitoring asserts the inhibit at once while the lights may be on, makes them
-/// ineligible while off, and on checks for itself, last before it switches, that the loop is still watching.
+/// ineligible while off, and on checks for itself, last before it switches, that the loop is still watching; a current
+/// unmeasured while dark keeps monitoring but shows bad readings.
 /// </summary>
 public sealed class MonitoringTests
 {
@@ -113,26 +114,62 @@ public sealed class MonitoringTests
     }
 
     /// <summary>
-    /// With the lights dark and the marker clear, a pass with no current but a measured board is enough: monitoring
-    /// stays, the lights stay ok, and nothing is inhibited.
+    /// With the lights dark and the marker clear, passes with no current but a measured board keep monitoring and
+    /// inhibit nothing, but show the lights bad readings, noted once; a pass that measures it again makes them ok.
     /// </summary>
     [Test]
-    public async Task ACurrentNotMeasuredWhileDark_KeepsMonitoring()
+    public async Task ACurrentNotMeasuredWhileDark_KeepsMonitoring_ButShowsBadReadings()
     {
         var driver = await _bench.InstalledAndQualifiedAsync();
         await driver.TurnOnAsync(CancellationToken.None);
         await driver.TurnOffAsync(CancellationToken.None);
         _bench.Hardware.StopMeasuringCurrent();
 
-        await _bench.PassAsync(2);
-        var health = await LightsBench.HealthOf(driver);
+        await _bench.PassAsync(3);
+        var unmeasured = await LightsBench.HealthOf(driver);
+        _bench.Hardware.MeasureCurrentAgain();
+        await _bench.PassAsync();
+        var measured = await LightsBench.HealthOf(driver);
         _bench.Settle();
 
         Assert.Multiple(() =>
         {
-            Assert.That(health, Is.EqualTo(Ok()));
+            Assert.That(unmeasured, Is.EqualTo(BadReadings()));
+            Assert.That(measured, Is.EqualTo(Ok()));
             Assert.That(_bench.Hardware.IsInhibited, Is.False);
             Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.MonitoringLost));
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.CurrentUnmeasured),
+                Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A failed read while the current is unmeasured shows no response above it, and leaves it as it was: the next
+    /// pass without the current shows bad readings again, with no second note.
+    /// </summary>
+    [Test]
+    public async Task ALossWhileTheCurrentIsUnmeasured_LeavesIt()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        await _bench.PassAsync();
+        var unmeasured = await LightsBench.HealthOf(driver);
+
+        _bench.Hardware.Fail(LightsCall.Read);
+        await _bench.PassAsync();
+        var lost = await LightsBench.HealthOf(driver);
+        await _bench.PassAsync();
+        var back = await LightsBench.HealthOf(driver);
+        _bench.Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unmeasured, Is.EqualTo(BadReadings()));
+            Assert.That(lost.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(back, Is.EqualTo(BadReadings()));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.MonitoringLost));
+            Assert.That(_bench.Journal.Causes.Count(cause => cause == ProtectionCause.CurrentUnmeasured),
+                Is.EqualTo(1));
         });
     }
 
@@ -449,4 +486,8 @@ public sealed class MonitoringTests
     /// <summary>The lights' health while locked out.</summary>
     private static PartHealth Locked() =>
         new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout);
+
+    /// <summary>The lights' health while their current isn't measured.</summary>
+    private static PartHealth BadReadings() =>
+        new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.BadReadings);
 }

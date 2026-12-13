@@ -6,8 +6,8 @@ namespace Nagwag.Devices.Emulators.Tests.Lights;
 /// <summary>
 /// The faults only the pretend lights can be given: an output stuck on whatever it is told, which the inhibit
 /// darkens, and current that leaks past the switch and the inhibit, which the inhibit doesn't stop; a current or a
-/// temperature no longer measured; a switch that honours its caller's token; and a hold, one at a time for each kind
-/// of call.
+/// temperature no longer measured, and a current measured again; a switch that honours its caller's token; and a hold,
+/// one at a time for each kind of call.
 /// </summary>
 public sealed class PretendLightsTests
 {
@@ -79,7 +79,9 @@ public sealed class PretendLightsTests
         });
     }
 
-    /// <summary>The inhibit darkens the LEDs but doesn't stop a leak: its current still reads, and the output reads off.</summary>
+    /// <summary>
+    /// The inhibit darkens the LEDs but doesn't stop a leak: its current still reads, and the output reads off.
+    /// </summary>
     [Test]
     public async Task ALeak_IsNotStoppedByTheInhibit()
     {
@@ -121,6 +123,30 @@ public sealed class PretendLightsTests
         {
             Assert.That(reads.Select(reading => reading.CurrentAmps.IsMeasured), Is.All.False);
             Assert.That(reads.Select(reading => reading.BoardCelsius.IsMeasured), Is.All.True);
+        });
+    }
+
+    /// <summary>
+    /// Once the current is measured again, a read gives it again, whether the lights are off or leaking.
+    /// </summary>
+    [Test]
+    public async Task OnceTheCurrentIsMeasuredAgain_AReadGivesItAgain()
+    {
+        var hardware = new PretendLightsHardware();
+        hardware.StopMeasuringCurrent();
+        var unmeasured = await hardware.ReadAsync(CancellationToken.None);
+
+        hardware.MeasureCurrentAgain();
+        var off = await hardware.ReadAsync(CancellationToken.None);
+        hardware.Leak(0.3);
+        var leaking = await hardware.ReadAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unmeasured.CurrentAmps.IsMeasured, Is.False);
+            Assert.That(off.CurrentAmps.IsMeasured, Is.True);
+            Assert.That(leaking.CurrentAmps.IsAbove(0.29), Is.True);
+            Assert.That(leaking.CurrentAmps.IsAbove(0.31), Is.False);
         });
     }
 

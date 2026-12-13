@@ -73,7 +73,7 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
         {
             await RunAsync(() => _switch.EstablishOffAsync(cancellationToken));
             LightsReading? first = null;
-            await RunAsync(async () => first = await _monitor.ReadFirstAsync(cancellationToken));
+            await RunAsync(async () => first = await _monitor.ReadFirstAsync(notes, cancellationToken));
             ReadHistory(notes, cancellationToken);
             await InspectAsync(first!, _monitor.RunningTime, notes, cancellationToken);
 

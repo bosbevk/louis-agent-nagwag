@@ -35,6 +35,73 @@ public sealed class QualificationTests
     }
 
     /// <summary>
+    /// A start whose current isn't measured qualifies, but shows the lights bad readings at once, before any pass: on
+    /// is refused with that reason, nothing is lit and no marker is saved.
+    /// </summary>
+    [Test]
+    public async Task AStartWithTheCurrentUnmeasured_ShowsBadReadingsAtOnce()
+    {
+        await _bench.InstallAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+        var health = await LightsBench.HealthOf(driver);
+        var on = () => driver.TurnOnAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(driver.IsQualified, Is.True);
+            Assert.That(health, Is.EqualTo(BadReadings()));
+            Assert.That(on, Throws.TypeOf<PartFailedException>()
+                .With.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.BadReadings));
+            Assert.That(_bench.Hardware.IsLit, Is.False);
+            Assert.That(_bench.SavedHistory().MayBeOn, Is.False);
+            Assert.That(_bench.Journal.Causes,
+                Is.EqualTo(new[] { ProtectionCause.Installed, ProtectionCause.CurrentUnmeasured }));
+        });
+    }
+
+    /// <summary>The same start with its current measured qualifies ok, and notes nothing of the current.</summary>
+    [Test]
+    public async Task AStartWithTheCurrentMeasured_QualifiesOk()
+    {
+        await _bench.InstallAsync();
+        var driver = _bench.NewDriver();
+
+        await driver.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(driver), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
+            Assert.That(_bench.Journal.Causes, Has.No.Member(ProtectionCause.CurrentUnmeasured));
+        });
+    }
+
+    /// <summary>
+    /// A lockout the history holds still shows above the current unmeasured, though the start noted the current.
+    /// </summary>
+    [Test]
+    public async Task AHeldLockout_ShowsAboveTheCurrentUnmeasured()
+    {
+        var driver = await _bench.InstalledAndQualifiedAsync();
+        await driver.TurnOnAsync(CancellationToken.None);
+        driver = await _bench.RestartAsync(driver);
+        Assert.That(_bench.SavedHistory().Lockout, Is.EqualTo(ProtectionCause.InterruptedSession));
+        await driver.DisposeAsync();
+        _bench.Hardware.StopMeasuringCurrent();
+
+        var next = _bench.NewDriver();
+        await next.QualifyAsync(CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LightsBench.HealthOf(next), Is.EqualTo(Locked()));
+            Assert.That(_bench.Journal.Causes, Has.Member(ProtectionCause.CurrentUnmeasured));
+        });
+    }
+
+    /// <summary>
     /// An output stuck on at the start fails qualification as a fault of the hardware, and the inhibit darkens it at
     /// once, with no loop to wait for.
     /// </summary>
@@ -237,6 +304,10 @@ public sealed class QualificationTests
     /// <summary>The lights' health while locked out.</summary>
     private static PartHealth Locked() =>
         new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout);
+
+    /// <summary>The lights' health while their current isn't measured.</summary>
+    private static PartHealth BadReadings() =>
+        new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.BadReadings);
 
     /// <summary>The file with its checksum changed and its body left as it was.</summary>
     private static string Tampered(string sealedFile)

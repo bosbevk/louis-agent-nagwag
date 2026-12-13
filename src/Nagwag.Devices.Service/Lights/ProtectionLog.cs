@@ -42,6 +42,7 @@ public sealed class ProtectionLog(ILogger<ProtectionLog> logger) : IProtectionJo
         ProtectionCause.Exposure => (LightsMessage.Exposure, LogLevel.Warning),
         ProtectionCause.LitWhileOff => (LightsMessage.LitWhileOff, LogLevel.Error),
         ProtectionCause.MonitoringLost => (LightsMessage.MonitoringLost, LogLevel.Warning),
+        ProtectionCause.CurrentUnmeasured => (LightsMessage.CurrentUnmeasured, LogLevel.Warning),
         ProtectionCause.InhibitFailed => (LightsMessage.InhibitFailed, LogLevel.Error),
         ProtectionCause.Installed => (LightsMessage.Installed, LogLevel.Information),
         ProtectionCause.Recommissioned => (LightsMessage.Recommissioned, LogLevel.Information),

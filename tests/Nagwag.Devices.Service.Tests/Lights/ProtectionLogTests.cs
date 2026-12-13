@@ -35,6 +35,7 @@ public sealed class ProtectionLogTests
     [TestCase(ProtectionCause.LitWhileOff, LogLevel.Error)]
     [TestCase(ProtectionCause.HeatTrip, LogLevel.Warning)]
     [TestCase(ProtectionCause.AmbientHold, LogLevel.Warning)]
+    [TestCase(ProtectionCause.CurrentUnmeasured, LogLevel.Warning)]
     [TestCase(ProtectionCause.RecommissioningUncertain, LogLevel.Warning)]
     [TestCase(ProtectionCause.Recommissioned, LogLevel.Information)]
     [TestCase(ProtectionCause.Installed, LogLevel.Information)]

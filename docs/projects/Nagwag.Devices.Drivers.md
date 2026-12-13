@@ -38,10 +38,12 @@ The port is public in this library and never in the contract. What a caller of t
 
 `AssertInhibit` holds the output dark until the process ends, and there is no call that lets it go. It waits for no
 other call and takes no lock held across a call to the hardware or the disk, so it completes even while a read or a
-switch is stuck. Once it is
-asserted, switching on reads back off and nothing is lit. That is what lets the program make the lights safe when
-something else has hung. A method in C# is not proof of an independent off switch on a real board, so part 7's bench
-proves the same on the real bus, at process death and at power loss.
+switch is stuck. Once it is asserted, switching on reads back off and nothing is lit. That is what lets the program make
+the lights safe when something else has hung. A method in C# is not proof of an independent off switch on a real board,
+so part 7's bench proves the same on the real bus, at process death and at power loss. The inhibit promises dark LEDs,
+not that no current flows: a leak past the switch still draws current while the output is dark or inhibited, as the
+pretend lights' leak does, so a fail-dark enable or a second switch in series is for part 7's bench to prove with a
+forced leak.
 
 The driver asks for the inhibit in one place, `InhibitLatch` in `InfraredLights/Protection/`, whoever asks: an off
 that can't prove itself, a loss of monitoring, the dark check, or the service. Asking marks the driver inhibited
@@ -135,13 +137,15 @@ commit record saved as the first generation, pending, then the first history, th
 The running driver takes the new history up at once, forgetting its lockout as a recommissioning does, and it is
 noted as installed. An audit file counts as something, so a folder holding only one is never installed again.
 
-Otherwise the history file, whatever it holds, is kept byte for byte in an audit
-file named for the generation it replaces, `lights-history.{generation}.audit.json`. Then a new generation is saved:
-one past the newest generation anything in the folder speaks of, an audit's included, so a generation never repeats.
-It is off, with nothing latched or locked and no trips; cooling after use is open unless the board reads cool; and
-the running time and the exposure record carry on. Then the commit record names it, committed. Only then does the
-running driver forget every lockout, fault and failed save, and it may switch the lights on at once. The inhibit,
-once asserted, still holds until the program ends.
+Otherwise the history file, whatever it holds, is kept byte for byte in an audit file named for the generation it
+replaces, `lights-history.{generation}.audit.json`. Then a new generation is saved: one past the newest generation
+anything in the folder speaks of, an audit's included, so a generation never repeats. It is off, with nothing latched or
+locked and no trips; cooling after use is open unless the board reads cool; and the running time and the exposure record
+carry on. Then the commit record names it, committed. Only then does the running driver forget every lockout, fault and
+failed save, and it may switch the lights on at once, unless something the loop decides still holds: lost monitoring,
+the dark check's lost sight and a current not measured each wait for the loop's next trusted pass, at most one sampling
+period, since the recommissioning's own reading is no pass of the loop. The inhibit, once asserted, still holds until
+the program ends.
 
 The clearing counts only once its commit is durable. Before the history is touched, the commit record is saved as
 the new generation, pending; then the new history; then the record again, committed. Each save's folder sync
@@ -161,17 +165,19 @@ one, however whole its checksum.
 
 ### 9. Its health, from memory
 
-The driver's health check never waits for its turn or for the hardware. It answers what the driver holds, so a
-driver busy with a stuck call still answers at once. A lockout is unavailable, `protection_lockout`, and a fault the
-hardware reported is unavailable for that reason. After those comes the inhibit: once it is asserted, or once the
-driver has stopped, the lights are unavailable as `protection_lockout` too, because every *on* is refused that way
-from then on and only a restart lifts it, so health answers what an *on* would. A driver that hasn't qualified is
-unavailable, `no_response`, and so are lights whose monitoring is lost or whose dark check has lost sight of them
-(parts 11 and 12). A trip holds them as `over_current` or `overheated`, as an ambient hold and an exposure record
-still owed do as `overheated` (parts 13 to 15). Otherwise they are ok.
+The driver's health check never waits for its turn or for the hardware. It answers what the driver holds, so a driver
+busy with a stuck call still answers at once. A lockout is unavailable, `protection_lockout`, and a fault the hardware
+reported is unavailable for that reason. After those comes the inhibit: once it is asserted, or once the driver has
+stopped, the lights are unavailable as `protection_lockout` too, because every *on* is refused that way from then on and
+only a restart lifts it, so health answers what an *on* would. A driver that hasn't qualified is unavailable,
+`no_response`, and so are lights whose monitoring is lost or whose dark check has lost sight of them (parts 11 and 12).
+Lights whose current wasn't measured while the marker was clear are unavailable `bad_readings` (part 11): a trip, an
+ambient hold or `no_response` shows above it, and it shows above an exposure record still owed. A trip holds them as
+`over_current` or `overheated`, as an ambient hold and an exposure record still owed do as `overheated` (parts 13 to
+15). Otherwise they are ok.
 
 What the driver holds, the history last saved, the lockout, a fault, whether it qualified, whether its monitoring
-and the dark check's sight hold, whether the inhibit was asserted and whether it stopped, lives in
+and the dark check's sight hold, whether the current was measured, whether the inhibit was asserted and whether it stopped, lives in
 `ProtectionState`. It works out the health each time one of them changes, each change made under one small lock,
 since the watchdog, the stop and a caller's inhibit change it from outside the driver's turn.
 
@@ -212,13 +218,14 @@ so every later on is refused.
 
 Protection can't wait for someone to ask for the lights' health, so the driver reads its hardware on its own, in a
 safety loop, from qualification until it is let go. `LightsMonitor`, in `InfraredLights/Loop/`, holds it. Qualification
-takes the first reading itself, under its turn. Hardware that doesn't answer is a `no_response` fault, and hardware
-that never measures the board's temperature is `bad_readings`: either way the driver doesn't qualify. Then
-`SafetyLoop` runs one pass every sampling period, on the `TimeProvider` the driver was given, so tests drive it with
-the fake clock. Each pass takes the driver's turn and reads the hardware within the read deadline its limits state. A
-pass that reads the temperature, and the current too while the lights may be on, is stamped as complete. Each
-completed pass adds to the `RunningTime`, the time the loop watched, counting at most one sampling period since the
-last pass. So a gap the loop slept through, or a clock set back, never makes a trip's window pass sooner.
+takes the first reading itself, under its turn. Hardware that doesn't answer is a `no_response` fault, and hardware that
+never measures the board's temperature is `bad_readings`: either way the driver doesn't qualify. Hardware that measures
+the temperature but not the current qualifies, and shows `bad_readings` at once (below). Then `SafetyLoop` runs one pass
+every sampling period, on the `TimeProvider` the driver was given, so tests drive it with the fake clock. Each pass
+takes the driver's turn and reads the hardware within the read deadline its limits state. A pass that reads the
+temperature, and the current too while the lights may be on, is stamped as complete. Each completed pass adds to the
+`RunningTime`, the time the loop watched, counting at most one sampling period since the last pass. So a gap the loop
+slept through, or a clock set back, never makes a trip's window pass sooner.
 
 A loop can stall behind a hung read or a held turn, and a stalled loop can't say so itself. So `LoopWatchdog` watches
 it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
@@ -235,6 +242,14 @@ whatever blocked the loop, and it holds for good; one the hardware didn't take i
 asserts it again at each pass and each loss until it holds. The marker stays set until an off is proved by its read-back, so
 the next start is an interrupted session unless the driver proved the output dark. If the lights are off, nothing is
 saved: on is refused until a pass completes again, and the lights are ok once more.
+
+A reading the driver keeps also decides whether the current is measured, the qualifying reading and each trusted pass
+alike, in the same locked change that marks monitoring as holding. With the marker clear, a reading without the
+current is enough to protect, since nothing is lit, but an on would light the LEDs with nothing watching their
+current. So the lights show `bad_readings` and on is refused that way, from the qualifying reading on, before the
+service lets any call in. It is noted once as current unmeasured when it begins, not once a pass, and the next
+reading that measures the current clears it. A pass that fails, and a loss the watchdog calls, leave it as it is, and
+`no_response` shows above it while monitoring is lost.
 
 On doesn't trust the watchdog to have ticked. Last before it switches, after the marker is saved, it asks for itself
 whether the last pass is still fresh and whether monitoring was marked lost, and either refuses it. The watchdog's
@@ -272,6 +287,10 @@ joined by another, and its late answer is never used, since it began before. The
 starts a fresh one only once it has let go, the wait and the fresh read together within one read's deadline. So
 read-backs never pile up on hardware that doesn't answer, and a read-back that runs out of time in the wait answers
 nothing, which counts as failed.
+
+With the marker clear and the current not measured, the dark check has only the read-back. A leak past the switch
+while the output reads back off isn't seen, so it asserts no inhibit and saves no lockout; the lights still show
+`bad_readings`, so on stays refused (part 2 says what the bench proves for that case).
 
 ### 13. Over-current
 
@@ -323,6 +342,9 @@ finds cooling after use open counts one heat trip, noted as cooling interrupted,
 saves it with cooling closed. A hot first reading then finds the latch, and never counts a second. The cost is one
 count too many when the program stopped during cooling with no trip at all, which only brings a lockout sooner. A save
 that fails to close cooling leaves it open on the disk, so the next start counts it the same way.
+
+With the marker clear and cooling closed, a hot board is held as the weather even when a leak the driver can't
+measure is what heats it: an ambient hold, with nothing saved and no inhibit, as part 12 says of that leak.
 
 ### 15. The exposure record
 
@@ -382,8 +404,8 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together |
 | `InfraredLights/OnAdmission.cs` | Whether an *on* may switch: the first check, the marker saved, the last checks, and the marker cleared again for an *on* refused or given up before its switch |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
-| `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, the heat and exposure holds, the inhibit and stop marks, the dark check's sight, `ThrowUnlessOnMayGoAhead`, and `ThrowUnlessReadMayGoAhead`, which the two caller reads share |
-| `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, `Start`, each pass, `IsFresh`, `RunningTime`, `LastBoardCelsius`, and `ReadLatest`, the last trusted pass from memory |
+| `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, which also keeps whether the current was measured, the heat and exposure holds, the inhibit and stop marks, the dark check's sight, `ThrowUnlessOnMayGoAhead`, and `ThrowUnlessReadMayGoAhead`, which the two caller reads share |
+| `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, the one rule by which a kept reading decides whether the current was measured, `Start`, each pass, `IsFresh`, `RunningTime`, `LastBoardCelsius`, and `ReadLatest`, the last trusted pass from memory |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` and `IsRunning`; let go, it waits for a pass under way at most its given wait |
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
 | `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
@@ -405,7 +427,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/History/CommitRecord.cs` | `Generation` and `Committed` |
 | `InfraredLights/History/HistoryStore.cs` | `TryReadTrusted`, which answers a history or the lockout's cause, `TryReadHistory`, `Save` for each file, `SaveAudit`, `LastGeneration` and `HasAny`, an audit counted; the names `HistoryName`, `CommitName` and `AuditName(generation)` |
 | `InfraredLights/History/SealedFile.cs` | `Seal(record)` and `TryOpen(bytes, out record)`: a record's JSON beside its SHA-256 |
-| `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lights lit while off, lost monitoring and recommissioning's answers, each with the wire name the history saves |
+| `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lights lit while off, lost monitoring, a current not measured and recommissioning's answers, each with the wire name the history saves |
 | `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
 | `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
 
@@ -450,72 +472,80 @@ fake, a fake clock and `RecordingJournal`. The fake clock is `BenchClock`, which
 so the bench lets a held read go and moves the clock only once the driver has let that read's deadline go. A whole
 period is exactly the read's deadline, so a tick sooner could time out a read that did answer. That holds because the
 pass runs to its end before the deadline is let go, and nothing in a pass waits on the hardware after its read, so the
-bench never ticks while a read-back is held. It holds that an installed history qualifies ok; that a missing history is
-a full lockout, noted once, with nothing written; that a corrupt history, a history whose checksum doesn't match, a
-missing or unreadable commit record and a pending one are each a lockout, the pending one noted as recommissioning
-unconfirmed; that the output is proved off first, and that an output stuck on, or a read-back that fails, fails
-qualification with the inhibit asserted; that a qualification whose token is cancelled throws and leaves the driver
-unqualified; that the health check answers while qualification holds the turn; and that a journal that throws leaves the
-lockout and the output dark. `MarkerTests` holds that on and off switch the lights; that a clean off, saved, means no
-lockout at the next start; that a start with the marker set is an interrupted session, through yet another start,
-written on the disk by its wire name; that a failed save before on never lights the LEDs; that an off that can't prove
-the output dark asserts the inhibit; that a failed save after off keeps the marker set; that a file a power cut brings
-back after an uncertain save still holds the marker; and that on is refused after the inhibit, before qualifying and
-while locked out. `MonitoringTests` holds that, with the lights on, a read held past its deadline, a read that fails, a
-temperature no longer measured, a current no longer measured and a pass older than the stale age each assert the inhibit
-and leave the lights unavailable with monitoring lost noted; that with the lights dark and off proved, a current no
-longer measured keeps monitoring, the lights ok and no inhibit; that a loop that throws, over a port whose read throws
-at once, ends, and the watchdog asserts the inhibit with the lights on; that an inhibit throwing in the watchdog's timer
-is noted once, the lights held unavailable and on refused, and asserted again at each tick until it holds; that after
-such a loss a new driver is locked out unless an off was proved; that with the lights off lost monitoring refuses on,
-saving nothing, until passes complete again; that a read that hangs is never joined by another, monitoring lost until it
-lets go; that a port that never measures the temperature doesn't qualify; and the race between on and the watchdog at
-each point, a stale pass before the watchdog's tick, the watchdog before on's check and the watchdog during on's switch,
-with nothing left lit. `RunningTimeTests`, `LoopWatchdogTests` and `SafetyLoopTests` hold the loop's parts on the fake
-clock, among them a wall clock stepped back an hour that still finds a stalled loop stale, and a loop that throws and
-ends. `OverCurrentTests` holds that an over-current trips on the loop alone, with no health check, dark and showing
-over-current with on refused; that the trip is saved by its kind's wire name; that one clears at the next qualification;
-that the window's last trip is a lockout a restart keeps; that a trip whose save fails, at its rename or at its folder
-sync, is a lockout at once, and a new driver is too whichever file it finds; and that a trip that can't prove the output
-off asserts the inhibit and keeps the marker. `HeatTests`, stepping the loop pass by pass with the bench's `PassAsync`,
-holds that heat the lights didn't cause is an ambient hold that leaves the history untouched and, however often it
-comes, never locks out; that heat while lit is a counted trip that clears dark after cooling and its hold; that repeated
-heat is a lockout a restart keeps; that heat after off is a trip before the first cool reading and an ambient hold after
-it; that a restart with cooling open counts one trip, cool or hot, and clears it after the hold; that a trip lost in the
-cooling tail is still counted; and that a failed save closing cooling leaves it open. `DarkTests` holds that an output
-stuck on after a clean off is found on the next pass, inhibited, a hardware fault noted once, no trip counted, and saved
-as a lockout that holds at the next start; that with no history it is still inhibited; that a leak above the dark
-current is found the same way and one at it changes nothing; that a leak that keeps flowing over three passes is noted
-once and saved once, a second save made to fail so it would show; that a read-back that fails once while dark loses
-monitoring with no inhibit; that read-backs failing past the stale age assert the inhibit; that read-backs that recover
-in time assert none and start the count again; that a current above the dark limit is inhibited even when the same
-pass's read-back fails; that a read-back that hangs is never joined by another; that an inhibit that throws on the dark
-path is noted once and asserted again by the next pass; and that one still owed once the loop has ended is asserted by
-the watchdog, though the marker says the lights are off. `ExposureTests` holds that readings over the rating save the
-peak, the count and the running time, uncounted; that the lights are ok with no reason once cooled, the record kept;
-that the record survives a new driver and its peak only rises; that a save that keeps failing keeps the lights held,
-nothing lit, until one holds; that a reading exactly at the rating records nothing; and that the reading qualification
-takes is recorded. `RecommissioningTests` holds that a recommissioning clears an interrupted session, an unreadable
-history, repeated over-current and repeated heat, now and after a restart, with the LEDs off and the old history whole
-in its audit file; that installation on a running driver clears it at once, noted as installed; that installation on hot
+bench never ticks while a read-back is held. It holds that an installed history qualifies ok; that a start whose current
+isn't measured shows `bad_readings` at once, with no pass yet, an on refused that way, nothing lit and the marker clear,
+while a held lockout from the history still shows above it; that a missing history is a full lockout, noted once, with
+nothing written; that a corrupt history, a history whose checksum doesn't match, a missing or unreadable commit record
+and a pending one are each a lockout, the pending one noted as recommissioning unconfirmed; that the output is proved
+off first, and that an output stuck on, or a read-back that fails, fails qualification with the inhibit asserted; that a
+qualification whose token is cancelled throws and leaves the driver unqualified; that the health check answers while
+qualification holds the turn; and that a journal that throws leaves the lockout and the output dark. `MarkerTests` holds
+that on and off switch the lights; that a clean off, saved, means no lockout at the next start; that a start with the
+marker set is an interrupted session, through yet another start, written on the disk by its wire name; that a failed
+save before on never lights the LEDs; that an off that can't prove the output dark asserts the inhibit; that a failed
+save after off keeps the marker set; that a file a power cut brings back after an uncertain save still holds the marker;
+and that on is refused after the inhibit, before qualifying and while locked out. `MonitoringTests` holds that, with the
+lights on, a read held past its deadline, a read that fails, a temperature no longer measured, a current no longer
+measured and a pass older than the stale age each assert the inhibit and leave the lights unavailable with monitoring
+lost noted; that with the lights dark and off proved, a current no longer measured keeps monitoring with no inhibit but
+shows `bad_readings`, noted once as current unmeasured over several passes, until the current is measured again and the
+lights are ok; that a loss while it holds shows `no_response` and leaves it, with no second note; that a loop that
+throws, over a port whose read throws at once, ends, and the watchdog asserts the inhibit with the lights on; that an
+inhibit throwing in the watchdog's timer is noted once, the lights held unavailable and on refused, and asserted again
+at each tick until it holds; that after such a loss a new driver is locked out unless an off was proved; that with the
+lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
+joined by another, monitoring lost until it lets go; that a port that never measures the temperature doesn't qualify;
+and the race between on and the watchdog at each point, a stale pass before the watchdog's tick, the watchdog before
+on's check and the watchdog during on's switch, with nothing left lit. `RunningTimeTests`, `LoopWatchdogTests` and
+`SafetyLoopTests` hold the loop's parts on the fake clock, among them a wall clock stepped back an hour that still finds
+a stalled loop stale, and a loop that throws and ends. `OverCurrentTests` holds that an over-current trips on the loop
+alone, with no health check, dark and showing over-current with on refused; that the trip is saved by its kind's wire
+name; that one clears at the next qualification; that the window's last trip is a lockout a restart keeps; that a trip
+whose save fails, at its rename or at its folder sync, is a lockout at once, and a new driver is too whichever file it
+finds; and that a trip that can't prove the output off asserts the inhibit and keeps the marker. `HeatTests`, stepping
+the loop pass by pass with the bench's `PassAsync`, holds that heat the lights didn't cause is an ambient hold that
+leaves the history untouched and, however often it comes, never locks out; that heat while lit is a counted trip that
+clears dark after cooling and its hold; that repeated heat is a lockout a restart keeps; that heat after off is a trip
+before the first cool reading and an ambient hold after it; that a restart with cooling open counts one trip, cool or
+hot, and clears it after the hold; that a trip lost in the cooling tail is still counted; and that a failed save closing
+cooling leaves it open. `DarkTests` holds that an output stuck on after a clean off is found on the next pass,
+inhibited, a hardware fault noted once, no trip counted, and saved as a lockout that holds at the next start; that with
+no history it is still inhibited; that a leak above the dark current is found the same way and one at it changes
+nothing; that a leak that keeps flowing over three passes is noted once and saved once, a second save made to fail so it
+would show; that a leak the driver can't measure, with the board past the heat trip, asserts no inhibit and saves no
+lockout, the lights held as an ambient hold; that a dark check's lost sight shows above a current not measured; that a
+read-back that fails once while dark loses monitoring with no inhibit; that read-backs failing past the stale age assert
+the inhibit; that read-backs that recover in time assert none and start the count again; that a current above the dark
+limit is inhibited even when the same pass's read-back fails; that a read-back that hangs is never joined by another;
+that an inhibit that throws on the dark path is noted once and asserted again by the next pass; and that one still owed
+once the loop has ended is asserted by the watchdog, though the marker says the lights are off. `ExposureTests` holds
+that readings over the rating save the peak, the count and the running time, uncounted; that the lights are ok with no
+reason once cooled, the record kept; that the record survives a new driver and its peak only rises; that a save that
+keeps failing keeps the lights held, nothing lit, until one holds; that a reading exactly at the rating records nothing;
+and that the reading qualification takes is recorded; and that a current not measured shows above an exposure record
+still owed. `RecommissioningTests` holds that a recommissioning clears an interrupted session, an unreadable history,
+repeated over-current and repeated heat, now and after a restart, with the LEDs off and the old history whole in its
+audit file; that installation on a running driver clears it at once, noted as installed; that installation on hot
 hardware, or hardware drawing past its limit, writes nothing; that with no folder named it fails, throwing nothing; that
-the running driver may switch on at once; that unsafe hardware is refused with nothing written; that a failed audit
-save, at any stage, makes no history save; that a failed new generation leaves the lockout; that a folder holding only
-an audit file is a lockout and is never installed again; that an older generation's history put back is a lockout; and
-that recommissioning waits for the driver's turn. `CommitTests` fails each of the commit's saves at every stage of the
-durable write, with and without a power cut after it, and holds that a failed pending record leaves the history and the
-lockout as they were; that a failed new history is a lockout, recommissioning unconfirmed, whichever file a new driver
-finds; that a committed record failing before its rename answers failed and stays locked; that one failing at its folder
-sync answers uncertain, keeps the lockout, and lets the restart decide, locked when the record is read back pending and
-ok, never lit, when committed; and that a cut before any of the saves leaves a lockout. `StopTests` holds that a stop
-after *on* leaves the lights dark, the marker cleared and the next start ok; that once stopped, *on* is refused; that a
-driver that never qualified saves nothing; and that a stop whose turn isn't free in time saves nothing and keeps the
-marker; and that letting the driver go walks away from a pass stuck in a switch after a read's deadline, and that the
-pass, when its switch answers at last, only finishes its trip, the lights dark and the trip saved. The port's contract
-tests run with the pretend devices' tests, `LightsHardwareContract`: a hardware just made is dark and reads back off, on
-then off reads back off, readings are finite or not measured, the limits are stated, the inhibit asserted twice keeps on
-dark, and the inhibit completes while a read is held and while a switch is held, with the LEDs dark once each lets go.
-Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+the running driver may switch on at once; that a current not measured before a recommissioning still shows
+`bad_readings` after it, an on refused, until the next pass reads the current; that unsafe hardware is refused with
+nothing written; that a failed audit save, at any stage, makes no history save; that a failed new generation leaves the
+lockout; that a folder holding only an audit file is a lockout and is never installed again; that an older generation's
+history put back is a lockout; and that recommissioning waits for the driver's turn. `CommitTests` fails each of the
+commit's saves at every stage of the durable write, with and without a power cut after it, and holds that a failed
+pending record leaves the history and the lockout as they were; that a failed new history is a lockout, recommissioning
+unconfirmed, whichever file a new driver finds; that a committed record failing before its rename answers failed and
+stays locked; that one failing at its folder sync answers uncertain, keeps the lockout, and lets the restart decide,
+locked when the record is read back pending and ok, never lit, when committed; and that a cut before any of the saves
+leaves a lockout. `StopTests` holds that a stop after *on* leaves the lights dark, the marker cleared and the next start
+ok; that once stopped, *on* is refused; that a driver that never qualified saves nothing; and that a stop whose turn
+isn't free in time saves nothing and keeps the marker; and that letting the driver go walks away from a pass stuck in a
+switch after a read's deadline, and that the pass, when its switch answers at last, only finishes its trip, the lights
+dark and the trip saved. The port's contract tests run with the pretend devices' tests, `LightsHardwareContract`: a
+hardware just made is dark and reads back off, on then off reads back off, readings are finite or not measured, the
+limits are stated, the inhibit asserted twice keeps on dark, and the inhibit completes while a read is held and while a
+switch is held, with the LEDs dark once each lets go. Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 ## Limits and plans
 

@@ -19,6 +19,7 @@ using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.Messages.Lights;
 using Nagwag.Devices.Service.Messages.Lights.Holes;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Lights;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -143,6 +144,36 @@ public sealed class LightsToolsTests
             Assert.That(result.IsError, Is.True);
             Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, notOk)));
             Assert.That(_rig.LightsHealth, Is.EqualTo(marked));
+            Assert.That(_rig.Hardware.IsLit, Is.False);
+            Assert.That(_rig.LinesOf<LightsTurn>(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Once a pass reads the lights with no current, the register sees them unavailable for bad readings, and an on in
+    /// Verification is refused naming that reason; they stay dark and the turn writes nothing.
+    /// </summary>
+    [Test]
+    public async Task AnOnWithTheCurrentUnmeasured_IsRefusedForBadReadings()
+    {
+        _rig.WalkTo(Verification);
+        _rig.Hardware.StopMeasuringCurrent();
+        _rig.Clock.Advance(_rig.Hardware.Limits.SamplingPeriod);
+        await ControllerRig.UntilAsync(() => !_rig.Driver.ReadLatest().Reading.CurrentAmps.IsMeasured,
+            "The loop's pass with no current");
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        var part = new PartNotOkHoles("infrared_lights", "unavailable", "bad_readings");
+        var notOk = new PartsNotOkHoles(Tool, MessageText.Format(GateToolMessage.PartNotOk, part));
+
+        var result = await _rig.CallAsync(LightsOutput.On);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_rig.LightsHealth,
+                Is.EqualTo(new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable,
+                    PartReason.BadReadings)));
+            Assert.That(result.IsError, Is.True);
+            Assert.That(LightsRig.TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.PartsNotOk, notOk)));
             Assert.That(_rig.Hardware.IsLit, Is.False);
             Assert.That(_rig.LinesOf<LightsTurn>(), Is.Empty);
         });

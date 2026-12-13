@@ -18,23 +18,23 @@ the event flow's two ids, an event's and an alert request's, which are never def
 never stand in for each other or for a Guid, and its two inputs, which refuse a default id or a blank area. Its tests
 run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
-The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would,
-through the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and takes
-the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
-nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still
-read. A part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim,
-the camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands
-the camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is
-lost as the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every
-one of the camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public
-domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the
-lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend
-lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and an inhibit
-that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch whose
-token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused,
-while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no
-read while the other still is, and that a leak keeps its current past the inhibit. Run them with
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
+the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
+takes the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
+nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still read. A
+part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim, the
+camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands the
+camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is lost as
+the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every one of the
+camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC
+BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the lights' hardware port's
+contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend lights: dark when made, dark again
+after off, readings finite or not measured, the limits stated, and an inhibit that keeps on dark and completes while a
+read or a switch is held. Its `PretendLightsTests` add that a switch whose token is already cancelled switches nothing,
+that a second hold of a kind before the first is reached is refused, while one already reached may be followed by
+another, that a stopped current or a stopped temperature is read by no read while the other still is, that a current
+measured again is read again, and that a leak keeps its current past the inhibit. Run them with `dotnet test
+tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -395,7 +395,8 @@ call the lights' *on* and that in the service only `LightsTurn` does, and show e
 tool, an argument not exactly `on` or `off` refused before the binder or the driver, a refused *on* changing neither the
 lights nor their health, one log line for each successful switch and none otherwise, a call let in with no action, or
 with one that isn't its output, thrown for the gate to log in its own words, never reaching the driver, an *on* with no
-ticket answered with the gate's fixed failure, and, with no lights fitted, an *off* never answered as a success. Its
+ticket answered with the gate's fixed failure, an *on* while the lights' current isn't measured refused for
+`bad_readings` with nothing lit, and, with no lights fitted, an *off* never answered as a success. Its
 `Lights/Reporting/LightsResourceTests` read `nagwag://infrared` through a real client and server: listed with its title,
 each read the latest trusted pass and never one older than the stale age, a stale pass and a stopped loop each a failed
 read that marks the lights down, readable while latched and in all nine states, an unmeasured current read as
@@ -458,12 +459,13 @@ and that the lights' limits are refused when they don't hold together. It runs t
 pretend lights, the durable write's fake and a fake clock: how it qualifies against its history, and how its write-ahead
 marker makes a start after the lights may have been on a lockout; and how its safety loop and the watchdog over it
 assert the inhibit the moment monitoring is lost while the lights may be on, a current no longer measured among the
-losses only while they may be on; and how an over-current trips them, saved so a restart keeps it counted, and how heat
-trips them when they may be its cause and only holds them when the weather is, how it keeps the record of the LEDs'
-exposure above their rating, and how a person's recommissioning clears a lockout. It holds the read-back and the switch,
-each bounded by its deadline and walked away from when it hangs, the look at the output and when it is refused, and that
-the deadlines fit the stale age. The bench's clock moves only once the driver has taken a released read's answer, so a
-tick never lands on a deadline the driver hasn't seen answered. Run them with `dotnet test
+losses only while they may be on, and while they are dark shown as `bad_readings`, so on is refused, from the first
+reading qualification takes; and how an over-current trips them, saved so a restart keeps it counted, and how heat trips
+them when they may be its cause and only holds them when the weather is, how it keeps the record of the LEDs' exposure
+above their rating, and how a person's recommissioning clears a lockout. It holds the read-back and the switch, each
+bounded by its deadline and walked away from when it hangs, the look at the output and when it is refused, and that the
+deadlines fit the stale age. The bench's clock moves only once the driver has taken a released read's answer, so a tick
+never lands on a deadline the driver hasn't seen answered. Run them with `dotnet test
 tests/Nagwag.Devices.Drivers.Tests`.
 
 The other projects get theirs as their parts fill them.
