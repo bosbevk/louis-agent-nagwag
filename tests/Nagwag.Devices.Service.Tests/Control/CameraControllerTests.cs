@@ -227,6 +227,37 @@ public class CameraControllerTests
         });
     }
 
+    /// <summary>
+    /// A wake sent while the controller is still leaving a visit for Recovery waits for the new visit's event, never
+    /// answering with the old one the ledger hasn't let go of yet.
+    /// </summary>
+    [Test]
+    public async Task AWakeWhileAVisitIsStillEnding_WaitsForTheNewEvent()
+    {
+        await _rig.StartWatchingAsync();
+        var visit = await _rig.VerifyAsync();
+        // Verification's lease holds the controller inside its change to Recovery: the state already reads Recovery,
+        // and the ledger hasn't followed yet. The hold is let go before the gate, since letting it go waits for a
+        // callback still running.
+        using var gate = new ManualResetEventSlim();
+        await using var hold = _rig.States.Ticket.Lease.Register(() => gate.Wait(TimeSpan.FromSeconds(10)));
+
+        _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.NotConfirmed));
+        await _rig.UntilAsync(Recovery);
+        var waking = _rig.WakeAsync();
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        var answeredWhileHeld = waking.IsCompleted;
+        gate.Set();
+        var woken = await waking;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answeredWhileHeld, Is.False);
+            Assert.That(woken, Is.Not.EqualTo(visit));
+            Assert.That(_rig.States.Current, Is.EqualTo(Detection));
+        });
+    }
+
     /// <summary>The flow brings this outcome for the event, and the camera reaches this state.</summary>
     private Task OutcomeUntilAsync(DeviceEventId visit, OutcomeKind kind, Contract.State.OperatingState state)
     {
