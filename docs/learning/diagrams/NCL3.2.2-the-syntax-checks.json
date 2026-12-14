@@ -1,0 +1,92 @@
+{
+  "kind": "cards",
+  "title": "NCL3.2.2 at a glance",
+  "caption": "The rules that read the code's structure, added to Nagwag.Rules.Tests on Roslyn, Microsoft's C# parser: one reader for every check, the layout, the shape of a file and its names, locks and limits, and the hand list emptied.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "checks",
+            "title": "tests/Nagwag.Rules.Tests",
+            "look": "highlight",
+            "text": "Gains one C# reader on Roslyn 5.12.0, the SDK's own compiler, and the syntax checks, each seen failing on a case only it catches."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "reader",
+            "icon": "code",
+            "title": "One reader",
+            "text": "One small file parses every .cs file once; each check walks the tree itself, and NCL3.1's three text readers move onto it."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "layout",
+            "icon": "folder",
+            "title": "Layout",
+            "text": "A namespace is its folder, in src and tests; sibling folders in src use each other one way, so RunningTime moves to its own Time folder."
+          },
+          {
+            "id": "shape",
+            "icon": "book",
+            "title": "Shape and names",
+            "text": "One top-level type to a file; partial only for a named generator; no #region; no empty word in a type's name, so DeviceService becomes DeviceHost."
+          },
+          {
+            "id": "locks",
+            "icon": "server",
+            "title": "Locks and limits",
+            "text": "A lock only in synchronous code; a limits object always given, so the pretend lights' values move to LightsLimits.Provisional."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "list",
+            "icon": "checks",
+            "title": "The hand list emptied",
+            "text": "tests.md keeps only the checks that need judgement, and every line that waited for NCL3 names its test."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "reader"
+      },
+      {
+        "from": "reader",
+        "to": "layout"
+      },
+      {
+        "from": "reader",
+        "to": "shape"
+      },
+      {
+        "from": "reader",
+        "to": "locks"
+      },
+      {
+        "from": "shape",
+        "to": "list"
+      },
+      {
+        "from": "layout",
+        "to": "list"
+      },
+      {
+        "from": "locks",
+        "to": "list"
+      }
+    ]
+  }
+}
