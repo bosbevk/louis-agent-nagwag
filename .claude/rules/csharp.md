@@ -133,8 +133,9 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
 - **One top-level type to a file**; a nested type is part of its outer one. `OneTypePerFileTests`, in
   `tests/Nagwag.Rules.Tests`, holds it.
-- **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
-  `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
+- **Nothing that hides the size instead of splitting it**: `partial` only for a `[LibraryImport]`, a
+  `[GeneratedRegex]` or a code-behind, and no `#region`. `PartialAndRegionTests`, in `tests/Nagwag.Rules.Tests`,
+  holds both. The empty-word names, such as a `Helpers` grab-bag, are in `csharp-names.md`.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
   holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds that sibling folders in src/ use each
   other with no cycle, a folder and its own subfolders free; test projects are left out.
