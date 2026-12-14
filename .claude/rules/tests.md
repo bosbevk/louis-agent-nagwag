@@ -53,7 +53,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
-  `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Then it
+  `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Before the
+  restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
   sockets. It doesn't replace the full suite run by hand before a pull request.
@@ -85,10 +86,14 @@ each one or says it stays by hand. A step that brings a test for one takes it of
   for his yes in the plan. What the test holds is that the list can't be gone around from inside the repository. It
   fixes which build files may exist and what each may hold, and in `nuget.config` each feed's exact address and the
   framework feed's sign-in, since NuGet hands a sign-in to a feed by its name and an address could be a folder. So
-  the list may carry no condition and no line whose package or version reads a property, every project is a C#
-  one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file, no build file holds a
-  target, and no `global.json` exists until a plan brings one. Some ways stay outside the repository, and so outside
-  the test: the machine's and the user's own NuGet settings, whose sources and mappings the two `<clear />`s in
+  each build file holds only the elements, items and properties Nagwag's own files use, each item with only its own
+  attributes, which leaves no target, no file brought in and no library referenced by its path. No build file
+  carries a condition, and the list has no line whose package or version reads a property. Every project reference
+  points at a project the test's own walk finds in `src/` or `tests/`, every project is a C# one, never a `.vbproj`,
+  `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file. No binary is committed, and no `global.json` exists
+  until a plan brings one. The walk skips `bin` and `obj` as build output, so a file tracked there, which MSBuild
+  imports from `obj`, is refused by CI's own step before the restore. Some ways stay outside the repository, and so
+  outside the test: the machine's and the user's own NuGet settings, whose sources and mappings the two `<clear />`s in
   `nuget.config` remove, the command line, environment variables, a `Directory.Build.rsp` in a folder above the
   repository, and a package already in the machine's cache, which a restore takes without asking its feed.
 

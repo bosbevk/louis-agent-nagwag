@@ -1,0 +1,131 @@
+using System.Xml.Linq;
+
+namespace Nagwag.Rules.Tests.Projects.Packages;
+
+/// <summary>
+/// Holds an MSBuild file the build allows to what Nagwag's own build files use: a Project of property groups and item
+/// groups, a few properties, a few items each with its own attributes, and nothing inside a property or an item. A
+/// condition and the list's two switches are the content check's, which reads their values; names ignore case.
+/// </summary>
+public static class BuildFileAllowList
+{
+    /// <summary>The attribute that names what an item takes in.</summary>
+    internal const string Include = "Include";
+
+    /// <summary>The attribute that can turn an element off, which the content check names wherever it stands.</summary>
+    internal const string Condition = "Condition";
+
+    /// <summary>The only attribute a Project may carry, which the content check holds to .NET's two SDKs.</summary>
+    internal const string Sdk = "Sdk";
+
+    /// <summary>The item only a project may hold, a reference to another of our projects.</summary>
+    internal const string ProjectReference = "ProjectReference";
+
+    /// <summary>The item only the list may hold, a package at its version.</summary>
+    internal const string PackageVersion = "PackageVersion";
+
+    private const string ProjectElement = "Project";
+    private const string PropertyGroup = "PropertyGroup";
+
+    /// <summary>The attributes a Project may carry.</summary>
+    private static readonly string[] ProjectAttributes = [Sdk];
+
+    /// <summary>The two groups a Project may hold, neither with an attribute.</summary>
+    private static readonly string[] Groups = [PropertyGroup, "ItemGroup"];
+
+    /// <summary>The properties any build file may set.</summary>
+    private static readonly string[] Properties =
+    [
+        "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
+        "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks"
+    ];
+
+    /// <summary>The items any build file may hold, each with the attributes it may carry.</summary>
+    private static readonly Dictionary<string, string[]> Items = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["PackageReference"] = [Include],
+        ["Using"] = [Include],
+        ["InternalsVisibleTo"] = [Include],
+        ["None"] = [Include, "Update", "CopyToOutputDirectory"]
+    };
+
+    /// <summary>The attributes a list's package version may carry.</summary>
+    private static readonly string[] PackageVersionAttributes = [Include, "Version"];
+
+    /// <summary>What in the file at this path the allow-list doesn't hold, each as its path and the fault.</summary>
+    public static IEnumerable<string> ProblemsOf(string path, XElement project)
+    {
+        // Only the first element on a branch that doesn't fit is named; what stands inside it is not read again.
+        var misfits = project.DescendantsAndSelf()
+            .Where(element => !Fits(path, element) && element.Ancestors().All(above => Fits(path, above)));
+        var attributes = AllowedElementsOf(path, project)
+            .SelectMany(element => element.Attributes()
+                .Where(attribute => !IsNamed(attribute.Name.LocalName, Condition) &&
+                                    !IsOneOf(attribute.Name.LocalName, AttributesOf(path, element)))
+                .Select(attribute =>
+                    $"{path}: the attribute {attribute.Name.LocalName} on <{element.Name.LocalName}> is not allowed"));
+
+        return misfits.Select(element => MisfitOf(path, element)).Concat(attributes);
+    }
+
+    /// <summary>The elements that stand where the allow-list lets them, with every element above them.</summary>
+    public static IEnumerable<XElement> AllowedElementsOf(string path, XElement project) =>
+        project.DescendantsAndSelf().Where(element => element.AncestorsAndSelf().All(each => Fits(path, each)));
+
+    /// <summary>
+    /// The element may stand where it is: the root a Project, a group below it, an allowed property or item in its
+    /// group, and nothing deeper.
+    /// </summary>
+    private static bool Fits(string path, XElement element) => element.Parent switch
+    {
+        null => IsNamed(element.Name.LocalName, ProjectElement),
+        { Parent: null } => IsOneOf(element.Name.LocalName, Groups),
+        { Parent.Parent: null } group when HoldsProperties(group) => IsAllowedProperty(element.Name.LocalName),
+        { Parent.Parent: null } => ItemAttributesOf(path, element.Name.LocalName) is not null,
+        _ => false
+    };
+
+    /// <summary>The fault of the first element on its branch that doesn't fit, named by where it stands.</summary>
+    private static string MisfitOf(string path, XElement element) => element.Parent switch
+    {
+        null or { Parent: null } => $"{path}: the element <{element.Name.LocalName}> is not allowed",
+        { Parent.Parent: null } => $"{path}: the {KindOf(element)} {element.Name.LocalName} is not allowed",
+        { } member =>
+            $"{path}: the {KindOf(member)} {member.Name.LocalName} holds the element <{element.Name.LocalName}>"
+    };
+
+    /// <summary>The attributes an element that fits may carry beside a condition.</summary>
+    private static string[] AttributesOf(string path, XElement element) => element.Parent switch
+    {
+        null => ProjectAttributes,
+        { Parent.Parent: null } group when !HoldsProperties(group) =>
+            ItemAttributesOf(path, element.Name.LocalName) ?? [],
+        _ => []
+    };
+
+    /// <summary>The attributes this item may carry in the file at this path; null if it may not stand there.</summary>
+    private static string[]? ItemAttributesOf(string path, string item) => item switch
+    {
+        _ when Items.TryGetValue(item, out string[]? attributes) => attributes,
+        _ when IsNamed(item, ProjectReference) && BuildFileWalk.IsProjectFile(path) => [Include],
+        _ when IsNamed(item, PackageVersion) && BuildFileWalk.IsPackageList(path) => PackageVersionAttributes,
+        _ => null
+    };
+
+    /// <summary>A property any file may set, or one of the list's switches, which the content check reads.</summary>
+    private static bool IsAllowedProperty(string name) =>
+        IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name);
+
+    /// <summary>Whether a member of a group is a property or an item, by the group it stands in.</summary>
+    private static string KindOf(XElement member) => HoldsProperties(member.Parent!) ? "property" : "item";
+
+    /// <summary>The group is a PropertyGroup, whose members are properties.</summary>
+    private static bool HoldsProperties(XElement group) => IsNamed(group.Name.LocalName, PropertyGroup);
+
+    /// <summary>The two names are the same, whatever their case.</summary>
+    private static bool IsNamed(string name, string other) =>
+        string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The name is one of these, whatever its case.</summary>
+    private static bool IsOneOf(string name, string[] names) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+}

@@ -2,8 +2,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
 /// The files below the root that steer a restore, each found by its name ignoring case: NuGet's configs, MSBuild's
-/// files, a local tool manifest and a global.json, as paths from the root. NuGet reads nuget.config in three spellings
-/// on Linux, where a walk matches names exactly, so the names are compared here instead.
+/// files, a local tool manifest, a global.json and any binary a build could take around the list, as paths from the
+/// root. NuGet reads nuget.config in three spellings on Linux, where a walk matches names exactly, so the names are
+/// compared here instead.
 /// </summary>
 public sealed class BuildFileWalk
 {
@@ -37,6 +38,9 @@ public sealed class BuildFileWalk
     /// <summary>The other endings of a file MSBuild reads, each a way to add to the build.</summary>
     private static readonly string[] BuildExtensions = [".props", ".targets", ".rsp"];
 
+    /// <summary>The endings of a library, a program or a package, which a build could reference or restore.</summary>
+    private static readonly string[] BinaryEndings = [".dll", ".exe", ".so", ".dylib", ".nupkg", ".snupkg", ".winmd"];
+
     private readonly IReadOnlyList<string> _paths;
 
     /// <summary>Keeps the paths found; walk a tree through <c>Of</c>.</summary>
@@ -47,7 +51,7 @@ public sealed class BuildFileWalk
         new(RepositoryFiles.EnumerateFiles(root, "*")
             .Select(file => RepositoryFiles.PathFromRoot(root, file))
             .Where(path => IsNuGetConfig(path) || IsToolManifest(path) || IsSdkSettings(path) ||
-                           IsProjectFile(path) || IsOtherBuildFile(path))
+                           IsProjectFile(path) || IsOtherBuildFile(path) || IsBinary(path))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToList());
 
@@ -59,6 +63,15 @@ public sealed class BuildFileWalk
 
     /// <summary>The MSBuild files that may exist, the projects and the root's two, whose contents are read.</summary>
     public IEnumerable<string> AllowedBuildFiles => _paths.Where(path => IsProjectFile(path) || IsAllowedAtRoot(path));
+
+    /// <summary>The path is one of the C# projects this walk found in src/ or tests/, spelled exactly.</summary>
+    public bool ListsProject(string path) =>
+        IsProjectFile(path) && _paths.Contains(path, StringComparer.Ordinal) &&
+        (path.StartsWith($"{RepositoryFiles.SourceFolder}/", StringComparison.Ordinal) ||
+         path.StartsWith($"{RepositoryFiles.TestsFolder}/", StringComparison.Ordinal));
+
+    /// <summary>The path is the one list of packages at the root, whatever its case.</summary>
+    public static bool IsPackageList(string path) => IsNamed(path, PackageList);
 
     /// <summary>Each file that may not exist, or that is missing, as its path and what is wrong.</summary>
     public IEnumerable<string> FindProblems()
@@ -81,6 +94,9 @@ public sealed class BuildFileWalk
 
         foreach (string path in _paths.Where(IsSdkSettings))
             yield return $"{path}: a {SdkSettings}";
+
+        foreach (string path in _paths.Where(IsBinary))
+            yield return $"{path}: a binary file";
     }
 
     /// <summary>The file sits at the root itself, not in a folder below it.</summary>
@@ -105,8 +121,12 @@ public sealed class BuildFileWalk
     private static bool IsSdkSettings(string path) =>
         string.Equals(Path.GetFileName(path), SdkSettings, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>A library, a program or a package, in any spelling of its ending.</summary>
+    private static bool IsBinary(string path) =>
+        BinaryEndings.Any(ending => path.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A C# project file, in any spelling of its ending.</summary>
-    private static bool IsProjectFile(string path) =>
+    public static bool IsProjectFile(string path) =>
         string.Equals(Path.GetExtension(path), ProjectExtension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>

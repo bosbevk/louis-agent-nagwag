@@ -47,7 +47,9 @@ test: the command line, environment variables and settings above the repository.
 The test also runs after the restore. On CI, a change to `nuget.config` or a build file reaches the restore, with the
 run's token, before `PackagesTests` can refuse it. That token only reads the repository's contents and its packages,
 and it expires when the job ends. Who can run code on CI at all is decided by GitHub's settings, outside the
-repository.
+repository. One check does run before the restore: CI's *No tracked build output* step fails when git tracks any
+file under a folder named `bin` or `obj`, since MSBuild imports build files from `obj` and the test's walk skips both
+folders as build output.
 
 ## Links
 

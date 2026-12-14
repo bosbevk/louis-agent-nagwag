@@ -45,14 +45,20 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   `appsettings.json` by name, so the development file is never read.
 - **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host, a project on
   `Microsoft.NET.Sdk.Web`, and `DOTNET_ENVIRONMENT` for any other, so the development file is read, and a setting
-  that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). It may
-  set nothing else, `commandLineArgs` and `applicationUrl` included, since both reach configuration. No prefix is
-  skipped: a prefixed setting such as `ASPNETCORE_Device__Area` is host configuration, which ranks below
-  `appsettings.json`, so it is either overridden or a stray. `LaunchProfileTests`, in
-  `tests/Nagwag.Rules.Tests/Programs/`, holds it for each program with a `Properties/launchSettings.json`, read past
-  its comments and trailing commas as the SDK reads it. A variable's key, its `__` read as `:`, is a setting the
-  program's `appsettings.json` names, and its value differs between two profiles, a profile without it counting as
-  different. Each failure names the program, the profile and the key.
+  that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). Beside
+  the environment's name and the settings that differ between profiles, a profile holds only `commandName`
+  `Project`, so it runs the program itself, and the file holds only `$schema` and `profiles`. Each key is given
+  once, and `profiles`, each profile and its `environmentVariables` are objects. Everything else is refused.
+  `commandLineArgs` and `applicationUrl` reach configuration. `workingDirectory` moves the folder the program starts
+  in, since Visual Studio, and `dotnet run` under an `Executable` profile, start the program there, and the program
+  reads its settings from the folder it starts in. No prefix is skipped: a prefixed setting such as
+  `ASPNETCORE_Device__Area` is host configuration, which ranks below `appsettings.json`, so it is either overridden
+  or a stray. `LaunchProfileTests`, in `tests/Nagwag.Rules.Tests/Programs/`, holds it for each program with a
+  `Properties/launchSettings.json`, read past its comments and trailing commas as the SDK reads it, and with every
+  key matched in its exact case, as the SDK matches them, the environment's name alone ignoring case, as
+  configuration reads it. A variable's key, its `__` read as `:`, is a setting the program's `appsettings.json`
+  names, and its value is a string that differs between two profiles, a profile without it counting as different.
+  Each failure names the program, the profile, or the file for a key beside the profiles, and the key.
 - **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
   settled in the part that builds the first program.
 - **No device's key is ever in a file of the repository** ([decision record 0008][n0008]).

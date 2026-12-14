@@ -79,15 +79,23 @@ them with the file's keys both ways, and binds only to check the values. The run
 named after a property with no setter, `Controller:LongestReadingGap`, is accepted by the binder even with unknown keys
 refused, and its value is silently dropped; only the walk back from the file catches it.
 
-`LaunchProfileTests` holds `hosts.md`'s words exactly. A profile has no `commandLineArgs` and no `applicationUrl`, and
-sets only the environment's name for its kind of program, `ASPNETCORE_ENVIRONMENT` on the Web SDK and
-`DOTNET_ENVIRONMENT` otherwise, or a setting the file names that differs between two profiles. The framework's own
-check skips variables with the host's prefixes. This one doesn't, because a prefixed setting is host configuration,
-which `appsettings.json` overrides, so it is either a line that does nothing or a stray.
+`LaunchProfileTests` holds `hosts.md`'s words exactly. It works from a list of what is allowed rather than a list of
+what is refused, so a key nobody thought of is caught too. The file holds only `$schema` and `profiles`. A profile
+holds only `commandName`, which must be exactly `Project`, so the profile runs the program itself, and its
+environment variables, each a string. Every key is given once, so nobody has to guess which of two values a
+reader takes, and `profiles`, each profile and its variables must be objects, so a part of the wrong shape is named
+rather than read as empty. The variables set only the environment's name for its kind of program,
+`ASPNETCORE_ENVIRONMENT` on the Web SDK and `DOTNET_ENVIRONMENT` otherwise, or a setting the file names that differs
+between two profiles. So `commandLineArgs` and `applicationUrl`, which reach configuration, are refused, and so is
+`workingDirectory`, since the program reads its settings from the folder it starts in. Every key is matched in its
+exact case, as the SDK reads the file, so `project` or `EnvironmentVariables` is caught rather than quietly passed
+over; only the environment's name is matched ignoring case, as configuration reads it. The framework's own check
+skips variables with the host's prefixes. This one doesn't, because a prefixed setting is host configuration, which
+`appsettings.json` overrides, so it is either a line that does nothing or a stray.
 
 ## What was measured
 
-`Nagwag.Rules.Tests` went from 116 tests to 264, with 263 passing and the one skip it already had, a symbolic link
+`Nagwag.Rules.Tests` went from 116 tests to 339, with 338 passing and the one skip it already had, a symbolic link
 Windows won't make. Six long lines were wrapped and one design doc's count of its settings' sections was corrected.
 The package move was measured as above. No model was called, so nothing was spent, and no eval measured this child.
 
@@ -112,6 +120,16 @@ Step 4 grew twice after it was built. The test as planned checked the feeds by n
 and NuGet hands the sign-in to a feed by its name, so a moved feed would have been sent the token. Four more doors
 turned up the same way: a `Condition` on a switch, a `.csproj.user` MSBuild imports beside each project, a
 `global.json`, and a build target. Each became a finding, was investigated, and was closed on your pick.
+
+The reviews of the pull request then showed why a list of refused things never ends. The code review planted changes
+in a copy of the repository and found a `.vbproj`, which the walk never read, and a list line whose version came
+from a property. The boundary review found a build event that runs a shell command with no `<Target>`, and the
+investigation behind it found `UsingTask`, which swaps out a task the SDK itself calls. A probe on a throwaway
+project showed that code written in such a task runs during the restore, which on CI is the step that holds the
+token. Three such holes in one refused list was the argument for turning it round. Each build file now holds only
+the elements, items and properties the repository uses today, a launch profile only what `hosts.md` names, every
+project reference points inside `src/` or `tests/`, and no binary is committed. A new property costs a line in the
+test, and that line is what a review sees.
 
 ## For the framework
 

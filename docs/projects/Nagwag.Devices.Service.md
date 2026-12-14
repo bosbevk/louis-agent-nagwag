@@ -1475,7 +1475,8 @@ leaves out 0 or reaches past it stops the program, as does any other key under `
 as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
 watches, written empty because it has no default, so a camera started with no area stops at once.
 `appsettings.Development.json` holds only the
-area a run from Rider uses, `front-yard`. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+area a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`,
+so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7

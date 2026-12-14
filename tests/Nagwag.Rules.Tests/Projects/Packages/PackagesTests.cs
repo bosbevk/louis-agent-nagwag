@@ -6,9 +6,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 /// </summary>
 public sealed class PackagesTests
 {
-    private const string Project = "src/Nagwag.A/Nagwag.A.csproj";
-    private const string BuildPropsPath = "Directory.Build.props";
-    private const string PackageListPath = "Directory.Packages.props";
+    internal const string Project = "src/Nagwag.A/Nagwag.A.csproj";
+    internal const string BuildPropsPath = "Directory.Build.props";
+    internal const string PackageListPath = "Directory.Packages.props";
     private const string NuGetAddress = "https://api.nuget.org/v3/index.json";
     private const string FrameworkAddress = "https://nuget.pkg.github.com/bosbevk/index.json";
     private const string UsernameEntry = "<add key=\"Username\" value=\"%GITHUB_PACKAGES_USERNAME%\" />";
@@ -234,9 +234,7 @@ public sealed class PackagesTests
     /// <summary>A condition anywhere in the list is named, since it could turn a switch off.</summary>
     [Test]
     [TestCase($"<PropertyGroup><{Switch} Condition=\"false\">true</{Switch}></PropertyGroup>", Switch)]
-    [TestCase(
-        $"<Choose><When Condition=\"false\"><PropertyGroup><{Switch}>true</{Switch}></PropertyGroup></When></Choose>",
-        "When")]
+    [TestCase($"<PropertyGroup Condition=\"false\"><{Switch}>true</{Switch}></PropertyGroup>", "PropertyGroup")]
     public void AConditionInTheList_IsNamed(string body, string element)
     {
         PlantAGoodTree();
@@ -255,7 +253,7 @@ public sealed class PackagesTests
         PlantAGoodTree();
         Plant(path, BuildFile(path, "<Target Name=\"T\"><Exec Command=\"x\" /></Target>"));
 
-        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a <Target> element" }));
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the element <Target> is not allowed" }));
     }
 
     /// <summary>An element that brings in another file is named, in any MSBuild file the build allows.</summary>
@@ -269,7 +267,7 @@ public sealed class PackagesTests
         PlantAGoodTree();
         Plant(path, BuildFile(path, body));
 
-        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: an <{element}> element" }));
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the element <{element}> is not allowed" }));
     }
 
     /// <summary>An SDK other than .NET's plain one and its web one is named.</summary>
@@ -335,7 +333,7 @@ public sealed class PackagesTests
         PlantAGoodTree();
         Plant(path, BuildFile(path, $"<PropertyGroup><{name}>x</{name}></PropertyGroup>"));
 
-        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: sets {name}, which steers the restore" }));
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
     }
 
     /// <summary>An item only the list may hold is named in any other file.</summary>
@@ -349,35 +347,28 @@ public sealed class PackagesTests
         PlantAGoodTree();
         Plant(path, BuildFile(path, $"<ItemGroup><{item} Include=\"NUnit\" Version=\"[4.3.2]\" /></ItemGroup>"));
 
-        Assert.That(FindProblems(_base),
-            Is.EqualTo(new[] { $"{path}: a {item} item outside Directory.Packages.props" }));
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the item {item} is not allowed" }));
     }
 
-    /// <summary>A package reference that sets its own version, as an attribute or a child, is named.</summary>
+    /// <summary>A package reference that sets its own version, by an attribute, is named.</summary>
     [Test]
     [TestCase("<PackageReference Include=\"Other\" Version=\"1.0.0\" />", "Version")]
     [TestCase("<PackageReference Include=\"Other\" VersionOverride=\"1.0.0\" />", "VersionOverride")]
-    [TestCase("<PackageReference Include=\"Other\"><Version>1.0.0</Version></PackageReference>", "Version")]
-    [TestCase("<PackageReference Include=\"Other\"><versionoverride>1</versionoverride></PackageReference>",
-        "versionoverride")]
     public void APackageReferenceWithAVersion_IsNamed(string reference, string name)
     {
         PlantAGoodTree();
         Plant(Project, ProjectFile($"<ItemGroup>{reference}</ItemGroup>"));
 
         Assert.That(FindProblems(_base),
-            Is.EqualTo(new[] { $"{Project}: the PackageReference Other sets {name}" }));
+            Is.EqualTo(new[] { $"{Project}: the attribute {name} on <PackageReference> is not allowed" }));
     }
 
     /// <summary>A list item whose package or version reads a property, an item or metadata is named.</summary>
     [Test]
     [TestCase("<PackageVersion Include=\"NUnit\" Version=\"$(NUnitVersion)\" />", "PackageVersion NUnit", "Version")]
     [TestCase("<PackageVersion Include=\"$(Package)\" Version=\"1.0.0\" />", "PackageVersion $(Package)", "Include")]
-    [TestCase("<GlobalPackageReference Include=\"NUnit\" Version=\"@(V)\" />", "GlobalPackageReference NUnit",
-        "Version")]
-    [TestCase("<PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" />", "PackageVersion %(Name)", "Update")]
-    [TestCase("<PackageVersion Include=\"NUnit\"><version>$(V)</version></PackageVersion>", "PackageVersion NUnit",
-        "version")]
+    [TestCase("<PackageVersion Include=\"NUnit\" Version=\"%(V)\" />", "PackageVersion NUnit", "Version")]
+    [TestCase("<PackageVersion Include=\"@(P)\" Version=\"1.0.0\" />", "PackageVersion @(P)", "Include")]
     public void AnExpansionInAListItem_IsNamed(string item, string named, string name)
     {
         PlantAGoodTree();
@@ -387,35 +378,28 @@ public sealed class PackagesTests
             Is.EqualTo(new[] { $"Directory.Packages.props: the {named} holds a $(, @( or %( in {name}" }));
     }
 
-    /// <summary>A PackageVersion property, the version a project would pack as, is no list item and passes.</summary>
-    [Test]
-    public void APackageVersionProperty_Passes()
-    {
-        PlantAGoodTree();
-        Plant(Project, ProjectFile("<PropertyGroup><PackageVersion>1.0.0</PackageVersion></PropertyGroup>"));
-
-        Assert.That(FindProblems(_base), Is.Empty);
-    }
-
     /// <summary>Each fault of the tree's build files: which exist, the NuGet config, and what each holds.</summary>
-    private static List<string> FindProblems(string root)
+    internal static List<string> FindProblems(string root)
     {
         var walk = BuildFileWalk.Of(root);
 
         return walk.FindProblems()
             .Concat(walk.NuGetConfigsAtRoot.SelectMany(path => NuGetConfigCheck.ProblemsOf(root, path)))
-            .Concat(walk.AllowedBuildFiles.SelectMany(path => BuildFileContentCheck.ProblemsOf(root, path)))
+            .Concat(walk.AllowedBuildFiles.SelectMany(path => BuildFileContentCheck.ProblemsOf(root, path, walk)))
             .ToList();
     }
 
+    /// <summary>Plants the good tree in this test's own folder.</summary>
+    private void PlantAGoodTree() => PlantAGoodTree(_base);
+
     /// <summary>Plants the root's three files and two projects, each as the rules want it.</summary>
-    private void PlantAGoodTree()
+    internal static void PlantAGoodTree(string root)
     {
-        Plant("nuget.config", NuGetConfig());
-        Plant(BuildPropsPath, PropsFile("<PropertyGroup><Nullable>enable</Nullable></PropertyGroup>"));
-        Plant(PackageListPath, PackageList());
-        Plant(Project, ProjectFile());
-        Plant("src/Nagwag.Web/Nagwag.Web.csproj", ProjectFile(sdk: "Microsoft.NET.Sdk.Web"));
+        Plant(root, "nuget.config", NuGetConfig());
+        Plant(root, BuildPropsPath, PropsFile("<PropertyGroup><Nullable>enable</Nullable></PropertyGroup>"));
+        Plant(root, PackageListPath, PackageList());
+        Plant(root, Project, ProjectFile());
+        Plant(root, "src/Nagwag.Web/Nagwag.Web.csproj", ProjectFile(sdk: "Microsoft.NET.Sdk.Web"));
     }
 
     /// <summary>
@@ -464,7 +448,7 @@ public sealed class PackagesTests
     }
 
     /// <summary>The package list with its two switches, either left out when null, and anything more.</summary>
-    private static string PackageList(string? managed = "true", string? overrides = "false", string more = "")
+    internal static string PackageList(string? managed = "true", string? overrides = "false", string more = "")
     {
         string managing = managed is null
             ? ""
@@ -483,7 +467,7 @@ public sealed class PackagesTests
     }
 
     /// <summary>The MSBuild file at this path with this body added: the list, a project or a props file.</summary>
-    private static string BuildFile(string path, string body) => Path.GetExtension(path) switch
+    internal static string BuildFile(string path, string body) => Path.GetExtension(path) switch
     {
         _ when path == PackageListPath => PackageList(more: body),
         ".csproj" => ProjectFile(body),
@@ -491,7 +475,7 @@ public sealed class PackagesTests
     };
 
     /// <summary>A project on this SDK that takes one package by its name alone, with this body added.</summary>
-    private static string ProjectFile(string body = "", string sdk = "Microsoft.NET.Sdk") =>
+    internal static string ProjectFile(string body = "", string sdk = "Microsoft.NET.Sdk") =>
         $"""
          <Project Sdk="{sdk}">
            {body}
@@ -500,12 +484,15 @@ public sealed class PackagesTests
          """;
 
     /// <summary>A shared props file with this body, which MSBuild reads before each project.</summary>
-    private static string PropsFile(string body) => $"<Project>{body}</Project>";
+    internal static string PropsFile(string body) => $"<Project>{body}</Project>";
 
-    /// <summary>Writes a file with this text, and its folder, into the planted tree.</summary>
-    private void Plant(string relativePath, string text)
+    /// <summary>Writes a file with this text, and its folder, into this test's own planted tree.</summary>
+    private void Plant(string relativePath, string text) => Plant(_base, relativePath, text);
+
+    /// <summary>Writes a file with this text, and its folder, into the planted tree at this root.</summary>
+    internal static void Plant(string root, string relativePath, string text)
     {
-        string path = Path.Combine(_base, relativePath);
+        string path = Path.Combine(root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
     }
