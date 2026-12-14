@@ -36,7 +36,13 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
 - **A program's `appsettings.json` names every setting at its default**, and `appsettings.Development.json` holds
   only what a local run changes, as paths relative to the project folder, such as `"Agent": { "LogDirectory":
   "../../logs" }`. A setting the container is given goes in the development file too, so a debug run sees what the
-  container sees ([the framework's ADR 0139][f0139]).
+  container sees ([the framework's ADR 0139][f0139]). `AppSettingsTests`, in `tests/Nagwag.Rules.Tests/Programs/`,
+  holds the first half for each program that has the file. It finds the program's options types by their `Section`
+  constant and walks every setting they take, so a setting the file leaves out fails, and so does a key no setting
+  takes, a read-only property's name too, which the binder accepts and drops. It binds each section with unknown
+  keys refused and compares the result with the type's own defaults. Every section of the file is an options type's
+  or .NET's `Logging`, and every `BindConfiguration` names a type's `Section`, never a literal. It opens
+  `appsettings.json` by name, so the development file is never read.
 - **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host and
   `DOTNET_ENVIRONMENT` for a console one, so the development file is read, and a setting that differs between two
   profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). The framework's settings test
