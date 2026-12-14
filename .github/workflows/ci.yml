@@ -53,12 +53,14 @@ jobs:
       - name: Investigator model hook cases
         run: bash .claude/hooks/test-investigator-model-by-difficulty.sh
 
-      # No file git tracks sits under a folder named bin or obj, in any case. MSBuild imports a project's
-      # obj/<project>.csproj.*.props and .targets on every build, and PackagesTests' walk skips those folders as build
-      # output, so a file force-added there would be read before any test could refuse it. It runs before the restore.
+      # No file git tracks sits under a folder named bin or obj, in any case, and no tracked entry is itself named bin
+      # or obj, as a link to a folder elsewhere would be. MSBuild imports a project's obj/<project>.csproj.*.props and
+      # .targets on every build, and PackagesTests' walk skips those folders as build output, so a file put there would
+      # be read before any test could refuse it. It runs before the restore.
       - name: No tracked build output
         run: |
-          tracked=$(git ls-files -- ':(glob,icase)**/bin/**' ':(glob,icase)**/obj/**')
+          tracked=$(git ls-files -- ':(glob,icase)**/bin' ':(glob,icase)**/obj' \
+            ':(glob,icase)**/bin/**' ':(glob,icase)**/obj/**')
           if [ -n "$tracked" ]; then
             echo "::error::Files tracked under bin/ or obj/, which MSBuild may import:"
             echo "$tracked"

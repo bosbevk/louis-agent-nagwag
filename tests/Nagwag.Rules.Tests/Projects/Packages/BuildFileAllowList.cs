@@ -24,14 +24,21 @@ public static class BuildFileAllowList
     /// <summary>The item only the list may hold, a package at its version.</summary>
     internal const string PackageVersion = "PackageVersion";
 
+    /// <summary>
+    /// The attributes a list's package version may carry beside a condition, which name its package and set its
+    /// version.
+    /// </summary>
+    internal static readonly string[] PackageVersionAttributes = [Include, "Version"];
+
     private const string ProjectElement = "Project";
     private const string PropertyGroup = "PropertyGroup";
+    private const string ItemGroup = "ItemGroup";
 
     /// <summary>The attributes a Project may carry.</summary>
     private static readonly string[] ProjectAttributes = [Sdk];
 
     /// <summary>The two groups a Project may hold, neither with an attribute.</summary>
-    private static readonly string[] Groups = [PropertyGroup, "ItemGroup"];
+    private static readonly string[] Groups = [PropertyGroup, ItemGroup];
 
     /// <summary>The properties any build file may set.</summary>
     private static readonly string[] Properties =
@@ -46,11 +53,8 @@ public static class BuildFileAllowList
         ["PackageReference"] = [Include],
         ["Using"] = [Include],
         ["InternalsVisibleTo"] = [Include],
-        ["None"] = [Include, "Update", "CopyToOutputDirectory"]
+        ["None"] = ["Update", "CopyToOutputDirectory"]
     };
-
-    /// <summary>The attributes a list's package version may carry.</summary>
-    private static readonly string[] PackageVersionAttributes = [Include, "Version"];
 
     /// <summary>What in the file at this path the allow-list doesn't hold, each as its path and the fault.</summary>
     public static IEnumerable<string> ProblemsOf(string path, XElement project)
@@ -117,15 +121,23 @@ public static class BuildFileAllowList
         IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name);
 
     /// <summary>Whether a member of a group is a property or an item, by the group it stands in.</summary>
-    private static string KindOf(XElement member) => HoldsProperties(member.Parent!) ? "property" : "item";
+    private static string KindOf(XElement member) => IsProperty(member) ? "property" : "item";
+
+    /// <summary>A property the file sets, an element in a PropertyGroup.</summary>
+    internal static bool IsProperty(XElement element) => element.Parent is { } group && HoldsProperties(group);
+
+    /// <summary>An item the file names, an element in an ItemGroup.</summary>
+    internal static bool IsItem(XElement element) =>
+        element.Parent is { } group && IsNamed(group.Name.LocalName, ItemGroup);
 
     /// <summary>The group is a PropertyGroup, whose members are properties.</summary>
     private static bool HoldsProperties(XElement group) => IsNamed(group.Name.LocalName, PropertyGroup);
 
     /// <summary>The two names are the same, whatever their case.</summary>
-    private static bool IsNamed(string name, string other) =>
+    internal static bool IsNamed(string name, string other) =>
         string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The name is one of these, whatever its case.</summary>
-    private static bool IsOneOf(string name, string[] names) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+    internal static bool IsOneOf(string name, string[] names) =>
+        names.Contains(name, StringComparer.OrdinalIgnoreCase);
 }

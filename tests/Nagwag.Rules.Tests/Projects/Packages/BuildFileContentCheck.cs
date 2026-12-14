@@ -13,9 +13,6 @@ public static class BuildFileContentCheck
     /// <summary>.NET's plain SDK and its web one, the only two a project may build on.</summary>
     private static readonly string[] AllowedSdks = ["Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"];
 
-    /// <summary>The values of a list item that name its package or set its version.</summary>
-    private static readonly string[] ListItemValues = [BuildFileAllowList.Include, "Version"];
-
     /// <summary>How a value reads a property, an item or metadata, each of which can be set outside the list.</summary>
     private static readonly string[] Expansions = ["$(", "@(", "%("];
 
@@ -55,8 +52,8 @@ public static class BuildFileContentCheck
     private static IEnumerable<string> OtherSdks(string path, List<XElement> elements) =>
         elements.Where(element => element.Parent is null)
             .SelectMany(project => project.Attributes())
-            .Where(attribute => IsNamed(attribute.Name.LocalName, BuildFileAllowList.Sdk) &&
-                                !IsOneOf(attribute.Value.Trim(), AllowedSdks))
+            .Where(attribute => BuildFileAllowList.IsNamed(attribute.Name.LocalName, BuildFileAllowList.Sdk) &&
+                                !BuildFileAllowList.IsOneOf(attribute.Value.Trim(), AllowedSdks))
             .Select(attribute => $"{path}: the SDK {attribute.Value} is not {AllowedSdks[0]} or {AllowedSdks[1]}");
 
     /// <summary>Each element that carries a condition, which could turn it off.</summary>
@@ -66,7 +63,8 @@ public static class BuildFileContentCheck
 
     /// <summary>Outside the list, each of the list's two switches set at all.</summary>
     private static IEnumerable<string> SwitchesOutsideTheList(string path, bool isList, List<XElement> elements) =>
-        Properties(elements).Where(property => !isList && Switches.ContainsKey(property.Name.LocalName))
+        elements.Where(BuildFileAllowList.IsProperty)
+            .Where(property => !isList && Switches.ContainsKey(property.Name.LocalName))
             .Select(property => $"{path}: sets {property.Name.LocalName} outside {BuildFileWalk.PackageList}");
 
     /// <summary>In the list, each switch that is missing or holds another value than its own.</summary>
@@ -79,10 +77,12 @@ public static class BuildFileContentCheck
     /// command line could choose it.
     /// </summary>
     private static IEnumerable<string> ExpandedListItems(string path, List<XElement> elements) =>
-        Items(elements).Where(item => IsNamed(item.Name.LocalName, BuildFileAllowList.PackageVersion))
+        elements.Where(BuildFileAllowList.IsItem)
+            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, BuildFileAllowList.PackageVersion))
             .SelectMany(item => item.Attributes()
-                .Where(attribute => IsOneOf(attribute.Name.LocalName, ListItemValues) &&
-                                    HoldsExpansion(attribute.Value))
+                .Where(attribute =>
+                    BuildFileAllowList.IsOneOf(attribute.Name.LocalName, BuildFileAllowList.PackageVersionAttributes) &&
+                    HoldsExpansion(attribute.Value))
                 .Select(attribute => attribute.Name.LocalName)
                 .Select(name => $"{path}: the {item.Name.LocalName} {PackageOf(item)} holds a $(, @( or %( in {name}"));
 
@@ -92,9 +92,10 @@ public static class BuildFileContentCheck
     /// </summary>
     private static IEnumerable<string> ReferencesOutsideOurProjects(
         string root, string path, BuildFileWalk walk, List<XElement> elements) =>
-        Items(elements).Where(item => IsNamed(item.Name.LocalName, BuildFileAllowList.ProjectReference))
+        elements.Where(BuildFileAllowList.IsItem)
+            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, BuildFileAllowList.ProjectReference))
             .SelectMany(reference => reference.Attributes()
-                .Where(attribute => IsNamed(attribute.Name.LocalName, BuildFileAllowList.Include))
+                .Where(attribute => BuildFileAllowList.IsNamed(attribute.Name.LocalName, BuildFileAllowList.Include))
                 .SelectMany(include => include.Value.Split(';', PartsOfAList))
                 .Select(part => ReferenceFaultOf(root, path, walk, reference.Name.LocalName, part)))
             .OfType<string>();
@@ -130,31 +131,16 @@ public static class BuildFileContentCheck
     /// <summary>The switch is set at least once, and every time to this value.</summary>
     private static bool IsSetTo(List<XElement> elements, string name, string value)
     {
-        var settings = Properties(elements).Where(property => IsNamed(property.Name.LocalName, name)).ToList();
+        var settings = elements.Where(BuildFileAllowList.IsProperty)
+            .Where(property => BuildFileAllowList.IsNamed(property.Name.LocalName, name)).ToList();
 
-        return settings.Count > 0 && settings.All(setting => IsNamed(setting.Value.Trim(), value));
+        return settings.Count > 0 && settings.All(setting => BuildFileAllowList.IsNamed(setting.Value.Trim(), value));
     }
 
     /// <summary>A Condition attribute, whatever its case.</summary>
     private static bool IsCondition(XAttribute attribute) =>
-        IsNamed(attribute.Name.LocalName, BuildFileAllowList.Condition);
+        BuildFileAllowList.IsNamed(attribute.Name.LocalName, BuildFileAllowList.Condition);
 
-    /// <summary>Each property the file sets, an element in a PropertyGroup.</summary>
-    private static IEnumerable<XElement> Properties(List<XElement> elements) =>
-        elements.Where(element => element.Parent is { } group && IsNamed(group.Name.LocalName, "PropertyGroup"));
-
-    /// <summary>Each item the file names, an element in an ItemGroup.</summary>
-    private static IEnumerable<XElement> Items(List<XElement> elements) =>
-        elements.Where(element => element.Parent is { } group && IsNamed(group.Name.LocalName, "ItemGroup"));
-
-    /// <summary>The package a list item names, by its Include or, failing that, its Update.</summary>
-    private static string PackageOf(XElement item) =>
-        (string?)item.Attribute(BuildFileAllowList.Include) ?? (string?)item.Attribute("Update") ?? "";
-
-    /// <summary>The two names are the same, whatever their case.</summary>
-    private static bool IsNamed(string name, string other) =>
-        string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The name is one of these, whatever its case.</summary>
-    private static bool IsOneOf(string name, string[] names) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+    /// <summary>The package a list item names, by its Include.</summary>
+    private static string PackageOf(XElement item) => (string?)item.Attribute(BuildFileAllowList.Include) ?? "";
 }

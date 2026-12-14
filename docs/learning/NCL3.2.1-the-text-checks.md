@@ -95,7 +95,7 @@ skips variables with the host's prefixes. This one doesn't, because a prefixed s
 
 ## What was measured
 
-`Nagwag.Rules.Tests` went from 116 tests to 339, with 338 passing and the one skip it already had, a symbolic link
+`Nagwag.Rules.Tests` went from 116 tests to 346, with 345 passing and the one skip it already had, a symbolic link
 Windows won't make. Six long lines were wrapped and one design doc's count of its settings' sections was corrected.
 The package move was measured as above. No model was called, so nothing was spent, and no eval measured this child.
 

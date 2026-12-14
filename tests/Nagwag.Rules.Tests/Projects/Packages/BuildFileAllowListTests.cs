@@ -45,7 +45,6 @@ public sealed class BuildFileAllowListTests
               <projectreference include="../Nagwag.Web/Nagwag.Web.csproj" />
               <Using Include="NUnit.Framework" /><InternalsVisibleTo Include="Nagwag.A.Tests" />
               <None Update="Pictures\*.jpg" CopyToOutputDirectory="PreserveNewest" />
-              <None Include="notes.txt" />
             </ItemGroup>
             """));
 
@@ -123,7 +122,8 @@ public sealed class BuildFileAllowListTests
         "PrivateAssets", "PackageReference")]
     [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"X\" /></ItemGroup>", "Label", "ItemGroup")]
     [TestCase(Project, "<ItemGroup><Using Include=\"X\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
-    [TestCase(Project, "<ItemGroup><None Include=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
+    [TestCase(Project, "<ItemGroup><None Update=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
+    [TestCase(Project, "<ItemGroup><None Include=\"x\" /></ItemGroup>", "Include", "None")]
     [TestCase(PackageListPath, "<ItemGroup><PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" /></ItemGroup>",
         "Update", "PackageVersion")]
     [TestCase(BuildPropsPath, "<PropertyGroup><Nullable Label=\"x\">enable</Nullable></PropertyGroup>", "Label",

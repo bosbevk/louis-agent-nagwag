@@ -89,13 +89,15 @@ each one or says it stays by hand. A step that brings a test for one takes it of
   each build file holds only the elements, items and properties Nagwag's own files use, each item with only its own
   attributes, which leaves no target, no file brought in and no library referenced by its path. No build file
   carries a condition, and the list has no line whose package or version reads a property. Every project reference
-  points at a project the test's own walk finds in `src/` or `tests/`, every project is a C# one, never a `.vbproj`,
-  `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file. No binary is committed, and no `global.json` exists
-  until a plan brings one. The walk skips `bin` and `obj` as build output, so a file tracked there, which MSBuild
-  imports from `obj`, is refused by CI's own step before the restore. Some ways stay outside the repository, and so
-  outside the test: the machine's and the user's own NuGet settings, whose sources and mappings the two `<clear />`s in
-  `nuget.config` remove, the command line, environment variables, a `Directory.Build.rsp` in a folder above the
-  repository, and a package already in the machine's cache, which a restore takes without asking its feed.
+  points at a project the test's own walk finds in `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds
+  every project `Nagwag.slnx` lists to the same, since a restore of the solution reads each one. Every project is a
+  C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file. No binary is committed,
+  and no `global.json` exists until a plan brings one. The walk skips `bin` and `obj` as build output, so a file
+  tracked there, which MSBuild imports from `obj`, is refused by CI's own step before the restore. Some ways stay
+  outside the repository, and so outside the test: the machine's and the user's own NuGet settings, whose sources
+  and mappings the two `<clear />`s in `nuget.config` remove, the command line, environment variables, a
+  `Directory.Build.rsp` in a folder above the repository, and a package already in the machine's cache, which a
+  restore takes without asking its feed.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
