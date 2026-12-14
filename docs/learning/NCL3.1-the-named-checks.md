@@ -62,11 +62,35 @@ would have judged the code against a different framework than the one it ships w
 differed between the two, but Louis chose one version everywhere: the device service and the drawing tool now take
 `LouisAgent.Abstractions` 0.2.0, and the contract `LouisAgent.Choices` 0.3.0.
 
+## What the reviews changed
+
+Three reviews read the branch before it merged: the code review, the boundary review and an outside one. The outside
+review found the two checks reading C# attributes two ways, each missing real cases: the integration check read the mark
+as a string, so a spaced, renamed or fully named `Category` slipped past, and the support-project check's regex took a
+test named in a comment for a real one. Both now ask one reader, `AttributeSections`, over code with its comments and
+strings blanked, and a test is any of NUnit 4.3.2's seven builders. The mark is read by the attribute's name and its one
+literal value, an unreadable value is named, and in a unit project an Integration category anywhere in a file is named,
+because NUnit carries a class's category to the tests nested in it and derived from it, and the unit run on GitHub
+leaves Integration out. That made the integration check too big for one file, so the reading of a category moved to
+`CategoryMarks` and the test class only judges placement.
+
+The code review asked for smaller things: `RepositoryFiles` now answers the path from the root and the top folders'
+names, which every check asks instead of working them out, `ProjectFiles` became `ProjectFile`, since it reads one, two
+regexes became plain checks, and the seven checks that each made their own temporary folder share `TemporaryFolder`. It
+also caught a skill's repeated front-matter key, which used to throw, now named with its skill.
+
+Two flaky tests surfaced on the way, both older than this branch and both a wait on the wrong signal. The check on
+GitHub failed once because `ControllerRig.WakeAsync` could pass on the previous visit's event while the controller was
+still ending it; it now waits for a new one, proved by a test that holds that moment open. And
+`AfterACancelledMove_TheCameraTakesTheNext` failed 17 runs in 20 on this machine: the fake camera reports it stopped a
+moment before the service frees the camera, and the next move is refused with "ask again", the camera working as
+designed. That test and its picture twin now ask again, as the speech tests already did, and failed none of 20.
+
 ## What was measured
 
-The rules project went from nothing to 88 tests, one skipped on Windows because it needs a symbolic link. The
-whole suite, unit and integration tests, ran 1,752 with `main` merged in, 1,751 passing and that one skipped, and
-the four hook case files had nothing wrong. No eval measured this cleanup, since it changes no model's work.
+The rules project went from nothing to 116 tests, one skipped on Windows because it needs a symbolic link. The whole
+suite, unit and integration tests, ran 1,781 with `main` merged in, 1,780 passing and that one skipped, and the four
+hook case files had nothing wrong. No eval measured this cleanup, since it changes no model's work.
 
 ## The trade-offs
 
@@ -86,9 +110,10 @@ found when one on Sonnet had not.
 
 ## For the framework
 
-`RepositoryFiles`, `ProjectFile` and `CodeWithoutLiterals` in `tests/Nagwag.Rules.Tests` are general: any product
-on the framework could walk its repository, read its project files and blank its comments and strings the same way.
-`EnumToStringScan` is the other, and CL95 already folds a fix of the framework's own scan in its shape.
+`RepositoryFiles`, `ProjectFile`, `CodeWithoutLiterals` and `AttributeSections` in `tests/Nagwag.Rules.Tests` are
+general: any product on the framework could walk its repository, read its project files and blank its comments and
+strings the same way. `EnumToStringScan` is the other, and CL95 already folds a fix of the framework's own scan in its
+shape.
 
 ## What to read
 
