@@ -2,8 +2,8 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
 /// The files below the root that steer a restore, each found by its name ignoring case: NuGet's configs, MSBuild's
-/// files and a local tool manifest, as paths from the root. NuGet reads nuget.config in three spellings on Linux,
-/// where a walk matches names exactly, so the names are compared here instead.
+/// files, a local tool manifest and a global.json, as paths from the root. NuGet reads nuget.config in three spellings
+/// on Linux, where a walk matches names exactly, so the names are compared here instead.
 /// </summary>
 public sealed class BuildFileWalk
 {
@@ -19,8 +19,14 @@ public sealed class BuildFileWalk
     /// <summary>The manifest of local .NET tools, which a restore fetches as packages.</summary>
     private const string ToolManifest = "dotnet-tools.json";
 
+    /// <summary>The SDK's settings file, which can pick the SDK and where SDKs are found, around the list.</summary>
+    private const string SdkSettings = "global.json";
+
     /// <summary>The ending of a C# project file.</summary>
     private const string ProjectExtension = ".csproj";
+
+    /// <summary>A project's own user file, which MSBuild reads beside the project, in a restore too.</summary>
+    private const string ProjectUserEnding = ".csproj.user";
 
     /// <summary>The other endings of a file MSBuild reads, each a way to add to the build.</summary>
     private static readonly string[] BuildExtensions = [".props", ".targets", ".proj", ".rsp"];
@@ -34,7 +40,8 @@ public sealed class BuildFileWalk
     public static BuildFileWalk Of(string root) =>
         new(RepositoryFiles.EnumerateFiles(root, "*")
             .Select(file => RepositoryFiles.PathFromRoot(root, file))
-            .Where(path => IsNuGetConfig(path) || IsToolManifest(path) || IsProjectFile(path) || IsOtherBuildFile(path))
+            .Where(path => IsNuGetConfig(path) || IsToolManifest(path) || IsSdkSettings(path) ||
+                           IsProjectFile(path) || IsOtherBuildFile(path))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToList());
 
@@ -65,6 +72,9 @@ public sealed class BuildFileWalk
 
         foreach (string path in _paths.Where(IsToolManifest))
             yield return $"{path}: a local tool manifest";
+
+        foreach (string path in _paths.Where(IsSdkSettings))
+            yield return $"{path}: a {SdkSettings}";
     }
 
     /// <summary>The file sits at the root itself, not in a folder below it.</summary>
@@ -85,11 +95,16 @@ public sealed class BuildFileWalk
     private static bool IsToolManifest(string path) =>
         string.Equals(Path.GetFileName(path), ToolManifest, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>A global.json, in any spelling of its name.</summary>
+    private static bool IsSdkSettings(string path) =>
+        string.Equals(Path.GetFileName(path), SdkSettings, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A C# project file, in any spelling of its ending.</summary>
     private static bool IsProjectFile(string path) =>
         string.Equals(Path.GetExtension(path), ProjectExtension, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A props, targets, proj or response file, in any spelling of its ending.</summary>
+    /// <summary>A props, targets, proj, response or project user file, in any spelling of its ending.</summary>
     private static bool IsOtherBuildFile(string path) =>
-        BuildExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+        BuildExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) ||
+        path.EndsWith(ProjectUserEnding, StringComparison.OrdinalIgnoreCase);
 }

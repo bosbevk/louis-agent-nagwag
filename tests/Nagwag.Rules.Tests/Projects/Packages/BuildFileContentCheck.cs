@@ -4,8 +4,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
 /// Reads one MSBuild file the build allows for what could take a package around the list: a file brought in, an SDK
-/// of another maker's, a property that steers the restore or where the list is found, a version set outside the list,
-/// or the list's own items anywhere else. MSBuild ignores the case of a property's or an item's name, so this does too.
+/// of another maker's, a target that runs tasks, a property that steers the restore or where the list is found, a
+/// version set outside the list, the list's own items anywhere else, or a condition in the list that could turn its
+/// switches off. MSBuild ignores the case of a property's or an item's name, so this does too.
 /// </summary>
 public static class BuildFileContentCheck
 {
@@ -44,6 +45,8 @@ public static class BuildFileContentCheck
 
         return BroughtInFiles(path, elements)
             .Concat(OtherSdks(path, elements))
+            .Concat(Targets(path, elements))
+            .Concat(ConditionsInTheList(path, isList, elements))
             .Concat(SwitchesOutsideTheList(path, isList, elements))
             .Concat(SwitchesOffInTheList(path, isList, elements))
             .Concat(SteeringProperties(path, elements))
@@ -62,6 +65,16 @@ public static class BuildFileContentCheck
             .Where(attribute => IsNamed(attribute.Name.LocalName, "Sdk") &&
                                 !IsOneOf(attribute.Value.Trim(), AllowedSdks))
             .Select(attribute => $"{path}: the SDK {attribute.Value} is not {AllowedSdks[0]} or {AllowedSdks[1]}");
+
+    /// <summary>Each Target element, where tasks that fetch, run or build could go around the list.</summary>
+    private static IEnumerable<string> Targets(string path, List<XElement> elements) =>
+        elements.Where(element => IsNamed(element.Name.LocalName, "Target"))
+            .Select(element => $"{path}: a <{element.Name.LocalName}> element");
+
+    /// <summary>In the list, each element that carries a condition, a Choose's When among them.</summary>
+    private static IEnumerable<string> ConditionsInTheList(string path, bool isList, List<XElement> elements) =>
+        elements.Where(element => isList && element.Attributes().Any(IsCondition))
+            .Select(element => $"{path}: a Condition on <{element.Name.LocalName}>");
 
     /// <summary>Outside the list, each of the list's two switches set at all.</summary>
     private static IEnumerable<string> SwitchesOutsideTheList(string path, bool isList, List<XElement> elements) =>
@@ -104,6 +117,9 @@ public static class BuildFileContentCheck
     private static bool IsSteering(string name) =>
         IsOneOf(name, SteeringNames) ||
         SteeringPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A Condition attribute, whatever its case.</summary>
+    private static bool IsCondition(XAttribute attribute) => IsNamed(attribute.Name.LocalName, "Condition");
 
     /// <summary>Each property the file sets, an element in a PropertyGroup.</summary>
     private static IEnumerable<XElement> Properties(List<XElement> elements) =>

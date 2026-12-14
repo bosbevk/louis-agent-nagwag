@@ -84,7 +84,10 @@ each one or says it stays by hand. A step that brings a test for one takes it of
   ([decision record 0019](../../docs/adr/0019-one-package-list-its-sources-mapped.md)). A new line on the list
   restores cleanly, so no test can see whether Louis said yes to it: a review that sees the list gain a line looks
   for his yes in the plan. What the test holds is that the list can't be gone around from inside the repository. It
-  fixes which build files may exist and what each may hold. Some ways stay outside the repository, and so outside
+  fixes which build files may exist and what each may hold, and in `nuget.config` each feed's exact address and the
+  framework feed's sign-in, since NuGet hands a sign-in to a feed by its name and an address could be a folder. So
+  the list may carry no condition, no project has a `.csproj.user` file, no build file holds a target, and no
+  `global.json` exists until a plan brings one. Some ways stay outside the repository, and so outside
   the test: the machine's and the user's own NuGet settings, whose sources and mappings the two `<clear />`s in
   `nuget.config` remove, the command line, environment variables, a `Directory.Build.rsp` in a folder above the
   repository, and a package already in the machine's cache, which a restore takes without asking its feed.

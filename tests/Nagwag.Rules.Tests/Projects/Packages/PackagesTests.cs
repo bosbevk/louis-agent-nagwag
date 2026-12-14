@@ -9,6 +9,12 @@ public sealed class PackagesTests
     private const string Project = "src/Nagwag.A/Nagwag.A.csproj";
     private const string BuildPropsPath = "Directory.Build.props";
     private const string PackageListPath = "Directory.Packages.props";
+    private const string NuGetAddress = "https://api.nuget.org/v3/index.json";
+    private const string FrameworkAddress = "https://nuget.pkg.github.com/bosbevk/index.json";
+    private const string UsernameEntry = "<add key=\"Username\" value=\"%GITHUB_PACKAGES_USERNAME%\" />";
+    private const string TokenEntry = "<add key=\"ClearTextPassword\" value=\"%GITHUB_PACKAGES_TOKEN%\" />";
+    private const string FrameworkSignIn = $"<framework>{UsernameEntry}{TokenEntry}</framework>";
+    private const string Switch = "ManagePackageVersionsCentrally";
 
     private string _base = "";
 
@@ -118,6 +124,54 @@ public sealed class PackagesTests
             }));
     }
 
+    /// <summary>A feed at another address is named, since NuGet hands its sign-in to whatever its key names.</summary>
+    [Test]
+    [TestCase(FrameworkAddress, "https://nuget.pkg.github.com/someone-else/index.json", "framework")]
+    [TestCase(FrameworkAddress, "packages", "framework")]
+    [TestCase(NuGetAddress, "http://api.nuget.org/v3/index.json", "nuget")]
+    [TestCase(NuGetAddress, "%FEED%", "nuget")]
+    public void AFeedAtAnotherAddress_IsNamed(string address, string other, string key)
+    {
+        PlantAGoodTree();
+        Plant("nuget.config", NuGetConfig().Replace(address, other));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"nuget.config: the source {key} is not at {address}" }));
+    }
+
+    /// <summary>A feed that carries anything beside its key and its address is named.</summary>
+    [Test]
+    [TestCase(FrameworkAddress, "disableTLSCertificateValidation", "true", "framework")]
+    [TestCase(NuGetAddress, "allowInsecureConnections", "true", "nuget")]
+    [TestCase(NuGetAddress, "protocolVersion", "3", "nuget")]
+    public void AFeedWithAnotherAttribute_IsNamed(string address, string attribute, string value, string key)
+    {
+        PlantAGoodTree();
+        Plant("nuget.config", NuGetConfig().Replace($"\"{address}\"", $"\"{address}\" {attribute}=\"{value}\""));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"nuget.config: the source {key} holds {attribute} beside its key and value" }));
+    }
+
+    /// <summary>A sign-in other than the framework feed's username and token from the environment is named.</summary>
+    [Test]
+    [TestCase($"<framework>{UsernameEntry}<add key=\"ClearTextPassword\" value=\"ghp_token\" /></framework>")]
+    [TestCase($"{FrameworkSignIn}<nuget>{UsernameEntry}</nuget>")]
+    [TestCase(
+        $"<framework>{UsernameEntry}{TokenEntry}<add key=\"ValidAuthenticationTypes\" value=\"x\" /></framework>")]
+    [TestCase("")]
+    [TestCase(FrameworkSignIn, $"<packageSourceCredentials>{FrameworkSignIn}</packageSourceCredentials>")]
+    public void ASignInOtherThanTheFrameworksOwn_IsNamed(string signIn, string more = "")
+    {
+        PlantAGoodTree();
+        Plant("nuget.config", NuGetConfig(signIn: signIn, more: more));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[]
+            {
+                "nuget.config: packageSourceCredentials is not framework's username and token from the environment"
+            }));
+    }
+
     /// <summary>An MSBuild file other than a project and the root's two is named, in any case.</summary>
     [Test]
     [TestCase("Directory.Build.targets")]
@@ -130,6 +184,7 @@ public sealed class PackagesTests
     [TestCase("build/Shared.Props")]
     [TestCase("src/Nagwag.A/Nagwag.A.targets")]
     [TestCase("build/Tasks.proj")]
+    [TestCase("src/Nagwag.A/Nagwag.A.csproj.user")]
     public void AnMSBuildFileOtherThanTheAllowed_IsNamed(string path)
     {
         PlantAGoodTree();
@@ -160,6 +215,45 @@ public sealed class PackagesTests
         Plant(path, "{}");
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a local tool manifest" }));
+    }
+
+    /// <summary>A global.json, which can pick the SDK and where SDKs are found, is named wherever it sits.</summary>
+    [Test]
+    [TestCase("global.json")]
+    [TestCase("src/Global.JSON")]
+    public void AGlobalJson_IsNamed(string path)
+    {
+        PlantAGoodTree();
+        Plant(path, "{}");
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a global.json" }));
+    }
+
+    /// <summary>A condition anywhere in the list is named, since it could turn a switch off.</summary>
+    [Test]
+    [TestCase($"<PropertyGroup><{Switch} Condition=\"false\">true</{Switch}></PropertyGroup>", Switch)]
+    [TestCase(
+        $"<Choose><When Condition=\"false\"><PropertyGroup><{Switch}>true</{Switch}></PropertyGroup></When></Choose>",
+        "When")]
+    public void AConditionInTheList_IsNamed(string body, string element)
+    {
+        PlantAGoodTree();
+        Plant(PackageListPath, PackageList(managed: null, more: body));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"Directory.Packages.props: a Condition on <{element}>" }));
+    }
+
+    /// <summary>A target, where tasks could fetch or build around the list, is named in any build file.</summary>
+    [Test]
+    [TestCase(Project)]
+    [TestCase(BuildPropsPath)]
+    public void ATarget_IsNamed(string path)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, "<Target Name=\"T\"><Exec Command=\"x\" /></Target>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a <Target> element" }));
     }
 
     /// <summary>An element that brings in another file is named, in any MSBuild file the build allows.</summary>
@@ -233,6 +327,7 @@ public sealed class PackagesTests
     [TestCase(Project, "CentralPackageTransitivePinningEnabled")]
     [TestCase(BuildPropsPath, "ImportDirectoryBuildTargets")]
     [TestCase(PackageListPath, "RestoreSources")]
+    [TestCase(PackageListPath, "CentralPackageFloatingVersionsEnabled")]
     public void APropertyThatSteersTheRestore_IsNamed(string path, string name)
     {
         PlantAGoodTree();
@@ -304,31 +399,37 @@ public sealed class PackagesTests
     }
 
     /// <summary>
-    /// A NuGet config from short specs: the sources as words, "clear" or a feed's key, and the mapping as words,
-    /// "clear" or a key with its patterns, as "framework=LouisAgent.*".
+    /// A NuGet config from short specs: the sources as words, "clear" or a feed's key, the framework feed's sign-in,
+    /// and the mapping as words, "clear" or a key with its patterns, as "framework=LouisAgent.*".
     /// </summary>
     private static string NuGetConfig(
         string sources = "clear nuget framework",
+        string signIn = FrameworkSignIn,
         string mapping = "clear framework=LouisAgent.* nuget=*",
         string more = "")
     {
-        string sourceEntries = string.Concat(sources.Split(' ').Select(word => word == "clear"
-            ? "<clear />"
-            : $"<add key=\"{word}\" value=\"https://{word}.test/v3/index.json\" />"));
+        string sourceEntries = string.Concat(sources.Split(' ').Select(SourceEntry));
         string mappingEntries = string.Concat(mapping.Split(' ').Select(MappingEntry));
 
         return $"""
                 <?xml version="1.0" encoding="utf-8"?>
                 <configuration>
                   <packageSources>{sourceEntries}</packageSources>
-                  <packageSourceCredentials>
-                    <framework><add key="Username" value="%GITHUB_PACKAGES_USERNAME%" /></framework>
-                  </packageSourceCredentials>
+                  <packageSourceCredentials>{signIn}</packageSourceCredentials>
                   <packageSourceMapping>{mappingEntries}</packageSourceMapping>
                   {more}
                 </configuration>
                 """;
     }
+
+    /// <summary>One source from its word: a clear, one of the two feeds at its own address, or another feed.</summary>
+    private static string SourceEntry(string word) => word switch
+    {
+        "clear" => "<clear />",
+        "nuget" => $"<add key=\"nuget\" value=\"{NuGetAddress}\" />",
+        "framework" => $"<add key=\"framework\" value=\"{FrameworkAddress}\" />",
+        _ => $"<add key=\"{word}\" value=\"https://{word}.test/v3/index.json\" />"
+    };
 
     /// <summary>One mapping entry from its word: a clear, or a feed's key with the patterns it serves.</summary>
     private static string MappingEntry(string word)
