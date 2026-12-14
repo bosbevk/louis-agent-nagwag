@@ -1,6 +1,6 @@
 ---
 name: do-a-step
-description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the rules checked by hand until NCL3 brings the rule tests, and when to stop and ask, for the boundary review or a part that isn't on the bench.
+description: Builds one step of a plan in Nagwag's repository, test first, a device tool's test on its pretend twin first. Use when a step of a Nagwag plan starts, when Louis says go, nxt or continue for a step, or when a fix or a small change is about to be built. Holds what to read first, how the test is written and seen failing, which tests run while building, the rules that stay checked by hand, and when to stop and ask, for the boundary review or a part that isn't on the bench.
 ---
 
 # Do a step
@@ -68,8 +68,7 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
 not the pretend device's insides, and runs against the pretend device first. The same test then runs against the
 real device, in the part that brings it, and every place the two differ is written down.
 
-**Until NCL3, the rule tests, brings them**, the rules no test holds yet are checked by hand in its review, against
-the list in
+**The rules that need judgement**, which no test holds, are checked by hand in its review, against
 [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
 checks it ran and what each found.

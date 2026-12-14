@@ -106,7 +106,7 @@ in ([the docs rules](../../rules/docs.md#what-every-doc-is), "explanatory and de
 
 ## Checks before it is shown
 
-Until NCL3, the rule tests, brings the tests that hold the docs, each is checked by hand and the review says it holds
+What no test holds is checked by hand, and the review says each holds
 ([the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
 
 - Every fact from the old text is in the new, and each was checked in the code, a data sheet or the bench. Say

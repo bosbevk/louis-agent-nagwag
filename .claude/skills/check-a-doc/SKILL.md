@@ -65,7 +65,7 @@ nothing found says "none", never left blank.
 
 ## Checks before it is shown
 
-Until NCL3, the rule tests, brings them, these are checked by hand and the report says each holds
+What no test holds is checked by hand, and the report says each holds
 ([the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
 
 - Every claim in the doc has a row, and the count of rows and of each verdict is said.

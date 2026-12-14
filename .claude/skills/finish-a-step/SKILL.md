@@ -1,6 +1,6 @@
 ---
 name: finish-a-step
-description: Takes a built step in Nagwag's repository from its passing test to a commit. Use when a step's code is written and its test passes, before the step is shown to Louis and before any commit. Holds the order of tests, golden files, docs, pictures and formatting with Rider's tools, the rules checked by hand until NCL3 brings the rule tests, a bench step's differences from its pretend twin, what Louis is shown, and what to do after a Rider reformat.
+description: Takes a built step in Nagwag's repository from its passing test to a commit. Use when a step's code is written and its test passes, before the step is shown to Louis and before any commit. Holds the order of tests, golden files, docs, pictures and formatting with Rider's tools, the rules that stay checked by hand, a bench step's differences from its pretend twin, what Louis is shown, and what to do after a Rider reformat.
 ---
 
 # Finish a step
@@ -18,8 +18,8 @@ The step's test passes. This takes it to a commit. Four stops come first.
 ## The list
 
 1. **Build and test** the projects the step touches, and `Nagwag.Rules.Tests` whole (in Rider, through its MCP
-   server; elsewhere `dotnet build <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. Until
-   NCL3, the rule tests, brings them, the rules no test holds yet are checked by hand too, against the list in
+   server; elsewhere `dotnet build <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. The
+   rules that need judgement, which no test holds, are checked by hand too, against
    [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand), and
    that check is shown to Louis with the step, with every rule in [csharp.md](../../rules/csharp.md) that it says
    is checked by hand for each C# file. A build that fails in files the step didn't touch is read about in
@@ -94,8 +94,8 @@ Item 5, part by part.
 - **The commit message**: what changed, and why in its body.
 - **The explanation**, in plain words, the way a friend would. What it means first, then what changed, why this
   design and not the alternatives, and what to look at closely. A term is explained the first time it is used.
-- **The test**, failing before the code and passing after, and which tests ran. Until NCL3 brings the rule tests,
-  the check by hand beside them, each item with what it found.
+- **The test**, failing before the code and passing after, and which tests ran, and the
+  check by hand of tests.md's list beside them, each item with what it found.
 - **The bench**, for a step on a real device: what the bench showed, and each way the device differed from its
   pretend twin, written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8, and
   [decision record 0001][n0001]). With no record of what the bench showed, ask Louis for it, and say the step isn't

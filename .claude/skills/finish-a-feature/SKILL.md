@@ -16,8 +16,8 @@ first.
 3. **A live eval run waits for Louis's go.** It spends money ([the framework's ADR 0134][f0134]).
 4. **A new decision record waits for his yes.** Propose it in a few lines, the rule and its reason, before the file
    is written ([docs.md](../../rules/docs.md)).
-5. **`main` is merged in, and the full suite of unit tests passes, before the pull request.** The rules no test holds
-   yet are checked by hand beside it, until NCL3, the rule tests, brings them.
+5. **`main` is merged in, and the full suite of unit tests passes, before the pull request.** The rules that need
+   judgement, which no test holds, are checked by hand beside it.
 
 ## Finishing a part
 
@@ -77,9 +77,8 @@ Show Louis each, with what it found:
 - the four of stop 2, one by one, and for a hardware part the bench and its differences;
 - each completed Nagwag task has its write-up and the right completion date,
 - the `hosts.md` check of item 5;
-- `main` merged in, then the full suite of unit tests passing, and until NCL3 brings the rule tests, each item of
-  the way of working's
-  [list](../../rules/tests.md#what-is-still-checked-by-hand), checked by hand.
+- `main` merged in, then the full suite of unit tests passing, and each item of
+  [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand), checked by hand.
 
 ## Then
 

@@ -62,11 +62,13 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 ## What is still checked by hand
 
 `Nagwag.Rules.Tests` holds every rule a test can read today, and each rules file names the test beside its rule.
-What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
-each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
+What is left needs judgement, so no test can hold it, and every review checks it by hand against this list. A step
+that brings a test for one takes it off the list in the same commit.
 
-- These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
-  could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
+- No message text inline, and the ask-the-type shapes (`csharp.md`).
+- Summaries a person could have written (`csharp-summaries.md`).
+- A doc's facts (`/check-a-doc`), and a finished part's write-up.
+- Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
 
 ## Golden files, and the rule tests
 

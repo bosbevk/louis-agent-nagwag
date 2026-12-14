@@ -115,8 +115,8 @@ line: could a type answer this? These shapes say none was asked.
 - **No type for knowledge no code asks for** ([the framework's ADR 0055][f0055]).
 - **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
   the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
-- A file no step touches waits, or is fixed in a sweep a plan names. Where a breach can be counted, a rule test
-  holds it as a ratchet, once NCL3, the rule tests, brings them.
+- A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
+  holds them: each review checks them by hand, as `tests.md`'s list says.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
