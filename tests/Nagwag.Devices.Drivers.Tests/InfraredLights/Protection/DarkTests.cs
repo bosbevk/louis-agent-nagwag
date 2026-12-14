@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
@@ -80,7 +81,7 @@ public sealed class DarkTests
     public async Task ALeakAboveTheDarkLimit_IsInhibited()
     {
         var driver = await DarkAgainAsync();
-        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Leak(LightsLimits.Provisional.DarkCurrentAmps * 2);
 
         await _bench.PassAsync();
 
@@ -100,7 +101,7 @@ public sealed class DarkTests
     {
         await DarkAgainAsync();
         _bench.Platform.FailAt(FolderCall.Rename, nth: 2);
-        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Leak(LightsLimits.Provisional.DarkCurrentAmps * 2);
 
         await _bench.PassAsync(3);
 
@@ -119,7 +120,7 @@ public sealed class DarkTests
     public async Task ALeakAboveTheDarkLimit_WithAReadBackThatFails_IsStillInhibited()
     {
         var driver = await DarkAgainAsync();
-        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
+        _bench.Hardware.Leak(LightsLimits.Provisional.DarkCurrentAmps * 2);
         _bench.Hardware.Fail(LightsCall.ReadOutput);
 
         await _bench.PassAsync();
@@ -218,7 +219,7 @@ public sealed class DarkTests
     public async Task ALeakAtTheDarkLimit_ChangesNothing()
     {
         var driver = await DarkAgainAsync();
-        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps);
+        _bench.Hardware.Leak(LightsLimits.Provisional.DarkCurrentAmps);
 
         await _bench.PassAsync();
 
@@ -333,8 +334,8 @@ public sealed class DarkTests
     {
         var driver = await _bench.InstalledAndQualifiedAsync();
         _bench.Hardware.StopMeasuringCurrent();
-        _bench.Hardware.Leak(PretendLightsHardware.ProvisionalLimits.DarkCurrentAmps * 2);
-        _bench.Hardware.Warm(PretendLightsHardware.ProvisionalLimits.HeatTripCelsius + 10);
+        _bench.Hardware.Leak(LightsLimits.Provisional.DarkCurrentAmps * 2);
+        _bench.Hardware.Warm(LightsLimits.Provisional.HeatTripCelsius + 10);
 
         await _bench.PassAsync(2);
 

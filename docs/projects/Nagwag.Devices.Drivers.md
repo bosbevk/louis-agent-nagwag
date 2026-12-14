@@ -66,6 +66,10 @@ are refused, naming the one at fault: a clearing temperature at or above the tri
 period and a read's deadline, a trip count below one, a current limit at or below zero, a switch's deadline at or below
 zero, or a dark current at or below zero or at or above the current limit.
 
+One set of limits is written down already, on the limits type itself: `LightsLimits.Provisional`, reasoned values
+that hold until part 7 measures the real LED and its driver. The pretend lights state them, and the driver's tests
+read them where they need a number, such as a leak twice the dark current.
+
 ### 4. A reading is a number or nothing
 
 `LightsReading` holds the current and the board's temperature, each a `Measurement`, both in the contract's
@@ -80,8 +84,8 @@ that wasn't measured is neither above nor below any limit, and asking its value 
 board, makes it draw current, holds or fails a call to stand for hardware that won't answer, and asks whether it is
 really lit. It can also be given two faults a real board may have: an output stuck on, as a shorted switch, which
 ignores off, reads back on and draws its current until the inhibit darkens it, and a leak, current that flows while
-the output is off. Its limits are provisional, reasoned values until part 7 measures the real parts, with the LED's rating
-taken from its data sheet.
+the output is off. Its limits are `LightsLimits.Provisional`, reasoned values until part 7 measures the real parts,
+with the LED's rating taken from its data sheet.
 
 The port's own contract tests are one generic NUnit fixture, `LightsHardwareContract`, in the pretend devices'
 tests. It runs over a rig, which gives it the port, whether the LEDs are really lit, and a way to hold a call. Today
@@ -404,7 +408,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | File | What it holds |
 | --- | --- |
 | `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()` |
-| `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together |
+| `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together; `Provisional`, the reasoned values the pretend lights state until part 7 |
 | `InfraredLights/OnAdmission.cs` | Whether an *on* may switch: the first check, the marker saved, the last checks, and the marker cleared again for an *on* refused or given up before its switch |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, which also keeps whether the current was measured, the heat and exposure holds, the inhibit and stop marks, the dark check's sight, `ThrowUnlessOnMayGoAhead`, and `ThrowUnlessReadMayGoAhead`, which the two caller reads share |

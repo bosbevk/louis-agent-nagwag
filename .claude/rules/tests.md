@@ -65,7 +65,6 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
 each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
 
-- A limits object always given (`csharp.md`).
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
   could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 

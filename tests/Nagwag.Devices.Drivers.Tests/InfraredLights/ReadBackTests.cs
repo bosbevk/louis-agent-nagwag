@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;
@@ -112,7 +113,7 @@ public sealed class ReadBackTests
         var driver = await _bench.InstalledAndQualifiedAsync();
         await driver.TurnOnAsync(CancellationToken.None);
         var held = _bench.Hardware.Hold(LightsCall.ReadOutput);
-        _bench.Hardware.Draw(PretendLightsHardware.ProvisionalLimits.CurrentLimitAmps * 2);
+        _bench.Hardware.Draw(LightsLimits.Provisional.CurrentLimitAmps * 2);
         _bench.Tick();
         await held.Reached.WaitAsync(LightsBench.Wait);
 

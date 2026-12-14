@@ -45,7 +45,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
-  `LimitsAreGivenTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests, brings it.
+  `LimitsAreGivenTests` holds it there, and here `LimitsAreGivenTests`, in `tests/Nagwag.Rules.Tests`, holds it
+  over `src/`.
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and

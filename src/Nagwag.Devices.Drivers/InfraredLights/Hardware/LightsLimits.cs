@@ -8,6 +8,23 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record LightsLimits
 {
+    /// <summary>
+    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
+    /// 85 °C.
+    /// </summary>
+    /// <remarks>
+    /// The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
+    /// before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
+    /// a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save. Part 7 measures
+    /// the real values.
+    /// </remarks>
+    public static LightsLimits Provisional { get; } = new(
+        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
+        clearingHold: TimeSpan.FromSeconds(60),
+        tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
+        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(1),
+        switchDeadline: TimeSpan.FromMilliseconds(500), staleAge: TimeSpan.FromSeconds(5));
+
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public LightsLimits(double currentLimitAmps, double darkCurrentAmps, double heatTripCelsius,
         double clearingCelsius, TimeSpan clearingHold, int tripsToLockout, TimeSpan tripWindow,
