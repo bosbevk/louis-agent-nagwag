@@ -37,6 +37,8 @@ internal sealed record PictureLicense(string Name, string? Url)
         ["CC BY-SA 4.0"] = "https://creativecommons.org/licenses/by-sa/4.0/"
     };
 
-    /// <summary>Whether Nagwag may keep and pass the picture on: an allowed licence, named with its own terms.</summary>
+    /// <summary>
+    /// Whether Nagwag may keep and pass the picture on: an allowed licence, named with its own terms.
+    /// </summary>
     public bool IsRedistributable => Allowed.TryGetValue(Name, out var terms) && terms == Url;
 }

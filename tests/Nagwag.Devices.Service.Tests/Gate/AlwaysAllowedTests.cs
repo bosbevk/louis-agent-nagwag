@@ -125,7 +125,8 @@ public class AlwaysAllowedTests
 
         var result = await mcp.Client.CallToolAsync(Probe.Wire());
 
-        var expected = $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
+        var fixedText = MessageText.Template(GateToolMessage.ToolFailed);
+        var expected = $"An error occurred invoking '{Probe.Wire()}': {fixedText}";
         var failed = new AdmissionFailedHoles(Probe.Wire(), DiagnosticText.From(broken));
         Assert.Multiple(() =>
         {

@@ -146,10 +146,11 @@ The layout rules are the root `.editorconfig`:
 - each brace on its own line, and no trailing spaces
 - an initializer (`new { … }`, `new Foo { … }`) with two or more properties puts each on its own line, one on one
 
-A line long only for a web address, such as a `<seealso href>`, may run past 120. A long `[Description]`, a
-message template or a page's words is a raw string (`"""`), never `+` joins: C# keeps LF (`.gitattributes`), so the
-model reads one text everywhere. An old `+` the model reads or a golden pins waits for its recordings. Any other
-string is built with `$"{…}"`, a `const` too, never `+`.
+`LineLengthTests`, in `tests/Nagwag.Rules.Tests`, holds the 120. A line that holds a web address is left out as a
+whole, as a `<seealso href>` line shows, since an address can't be wrapped; every other line stays within it. A long
+`[Description]`, a message template or a page's words is a raw string (`"""`), never `+` joins: C# keeps LF
+(`.gitattributes`), so the model reads one text everywhere. An old `+` the model reads or a golden pins waits for
+its recordings. Any other string is built with `$"{…}"`, a `const` too, never `+`.
 
 ## How a file is changed
 

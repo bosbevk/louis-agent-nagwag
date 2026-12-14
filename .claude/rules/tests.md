@@ -66,7 +66,6 @@ each one or says it stays by hand. A step that brings a test for one takes it of
 
 - A namespace is its folder, and dependencies run one way (`csharp.md`).
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
-- No C# line over 120, except one long only for a web address (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
 - `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
 - A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
