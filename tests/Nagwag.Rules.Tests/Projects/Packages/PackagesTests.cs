@@ -185,6 +185,8 @@ public sealed class PackagesTests
     [TestCase("src/Nagwag.A/Nagwag.A.targets")]
     [TestCase("build/Tasks.proj")]
     [TestCase("src/Nagwag.A/Nagwag.A.csproj.user")]
+    [TestCase("src/Nagwag.A/Nagwag.A.vbproj")]
+    [TestCase("src/Nagwag.A/Nagwag.A.FSPROJ")]
     public void AnMSBuildFileOtherThanTheAllowed_IsNamed(string path)
     {
         PlantAGoodTree();
@@ -365,6 +367,24 @@ public sealed class PackagesTests
 
         Assert.That(FindProblems(_base),
             Is.EqualTo(new[] { $"{Project}: the PackageReference Other sets {name}" }));
+    }
+
+    /// <summary>A list item whose package or version reads a property, an item or metadata is named.</summary>
+    [Test]
+    [TestCase("<PackageVersion Include=\"NUnit\" Version=\"$(NUnitVersion)\" />", "PackageVersion NUnit", "Version")]
+    [TestCase("<PackageVersion Include=\"$(Package)\" Version=\"1.0.0\" />", "PackageVersion $(Package)", "Include")]
+    [TestCase("<GlobalPackageReference Include=\"NUnit\" Version=\"@(V)\" />", "GlobalPackageReference NUnit",
+        "Version")]
+    [TestCase("<PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" />", "PackageVersion %(Name)", "Update")]
+    [TestCase("<PackageVersion Include=\"NUnit\"><version>$(V)</version></PackageVersion>", "PackageVersion NUnit",
+        "version")]
+    public void AnExpansionInAListItem_IsNamed(string item, string named, string name)
+    {
+        PlantAGoodTree();
+        Plant(PackageListPath, PackageList(more: $"<ItemGroup>{item}</ItemGroup>"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"Directory.Packages.props: the {named} holds a $(, @( or %( in {name}" }));
     }
 
     /// <summary>A PackageVersion property, the version a project would pack as, is no list item and passes.</summary>

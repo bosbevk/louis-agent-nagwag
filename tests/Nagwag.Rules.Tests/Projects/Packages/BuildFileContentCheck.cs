@@ -5,8 +5,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 /// <summary>
 /// Reads one MSBuild file the build allows for what could take a package around the list: a file brought in, an SDK
 /// of another maker's, a target that runs tasks, a property that steers the restore or where the list is found, a
-/// version set outside the list, the list's own items anywhere else, or a condition in the list that could turn its
-/// switches off. MSBuild ignores the case of a property's or an item's name, so this does too.
+/// version set outside the list, the list's own items anywhere else, a list item's package or version read from a
+/// property, or a condition in the list that could turn its switches off. MSBuild ignores the case of a property's
+/// or an item's name, so this does too.
 /// </summary>
 public static class BuildFileContentCheck
 {
@@ -26,6 +27,15 @@ public static class BuildFileContentCheck
 
     /// <summary>The items only the list may hold: a version, a package for all, a package fetched alone.</summary>
     private static readonly string[] ListItems = ["PackageVersion", "GlobalPackageReference", "PackageDownload"];
+
+    /// <summary>The list's items that carry a package and its version: a version, a package for all.</summary>
+    private static readonly string[] VersionedListItems = ["PackageVersion", "GlobalPackageReference"];
+
+    /// <summary>The values of a list item that name its package or set its version.</summary>
+    private static readonly string[] ListItemValues = ["Include", "Update", "Version"];
+
+    /// <summary>How a value reads a property, an item or metadata, each of which can be set outside the list.</summary>
+    private static readonly string[] Expansions = ["$(", "@(", "%("];
 
     /// <summary>The metadata that would set a package reference's own version.</summary>
     private static readonly string[] VersionNames = ["Version", "VersionOverride"];
@@ -51,7 +61,8 @@ public static class BuildFileContentCheck
             .Concat(SwitchesOffInTheList(path, isList, elements))
             .Concat(SteeringProperties(path, elements))
             .Concat(ListItemsOutsideTheList(path, isList, elements))
-            .Concat(VersionedReferences(path, elements));
+            .Concat(VersionedReferences(path, elements))
+            .Concat(ExpandedListItems(path, elements));
     }
 
     /// <summary>Each Import or Sdk element, which brings in a file no check reads.</summary>
@@ -104,6 +115,22 @@ public static class BuildFileContentCheck
                 .Concat(reference.Elements().Select(child => child.Name.LocalName))
                 .Where(name => IsOneOf(name, VersionNames))
                 .Select(name => $"{path}: the PackageReference {PackageOf(reference)} sets {name}"));
+
+    /// <summary>
+    /// Each list item whose package or version reads a property, an item or metadata, by an attribute or a child
+    /// element, so the environment or the command line could choose it.
+    /// </summary>
+    private static IEnumerable<string> ExpandedListItems(string path, List<XElement> elements) =>
+        Items(elements).Where(item => IsOneOf(item.Name.LocalName, VersionedListItems))
+            .SelectMany(item => item.Attributes().Select(attribute => (Name: attribute.Name.LocalName, attribute.Value))
+                .Concat(item.Elements().Select(child => (Name: child.Name.LocalName, child.Value)))
+                .Where(value => IsOneOf(value.Name, ListItemValues) && HoldsExpansion(value.Value))
+                .Select(value =>
+                    $"{path}: the {item.Name.LocalName} {PackageOf(item)} holds a $(, @( or %( in {value.Name}"));
+
+    /// <summary>The value reads a property, an item or metadata somewhere in it.</summary>
+    private static bool HoldsExpansion(string value) =>
+        Expansions.Any(expansion => value.Contains(expansion, StringComparison.Ordinal));
 
     /// <summary>The switch is set at least once, and every time to this value.</summary>
     private static bool IsSetTo(List<XElement> elements, string name, string value)

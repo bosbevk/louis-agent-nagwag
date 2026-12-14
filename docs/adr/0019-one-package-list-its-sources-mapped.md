@@ -44,6 +44,11 @@ folder and caches nothing, so it is guarded on every run; a developer's machine,
 clones, is guarded only for a package it hasn't cached yet. What stays outside the repository is also outside the
 test: the command line, environment variables and settings above the repository.
 
+The test also runs after the restore. On CI, a change to `nuget.config` or a build file reaches the restore, with the
+run's token, before `PackagesTests` can refuse it. That token only reads the repository's contents and its packages,
+and it expires when the job ends. Who can run code on CI at all is decided by GitHub's settings, outside the
+repository.
+
 ## Links
 
 - [Decision record 0015](0015-the-framework-only-as-released-packages.md), the framework only as released packages

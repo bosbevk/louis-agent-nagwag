@@ -28,8 +28,14 @@ public sealed class BuildFileWalk
     /// <summary>A project's own user file, which MSBuild reads beside the project, in a restore too.</summary>
     private const string ProjectUserEnding = ".csproj.user";
 
+    /// <summary>
+    /// How every project file's ending ends, a .proj, .vbproj, .fsproj or .sqlproj, which MSBuild builds and restores
+    /// like a C# one, though all our code is C#.
+    /// </summary>
+    private const string AnyProjectEnding = "proj";
+
     /// <summary>The other endings of a file MSBuild reads, each a way to add to the build.</summary>
-    private static readonly string[] BuildExtensions = [".props", ".targets", ".proj", ".rsp"];
+    private static readonly string[] BuildExtensions = [".props", ".targets", ".rsp"];
 
     private readonly IReadOnlyList<string> _paths;
 
@@ -103,8 +109,13 @@ public sealed class BuildFileWalk
     private static bool IsProjectFile(string path) =>
         string.Equals(Path.GetExtension(path), ProjectExtension, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A props, targets, proj, response or project user file, in any spelling of its ending.</summary>
+    /// <summary>
+    /// A props, targets, response or project user file, or a project in another language, in any spelling of its
+    /// ending.
+    /// </summary>
     private static bool IsOtherBuildFile(string path) =>
         BuildExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) ||
-        path.EndsWith(ProjectUserEnding, StringComparison.OrdinalIgnoreCase);
+        path.EndsWith(ProjectUserEnding, StringComparison.OrdinalIgnoreCase) ||
+        (Path.GetExtension(path).EndsWith(AnyProjectEnding, StringComparison.OrdinalIgnoreCase) &&
+         !IsProjectFile(path));
 }
