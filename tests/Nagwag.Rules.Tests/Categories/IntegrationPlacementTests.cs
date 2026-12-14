@@ -3,19 +3,26 @@ using System.Text.RegularExpressions;
 namespace Nagwag.Rules.Tests.Categories;
 
 /// <summary>
-/// Keeps unit and integration tests apart: a test class carries [Category("Integration")] exactly when its project is
-/// an .IntegrationTests one, and a test class that starts a process carries it too, so the unit run never starts one.
+/// Keeps unit and integration tests apart, since the unit run leaves out the Integration category and only the
+/// integration projects run it. It reads every attribute's category from the code: Category by any spelling of its
+/// name, an attribute named Integration, and a Category = argument. A value that isn't one plain literal is named as
+/// unreadable in any project. In a unit project, an Integration category anywhere, and any SetCategory call, is
+/// named. In an integration project, and wherever a test class starts a process, the class's own attributes must
+/// carry the mark.
 /// </summary>
 public sealed partial class IntegrationPlacementTests
 {
-    /// <summary>The mark an integration test class carries, as it is written in the source.</summary>
-    private const string Mark = "Category(\"Integration\")";
+    /// <summary>The category that keeps a test out of the unit run, and an attribute's name that sets it.</summary>
+    private const string Integration = "Integration";
 
-    /// <summary>The ending an attribute's class name has and its use may leave off.</summary>
-    private const string AttributeEnding = "Attribute";
+    /// <summary>The short name of the attribute that sets a category, and of the argument that does.</summary>
+    private const string CategoryName = "Category";
 
-    /// <summary>The attributes that make a method a test, NUnit's and a theory.</summary>
-    private static readonly HashSet<string> TestAttributes = ["Test", "TestCase", "TestCaseSource", "Theory"];
+    /// <summary>Where a category stands when it sits in no class.</summary>
+    private const string Assembly = "assembly";
+
+    /// <summary>A test case's call that gives it a category while the tests are being built.</summary>
+    private const string SetCategoryCall = ".SetCategory";
 
     private string _base = "";
 
@@ -52,7 +59,7 @@ public sealed partial class IntegrationPlacementTests
     [Test]
     public void TheScan_ReadsTheRealTestClasses()
     {
-        var testClasses = ReadTestClasses(RepositoryFiles.FindRoot());
+        var testClasses = ReadFiles(RepositoryFiles.FindRoot()).SelectMany(ReadTestClasses).ToList();
 
         Assert.Multiple(() =>
         {
@@ -75,7 +82,10 @@ public sealed partial class IntegrationPlacementTests
             Is.EqualTo(new[] { "tests/A.IntegrationTests/Bare.cs: Bare is in an integration project, unmarked" }));
     }
 
-    /// <summary>A marked test class in a unit project is named; an unmarked one, and a marked helper, aren't.</summary>
+    /// <summary>
+    /// A marked test class in a unit project is named, and a marked helper holding no test too, since its category
+    /// would reach any test that comes to sit in it or derive from it; an unmarked class isn't.
+    /// </summary>
     [Test]
     public void AMarkedClassInAUnitProject_IsNamed()
     {
@@ -86,7 +96,11 @@ public sealed partial class IntegrationPlacementTests
         var misplaced = FindMisplaced(_base);
 
         Assert.That(misplaced,
-            Is.EqualTo(new[] { "tests/A.Tests/Marked.cs: Marked is marked Integration, in a unit project" }));
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Helper.cs: Helper is marked Integration, in a unit project",
+                "tests/A.Tests/Marked.cs: Marked is marked Integration, in a unit project"
+            }));
     }
 
     /// <summary>
@@ -111,6 +125,181 @@ public sealed partial class IntegrationPlacementTests
                 "tests/A.Tests/Cased.cs: Cased is marked Integration, in a unit project",
                 "tests/A.Tests/Joined.cs: Joined is marked Integration, in a unit project"
             }));
+    }
+
+    /// <summary>The mark with spaces around its value is still the mark, in a unit project named.</summary>
+    [Test]
+    public void ASpacedMarkInAUnitProject_IsNamed()
+    {
+        Plant("A.Tests/Spaced.cs", TestClass("[Category( \"Integration\" )]", "Spaced"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[] { "tests/A.Tests/Spaced.cs: Spaced is marked Integration, in a unit project" }));
+    }
+
+    /// <summary>
+    /// The mark is read by any spelling of its attribute's name, with its namespace or its Attribute ending, and an
+    /// attribute named Integration is the mark too; in an integration project such a mark counts.
+    /// </summary>
+    [Test]
+    public void TheMarkByAnySpellingOfItsName_IsRead()
+    {
+        Plant("A.Tests/Long.cs", TestClass("[CategoryAttribute(\"Integration\")]", "Long"));
+        Plant("A.Tests/Full.cs", TestClass("[NUnit.Framework.Category(\"Integration\")]", "Full"));
+        Plant("A.Tests/Own.cs", TestClass("[Integration]", "Own"));
+        Plant("A.IntegrationTests/Global.cs",
+            TestClass("[global::NUnit.Framework.CategoryAttribute(\"Integration\")]", "Global"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Full.cs: Full is marked Integration, in a unit project",
+                "tests/A.Tests/Long.cs: Long is marked Integration, in a unit project",
+                "tests/A.Tests/Own.cs: Own is marked Integration, in a unit project"
+            }));
+    }
+
+    /// <summary>The mark on a test method of an unmarked class in a unit project is named, with its class.</summary>
+    [Test]
+    public void AMarkOnAMethodInAUnitProject_IsNamed()
+    {
+        Plant("A.Tests/OnMethod.cs",
+            "public class OnMethod\n{\n    [Test, Category(\"Integration\")]\n    public void Runs() { }\n}");
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[] { "tests/A.Tests/OnMethod.cs: OnMethod is marked Integration, in a unit project" }));
+    }
+
+    /// <summary>A mark in a comment is no mark: not named in a unit project, unmarked in an integration one.</summary>
+    [Test]
+    public void AMarkInAComment_IsNoMark()
+    {
+        Plant("A.Tests/Noted.cs", TestClass("[NonParallelizable /* Category(\"Integration\") */]", "Noted"));
+        Plant("A.IntegrationTests/Noted.cs", TestClass("[NonParallelizable /* Category(\"Integration\") */]", "Noted"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[] { "tests/A.IntegrationTests/Noted.cs: Noted is in an integration project, unmarked" }));
+    }
+
+    /// <summary>
+    /// The value is read from a verbatim or raw literal and trimmed, and a Category argument of any attribute is
+    /// read part by part, each named in a unit project.
+    /// </summary>
+    [Test]
+    public void EveryPlainWayToWriteTheValue_IsRead()
+    {
+        Plant("A.Tests/Verbatim.cs", TestClass("[Category(@\"Integration\")]", "Verbatim"));
+        Plant("A.Tests/Raw.cs", TestClass("[Category(\"\"\"Integration\"\"\")]", "Raw"));
+        Plant("A.Tests/Padded.cs", TestClass("[Category(\"Integration \")]", "Padded"));
+        Plant("A.Tests/Cased.cs",
+            "class Cased { [TestCase(1, Category = \"Unit, Integration\")] void Runs(int a) { } }");
+        Plant("A.Tests/Fixture.cs", TestClass("[TestFixture(Category = \"Integration\")]", "Fixture"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Cased.cs: Cased is marked Integration, in a unit project",
+                "tests/A.Tests/Fixture.cs: Fixture is marked Integration, in a unit project",
+                "tests/A.Tests/Padded.cs: Padded is marked Integration, in a unit project",
+                "tests/A.Tests/Raw.cs: Raw is marked Integration, in a unit project",
+                "tests/A.Tests/Verbatim.cs: Verbatim is marked Integration, in a unit project"
+            }));
+    }
+
+    /// <summary>
+    /// A marked class holding no test of its own is named in a unit project, since NUnit gives its category to the
+    /// test classes nested in it and derived from it.
+    /// </summary>
+    [Test]
+    public void AMarkedClassHoldingNoTest_IsNamed()
+    {
+        Plant("A.Tests/Outer.cs", "[Category(\"Integration\")] class Outer { class Inner { [Test] void Runs() { } } }");
+        Plant("A.Tests/Base.cs",
+            "[Category(\"Integration\")] abstract class Base { } class Derived : Base { [Test] void Runs() { } }");
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Base.cs: Base is marked Integration, in a unit project",
+                "tests/A.Tests/Outer.cs: Outer is marked Integration, in a unit project"
+            }));
+    }
+
+    /// <summary>
+    /// A category whose value is no plain literal is named as unreadable in any project, and never guessed: in an
+    /// integration project its class is unmarked too.
+    /// </summary>
+    [Test]
+    public void AnUnreadableCategory_IsNamedInAnyProject()
+    {
+        Plant("A.Tests/Named.cs", TestClass("[Category(Names.Integration)]", "Named"));
+        Plant("A.Tests/Joined.cs", TestClass("[Category(\"Integ\" + \"ration\")]", "Joined"));
+        Plant("A.Tests/Argued.cs", TestClass("[Category(name: \"Integration\")]", "Argued"));
+        Plant("A.Tests/Filled.cs", TestClass("[Category($\"Integration\")]", "Filled"));
+        Plant("A.Tests/Noted.cs", TestClass("[Category(/* why */ \"Integration\")]", "Noted"));
+        Plant("A.Tests/Cased.cs", TestClass("[TestFixture(Category = Names.Integration)]", "Cased"));
+        Plant("A.IntegrationTests/Named.cs", TestClass("[Category(Names.Integration)]", "Named"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.IntegrationTests/Named.cs: Named has an unreadable category",
+                "tests/A.IntegrationTests/Named.cs: Named is in an integration project, unmarked",
+                "tests/A.Tests/Argued.cs: Argued has an unreadable category",
+                "tests/A.Tests/Cased.cs: Cased has an unreadable category",
+                "tests/A.Tests/Filled.cs: Filled has an unreadable category",
+                "tests/A.Tests/Joined.cs: Joined has an unreadable category",
+                "tests/A.Tests/Named.cs: Named has an unreadable category",
+                "tests/A.Tests/Noted.cs: Noted has an unreadable category"
+            }));
+    }
+
+    /// <summary>
+    /// An Integration category for the whole assembly, and a test case's SetCategory call, are named in a unit
+    /// project; the call isn't in an integration one.
+    /// </summary>
+    [Test]
+    public void TheAssemblysCategoryAndASetCategoryCall_AreNamedInAUnitProject()
+    {
+        Plant("A.Tests/Assembly.cs", "using NUnit.Framework;\n[assembly: Category(\"Integration\")]");
+        string cases = "class Cases { object[] All = [new TestCaseData(1).SetCategory(\"Unit\")]; }";
+        Plant("A.Tests/Cases.cs", cases);
+        Plant("A.IntegrationTests/Cases.cs", cases);
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Assembly.cs: assembly is marked Integration, in a unit project",
+                "tests/A.Tests/Cases.cs: Cases calls SetCategory, in a unit project"
+            }));
+    }
+
+    /// <summary>A category other than Integration, in another case too, is no mark and isn't named.</summary>
+    [Test]
+    public void AnotherCategory_IsNotNamed()
+    {
+        Plant("A.Tests/Lower.cs", TestClass("[Category(\"integration\")]", "Lower"));
+        Plant("A.Tests/Unit.cs", TestClass("[Category(\"Unit\")]", "Unit"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced, Is.Empty);
     }
 
     /// <summary>
@@ -153,148 +342,155 @@ public sealed partial class IntegrationPlacementTests
         Assert.That(unmarked, Is.EqualTo(new[] { "tests/A.Tests/Called.cs: Called starts a process, unmarked" }));
     }
 
-    /// <summary>Each test class whose mark and project disagree, as "file: class and why".</summary>
+    /// <summary>
+    /// Each category under tests/ that is wrong for its project or can't be read, as "file: class and why".
+    /// </summary>
     private static List<string> FindMisplaced(string root) =>
-        ReadTestClasses(root).Where(found => found.Marked != found.InIntegrationProject)
-            .Select(found => found.Marked
-                ? $"{found.File}: {found.Name} is marked Integration, in a unit project"
-                : $"{found.File}: {found.Name} is in an integration project, unmarked")
-            .Order(StringComparer.Ordinal).ToList();
+        ReadFiles(root).SelectMany(FindMisplaced).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>Each unmarked test class that starts a process, as "file: class and why".</summary>
     private static List<string> FindUnmarkedProcessStarters(string root) =>
-        ReadTestClasses(root).Where(found => found.StartsAProcess && !found.Marked)
+        ReadFiles(root).SelectMany(ReadTestClasses).Where(found => found.StartsAProcess && !found.Marked)
             .Select(found => $"{found.File}: {found.Name} starts a process, unmarked")
             .Order(StringComparer.Ordinal).ToList();
 
-    /// <summary>The classes holding a test in every C# file under tests/, each with its mark and its uses.</summary>
-    private static List<SourceClass> ReadTestClasses(string root) =>
+    /// <summary>Every C# file under tests/, read.</summary>
+    private static List<SourceFile> ReadFiles(string root) =>
         RepositoryFiles.EnumerateFiles(Path.Combine(root, "tests"), "*.cs")
-            .SelectMany(path => ReadTestClasses(Relative(root, path), File.ReadAllText(path)))
+            .Select(path => SourceFile.Of(Relative(root, path), File.ReadAllText(path)))
             .ToList();
+
+    /// <summary>What one file's categories get wrong for its project, each with the class it belongs to.</summary>
+    private static IEnumerable<string> FindMisplaced(SourceFile file)
+    {
+        foreach (var section in file.Sections)
+        {
+            var readings = ReadSection(file, section).ToList();
+            string owner = file.OwnerOf(section.Start.Value);
+            if (readings.Contains(CategoryReading.Unreadable))
+                yield return $"{file.RelativePath}: {owner} has an unreadable category";
+            if (readings.Contains(CategoryReading.Integration) && !file.InIntegrationProject)
+                yield return $"{file.RelativePath}: {owner} is marked Integration, in a unit project";
+        }
+
+        var unmarked = ReadTestClasses(file).Where(found => !found.Marked)
+            .Select(found => $"{found.File}: {found.Name} is in an integration project, unmarked");
+        var setters = FindSetCategoryCalls(file)
+            .Select(owner => $"{file.RelativePath}: {owner} calls SetCategory, in a unit project");
+        foreach (string found in file.InIntegrationProject ? unmarked : setters) yield return found;
+    }
 
     /// <summary>
-    /// The classes in one file that hold a test of their own, not only in a class nested in them. The structure is
-    /// read from the code with its comments and literals blanked, and the mark from the source at the same places.
+    /// The classes in one file that hold a test of their own, not only in a class nested in them, each with whether
+    /// its own attributes carry the mark and whether it starts a process.
     /// </summary>
-    private static IEnumerable<SourceClass> ReadTestClasses(string file, string source)
+    private static IEnumerable<SourceClass> ReadTestClasses(SourceFile file)
     {
-        string code = CodeWithoutLiterals.Blank(source);
-        var sections = FindAttributeSections(code);
-        var classes = ClassDeclaration().Matches(code)
-            .Select(found => new Declaration(found.Groups["name"].Value, found.Index,
-                FindBody(code, found.Index + found.Length)))
-            .ToList();
-
-        foreach (var declared in classes)
+        foreach (var declared in file.Classes)
         {
-            bool holdsATest = sections.Any(section =>
-                NamesIn(code, section).Any(TestAttributes.Contains) &&
-                FindOwner(classes, section.Start.Value) == declared);
+            bool holdsATest = file.Sections.Any(section =>
+                AttributeSections.NamesATest(file.Code, section) &&
+                declared.Body.Equals(file.FindOwningBody(section.Start.Value)));
             if (!holdsATest) continue;
 
-            bool marked = FindRunAbove(code, sections, declared.Keyword)
-                .Any(section => source[section].Contains(Mark, StringComparison.Ordinal));
-            bool startsAProcess = ProcessUse().IsMatch(code[declared.Body]);
-            yield return new SourceClass(file, declared.Name, marked, startsAProcess);
+            bool marked = declared.Run.Any(section => ReadSection(file, section).Contains(CategoryReading.Integration));
+            bool startsAProcess = ProcessUse().IsMatch(file.Code[declared.Body]);
+            yield return new SourceClass(file.RelativePath, declared.Name, marked, startsAProcess);
         }
+    }
+
+    /// <summary>What each attribute in one section says of the category.</summary>
+    private static IEnumerable<CategoryReading> ReadSection(SourceFile file, Range section) =>
+        AttributeSections.FindParts(file.Code, section).SelectMany(attribute => ReadAttribute(file, attribute));
+
+    /// <summary>
+    /// What one attribute says of the category: an attribute named Integration is the mark, Category's one value is
+    /// read, and any other attribute is read by its Category = arguments.
+    /// </summary>
+    private static IEnumerable<CategoryReading> ReadAttribute(SourceFile file, Range attribute)
+    {
+        string name = AttributeSections.NameOf(file.Code[attribute]);
+        int open = file.Code.IndexOf('(', attribute.Start.Value, attribute.End.Value - attribute.Start.Value);
+        if (name == Integration) return [CategoryReading.Integration];
+        if (open < 0) return name == CategoryName ? [CategoryReading.Unreadable] : [];
+
+        int close = AttributeSections.FindClosing(file.Code, open, '(', ')');
+        if (name == CategoryName) return [ReadValue(file, new Range(open + 1, close), listed: false)];
+
+        return AttributeSections.FindParts(file.Code, new Range(open, close + 1))
+            .Select(argument => FindNamedCategory(file.Code, argument)).OfType<Range>()
+            .Select(value => ReadValue(file, value, listed: true));
+    }
+
+    /// <summary>Where the value of a "Category = ..." argument stands, or nothing for another argument.</summary>
+    private static Range? FindNamedCategory(string code, Range argument)
+    {
+        string written = code[argument].TrimStart();
+        if (!written.StartsWith(CategoryName, StringComparison.Ordinal)) return null;
+
+        string rest = written[CategoryName.Length..].TrimStart();
+        if (!rest.StartsWith('=') || rest.StartsWith("==", StringComparison.Ordinal)) return null;
+
+        return new Range(code.IndexOf('=', argument.Start.Value) + 1, argument.End);
     }
 
     /// <summary>
-    /// Every attribute section in the code, from its opening bracket to its closing one: a bracket at the start of
-    /// a member or a statement, where an index or a collection never stands.
+    /// Whether a value names Integration, trimmed as NUnit trims it and, as a list, split at its commas. Anything but
+    /// one plain literal in its place is unreadable.
     /// </summary>
-    private static List<Range> FindAttributeSections(string code)
+    private static CategoryReading ReadValue(SourceFile file, Range value, bool listed)
     {
-        List<Range> sections = [];
-        for (int at = 0; at < code.Length; at++)
+        string? literal = ReadLiteral(file.Code[value], file.Source[value]);
+        if (literal is null) return CategoryReading.Unreadable;
+
+        string[] names = listed ? literal.Split(',') : [literal];
+
+        return names.Any(name => name.Trim() == Integration) ? CategoryReading.Integration : CategoryReading.None;
+    }
+
+    /// <summary>
+    /// The text of the one plain literal that stands here: "..." with no escape, @"..." or a raw """...""". Code, a
+    /// comment, an interpolation or two literals in its place give nothing.
+    /// </summary>
+    private static string? ReadLiteral(string code, string source)
+    {
+        if (!string.IsNullOrWhiteSpace(code)) return null;
+
+        string text = source.Trim();
+        int quotes = text.TakeWhile(character => character == '"').Count();
+        string fence = quotes >= 3 ? new string('"', quotes) : "\"";
+
+        return text switch
         {
-            if (code[at] != '[') continue;
-
-            int before = at - 1;
-            while (before >= 0 && char.IsWhiteSpace(code[before])) before--;
-            if (before >= 0 && code[before] is not ('{' or '}' or ';' or ']')) continue;
-
-            sections.Add(new Range(at, FindClosing(code, at, '[', ']') + 1));
-        }
-
-        return sections;
+            ['@', ..] => Unquoted(text[1..], fence, inside => !inside.Contains('"')),
+            _ when quotes >= 3 => Unquoted(text, fence, inside => !inside.Contains(fence, StringComparison.Ordinal)),
+            _ => Unquoted(text, fence, inside => inside.IndexOfAny(['"', '\\']) < 0)
+        };
     }
 
-    /// <summary>The run of attribute sections right above a declaration, over its modifiers.</summary>
-    private static List<Range> FindRunAbove(string code, List<Range> sections, int keyword)
+    /// <summary>What stands between the fences, when the text opens and closes with them and it's plain.</summary>
+    private static string? Unquoted(string text, string fence, Func<string, bool> plain)
     {
-        List<Range> run = [];
-        int at = keyword - 1;
-        while (at >= 0 && (char.IsWhiteSpace(code[at]) || char.IsLetter(code[at]))) at--;
+        bool fenced = text.Length >= 2 * fence.Length && text.StartsWith(fence, StringComparison.Ordinal) &&
+                      text.EndsWith(fence, StringComparison.Ordinal);
+        if (!fenced) return null;
 
-        while (at >= 0 && code[at] == ']')
+        string inside = text[fence.Length..^fence.Length];
+
+        return plain(inside) ? inside : null;
+    }
+
+    /// <summary>The class each SetCategory call sits in.</summary>
+    private static IEnumerable<string> FindSetCategoryCalls(SourceFile file)
+    {
+        string code = file.Code;
+        int at = -1;
+        while ((at = code.IndexOf(SetCategoryCall, at + 1, StringComparison.Ordinal)) >= 0)
         {
-            int index = sections.FindIndex(section => section.End.Value == at + 1);
-            if (index < 0) break;
-
-            run.Add(sections[index]);
-            at = sections[index].Start.Value - 1;
-            while (at >= 0 && char.IsWhiteSpace(code[at])) at--;
+            int after = at + SetCategoryCall.Length;
+            while (after < code.Length && char.IsWhiteSpace(code[after])) after++;
+            if (after < code.Length && code[after] == '(') yield return file.OwnerOf(at);
         }
-
-        return run;
-    }
-
-    /// <summary>The names of the attributes in one section, with no target, namespace or Attribute ending.</summary>
-    private static IEnumerable<string> NamesIn(string code, Range section)
-    {
-        string inside = code[(section.Start.Value + 1)..(section.End.Value - 1)];
-        List<string> names = [];
-        int depth = 0, start = 0;
-        for (int at = 0; at <= inside.Length; at++)
-        {
-            char character = at < inside.Length ? inside[at] : ',';
-            depth += character switch { '(' or '[' => 1, ')' or ']' => -1, _ => 0 };
-            if (character != ',' || depth != 0) continue;
-
-            names.Add(NameOf(inside[start..at]));
-            start = at + 1;
-        }
-
-        return names;
-    }
-
-    /// <summary>One attribute's short name: "method: NUnit.Framework.TestAttribute(1)" is "Test".</summary>
-    private static string NameOf(string attribute)
-    {
-        string name = attribute.Split('(')[0].Split(':', '.')[^1].Trim();
-
-        return name.EndsWith(AttributeEnding, StringComparison.Ordinal) ? name[..^AttributeEnding.Length] : name;
-    }
-
-    /// <summary>The body of a class, between its braces, or nothing for a class declared with no body.</summary>
-    private static Range FindBody(string code, int afterName)
-    {
-        int open = code.IndexOfAny(['{', ';'], afterName);
-        if (open < 0 || code[open] == ';') return new Range(afterName, afterName);
-
-        return new Range(open, FindClosing(code, open, '{', '}') + 1);
-    }
-
-    /// <summary>The innermost class whose body holds this place.</summary>
-    private static Declaration? FindOwner(List<Declaration> classes, int at) =>
-        classes.Where(declared => declared.Body.Start.Value < at && at < declared.Body.End.Value)
-            .MaxBy(declared => declared.Body.Start.Value);
-
-    /// <summary>Where the bracket opened here closes, counting the brackets nested in it.</summary>
-    private static int FindClosing(string code, int open, char opening, char closing)
-    {
-        int depth = 0;
-        for (int at = open; at < code.Length; at++)
-        {
-            char character = code[at];
-            depth += character == opening ? 1 : 0;
-            depth -= character == closing ? 1 : 0;
-            if (depth == 0) return at;
-        }
-
-        return code.Length - 1;
     }
 
     /// <summary>A path from the root, with forward slashes.</summary>
@@ -322,16 +518,63 @@ public sealed partial class IntegrationPlacementTests
           }
           """;
 
-    /// <summary>A test class found under tests/, with whether it is marked and whether it starts a process.</summary>
-    private sealed record SourceClass(string File, string Name, bool Marked, bool StartsAProcess)
+    /// <summary>What an attribute says of the Integration category.</summary>
+    private enum CategoryReading
     {
-        /// <summary>Whether the class sits in an .IntegrationTests project, the first folder under tests/.</summary>
-        public bool InIntegrationProject =>
-            File.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
+        None,
+        Integration,
+        Unreadable
     }
 
-    /// <summary>A class declared in the code: its name, where its keyword stands, and its body.</summary>
-    private sealed record Declaration(string Name, int Keyword, Range Body);
+    /// <summary>A test class found under tests/, with whether it is marked and whether it starts a process.</summary>
+    private sealed record SourceClass(string File, string Name, bool Marked, bool StartsAProcess);
+
+    /// <summary>A class declared in the code: its name, its body, and the run of attribute sections above it.</summary>
+    private sealed record Declaration(string Name, Range Body, List<Range> Run);
+
+    /// <summary>
+    /// A C# file under tests/, read once: its source, its code with comments and literals blanked, its attribute
+    /// sections and its classes, all found in the code so a comment or a string holds none.
+    /// </summary>
+    private sealed record SourceFile(
+        string RelativePath,
+        string Source,
+        string Code,
+        List<Range> Sections,
+        List<Declaration> Classes)
+    {
+        /// <summary>Reads one file's attribute sections and classes from its blanked code.</summary>
+        public static SourceFile Of(string relativePath, string source)
+        {
+            string code = CodeWithoutLiterals.Blank(source);
+            var sections = AttributeSections.Find(code);
+            var classes = ClassDeclaration().Matches(code)
+                .Select(found => new Declaration(found.Groups["name"].Value,
+                    AttributeSections.FindBody(code, found.Index + found.Length),
+                    AttributeSections.FindRunAbove(code, sections, found.Index)))
+                .ToList();
+
+            return new SourceFile(relativePath, source, code, sections, classes);
+        }
+
+        /// <summary>Whether the file sits in an .IntegrationTests project, the first folder under tests/.</summary>
+        public bool InIntegrationProject =>
+            RelativePath.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
+
+        /// <summary>The innermost class body around this place.</summary>
+        public Range? FindOwningBody(int at) =>
+            AttributeSections.FindOwner(Classes.Select(declared => declared.Body), at);
+
+        /// <summary>The class a place belongs to: the one it's above, else the one it's in, else assembly.</summary>
+        public string OwnerOf(int at)
+        {
+            var body = FindOwningBody(at);
+            var owner = Classes.FirstOrDefault(declared => declared.Run.Any(section => section.Start.Value == at)) ??
+                        Classes.FirstOrDefault(declared => declared.Body.Equals(body));
+
+            return owner?.Name ?? Assembly;
+        }
+    }
 
     /// <summary>
     /// A class's keyword and name, never a constraint's "class": it finds "public sealed class Joined", and not

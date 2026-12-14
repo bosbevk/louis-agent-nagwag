@@ -5,10 +5,10 @@ paths: ["tests/**"]
 # Tests: the how of every rule
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
-`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. Beside them
-are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the shared test library
-`Nagwag.Storage.Testing`, and `Nagwag.Devices.Service.FailingHost`, a test's own program. The C# rules in
-`csharp.md` apply to a test too.
+`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
+socket. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
+shared test library `Nagwag.Storage.Testing`, and `Nagwag.Devices.Service.FailingHost`, a test's own program. The C#
+rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -26,12 +26,16 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   why (*Keep tests platform-neutral*).
 - **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
   lines (*Where a test goes*).
-- **In an integration project when it leaves its process.** A test that starts a process, binds a real socket,
+- **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
   opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
-  `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, holds that a class is
-  marked exactly when its project is an integration one, and that a class starting a process is marked: it reads
-  `Process.Start`, `ProcessStartInfo` and `new Process` in the code, with comments and strings blanked first. No key
-  sees a socket, Mongo or a tool, so those are checked in review.
+  `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, reads every attribute's
+  category from the code, with comments and strings blanked first: `Category` by any spelling of its name, an
+  attribute named `Integration`, and a `Category = "..."` argument on any attribute. A value that isn't one plain
+  literal is named as unreadable. In a unit project it names an Integration category anywhere, on a class whether or
+  not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a
+  class's category to the tests nested in it and derived from it and CI's unit run leaves Integration out. In an
+  integration project each test class carries the mark, and so does a class that starts a process (`Process.Start`,
+  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,

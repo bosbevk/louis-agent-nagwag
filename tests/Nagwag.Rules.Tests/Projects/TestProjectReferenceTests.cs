@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using Nagwag.Rules.Tests.Categories;
 
 namespace Nagwag.Rules.Tests.Projects;
 
@@ -7,7 +7,7 @@ namespace Nagwag.Rules.Tests.Projects;
 /// support library or a test's own program in tests/, which is no test project, holds no test, and that nothing in
 /// src/ references.
 /// </summary>
-public sealed partial class TestProjectReferenceTests
+public sealed class TestProjectReferenceTests
 {
     private string _base = "";
 
@@ -104,21 +104,32 @@ public sealed partial class TestProjectReferenceTests
         Assert.That(unmarked, Is.EqualTo(new[] { "tests/Unmarked/Unmarked.csproj" }));
     }
 
-    /// <summary>A support project with a test in it is named, whether the test is a [Test] or a [TestCase].</summary>
+    /// <summary>
+    /// A support project with a test in it is named, whichever of NUnit's attributes makes the test and however it is
+    /// written; one that names a test only in a comment or a string isn't.
+    /// </summary>
     [Test]
     public void ASupportProjectHoldingATest_IsNamed()
     {
-        PlantSupport("Quiet", marked: true);
-        PlantSupport("HoldsTest", marked: true);
-        PlantSupport("HoldsCase", marked: true);
-        File.WriteAllText(Path.Combine(_base, "tests/Quiet/Fake.cs"), "class Fake { }");
-        File.WriteAllText(Path.Combine(_base, "tests/HoldsTest/T.cs"), "class T { [Test] void M() { } }");
-        File.WriteAllText(Path.Combine(_base, "tests/HoldsCase/T.cs"), "class T { [TestCase(1)] void M(int a) { } }");
+        PlantSupportWith("Quiet", "class Fake { }");
+        PlantSupportWith("HoldsTest", "class T { [Test] void M() { } }");
+        PlantSupportWith("HoldsCase", "class T { [TestCase(1)] void M(int a) { } }");
+        PlantSupportWith("HoldsSource", "class T { [TestCaseSource(nameof(Cases))] void M(int a) { } }");
+        PlantSupportWith("HoldsOrdered", "class T { [Order(1), Test] void M() { } }");
+        PlantSupportWith("HoldsGeneric", "class T { [TestCase<int>(1)] void M(int a) { } }");
+        PlantSupportWith("HoldsCombined", "class T { [Combinatorial] void M([Values(1)] int a) { } }");
+        PlantSupportWith("SaysInAComment", "class T\n{\n    // [Test] example\n    void M() { }\n}");
+        PlantSupportWith("SaysInAString", "class T { string s = \"[Test]\"; }");
 
         var holding = FindSupportProjectsHoldingTests(_base);
 
         Assert.That(holding,
-            Is.EqualTo(new[] { "tests/HoldsCase/HoldsCase.csproj", "tests/HoldsTest/HoldsTest.csproj" }));
+            Is.EqualTo(new[]
+            {
+                "tests/HoldsCase/HoldsCase.csproj", "tests/HoldsCombined/HoldsCombined.csproj",
+                "tests/HoldsGeneric/HoldsGeneric.csproj", "tests/HoldsOrdered/HoldsOrdered.csproj",
+                "tests/HoldsSource/HoldsSource.csproj", "tests/HoldsTest/HoldsTest.csproj"
+            }));
     }
 
     /// <summary>A src project that references a support project is named; one that references src isn't.</summary>
@@ -156,7 +167,7 @@ public sealed partial class TestProjectReferenceTests
         FindSupportProjects(root).Where(project => !project.SetsIsTestProjectToFalse())
             .Select(project => Relative(root, project.FullPath)).Order().ToList();
 
-    /// <summary>Each support project in tests/ with a C# file that holds a [Test] or a [TestCase].</summary>
+    /// <summary>Each support project in tests/ with a C# file that holds a test.</summary>
     private static List<string> FindSupportProjectsHoldingTests(string root) =>
         FindSupportProjects(root).Where(project => HoldsATest(project.Folder))
             .Select(project => Relative(root, project.FullPath)).Order().ToList();
@@ -176,9 +187,14 @@ public sealed partial class TestProjectReferenceTests
     private static IEnumerable<ProjectFiles> FindSupportProjects(string root) =>
         ReadTestsFolder(root).Where(project => !project.IsTestProject());
 
-    /// <summary>Whether any C# file in the folder carries a test attribute.</summary>
+    /// <summary>Whether any C# file in the folder has an attribute in its code that makes a test.</summary>
     private static bool HoldsATest(string folder) =>
-        RepositoryFiles.EnumerateFiles(folder, "*.cs").Any(file => TestAttribute().IsMatch(File.ReadAllText(file)));
+        RepositoryFiles.EnumerateFiles(folder, "*.cs").Any(file =>
+        {
+            string code = CodeWithoutLiterals.Blank(File.ReadAllText(file));
+
+            return AttributeSections.Find(code).Any(section => AttributeSections.NamesATest(code, section));
+        });
 
     /// <summary>A path from the root, with forward slashes.</summary>
     private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
@@ -204,6 +220,13 @@ public sealed partial class TestProjectReferenceTests
     private void PlantSupport(string name, bool marked) =>
         Plant($"tests/{name}/{name}.csproj", Project("", "", marked ? "<IsTestProject>false</IsTestProject>" : ""));
 
+    /// <summary>Plants a marked support project holding one C# file with the given text.</summary>
+    private void PlantSupportWith(string name, string code)
+    {
+        PlantSupport(name, marked: true);
+        Plant($"tests/{name}/Code.cs", code);
+    }
+
     /// <summary>A reference to a project, written the way Windows paths are in a project file.</summary>
     private static string Reference(string path) => $"""<ProjectReference Include="{path.Replace('/', '\\')}" />""";
 
@@ -215,8 +238,4 @@ public sealed partial class TestProjectReferenceTests
            <ItemGroup>{packages}{references}</ItemGroup>
          </Project>
          """;
-
-    /// <summary>A [Test] or a [TestCase( attribute in source.</summary>
-    [GeneratedRegex(@"\[(Test|TestCase)[\](]")]
-    private static partial Regex TestAttribute();
 }

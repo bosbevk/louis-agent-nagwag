@@ -9,6 +9,7 @@ public sealed class CodeWithoutLiterals
 {
     private readonly string _source;
 
+    /// <summary>A reader over one text, which only Blank makes, for the one blanking it does.</summary>
     private CodeWithoutLiterals(string source) => _source = source;
 
     /// <summary>The text with its comments and literals blanked.</summary>
