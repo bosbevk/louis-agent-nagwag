@@ -31,6 +31,13 @@ public static class AppSettingsScan
             .SelectMany(program => FindProblems(root, program))
             .ToList();
 
+    /// <summary>The keys the program's appsettings.json gives a value, as Device:Area; none without the file.</summary>
+    public static List<string> NamedKeys(string root, string program)
+    {
+        string file = SettingsPath(root, program);
+        return File.Exists(file) ? NamedKeysIn(Read(file)) : [];
+    }
+
     /// <summary>The program's options types, or none when its assembly can't be loaded.</summary>
     public static List<Type>? OptionsTypesOf(string program)
     {
@@ -72,11 +79,7 @@ public static class AppSettingsScan
     {
         var section = settings.GetSection(SectionOf(type)!);
         var walked = Walk(type, section.Path).ToList();
-        // A key holding "" is named; one holding null or {} is not a key at all, as the binder reads it.
-        var named = section.AsEnumerable()
-            .Where(entry => entry.Value is not null)
-            .Select(entry => entry.Key)
-            .ToList();
+        var named = NamedKeysIn(section);
 
         var missing = walked.Except(named, StringComparer.OrdinalIgnoreCase)
             .Select(key => $"{program}: {key} is a setting {SettingsFile} doesn't name");
@@ -192,6 +195,16 @@ public static class AppSettingsScan
         field.FieldType == typeof(string)
             ? (string?)field.GetRawConstantValue()
             : null;
+
+    /// <summary>
+    /// The keys below this point that hold a value, each by its full path. A key holding "" is named; one holding null
+    /// or {} is not a key at all, as the binder reads it.
+    /// </summary>
+    private static List<string> NamedKeysIn(IConfiguration settings) =>
+        settings.AsEnumerable()
+            .Where(entry => entry.Value is not null)
+            .Select(entry => entry.Key)
+            .ToList();
 
     /// <summary>The program's appsettings.json, read through .NET's own JSON configuration reader.</summary>
     private static IConfigurationRoot Read(string file)

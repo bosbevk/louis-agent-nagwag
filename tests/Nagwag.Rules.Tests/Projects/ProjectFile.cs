@@ -11,6 +11,9 @@ public sealed class ProjectFile
     /// <summary>The package a project takes to be found and run as a test project.</summary>
     private const string TestSdk = "Microsoft.NET.Test.Sdk";
 
+    /// <summary>The SDK an ASP.NET Core program is built on.</summary>
+    private const string WebSdk = "Microsoft.NET.Sdk.Web";
+
     private readonly XElement _project;
 
     /// <summary>Keeps the path and the parsed project; read one through <c>Read</c>.</summary>
@@ -39,6 +42,9 @@ public sealed class ProjectFile
 
     /// <summary>The SDK the project file opens with, or null when it names none.</summary>
     public string? Sdk => (string?)_project.Attribute("Sdk");
+
+    /// <summary>Whether the project is built on the web SDK, as an ASP.NET Core program is.</summary>
+    public bool UsesTheWebSdk => string.Equals(Sdk, WebSdk, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The project's OutputType, such as Exe, or null when it sets none.</summary>
     public string? OutputType =>

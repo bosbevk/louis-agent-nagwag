@@ -11,8 +11,6 @@ public static class ProgramScan
     /// <summary>The docs' tool is a console tool that draws pictures: it starts, but is not one of the five.</summary>
     private const string DocsTool = "Nagwag.DocDiagrams";
 
-    private const string WebSdk = "Microsoft.NET.Sdk.Web";
-
     /// <summary>Each fault in how the programs are named and found, as a line saying what is wrong.</summary>
     public static List<string> FindProblems(string root)
     {
@@ -55,7 +53,7 @@ public static class ProgramScan
 
     /// <summary>Whether the project is built to run: an Exe or WinExe output, or the web SDK.</summary>
     private static bool StartsAsAProgram(ProjectFile project) =>
-        string.Equals(project.Sdk, WebSdk, StringComparison.OrdinalIgnoreCase) ||
+        project.UsesTheWebSdk ||
         string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(project.OutputType, "WinExe", StringComparison.OrdinalIgnoreCase);
 

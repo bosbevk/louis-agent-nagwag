@@ -43,11 +43,16 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   keys refused and compares the result with the type's own defaults. Every section of the file is an options type's
   or .NET's `Logging`, and every `BindConfiguration` names a type's `Section`, never a literal. It opens
   `appsettings.json` by name, so the development file is never read.
-- **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host and
-  `DOTNET_ENVIRONMENT` for a console one, so the development file is read, and a setting that differs between two
-  profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). The framework's settings test
-  fails on a key a program's `appsettings.json` doesn't name; here that is checked by hand in each review until
-  NCL3, the rule tests, brings it.
+- **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host, a project on
+  `Microsoft.NET.Sdk.Web`, and `DOTNET_ENVIRONMENT` for any other, so the development file is read, and a setting
+  that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). It may
+  set nothing else, `commandLineArgs` and `applicationUrl` included, since both reach configuration. No prefix is
+  skipped: a prefixed setting such as `ASPNETCORE_Device__Area` is host configuration, which ranks below
+  `appsettings.json`, so it is either overridden or a stray. `LaunchProfileTests`, in
+  `tests/Nagwag.Rules.Tests/Programs/`, holds it for each program with a `Properties/launchSettings.json`, read past
+  its comments and trailing commas as the SDK reads it. A variable's key, its `__` read as `:`, is a setting the
+  program's `appsettings.json` names, and its value differs between two profiles, a profile without it counting as
+  different. Each failure names the program, the profile and the key.
 - **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
   settled in the part that builds the first program.
 - **No device's key is ever in a file of the repository** ([decision record 0008][n0008]).
