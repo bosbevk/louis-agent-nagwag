@@ -64,9 +64,9 @@ differed between the two, but Louis chose one version everywhere: the device ser
 
 ## What was measured
 
-The rules project went from nothing to 87 tests, one skipped on Windows because it needs a symbolic link. The full
-suite of unit tests passed with `main` merged in, 1,751 in all, and the four hook case files had nothing wrong. No
-eval measured this cleanup, since it changes no model's work.
+The rules project went from nothing to 88 tests, one skipped on Windows because it needs a symbolic link. The
+whole suite, unit and integration tests, ran 1,752 with `main` merged in, 1,751 passing and that one skipped, and
+the four hook case files had nothing wrong. No eval measured this cleanup, since it changes no model's work.
 
 ## The trade-offs
 
