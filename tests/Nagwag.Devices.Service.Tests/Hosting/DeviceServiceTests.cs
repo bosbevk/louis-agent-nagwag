@@ -1,8 +1,5 @@
-using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,7 +11,6 @@ using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
-using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Tests.Hosting.Fakes;
@@ -24,9 +20,8 @@ using Nagwag.Devices.Service.Tests.Tools.Fakes;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The device service as it runs. In memory, it serves MCP at /mcp, a cancelled HTTP call reaches the camera, and a
-/// server that can't tell its addresses is refused. On Kestrel, on real loopback sockets, it listens on 127.0.0.1 and
-/// [::1] only, and stops when it finds itself listening anywhere else.
+/// The device service as it runs, in memory on a test server that opens no socket: it serves MCP at /mcp, a cancelled
+/// HTTP call reaches the camera, and a server that can't tell its addresses is refused.
 /// </summary>
 [NonParallelizable]
 public class DeviceServiceTests
@@ -188,36 +183,6 @@ public class DeviceServiceTests
             Assert.That(thrown, Is.InstanceOf<OperationCanceledException>());
             Assert.That(camera.Aim, Is.EqualTo(new AimAngles(12, 0)));
         });
-    }
-
-    /// <summary>On Kestrel, the service listens on the two loopback addresses and nowhere else.</summary>
-    [Test]
-    public async Task OnKestrel_TheServiceListensOnLoopbackOnly()
-    {
-        await using var service = CompleteCamera.Create(new PretendCamera()).Build();
-
-        await service.StartAsync();
-
-        var addresses = service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;
-        Assert.That(addresses.Addresses, Is.EquivalentTo(InMemoryDeviceService.LoopbackAddresses));
-    }
-
-    /// <summary>
-    /// On Kestrel, an address beyond the two, added in code where no setting check sees it, stops the service and is
-    /// named. It is 127.0.0.2, which opens nothing to the network but is not one of the two the program allows.
-    /// </summary>
-    [Test]
-    public async Task OnKestrel_AnAddressBeyondTheTwo_StopsTheService_NamingIt()
-    {
-        await using var service = CompleteCamera.Create(new PretendCamera())
-            .WithWebHost(web => web.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Parse("127.0.0.2"), 5101)))
-            .Build();
-        var notLoopback = new AddressNotLoopbackHoles("http://127.0.0.2:5101");
-
-        var refused = await CaughtAsync(service.StartAsync());
-
-        Assert.That(refused?.Message,
-            Is.EqualTo(MessageText.Format(DeviceServiceStartMessage.AddressNotLoopback, notLoopback)));
     }
 
     /// <summary>

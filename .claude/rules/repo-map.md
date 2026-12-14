@@ -11,6 +11,7 @@ tests go in `tests/` under its own name with `.Tests` at the end. The parts and 
 
 ```
 CLAUDE.md                      # one line that brings in docs/CLAUDE.md
+AGENTS.md                      # Codex's pointer to docs/CLAUDE.md, the map and the design rules
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
@@ -101,7 +102,10 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-tests/                         # one test project per project in src/; today the storage's
+tests/                         # one test project per project in src/, and Nagwag.Rules.Tests,
+                               # the rules that read the whole repository, run whole on every
+                               # step, over RepositoryFiles' walk from Nagwag.slnx, which
+                               # skips bin, obj and any folder holding .git; today the storage's
                                # .Tests, its Linux calls and folder against the kernel's own
                                # answers and the journal_task table, and each replace stage
                                # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
@@ -127,11 +131,14 @@ film/                          # the product film's script, its pages and the sc
 .claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
                                # reviewers, the investigator, and the implementer
                                # that builds each step's code), hooks/ (the commit guard,
-                               # the investigator's read-only hook, the implementer's git
-                               # hook, each with its cases) and settings.json, README.md
+                               # the investigator's read-only hook and its model hook, the
+                               # implementer's git hook, each with its cases) and
+                               # settings.json, README.md
+.agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
+                               # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the investigator hook's, the commit guard's and the
-                               # implementer hook's cases, restore, build, the unit tests and the
+.github/workflows/ci.yml       # the check on GitHub: the investigator's two hooks', the commit guard's
+                               # and the implementer hook's cases, restore, build, the unit tests and the
                                # service's integration tests, on each pull request and on main
 ```
 

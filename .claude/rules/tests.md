@@ -5,7 +5,9 @@ paths: ["tests/**"]
 # Tests: the how of every rule
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
-`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process. The C#
+`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
+socket. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
+shared test library `Nagwag.Storage.Testing`, and `Nagwag.Devices.Service.FailingHost`, a test's own program. The C#
 rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
@@ -24,29 +26,52 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   why (*Keep tests platform-neutral*).
 - **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
   lines (*Where a test goes*).
-- **In an integration project when it leaves its process.** A test that starts a process, opens Mongo or needs a
-  tool lives in the project's `.IntegrationTests` project, and its class is `[Category("Integration")]`. The
-  framework's `IntegrationTestsAreMarkedTests` and `IntegrationPlacementTests` hold it there; here it is checked by
-  hand in each review until NCL3, the rule tests, brings it.
-- **No test project references another.** The framework's `ProjectReferenceTests` holds it there; here it is
-  checked by hand in each review until NCL3, the rule tests, brings it.
+- **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
+  opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
+  `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, reads every attribute's
+  category from the code, with comments and strings blanked first: `Category` by any spelling of its name, an
+  attribute named `Integration`, and a `Category = "..."` argument on any attribute. A value that isn't one plain
+  literal is named as unreadable. In a unit project it names an Integration category anywhere, on a class whether or
+  not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a
+  class's category to the tests nested in it and derived from it and CI's unit run leaves Integration out. In an
+  integration project each test class carries the mark, and so does a class that starts a process (`Process.Start`,
+  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review.
+- **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
-  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake.
+  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, keeps the same three rules.
+  `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
+  `ProjectReferenceTests` does there.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
 
 ## Which tests run, and when
 
-- **While a step is built**: the tests of what the step touched.
+- **While a step is built**: the tests of what the step touched, and `Nagwag.Rules.Tests` whole.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
-  the device service's, which starts a program built beside it and reads its exit code. It doesn't replace the full
-  suite run by hand before a pull request.
+  the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
+  sockets. It doesn't replace the full suite run by hand before a pull request.
+
+## What is still checked by hand
+
+`Nagwag.Rules.Tests` holds every rule a test can read today, and each rules file names the test beside its rule.
+What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
+each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
+
+- A namespace is its folder, and dependencies run one way (`csharp.md`).
+- One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
+- No C# line over 120, except one long only for a web address (`csharp.md`).
+- A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
+- `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
+- A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
+- These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
+  could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 
 ## Golden files, and the rule tests
 

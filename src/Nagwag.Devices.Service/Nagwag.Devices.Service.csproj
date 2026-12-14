@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="LouisAgent.Abstractions" Version="0.1.0" />
+    <PackageReference Include="LouisAgent.Abstractions" Version="0.2.0" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
@@ -21,10 +21,12 @@
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
-  <!-- Its tests alone may change the web host the builder makes, such as to serve the service in memory; a program
-       using the builder can't, so it can't add a listener past loopback. -->
+  <!-- Its two test projects alone may change the web host the builder makes, the unit tests to serve the service in
+       memory and the integration tests to add a listener past loopback on a real socket; a program using the builder
+       can't, so it can't add one. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Service.Tests" />
+    <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
   </ItemGroup>
 
 </Project>

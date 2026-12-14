@@ -1459,7 +1459,7 @@ This is the place to look things up.
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
-`LouisAgent.Abstractions` 0.1.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
+`LouisAgent.Abstractions` 0.2.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
 driver, `Nagwag.Storage`, since it makes the history's durable writer, and `Nagwag.Devices.Emulators` for the pretend
 devices; the contract comes with them.
 
@@ -1642,8 +1642,8 @@ the next search is refused naming the sensor. A speaker failing in Alert says no
 utterance is refused in Fault. A picture the caller cancels while `HeldCamera` takes it leaves the module ok and the
 camera in Detection. The tools' own tests build their tools over `LonePartCalls`, in the tests' `Health/Fakes/`, a way
 to the drivers over a register nothing else reads, and `SensorToolsTests` over its own register. `LoopbackGuardTests`
-checks addresses and settings offline. `ReloadTests` writes a Kestrel endpoint into the settings file while the service
-runs on Kestrel, and holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to
+checks addresses and settings offline. `ReloadTests`, in the integration tests since it binds a real socket, writes a
+Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to
 `/mcp` in memory, through `PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has
 brought to Detection, where a pan is allowed. They hold that this machine's names and the service's own origins are
 served, and that every other `Host` gets 400 and every other `Origin` 403, with the camera unmoved. The start's two
@@ -2010,10 +2010,11 @@ fails. Its run then fails with that same failure, which a test holds too. `Proce
 `IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
 program does, but on a board's flow that fails, as a real process, and holds that it ends with an exit code that isn't
 zero and names the failure; it carries the `Integration` category, so the unit tests' run leaves it out, and the check
-on GitHub runs it in a step of its own, on Linux. Then it runs on Kestrel's real loopback sockets at port 5100. So a
-copy of the service already running on the same machine makes those two Kestrel tests fail, and `ReloadTests` too. Those
-three bind a real loopback socket and carry no `Integration` category, so the check on GitHub runs them with every other
-unit test. [The tests' README](../../tests/README.md) says what each holds.
+on GitHub runs it in a step of its own, on Linux. Beside it, `KestrelTests` starts the service on Kestrel's real
+loopback sockets at port 5100 and holds that it listens on the two loopback addresses only, and that an address beyond
+them stops it, and `ReloadTests` holds that a reload of the settings never binds a new address. Those three bind a real
+socket, so they live in the integration tests too, never in parallel, and a copy of the service already running on the
+same machine makes them fail. [The tests' README](../../tests/README.md) says what each holds.
 
 Two golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a
 copy of a text, committed beside its test, that the test makes again and compares. `ToolMessageSnapshotTests`, in the

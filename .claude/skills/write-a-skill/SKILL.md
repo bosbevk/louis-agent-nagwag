@@ -91,9 +91,9 @@ once, or when getting it wrong costs a lot.
    allow, one it must refuse (a frontmatter hook that looked right never fired in N2.2.1.2). Each miss goes back in.
    With Anthropic's `skill-creator` in the session, use it beside this skill (Louis, 2026-12-05: "we should use it
    side by side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
-8. **Check it by hand.** Until NCL3, the rule tests, brings the tests that hold the skills, go
-   through the list in [the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
-   and *Checks before it is shown* below, and say in the review that each holds.
+8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its shape: its name, its
+   description, its example and references, its `tests.md`, its rows and its files in `Nagwag.slnx`. Then go
+   through *Checks before it is shown* below by hand, and say in the review that each holds.
 
 ## How the body is written
 
@@ -197,4 +197,4 @@ committed on its own.
   first 5,000 tokens kept after compaction
 - The framework's [write-a-skill](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/write-a-skill/SKILL.md), rewritten here
 - [The way of working](../../../docs/plans/nagwag-way-of-working.md): Nagwag's own copies of the skills, and the
-  checks by hand until NCL3
+  rule tests that hold them

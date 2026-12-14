@@ -282,28 +282,37 @@ internal sealed class ControllerRig : IAsyncDisposable
         return PassTimeUntilAsync(state, TimeSpan.FromSeconds(60));
     }
 
-    /// <summary>Someone is sensed, and the event that wakes the camera is its id.</summary>
+    /// <summary>Someone is sensed, and the new event that wakes the camera is its id.</summary>
     public async Task<DeviceEventId> WakeAsync(PresenceReading reading)
     {
+        var before = Ledger.Driving;
         Presence.Sense(reading);
-        // The state turns before the ledger opens the event, so time passes until the event is there.
-        await PassTimeUntilAsync(() => Ledger.Driving is not null, "The wake's event", TimeSpan.FromSeconds(60));
-        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection));
+        // The state turns before the ledger lets a visit go or opens the next, so time passes until a new event is
+        // there.
+        await PassTimeUntilAsync(() => IsWokenSince(before), "The wake's event", TimeSpan.FromSeconds(60));
         return Ledger.Driving!.Value;
     }
 
     /// <summary>
-    /// Someone is sensed, told to the controller as its sampler would without the clock moving, and the event that
-    /// wakes the camera is its id.
+    /// Someone is sensed, told to the controller as its sampler would without the clock moving, and the new event
+    /// that wakes the camera is its id.
     /// </summary>
     public async Task<DeviceEventId> WakeAsync()
     {
+        var before = Ledger.Driving;
         Queue.Write(new ControlInput.Made(StateInput.PresenceSensed(), States.Ticket));
-        // The state turns before the ledger opens the event, so this waits until the event is there.
-        await UntilAsync(() => Ledger.Driving is not null, "The wake's event");
-        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection));
+        // The state turns before the ledger lets a visit go or opens the next, so this waits until a new event is
+        // there.
+        await UntilAsync(() => IsWokenSince(before), "The wake's event");
         return Ledger.Driving!.Value;
     }
+
+    /// <summary>
+    /// Whether the camera is in Detection on an event other than the one it drove before: a visit still ending leaves
+    /// its old event in the ledger for a moment after the state has turned.
+    /// </summary>
+    private bool IsWokenSince(DeviceEventId? before) =>
+        States.Current == OperatingState.Detection && Ledger.Driving is { } id && id != before;
 
     /// <summary>The board accepts this event, and the camera verifies it.</summary>
     public async Task AcceptAsync(DeviceEventId visit)

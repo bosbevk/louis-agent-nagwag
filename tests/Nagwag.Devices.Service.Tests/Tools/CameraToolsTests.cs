@@ -350,13 +350,31 @@ public class CameraToolsTests(AimAxis axis)
         await CancelAMoveAsync(mcp.Client, camera);
         camera.LetGo();
 
-        var next = await MoveAsync(mcp.Client, 20);
+        var next = await MoveOnceFreeAsync(mcp.Client, 20);
 
         Assert.Multiple(() =>
         {
             Assert.That(TextOf(next), Is.EqualTo(Answered(Facing(20))));
             Assert.That(camera.Aim, Is.EqualTo(Facing(20)));
         });
+    }
+
+    /// <summary>
+    /// Asks until the camera no longer says it is still turning to the cancelled move's angle, since it is freed on
+    /// the server's side a moment after it stops, and answers the first other answer.
+    /// </summary>
+    private async Task<CallToolResult> MoveOnceFreeAsync(McpClient client, int degrees)
+    {
+        var turning = new CameraTurningHoles(axis.Wire(), 30);
+        var refusal = MessageText.Format(CameraToolMessage.CameraTurning, turning);
+        using var patience = new CancellationTokenSource(Patience);
+        while (true)
+        {
+            var answer = await MoveAsync(client, degrees);
+            if (TextOf(answer) != refusal)
+                return answer;
+            await Task.Delay(TimeSpan.FromMilliseconds(10), patience.Token);
+        }
     }
 
     /// <summary>

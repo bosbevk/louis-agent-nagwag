@@ -109,9 +109,9 @@ A review that only reads misses what a test would say. Run these on the branch, 
 with its numbers.
 
 1. `dotnet build` of each project the change touched.
-2. The tests of every project the change touched, picked as `tests.md` says. Until NCL3 brings the rule tests, the
-   review also checks by hand, and says so: each touched C# file's code lines against 200, each folder's files
-   against six, a summary on every type and method, no message text inline, and each holes record against its template.
+2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
+   holds the file and folder sizes and the messages. What it doesn't hold, `tests.md`'s list, is checked by hand:
+   a summary on every type and method, no message text inline, and the rest of that list.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
 4. For a pull request, its check on GitHub, `ci.yml`: whether it passed on the last push, and why not if it failed.

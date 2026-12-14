@@ -174,6 +174,7 @@
     <File Path="docs/learning/N2.2.1.2.2-the-durable-write.md" />
     <File Path="docs/learning/N2.2.1.2.3-the-lights-protection.md" />
     <File Path="docs/learning/N2.2.1.2.4-exposure.md" />
+    <File Path="docs/learning/NCL3.1-the-named-checks.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">
@@ -218,6 +219,7 @@
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
     <Project Path="tests/Nagwag.DocDiagrams.Tests/Nagwag.DocDiagrams.Tests.csproj" />
+    <Project Path="tests/Nagwag.Rules.Tests/Nagwag.Rules.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
   </Folder>

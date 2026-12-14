@@ -350,13 +350,30 @@ public class CaptureFrameTests
         Assert.That(async () => await capture, Throws.InstanceOf<OperationCanceledException>());
         await camera.Cancelled.WaitAsync(Patience);
         camera.LetGo();
-        var next = await PanAsync(mcp.Client, 20);
+        var next = await PanOnceFreeAsync(mcp.Client, 20);
 
         Assert.Multiple(() =>
         {
             Assert.That(next.IsError, Is.Not.True);
             Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, 0)));
         });
+    }
+
+    /// <summary>
+    /// Asks until the camera no longer says it is taking a picture, since it is freed on the server's side a moment
+    /// after the cancelled picture stops, and answers the first other answer.
+    /// </summary>
+    private static async Task<CallToolResult> PanOnceFreeAsync(McpClient client, int degrees)
+    {
+        var refusal = MessageText.Template(CameraToolMessage.CameraCapturing);
+        using var patience = new CancellationTokenSource(Patience);
+        while (true)
+        {
+            var answer = await PanAsync(client, degrees);
+            if (TextOf(answer) != refusal)
+                return answer;
+            await Task.Delay(TimeSpan.FromMilliseconds(10), patience.Token);
+        }
     }
 
     /// <summary>

@@ -66,7 +66,10 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **A choice is an enum.** A value from a fixed set is an enum. It is parsed once, where it enters, with the
   framework's `SettingChoice.TryParse` (`LouisAgent.Choices`: case ignored, aliases, never a number). It is written
   with `.Wire()`, the text on `[WireName]`, never `ToString()`. Code switches on the enum, and the "supported" list
-  comes from it.
+  comes from it. `EnumToStringTests`, in `tests/Nagwag.Rules.Tests`, finds a `ToString()` on one of our enums in the
+  compiled `src` code, all but a record's own text, and `"a" + e` too. It can't see an enum written into `$"{…}"`,
+  one boxed into any `object` parameter (`Convert.ToString`, `string.Format`, a logger's arguments), `ToString`
+  given a format alone as in `ToString("D")`, or `ToString` inside a generic method, so those are checked in review.
 - **A protocol identifier is matched exactly** (Louis, 2026-12-07). When resolving an externally supplied protocol
   identifier for admission or dispatch, use its exact `Wire()` name with ordinal comparison. Do not use
   `SettingChoice.TryParse`, case folding or aliases for protocol identifiers whose matching rules are exact.
@@ -83,9 +86,9 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
   option, with a `//` line saying why.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
-    it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes: the framework's
-    `MessageHolesTests` holds that there; here it is checked by hand in each review until NCL3, the rule tests, brings
-    it.
+    it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes, and a template with holes
+    names its record: `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds both through the
+    framework's `LouisAgent.Abstractions.Testing`.
   - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
     `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
     It is never built inside the call's parentheses.
@@ -120,12 +123,11 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 
 ## Size and shape
 
-- **A file holds at most 200 lines of code**, and a test file 400. Blank and comment lines don't count. The
-  framework's `FileSizeTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests,
-  brings it.
-- **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** The framework's
-  `FolderSizeTests` holds the count there; here it is checked by hand in each review until NCL3, the rule tests,
-  brings it.
+- **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
+  `//` doesn't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's does there.
+- **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** A source file is
+  a `.cs` or a `.razor`, a page's code-behind counted with its page. `FolderSizeTests`, in
+  `tests/Nagwag.Rules.Tests`, holds the count, as the framework's does there; two kinds of thing is checked in review.
 - **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
   change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.

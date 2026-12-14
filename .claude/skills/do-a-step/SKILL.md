@@ -34,9 +34,10 @@ A step is one commit with its test, small enough for Louis to review in about te
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
-  `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six. Both are
-  checked by hand until NCL3, the rule tests, brings them. A file or a folder the step would push over is a finding
-  to put before the code, with where the new part could go instead, never found after the test passes.
+  `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
+  `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
+  over is a finding to put before the code, with where the new part could go instead, never found after the test
+  passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
@@ -68,7 +69,7 @@ real device, in the part that brings it, and every place the two differ is writt
 
 **Until NCL3, the rule tests, brings them**, the rules no test holds yet are checked by hand in its review, against
 the list in
-[the way of working](../../../docs/plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs)
+[the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
 checks it ran and what each found.
 
@@ -110,10 +111,10 @@ suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it
   changed.
-- **The rules that read the whole repo, when the step moves files, adds a project or adds a repeated name.** The
-  framework holds them with tests such as `SolutionLayoutTests`, `FileSizeTests`, `FolderSizeTests` and
-  `PackagesTests`; here each is checked by hand until NCL3, the rule tests, brings it: the project is in
-  `Nagwag.slnx` and named for its namespace, the sizes in `csharp.md`, and no package without Louis's yes.
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+  `FolderSizeTests` hold `csharp.md`'s sizes, and `SolutionListsEveryProjectTests` that every project in `src/` and
+  `tests/` is in `Nagwag.slnx`. Two are checked by hand until NCL3, the rule tests, brings them: a project is named
+  for its namespace, and no package goes in without Louis's yes.
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.
@@ -131,7 +132,9 @@ hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-1
 the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. Before a
 brief names a new file, the session counts its folder's source files, `.cs` and `.razor` as the framework's
 `FolderSizeTests` counts them, against `csharp.md`'s six; a folder already full is a finding before the brief goes
-(N2.2.1.2.4's golden step, 2026-12-13, whose brief named a full `Hosting/` and stopped the agent). The
+(N2.2.1.2.4's golden step, 2026-12-13, whose brief named a full `Hosting/` and stopped the agent). A review
+finding briefed as a fix has its path and its claim checked first with a Grep, since a reviewer's path and premise can
+both be wrong (PR #43's outside review, whose `LightsSwitch` was in the drivers and whose missing test existed). The
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*

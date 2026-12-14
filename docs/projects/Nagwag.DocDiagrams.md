@@ -80,7 +80,7 @@ environment variables of their own before the first restore, and neither is ever
 `GITHUB_PACKAGES_USERNAME` is your GitHub account's name. `GITHUB_PACKAGES_TOKEN` is a classic token with at least
 the `read:packages` scope, made under GitHub's *Settings*, *Developer settings*, by an account that can read the
 framework's packages. On Windows, `setx` sets each one for every new terminal and for Rider after a restart. The
-project takes `LouisAgent.Abstractions` `0.1.0`, for `MessageText`, and the two drawing packages at `0.2.0`.
+project takes `LouisAgent.Abstractions` `0.2.0`, for `MessageText`, and the two drawing packages at `0.2.0`.
 GitHub's own page is [Working with the NuGet registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
 
 ## Extending it

@@ -38,7 +38,10 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
     written as asked, a part that doesn't fit), don't choose. First send each finding to the investigator
     (`.claude/agents/investigator.md`) on its own, automatically, several side by side, whatever the work: a plan, a
-    step, a review (Louis, 2026-12-12: "you should always send it for investigation first automatically"). Then
+    step, a review (Louis, 2026-12-12: "you should always send it for investigation first automatically"), on a
+    model picked by its difficulty (Louis, 2026-12-13): Sonnet medium for wording, naming or a doc's claim; Opus high,
+    the agent's own, so pass no model, for a design choice, a limit, a state, storage, concurrency, a boundary,
+    hardware or a part; Fable only on his word; named with why in the line that starts it. Then
     put each to Louis on its own, from its answer, with three options, each with what it changes and what it costs,
     and the one you recommend and why. Wait for his pick.
     A mechanical call (a local variable's name, a test's wording) is not a finding.
@@ -71,11 +74,11 @@ One step is one commit. These waits hold whether or not a skill is loaded.
    before the code and passing after. No commit before Louis's ok.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
 
-**Which tests, and when.** Before a commit, run only the tests of what the step touched. Before a pull request,
-merge `main` into the branch first, and then the full suite of unit tests must pass. The rules no test holds yet
-are checked by hand in each review, against the list in
-[the way of working](plans/nagwag-way-of-working.md#tests-that-hold-the-skills-and-docs), until NCL3, the rule
-tests, brings them.
+**Which tests, and when.** Before a commit, run the tests of what the step touched, and `Nagwag.Rules.Tests` whole,
+since it reads the whole repository. Before a pull request, merge `main` into the branch first, and then the full
+suite of unit tests must pass. The rules no test holds yet are checked by hand in each review, against
+[the list in tests.md](../.claude/rules/tests.md#what-is-still-checked-by-hand), until NCL3, the rule tests,
+brings them.
 
 **In Rider, Rider's tools come first** ([the framework's ADR 0052](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0052-edit-never-script.md)).
 For any job a Rider tool covers (format, inspect, build, test, rename, find usages, symbol info, git status) use

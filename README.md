@@ -4,14 +4,14 @@ Nagwag is a night watcher for a gate or a wall: a camera that understands what i
 
 Every part is printed at home or bought in South Africa.
 
-> **The design has moved on.** The picture and the build guide below show an earlier design with two units. The design approved on 5 December 2026 is a disc on a wall indoors that holds the agent and the siren, with separate cameras and a spotlight outside. Read [the plan](docs/plans/nagwag-plan.md), [the architecture](docs/architecture/README.md) and [the decisions](docs/adr/README.md) for what is being built. Nothing of it is built yet.
+> **The design has moved on.** The picture and the build guide below show an earlier design with two units. The design approved on 5 December 2026 is a disc on a wall indoors that holds the agent and the siren, with separate cameras and a spotlight outside. Read [the plan](docs/plans/nagwag-plan.md), [the architecture](docs/architecture/README.md) and [the decisions](docs/adr/README.md) for what is being built. The first parts are built: the drawing tool, the device service with its pretend devices and the lights' driver, and the durable state storage; the rest waits for its part.
 
 ![The flat dark disc with the spotlight unit above it](hardware/pictures/nagwag-flat-disc-states.jpg)
 
 ## Where things are
 
 - [docs/plans/](docs/plans/nagwag-plan.md), [docs/architecture/](docs/architecture/README.md) and [docs/adr/](docs/adr/README.md): the approved plan, the design section by section, and the decisions.
-- `Nagwag.slnx` and `src/`: the solution and its twelve projects. Five are built: the drawing tool, the first device tool's three and the durable state storage; the other seven are empty until their part is built.
+- `Nagwag.slnx` and `src/`: the solution and its projects. Which of them hold code today is in [the repository's map](.claude/rules/repo-map.md) and [the projects](docs/projects/README.md); the others wait, empty, for their part.
 - [docs/build.md](docs/build.md): the parts with their prices and links, what is printed, what is made, what goes where, how to build one, how to make the dome at home, and what to sell it for.
 - `hardware/pictures/`: the concept pictures and the measured layout.
 - `hardware/scripts/`: the Python scripts from before decision record 0001: two drew the concept pictures (Blender's Python package) and the measured layout (matplotlib), and `housing.py` generated the first housing's print files and its preview. By [decision record 0001](docs/adr/0001-three-standing-rules.md) they are a historical record: nothing runs them, they are not the current design, and they make no exception to the rule that our code is C#.

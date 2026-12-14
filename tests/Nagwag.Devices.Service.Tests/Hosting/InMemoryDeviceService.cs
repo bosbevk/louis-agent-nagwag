@@ -81,7 +81,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     {
         // The test server opens no socket and reports no address, and the service refuses to start on none. So it is
         // told, here in plain sight, the addresses it stands in for. That the program really binds only the two
-        // loopback ones is proved on Kestrel, in DeviceServiceTests.
+        // loopback ones is proved on Kestrel, in the integration tests' KestrelTests.
         var server = (TestServer)service.Services.GetRequiredService<IServer>();
         var told = new ServerAddressesFeature();
         foreach (var address in addresses)

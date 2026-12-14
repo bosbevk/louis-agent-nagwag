@@ -56,7 +56,8 @@ come first.
    [design-rules.md](../../rules/design-rules.md) lists, each named "the framework's ADR" with its full link. Name
    each rule an option would keep or break.
 4. **Read the best practice for this kind of thing.** The tool's own docs first (Microsoft Learn for .NET, a
-   package's own docs and repository); then how the platform itself solves it (.NET's builders, an SDK's samples);
+   package's own docs and repository, and a compiler or analyzer package beside the SDK's own
+   `Roslyn/bincore/*.deps.json`); then how the platform itself solves it (.NET's builders, an SDK's samples);
    then the pattern catalogues for the shape (Refactoring.Guru, Fowler, Microsoft's .NET design guidelines). For a
    hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
    that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
@@ -74,13 +75,18 @@ come first.
    is often staged on the pretend twin.
    If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
    true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
-   table (N2.2.1.2.4's B4 named part 3 for part 5's).
+   table (N2.2.1.2.4's B4 named part 3 for part 5's). When a finding says one caller of a shared helper is exposed,
+   check every caller and say, for each, whether its own filter already hides the case (NCL3.1's walk: every check
+   but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the framework* fits
+   only Nagwag code to move out; a defect in the framework is a framework item.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
    says what the plan's step must hold, so it fits before any code exists.
-8. **Post the answer, then the card** (*Handing it over*).
+8. **Read again before the answer.** When the branch moves during the run, such as a commit landing, read what the
+   pick rests on again at the new commit, and name both commits in the answer.
+9. **Post the answer, then the card** (*Handing it over*).
 
 ## The three layers
 
@@ -117,12 +123,19 @@ to Rider, and the pick goes under the plan's *Approved during the build*. The sk
 **Run as a subagent**, the `investigator` agent (`.claude/agents/investigator.md`) started by a session building
 the work, with its scratchpad named in its brief, it has no card to post and no Louis to tap one, so its
 final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
-its pro and its con, the paste block, the sources. It runs in the main checkout, and a hook,
+its pro and its con, the paste block, the sources. Its model is picked by the finding's difficulty, as rule 10 of
+[docs/CLAUDE.md](../../../docs/CLAUDE.md) says: no model passed keeps its own Opus 5.5 at high, and Sonnet medium is
+passed only for wording, naming or a doc's claim; its first line names the model it runs on. It runs in the main
+checkout, and a hook,
 `.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
 reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
 asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
 folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
 Top-level types in a file are counted with one Grep for declarations that start at column 0.
+Lines over a length leaving out web addresses are one `git grep -nE '^.{121,}$' | grep -vE 'https?://'`, and a
+count of zero is proved by matching its complement's count, as 132 templates less 83 records gave the 49 found.
+Two lists are compared by two Grep calls set side by side, never `sed` as a filter or a jq regex, which the
+hook refuses.
 Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
 source at its pinned version, and names that version.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum

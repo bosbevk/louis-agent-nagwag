@@ -1,6 +1,9 @@
 # The tests
 
-One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` when a test leaves its own process.
+One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
+that starts a process or binds a real socket. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, the shared test library `Nagwag.Storage.Testing`, and
+`Nagwag.Devices.Service.FailingHost`, a test's own program.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -364,9 +367,10 @@ and its end each logged once, a flow that ends or any failure but a loss stoppin
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
-and that a setting there but empty is refused too. `ReloadTests` starts the service on Kestrel from a settings folder
-of its own, writes a Kestrel endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint
-is never bound: the service still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
+and that a setting there but empty is refused too. Its partner, `ReloadTests`, binds a real socket, so it lives in
+the integration tests' `Guards/`: it starts the service on Kestrel from a settings folder of its own, writes a Kestrel
+endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint is never bound: the service
+still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
@@ -447,10 +451,8 @@ cancelled over HTTP stops the camera where it got to, that a server with no addr
 controller that fails, on a board's flow whose read throws, stops the whole service, its run then failing with that same
 failure rather than ending as if all went well. With `StoppingWork`, work inside the service that does as the test says
 when it stops, it holds that a refused service stops and says why even when its caller cancels, and that a stop that
-fails sits beneath the refusal. Then it starts the service on Kestrel, on real loopback sockets at port 5100, and holds
-that it listens on the two loopback addresses only, and that an address beyond them, 127.0.0.2, stops it. So a running
-copy of the service on the same machine makes those two fail, and `ReloadTests` too. Two golden files hold what the
-model reads, each beside its test and compared through the project's own `Golden` helper.
+fails sits beneath the refusal. It opens no socket: the tests that bind a real one live in the integration tests.
+Two golden files hold what the model reads, each beside its test and compared through the project's own `Golden` helper.
 `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum and member, to
 `Messages/ToolMessageSnapshot.json`.
 `Hosting/DeviceListingSnapshotTests` holds the whole listing of a complete pretend camera with its lights fitted, every
@@ -459,15 +461,18 @@ Each has a second test that makes its text twice and finds it the same. A change
 `LOUIS_UPDATE_GOLDEN=1`, never on CI, as [Regenerate a golden file](../docs/guides/regenerate-a-golden-file.md) says.
 Run them with `dotnet test tests/Nagwag.Devices.Service.Tests`.
 
-The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests leave their own process, so each carries the
-`Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after
+The fourth is `Nagwag.Devices.Service.IntegrationTests`, whose tests start a program or bind a real loopback socket,
+so each carries the `Integration` category and the unit tests' run leaves it out. The check on GitHub runs it in a step of its own, after
 the unit tests, so it is proved on Linux too. `ProcessExitTests` starts a real program and reads how
 it ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which ships nowhere: it builds and runs
 the service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its
 own with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another
-start's refusal, such as a port already taken. It binds port 5100 on loopback like the service, so a running copy of
-the service makes it fail. Run it with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
+start's refusal, such as a port already taken. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
+sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
+addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
+settings never binds. All three bind port 5100 on loopback like the service, so they never run in parallel, and a
+running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
 kernel's own answers, and skip on Windows saying why. They hold that a file sync on `/dev/null` and a folder sync on

@@ -29,8 +29,9 @@ Do this first, and write the plan from what you found.
 - **Which rules reach it.** Read Nagwag's decision records in [docs/adr/](../../../docs/adr/README.md) and the rules
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
-  will hold against `csharp.md`'s six, and for a new project ask what the docs' rules want of it and when: its
-  design doc in `docs/projects/`. Both are checked by hand until NCL3, the rule tests, brings them.
+  will hold against `csharp.md`'s six, which `FolderSizeTests` holds once built, so a plan that misses it fails at
+  its step. For a new project ask what the docs' rules want of it and when: its design doc in `docs/projects/`,
+  which is checked by hand until NCL3, the rule tests, brings it.
 - **Nagwag's own questions**, each answered in the plan:
   - Which model and effort does each kind of work take? Every plan names them
     ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
