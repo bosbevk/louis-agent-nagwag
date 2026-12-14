@@ -232,8 +232,7 @@ public sealed class SceneReadTests
             await UntilAsync(() => end == EndOfRead.ModuleFault || CameraIsFree(rig), "The camera freed");
             await CollectAsync();
 
-            lock (unseen)
-                Assert.That(unseen, Is.Empty);
+            Assert.That(Copy(unseen), Is.Empty);
         }
         finally
         {
@@ -331,6 +330,13 @@ public sealed class SceneReadTests
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
+    }
+
+    /// <summary>The failures seen so far, copied under the lock the finaliser's handler adds them under.</summary>
+    private static Exception[] Copy(List<Exception> unseen)
+    {
+        lock (unseen)
+            return [.. unseen];
     }
 
     /// <summary>The scene read's one warning for a software failure in Verification.</summary>

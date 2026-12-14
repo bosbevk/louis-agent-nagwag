@@ -15,18 +15,18 @@ at all. So the rule keeps every lock where none of that can happen.
 - **A `lock` sits only in a synchronous method.** A step of an async method that needs the lock is a small
   synchronous method of its own, called between the awaits: the run desk's `Free(going)`, the sub-sessions'
   `TakeAll()`. A lock inside a synchronous lambda, an event handler that never awaits, is fine. The framework's
-  `LocksStaySynchronousTests` holds it over every C# file there; here it is checked by hand in each review until
-  NCL3, the rule tests, brings it.
+  `LocksStaySynchronousTests` holds it over every C# file there, and here `LocksStaySynchronousTests`, in
+  `tests/Nagwag.Rules.Tests`, holds it over every C# file in `src/` and `tests/`.
 - **Work that must await while it is guarded takes a `SemaphoreSlim(1, 1)`**, entered with `WaitAsync` and let go
   in a `finally`. Never the blocking `Wait()` in async code. `Wait(0)`, a try that never waits, is fine.
 - **Hold it short**: the read or the change it guards, and nothing else. Never a call out to the network or a model
   while it is held.
 
-**What the check holds.** `LocksStaySynchronousTests` finds, and a review by hand looks for, in an async method, an
-async local function, an async lambda or top-level statements that await (an `await`, `await foreach` or
-`await using`), a `lock` statement, a `Monitor.Enter` or `Monitor.TryEnter`, `System.Threading.Monitor` spelled out
-too, and any `Wait` but `Wait(0)`. It reads names, not types, so a blocking `Task.Wait()` there is found too, which
-the rule wants gone from async code as much: await it.
+**What the check holds.** `LocksStaySynchronousTests` finds, in an async method, an async local function, an async
+lambda or top-level statements that await (an `await`, `await foreach` or `await using`), a `lock` statement, a
+`Monitor.Enter` or `Monitor.TryEnter`, `System.Threading.Monitor` spelled out too, and any `Wait` but `Wait(0)`. It
+reads names, not types, so a blocking `Task.Wait()` there is found too, which the rule wants gone from async code as
+much: await it.
 
 ## An example
 
