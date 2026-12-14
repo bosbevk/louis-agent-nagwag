@@ -2,8 +2,8 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.History;
 using Nagwag.Devices.Drivers.InfraredLights.History.Trips;
-using Nagwag.Devices.Drivers.InfraredLights.Loop;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.InfraredLights.Time;
 
 namespace Nagwag.Devices.Drivers.InfraredLights.Protection;
 

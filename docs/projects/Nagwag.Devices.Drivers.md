@@ -225,7 +225,10 @@ every sampling period, on the `TimeProvider` the driver was given, so tests driv
 takes the driver's turn and reads the hardware within the read deadline its limits state. A pass that reads the
 temperature, and the current too while the lights may be on, is stamped as complete. Each completed pass adds to the
 `RunningTime`, the time the loop watched, counting at most one sampling period since the last pass. So a gap the loop
-slept through, or a clock set back, never makes a trip's window pass sooner.
+slept through, or a clock set back, never makes a trip's window pass sooner. The running time sits in a folder of its
+own, `InfraredLights/Time/`, beside the loop rather than in it, because the trips and the saved history count in it
+too. In `Loop/` it would have the protection using the loop while the loop uses the protection's latch, a circle
+between sibling folders that `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, refuses.
 
 A loop can stall behind a hung read or a held turn, and a stalled loop can't say so itself. So `LoopWatchdog` watches
 it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
@@ -408,7 +411,7 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, the one rule by which a kept reading decides whether the current was measured, `Start`, each pass, `IsFresh`, `RunningTime`, `LastBoardCelsius`, and `ReadLatest`, the last trusted pass from memory |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` and `IsRunning`; let go, it waits for a pass under way at most its given wait |
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
-| `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
+| `InfraredLights/Time/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/Commissioning/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/Commissioning/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
@@ -465,7 +468,8 @@ read-back holds until a read-back answers, and that a run of failing read-backs 
 `MarkerTests` adds that an on given up whose clear fails still surfaces as given up and locks out, and `MonitoringTests`
 that an on refused for a stale pass clears its marker, so the watchdog inhibits nothing. The driver's own tests sit in
 folders that mirror its source: `Protection/` for the dark check, over-current, heat and exposure, `Commissioning/` for
-recommissioning and its commit, `Loop/` for the loop's parts, and `Bench/` for what they share, `BrokenPort` among it,
+recommissioning and its commit, `Loop/` for the loop's parts, `Time/` for the running time, and `Bench/` for what
+they share, `BrokenPort` among it,
 the pretend lights behind a port whose read throws before it gives back a task, or whose inhibit throws.
 `QualificationTests` runs the driver on `LightsBench`, the pretend lights over a history folder on the durable write's
 fake, a fake clock and `RecordingJournal`. The fake clock is `BenchClock`, which watches each deadline the driver sets,
@@ -496,9 +500,11 @@ at each tick until it holds; that after such a loss a new driver is locked out u
 lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
 joined by another, monitoring lost until it lets go; that a port that never measures the temperature doesn't qualify;
 and the race between on and the watchdog at each point, a stale pass before the watchdog's tick, the watchdog before
-on's check and the watchdog during on's switch, with nothing left lit. `RunningTimeTests`, `LoopWatchdogTests` and
-`SafetyLoopTests` hold the loop's parts on the fake clock, among them a wall clock stepped back an hour that still finds
-a stalled loop stale, and a loop that throws and ends. `OverCurrentTests` holds that an over-current trips on the loop
+on's check and the watchdog during on's switch, with nothing left lit. `LoopWatchdogTests` and `SafetyLoopTests`
+hold the loop's parts on the fake clock, among them a wall clock stepped back an hour that still finds a stalled loop
+stale, and a loop that throws and ends. `RunningTimeTests`, in `Time/`, holds the running time: a pass on time adds the
+time since the last, a long gap adds only one period, a clock set back adds nothing, and a day asleep still holds a
+trip in its window. `OverCurrentTests` holds that an over-current trips on the loop
 alone, with no health check, dark and showing over-current with on refused; that the trip is saved by its kind's wire
 name; that one clears at the next qualification; that the window's last trip is a lockout a restart keeps; that a trip
 whose save fails, at its rename or at its folder sync, is a lockout at once, and a new driver is too whichever file it

@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
+namespace Nagwag.Devices.Drivers.InfraredLights.Time;
 
 /// <summary>
 /// How long the safety loop has watched the lights, summed pass by pass. A trip's window is measured in it, never in

@@ -65,7 +65,6 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
 each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
 
-- Dependencies run one way between sibling folders (`csharp.md`).
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person

@@ -1,6 +1,6 @@
-using Nagwag.Devices.Drivers.InfraredLights.Loop;
+using Nagwag.Devices.Drivers.InfraredLights.Time;
 
-namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Loop;
+namespace Nagwag.Devices.Drivers.Tests.InfraredLights.Time;
 
 /// <summary>
 /// Running time counts only what the loop saw, so a gap it slept through, or a clock set back, never ages a trip out
