@@ -41,8 +41,8 @@ public class StartupGateTests
     [Test]
     public void TheGateTheSignalAndTheContainer_AreNotPartOfThePublicApi()
     {
-        var services = typeof(DeviceService).GetProperty(
-            nameof(DeviceService.Services), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        var services = typeof(DeviceHost).GetProperty(
+            nameof(DeviceHost.Services), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
         Assert.Multiple(() =>
         {
@@ -61,7 +61,7 @@ public class StartupGateTests
         var camera = new PretendCamera();
         var held = new HeldStart();
         await using var service = HeldService(camera, held);
-        var server = InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        var server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         var starting = service.StartAsync();
         await held.Reached.WaitAsync(Patience);
 
@@ -100,7 +100,7 @@ public class StartupGateTests
     public async Task OnceTheCheckPasses_TheSameRequestIsServed()
     {
         await using var scenario = new CameraScenario();
-        var starting = await scenario.StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
+        var starting = await scenario.StartHeldAsync(InMemoryDeviceHost.LoopbackAddresses);
 
         scenario.Held.Release();
         await starting.WaitAsync(Patience);
@@ -125,8 +125,8 @@ public class StartupGateTests
         var camera = new PretendCamera();
         var held = new HeldStart();
         await using var service = HeldService(camera, held);
-        string[] addresses = [.. InMemoryDeviceService.LoopbackAddresses, "http://127.0.0.2:5100"];
-        var server = InMemoryDeviceService.TellAddresses(service, addresses);
+        string[] addresses = [.. InMemoryDeviceHost.LoopbackAddresses, "http://127.0.0.2:5100"];
+        var server = InMemoryDeviceHost.TellAddresses(service, addresses);
         var notLoopback = new AddressNotLoopbackHoles("http://127.0.0.2:5100");
         var starting = service.StartAsync();
         await held.Reached.WaitAsync(Patience);
@@ -155,7 +155,7 @@ public class StartupGateTests
     }
 
     /// <summary>The service in memory for this camera, with this work holding its start.</summary>
-    private static DeviceService HeldService(PretendCamera camera, HeldStart held) =>
+    private static DeviceHost HeldService(PretendCamera camera, HeldStart held) =>
         CompleteCamera.Create(camera)
             .WithWebHost(web => web
                 .UseTestServer()

@@ -143,7 +143,7 @@ public sealed class RealLightsStopTests
             .WithHistoryWriter(_platform.CreateWriter)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(rig.Service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(rig.Service, InMemoryDeviceHost.LoopbackAddresses);
         return rig;
     }
 
@@ -179,7 +179,7 @@ public sealed class RealLightsStopTests
     private sealed class Rig
     {
         /// <summary>The service.</summary>
-        public DeviceService Service { get; set; } = null!;
+        public DeviceHost Service { get; set; } = null!;
 
         /// <summary>The lights' driver, made by the service as it is built.</summary>
         public InfraredLightsDriver? Driver { get; set; }

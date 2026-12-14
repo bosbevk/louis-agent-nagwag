@@ -20,11 +20,11 @@ using Nagwag.Devices.Service.Tests.Tools.Fakes;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The device service as it runs, in memory on a test server that opens no socket: it serves MCP at /mcp, a cancelled
+/// The device host as it runs, in memory on a test server that opens no socket: it serves MCP at /mcp, a cancelled
 /// HTTP call reaches the camera, and a server that can't tell its addresses is refused.
 /// </summary>
 [NonParallelizable]
-public class DeviceServiceTests
+public class DeviceHostTests
 {
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -33,7 +33,7 @@ public class DeviceServiceTests
     [Test]
     public async Task TheService_ServesMcpAtMcp_AndListsSetPan()
     {
-        await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
+        await using var device = await InMemoryDeviceHost.StartAsync(new PretendCamera());
 
         var tools = await device.Client.ListToolsAsync();
 
@@ -68,7 +68,7 @@ public class DeviceServiceTests
     public async Task AControllerThatFails_StopsTheService()
     {
         var flow = new FlowReaderTests.ScriptedFlow(onRead: new InvalidOperationException("the board's own bug"));
-        await using var device = await InMemoryDeviceService.StartAsync(parts => parts
+        await using var device = await InMemoryDeviceHost.StartAsync(parts => parts
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor())
@@ -94,7 +94,7 @@ public class DeviceServiceTests
                 new PretendThermalSensor(), new PretendSpeaker(), flow)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         var thrown = await CaughtAsync(service.RunAsync().WaitAsync(Patience));
 
@@ -188,7 +188,7 @@ public class DeviceServiceTests
     /// <summary>
     /// The service in memory with this work running inside it, and no address told, so it is refused as it starts.
     /// </summary>
-    private static DeviceService ServiceWith(StoppingWork work) =>
+    private static DeviceHost ServiceWith(StoppingWork work) =>
         CompleteCamera.Create(new PretendCamera())
             .WithWebHost(web => web
                 .UseTestServer()

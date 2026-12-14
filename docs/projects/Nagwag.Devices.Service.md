@@ -55,7 +55,7 @@ lighting in part 16 and their tool in part 18. The types and the settings come a
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
-presence sensor, thermal sensor and speaker and hands them to `DeviceServiceBuilder`, with the lights' protecting
+presence sensor, thermal sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting
 driver, `InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its
 caller, so the service's own tests can watch it, while a program can only take the pretend lights. The program gives
 it only the board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
@@ -121,7 +121,7 @@ Before anything is built, `LoopbackGuard`, in the `Guards` folder, looks for any
 as well. If it finds one, the program stops with a message that names the key. Then the builder writes the two
 addresses in code, `127.0.0.1` and `[::1]`, both on port 5100.
 
-The last check comes once the server has started. `DeviceService` reads back the addresses the server really
+The last check comes once the server has started. `DeviceHost` reads back the addresses the server really
 listens on, so an address that came by any way at all is caught. If the list is missing or empty, it proves
 nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::1]`, the service stops and names it.
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
@@ -130,7 +130,7 @@ name it doesn't know, such as `*` or `+`, as every address.
 That check runs after the server has opened its sockets, so for a moment the server already takes requests. The
 startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
 else, and it starts closed: while closed, it answers every request 503 with no body, `/mcp` and any other path alike.
-The gate reads one signal, `StartupSignal`, and `DeviceService` opens that signal only when the check finds the two
+The gate reads one signal, `StartupSignal`, and `DeviceHost` opens that signal only when the check finds the two
 loopback addresses and nothing else. A service the check refuses never opens it, so it serves nothing before it
 stops. Nothing else can open it: the gate, the signal and the service's container are all internal to the service's
 project, so a program using the service can reach none of them. The signal can only be opened, never closed again,
@@ -1325,17 +1325,17 @@ the resources it guards.
 
 ## Structure
 
-This is the place to look things up.
+This is the place to look things up. Older write-ups call `DeviceHost` by its earlier name, `DeviceService`.
 
 ![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
-| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceServiceBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
-| `Hosting/DeviceServiceBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
+| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
-| `Hosting/DeviceService.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
@@ -1356,7 +1356,7 @@ This is the place to look things up.
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
-| `Guards/StartupSignal.cs` | The one-way signal `DeviceService` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
+| `Guards/StartupSignal.cs` | The one-way signal `DeviceHost` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
@@ -1657,7 +1657,7 @@ Detection, and that a service the check refuses still answers 503 after its refu
 gate, its start signal nor the service's container is part of the public API. `StartupSignalTests` holds the signal on
 its own: a new one is closed and a wait goes on, opening it ends a wait under way, once open a new wait ends at once and
 a second open is harmless, and a waiter that gives up stops waiting. Every hosting and guard test builds a complete
-camera through `CompleteCamera`, and only the tests of a missing part leave one out. `DeviceServiceBuilderTests` holds
+camera through `CompleteCamera`, and only the tests of a missing part leave one out. `DeviceHostBuilderTests` holds
 the builder's refusals: a builder given nothing, refused for its camera module, a camera with no speaker, refused naming
 it, and one with nothing that senses presence, refused naming the radar or the heat sensor. Beside them, a camera with
 no thermal sensor is built. It holds that the register starts with each part as the builder was given it, and that a
@@ -2025,7 +2025,7 @@ tests' `Messages/`, holds every `*ToolMessage` enum's template, each keyed by it
 as the source writes them, to `ToolMessageSnapshot.json`. `DeviceListingSnapshotTests`, in `Hosting/`, starts the
 camera as its program composes it, lights and all, and holds what a real client lists to `DeviceListingSnapshot.json`.
 That is every tool in order with its title, description, schemas and four hints, and every resource and template with
-its title, address, MIME type and description. It pairs with `DeviceServiceBuilderTests`' camera with no lights, which
+its title, address, MIME type and description. It pairs with `DeviceHostBuilderTests`' camera with no lights, which
 lists six tools. A failed match names the first line that differs. A change made on purpose writes the files again
 with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes nothing, as
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.

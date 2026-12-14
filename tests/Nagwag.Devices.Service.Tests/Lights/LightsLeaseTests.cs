@@ -60,7 +60,7 @@ public sealed class LightsLeaseTests
     private FakeTimeProvider _clock = null!;
     private RecordingLogs _logs = null!;
     private Channel<DeviceAction> _admitted = null!;
-    private InMemoryDeviceService _device = null!;
+    private InMemoryDeviceHost _device = null!;
 
     /// <summary>
     /// The camera served in memory with its lights' history installed, watching, its lights qualified and ok, and an
@@ -79,7 +79,7 @@ public sealed class LightsLeaseTests
         _logs = new RecordingLogs();
         _admitted = Channel.CreateUnbounded<DeviceAction>();
 
-        _device = await InMemoryDeviceService.StartAsync(builder => builder
+        _device = await InMemoryDeviceHost.StartAsync(builder => builder
                 .WithCamera(new PretendCamera())
                 .WithPresenceSensor(_presence)
                 .WithThermalSensor(new PretendThermalSensor())

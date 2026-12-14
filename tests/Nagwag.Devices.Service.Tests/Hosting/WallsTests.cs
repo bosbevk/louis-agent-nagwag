@@ -23,7 +23,7 @@ public sealed class WallsTests
     [Test]
     public void TheFriends_AreExactlyTheTwo()
     {
-        var friends = typeof(DeviceService).Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
+        var friends = typeof(DeviceHost).Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
             .Select(friend => friend.AssemblyName);
 
         Assert.That(friends, Is.EquivalentTo(Friends));

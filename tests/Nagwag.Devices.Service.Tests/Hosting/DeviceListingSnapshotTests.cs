@@ -62,9 +62,9 @@ public class DeviceListingSnapshotTests
         await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        var server = InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        var server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         await service.StartAsync();
-        await using var client = await InMemoryDeviceService.ConnectAsync(server);
+        await using var client = await InMemoryDeviceHost.ConnectAsync(server);
 
         var tools = await client.ListToolsAsync().AsTask().WaitAsync(Patience);
         var resources = await client.ListResourcesAsync().AsTask().WaitAsync(Patience);

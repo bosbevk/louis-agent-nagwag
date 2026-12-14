@@ -421,7 +421,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-glass" x="749" y="3600" width="378" height="222" rx="14" />
       <rect class="cls-badge tone-green" x="763" y="3618" width="28" height="28" rx="9" />
       <text class="cls-mark" x="777" y="3636.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="801" y="3628" text-anchor="start">DeviceServiceBuilder</text>
+      <text class="pic-name" x="801" y="3628" text-anchor="start">DeviceHostBuilder</text>
       <text class="pic-note" x="801" y="3644" text-anchor="start">class</text>
       <path class="cls-divide" d="M763 3664H1113" />
       <text class="cls-member" x="763" y="3682" text-anchor="start">Create(profile, args)</text>
@@ -478,7 +478,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-glass" x="1223" y="4129" width="406" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1237" y="4147" width="28" height="28" rx="9" />
       <text class="cls-mark" x="1251" y="4165.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1275" y="4157" text-anchor="start">DeviceService</text>
+      <text class="pic-name" x="1275" y="4157" text-anchor="start">DeviceHost</text>
       <text class="pic-note" x="1275" y="4173" text-anchor="start">class</text>
       <path class="cls-divide" d="M1237 4193H1615" />
       <text class="cls-member" x="1237" y="4211" text-anchor="start">StartAsync()</text>

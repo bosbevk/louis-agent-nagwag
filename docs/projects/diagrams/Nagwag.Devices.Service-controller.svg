@@ -294,7 +294,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="454" y="79" text-anchor="start">class</text>
       <path class="cls-divide" d="M416 99H689" />
       <text class="cls-member" x="416" y="117" text-anchor="start">IsOpen</text>
-      <text class="cls-member" x="416" y="131" text-anchor="start">Open(), internal, by DeviceService</text>
+      <text class="cls-member" x="416" y="131" text-anchor="start">Open(), internal, by DeviceHost</text>
       <text class="cls-member" x="416" y="145" text-anchor="start">WaitUntilOpenAsync(token)</text>
       <rect class="cls-cover" x="402" y="452" width="301" height="138" rx="14" />
       <rect class="mrq-glass" x="402" y="452" width="301" height="138" rx="14" />
