@@ -114,7 +114,9 @@ suite".
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, and `SolutionListsEveryProjectTests` that every project in `src/` and
   `tests/` is in `Nagwag.slnx`, and `ProjectNameTests` that a project is named for its namespace and starts
-  `Nagwag.`. One is checked by hand until NCL3, the rule tests, brings it: no package goes in without Louis's yes.
+  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages, by fixing which build
+  files may exist and what each holds. No test can see Louis's yes for a new line on that list, so a review finds it
+  in the plan ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.

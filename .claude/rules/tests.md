@@ -68,7 +68,7 @@ each one or says it stays by hand. A step that brings a test for one takes it of
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
 - `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
-- A new project has its design doc, and no package goes in without Louis's yes.
+- A new project has its design doc.
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
   could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 
@@ -80,6 +80,15 @@ each one or says it stays by hand. A step that brings a test for one takes it of
   [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A rule test that fails means the change broke a rule.** Fix the change, not the test. Never add a file to a
   ratchet list to get green (*Keep the rule tests green*).
+- **One list of packages.** `PackagesTests`, in `tests/Nagwag.Rules.Tests`, holds `Directory.Packages.props` as the
+  one list of every package Nagwag takes, each from the feed `nuget.config` maps it to
+  ([decision record 0019](../../docs/adr/0019-one-package-list-its-sources-mapped.md)). A new line on the list
+  restores cleanly, so no test can see whether Louis said yes to it: a review that sees the list gain a line looks
+  for his yes in the plan. What the test holds is that the list can't be gone around from inside the repository. It
+  fixes which build files may exist and what each may hold. Some ways stay outside the repository, and so outside
+  the test: the machine's and the user's own NuGet settings, whose sources and mappings the two `<clear />`s in
+  `nuget.config` remove, the command line, environment variables, a `Directory.Build.rsp` in a folder above the
+  repository, and a package already in the machine's cache, which a restore takes without asking its feed.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
