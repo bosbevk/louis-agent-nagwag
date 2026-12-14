@@ -29,7 +29,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
   opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
   `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, reads every attribute's
-  category from the code, with comments and strings blanked first: `Category` by any spelling of its name, an
+  category from its syntax tree, so a name in a string or a comment never counts: `Category` by any spelling, an
   attribute named `Integration`, and a `Category = "..."` argument on any attribute. A value that isn't one plain
   literal is named as unreadable. In a unit project it names an Integration category anywhere, on a class whether or
   not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a

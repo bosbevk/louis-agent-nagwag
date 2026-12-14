@@ -1,4 +1,6 @@
-using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Nagwag.Rules.Tests.Layout;
 
 namespace Nagwag.Rules.Tests.Categories;
 
@@ -7,13 +9,16 @@ namespace Nagwag.Rules.Tests.Categories;
 /// it names any Integration category and any SetCategory call; in an integration project, and wherever a test class
 /// starts a process, the class itself must carry the mark.
 /// </summary>
-public sealed partial class IntegrationPlacementTests
+public sealed class IntegrationPlacementTests
 {
     /// <summary>Where a category stands when it sits in no class.</summary>
     private const string Assembly = "assembly";
 
-    /// <summary>A test case's call that gives it a category while the tests are being built.</summary>
-    private const string SetCategoryCall = ".SetCategory";
+    /// <summary>
+    /// The names of a process, its start and its start's settings, written as text, since a nameof of them would read
+    /// as a use in this class itself.
+    /// </summary>
+    private const string ProcessName = "Process", StartName = "Start", StartInfoName = "ProcessStartInfo";
 
     private string _base = "";
 
@@ -68,6 +73,18 @@ public sealed partial class IntegrationPlacementTests
 
         Assert.That(misplaced,
             Is.EqualTo(new[] { "tests/A.IntegrationTests/Bare.cs: Bare is in an integration project, unmarked" }));
+    }
+
+    /// <summary>A record that holds a test is a test class, named when unmarked in an integration project.</summary>
+    [Test]
+    public void AnUnmarkedRecordInAnIntegrationProject_IsNamed()
+    {
+        Plant("A.IntegrationTests/Rec.cs", "public record Rec { [Test] public void Runs() { } }");
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[] { "tests/A.IntegrationTests/Rec.cs: Rec is in an integration project, unmarked" }));
     }
 
     /// <summary>
@@ -250,7 +267,8 @@ public sealed partial class IntegrationPlacementTests
 
     /// <summary>
     /// A category whose value is no plain literal is named as unreadable in any project, and never guessed: in an
-    /// integration project its class is unmarked too.
+    /// integration project its class is unmarked too. A value given by its parameter's name, or after a comment, is
+    /// one plain literal, and read.
     /// </summary>
     [Test]
     public void AnUnreadableCategory_IsNamedInAnyProject()
@@ -270,12 +288,12 @@ public sealed partial class IntegrationPlacementTests
             {
                 "tests/A.IntegrationTests/Named.cs: Named has an unreadable category",
                 "tests/A.IntegrationTests/Named.cs: Named is in an integration project, unmarked",
-                "tests/A.Tests/Argued.cs: Argued has an unreadable category",
+                "tests/A.Tests/Argued.cs: Argued is marked Integration, in a unit project",
                 "tests/A.Tests/Cased.cs: Cased has an unreadable category",
                 "tests/A.Tests/Filled.cs: Filled has an unreadable category",
                 "tests/A.Tests/Joined.cs: Joined has an unreadable category",
                 "tests/A.Tests/Named.cs: Named has an unreadable category",
-                "tests/A.Tests/Noted.cs: Noted has an unreadable category"
+                "tests/A.Tests/Noted.cs: Noted is marked Integration, in a unit project"
             }));
     }
 
@@ -370,66 +388,82 @@ public sealed partial class IntegrationPlacementTests
             .Select(found => $"{found.File}: {found.Name} starts a process, unmarked")
             .Order(StringComparer.Ordinal).ToList();
 
-    /// <summary>Every C# file under tests/, read.</summary>
-    private static List<SourceFile> ReadFiles(string root) =>
-        RepositoryFiles.EnumerateFiles(Path.Combine(root, RepositoryFiles.TestsFolder), "*.cs")
-            .Select(path => SourceFile.Of(RepositoryFiles.PathFromRoot(root, path), File.ReadAllText(path)))
-            .ToList();
+    /// <summary>Every C# file under tests/, parsed when a test reads it.</summary>
+    private static IEnumerable<CSharpFiles.CSharpFile> ReadFiles(string root) =>
+        CSharpFiles.In(root)
+            .Where(file => file.Path.StartsWith($"{RepositoryFiles.TestsFolder}/", StringComparison.Ordinal));
 
     /// <summary>What one file's categories get wrong for its project, each with the class it belongs to.</summary>
-    private static IEnumerable<string> FindMisplaced(SourceFile file)
+    private static IEnumerable<string> FindMisplaced(CSharpFiles.CSharpFile file)
     {
-        foreach (var section in file.Sections)
+        bool inIntegrationProject = InIntegrationProject(file);
+        foreach (var list in file.Root.DescendantNodes().OfType<AttributeListSyntax>())
         {
-            var readings = CategoryMarks.ReadSection(file.Code, file.Source, section).ToList();
-            string owner = file.OwnerOf(section.Start.Value);
+            var readings = CategoryMarks.ReadList(list).ToList();
+            string owner = OwnerOf(list);
             if (readings.Contains(CategoryMarks.CategoryReading.Unreadable))
-                yield return $"{file.RelativePath}: {owner} has an unreadable category";
-            if (readings.Contains(CategoryMarks.CategoryReading.Integration) && !file.InIntegrationProject)
-                yield return $"{file.RelativePath}: {owner} is marked Integration, in a unit project";
+                yield return $"{file.Path}: {owner} has an unreadable category";
+            if (readings.Contains(CategoryMarks.CategoryReading.Integration) && !inIntegrationProject)
+                yield return $"{file.Path}: {owner} is marked Integration, in a unit project";
         }
 
         var unmarked = ReadTestClasses(file).Where(found => !found.Marked)
             .Select(found => $"{found.File}: {found.Name} is in an integration project, unmarked");
-        var setters = FindSetCategoryCalls(file)
-            .Select(owner => $"{file.RelativePath}: {owner} calls SetCategory, in a unit project");
-        foreach (string found in file.InIntegrationProject ? unmarked : setters) yield return found;
+        var setters = FindSetCategoryCalls(file.Root)
+            .Select(owner => $"{file.Path}: {owner} calls SetCategory, in a unit project");
+        foreach (string found in inIntegrationProject ? unmarked : setters) yield return found;
     }
 
     /// <summary>
-    /// The classes in one file that hold a test of their own, not only in a class nested in them, each with whether
-    /// its own attributes carry the mark and whether it starts a process.
+    /// The classes, records and structs in one file that hold a test of their own, not only in a type nested in them,
+    /// each with whether its own attributes carry the mark and whether it starts a process.
     /// </summary>
-    private static IEnumerable<SourceClass> ReadTestClasses(SourceFile file)
-    {
-        foreach (var declared in file.Classes)
-        {
-            bool holdsATest = file.Sections.Any(section =>
-                AttributeSections.NamesATest(file.Code, section) &&
-                declared.Body.Equals(file.FindOwningBody(section.Start.Value)));
-            if (!holdsATest) continue;
+    private static IEnumerable<SourceClass> ReadTestClasses(CSharpFiles.CSharpFile file) =>
+        file.Root.DescendantNodes().OfType<TypeDeclarationSyntax>()
+            .Where(type => type is not InterfaceDeclarationSyntax && HoldsATestOfItsOwn(type))
+            .Select(type =>
+                new SourceClass(file.Path, type.Identifier.ValueText, IsMarked(type), CodeStartsAProcess(type)));
 
-            bool marked = declared.Run.Any(section =>
-                CategoryMarks.ReadSection(file.Code, file.Source, section)
-                    .Contains(CategoryMarks.CategoryReading.Integration));
-            bool startsAProcess = ProcessUse().IsMatch(file.Code[declared.Body]);
-            yield return new SourceClass(file.RelativePath, declared.Name, marked, startsAProcess);
-        }
-    }
+    /// <summary>Whether a test attribute stands on a member of this type itself.</summary>
+    private static bool HoldsATestOfItsOwn(TypeDeclarationSyntax type) =>
+        type.DescendantNodes().OfType<AttributeListSyntax>()
+            .Any(list => AttributeSections.NamesATest(list) && NearestType(list) == type);
 
-    /// <summary>The class each SetCategory call sits in.</summary>
-    private static IEnumerable<string> FindSetCategoryCalls(SourceFile file)
-    {
-        string code = file.Code;
-        for (int at = code.IndexOf(SetCategoryCall, StringComparison.Ordinal);
-             at >= 0;
-             at = code.IndexOf(SetCategoryCall, at + 1, StringComparison.Ordinal))
+    /// <summary>Whether the type's own attributes carry the Integration mark.</summary>
+    private static bool IsMarked(TypeDeclarationSyntax type) =>
+        type.AttributeLists.SelectMany(CategoryMarks.ReadList).Contains(CategoryMarks.CategoryReading.Integration);
+
+    /// <summary>
+    /// Whether the type's code calls Process.Start, names ProcessStartInfo or makes a new Process; not
+    /// "process.StartInfo" or "myProcess.Start()".
+    /// </summary>
+    private static bool CodeStartsAProcess(TypeDeclarationSyntax type) =>
+        type.DescendantNodes().Any(node => node switch
         {
-            int after = at + SetCategoryCall.Length;
-            while (after < code.Length && char.IsWhiteSpace(code[after])) after++;
-            if (after < code.Length && code[after] == '(') yield return file.OwnerOf(at);
-        }
-    }
+            MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == StartName &&
+                                                   AttributeSections.SimpleNameOf(access.Expression) == ProcessName,
+            ObjectCreationExpressionSyntax creation => AttributeSections.SimpleNameOf(creation.Type) == ProcessName,
+            IdentifierNameSyntax name => name.Identifier.ValueText == StartInfoName,
+            _ => false
+        });
+
+    /// <summary>The type each SetCategory call on a test case sits in.</summary>
+    private static IEnumerable<string> FindSetCategoryCalls(SyntaxNode root) =>
+        root.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Where(call => call.Expression is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax &&
+                           AttributeSections.SimpleNameOf(call.Expression) == nameof(TestCaseData.SetCategory))
+            .Select(OwnerOf);
+
+    /// <summary>Whether the file sits in an .IntegrationTests project, the first folder under tests/.</summary>
+    private static bool InIntegrationProject(CSharpFiles.CSharpFile file) =>
+        file.Path.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
+
+    /// <summary>The type a node stands on or in, the innermost one, or none at the file's top.</summary>
+    private static TypeDeclarationSyntax? NearestType(SyntaxNode node) =>
+        node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+
+    /// <summary>The name of the type a node stands on or in, else assembly.</summary>
+    private static string OwnerOf(SyntaxNode node) => NearestType(node)?.Identifier.ValueText ?? Assembly;
 
     /// <summary>Writes a C# file, and its folder, into the planted tree under tests/.</summary>
     private void Plant(string relativePath, string content)
@@ -455,65 +489,4 @@ public sealed partial class IntegrationPlacementTests
 
     /// <summary>A test class found under tests/, with whether it is marked and whether it starts a process.</summary>
     private sealed record SourceClass(string File, string Name, bool Marked, bool StartsAProcess);
-
-    /// <summary>A class declared in the code: its name, its body, and the run of attribute sections above it.</summary>
-    private sealed record Declaration(string Name, Range Body, List<Range> Run);
-
-    /// <summary>
-    /// A C# file under tests/, read once: its source, its code with comments and literals blanked, its attribute
-    /// sections and its classes, all found in the code so a comment or a string holds none.
-    /// </summary>
-    private sealed record SourceFile(
-        string RelativePath,
-        string Source,
-        string Code,
-        List<Range> Sections,
-        List<Declaration> Classes)
-    {
-        /// <summary>Reads one file's attribute sections and classes from its blanked code.</summary>
-        public static SourceFile Of(string relativePath, string source)
-        {
-            string code = CodeWithoutLiterals.Blank(source);
-            var sections = AttributeSections.Find(code);
-            var classes = ClassDeclaration().Matches(code)
-                .Select(found => new Declaration(found.Groups["name"].Value,
-                    AttributeSections.FindBody(code, found.Index + found.Length),
-                    AttributeSections.FindRunAbove(code, sections, found.Index)))
-                .ToList();
-
-            return new SourceFile(relativePath, source, code, sections, classes);
-        }
-
-        /// <summary>Whether the file sits in an .IntegrationTests project, the first folder under tests/.</summary>
-        public bool InIntegrationProject =>
-            RelativePath.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
-
-        /// <summary>The innermost class body around this place.</summary>
-        public Range? FindOwningBody(int at) =>
-            AttributeSections.FindOwner(Classes.Select(declared => declared.Body), at);
-
-        /// <summary>The class a place belongs to: the one it's above, else the one it's in, else assembly.</summary>
-        public string OwnerOf(int at)
-        {
-            var body = FindOwningBody(at);
-            var owner = Classes.FirstOrDefault(declared => declared.Run.Any(section => section.Start.Value == at)) ??
-                        Classes.FirstOrDefault(declared => declared.Body.Equals(body));
-
-            return owner?.Name ?? Assembly;
-        }
-    }
-
-    /// <summary>
-    /// A class's keyword and name, never a constraint's "class": it finds "public sealed class Joined", and not
-    /// "where T : class, new()".
-    /// </summary>
-    [GeneratedRegex(@"(?<![:,]\s*)\bclass\s+(?<name>\w+)")]
-    private static partial Regex ClassDeclaration();
-
-    /// <summary>
-    /// A call that starts a process, a whole name each time: it finds "Process.Start(info)" and
-    /// "new ProcessStartInfo()", and not "process.StartInfo" or "myProcess.Start()".
-    /// </summary>
-    [GeneratedRegex(@"\bProcess\.Start\b|\bProcessStartInfo\b|\bnew\s+Process\b")]
-    private static partial Regex ProcessUse();
 }
