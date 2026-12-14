@@ -31,7 +31,7 @@ Do this first, and write the plan from what you found.
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds once built, so a plan that misses it fails at
   its step. For a new project ask what the docs' rules want of it and when: its design doc in `docs/projects/`,
-  which is checked by hand until NCL3, the rule tests, brings it.
+  which `DesignDocTests` holds once the project has code.
 - **Nagwag's own questions**, each answered in the plan:
   - Which model and effort does each kind of work take? Every plan names them
     ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
@@ -39,8 +39,8 @@ Do this first, and write the plan from what you found.
     ([decision record 0001][n0001]).
   - Is it a hardware part? Then its done-when includes the bench proof, with each difference from its pretend twin
     written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
-  - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths
-    ([repo-map.md](../../rules/repo-map.md)).
+  - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths,
+    which `ProgramsTests` holds ([repo-map.md](../../rules/repo-map.md)).
   - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
     ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
     [0010][n0010] and [0014][n0014]).

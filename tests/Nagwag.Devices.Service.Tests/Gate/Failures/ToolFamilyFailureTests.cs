@@ -163,7 +163,8 @@ public class ToolFamilyFailureTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
+            Assert.That(TextOf(result),
+                Is.EqualTo(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable)));
             Assert.That(camera.Asked, Is.Zero);
             Assert.That(gate, Has.Count.EqualTo(1));
             Assert.That(gate.Select(line => line.Level), Is.EqualTo([LogLevel.Information]));
@@ -203,7 +204,8 @@ public class ToolFamilyFailureTests
     /// </summary>
     private void AssertLeftAsTheFixedMessage(DeviceTool tool, CallToolResult result, string gateLine)
     {
-        var expected = $"An error occurred invoking '{tool.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
+        var fixedText = MessageText.Template(GateToolMessage.ToolFailed);
+        var expected = $"An error occurred invoking '{tool.Wire()}': {fixedText}";
         var gate = GateLines();
         var sdk = SdkLines();
         var sdkExceptions = sdk.SelectMany(line => line.Exceptions).ToList();

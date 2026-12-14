@@ -84,11 +84,13 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 
 ## A framework package's version
 
-Nagwag takes the framework only as released packages ([decision record 0015][n0015]). A `PackageReference` to a
-`LouisAgent.*` package changes only to a version already on the framework's feed: restore it before the commit, and
-the pull request names its tag, such as `LouisAgent.Diagrams-0.2.0`. A version not there yet waits for its release
-in louis-agent, and goes to Louis on a card; nothing of the framework's is copied in to get round it. A package
-Nagwag hasn't taken before is a new package, and needs his yes first.
+Nagwag takes the framework only as released packages ([decision record 0015][n0015]). Every package's version sits
+on its one line of `Directory.Packages.props`, and a version changes there, never in a project, whose
+`PackageReference` names no version ([decision record 0019][n0019]). A `LouisAgent.*` package comes only from the
+framework's feed, as `nuget.config` maps it, and moves only to a version already there: restore it before the
+commit, and the pull request names its tag, such as `LouisAgent.Diagrams-0.2.0`. A version not there yet waits for
+its release in louis-agent, and goes to Louis on a card; nothing of the framework's is copied in to get round it. A
+new line in the list is a new package, and needs his yes first.
 
 ## The merge, and after
 
@@ -119,10 +121,12 @@ hook passed each one. Nothing was pushed until Louis said so.
 - [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), the hard stops, *Every commit is Louis's* and *"Finish
   unattended"*
 - `.githooks/commit-msg` and `.claude/hooks/`, which hold the author and the message
-- [Decision record 0015][n0015], the framework only as released packages
+- [Decision record 0015][n0015], the framework only as released packages, and [record 0019][n0019], one package
+  list, its sources mapped
 - [The framework's ADR 0075](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md),
   the full suite once, before the pull request
 - The framework's [ship-it](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/ship-it/SKILL.md), at
   `d4f13bda`, rewritten here
 
 [n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
+[n0019]: ../../../docs/adr/0019-one-package-list-its-sources-mapped.md

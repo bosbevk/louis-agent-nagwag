@@ -74,8 +74,10 @@ Nagwag's own tool draws them, by [`/draw-a-diagram`][draw], which holds this sam
 | Plan | Those of its four pictures that fit (`/plan-a-feature`) |
 
 A project doc states its kind in its first lines (library, contracts library, program or console tool), the way the
-framework's project docs do, so the kind's pictures can be checked. Until NCL3, the rule tests, brings them, a review
-checks them by hand.
+framework's project docs do, so the kind's pictures can be checked. `DesignDocTests`, in `tests/Nagwag.Rules.Tests`,
+holds that every project in `src/` with code has its page in `docs/projects/`, that the page's opening quote names its
+kind of doc in bold, and that before its first `## ` heading it says it is one of those four kinds, never two. It
+doesn't compare the kind with the code, so a review checks that and the pictures.
 
 ## The sentence rules
 

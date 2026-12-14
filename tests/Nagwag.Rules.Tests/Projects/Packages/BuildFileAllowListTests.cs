@@ -1,0 +1,284 @@
+using static Nagwag.Rules.Tests.Projects.Packages.PackagesTests;
+
+namespace Nagwag.Rules.Tests.Projects.Packages;
+
+/// <summary>
+/// Holds each build file to the few elements, items, attributes and properties Nagwag's own files use, every project
+/// reference to one of our projects in src/ or tests/, and the repository to no committed binary.
+/// </summary>
+public sealed class BuildFileAllowListTests
+{
+    private const string Item = "ProjectReference";
+    private const string NotOurs = "is not a project in src/ or tests/";
+
+    private string _base = "";
+
+    /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
+    [SetUp]
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
+
+    /// <summary>Takes the planted tree away, when a test made one.</summary>
+    [TearDown]
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
+
+    /// <summary>Every element, item, attribute and property the allow-list holds, where it holds it, passes.</summary>
+    [Test]
+    public void EverythingTheAllowListHolds_Passes()
+    {
+        PlantAGoodTree();
+        Plant(BuildPropsPath, PropsFile(
+            """
+            <PropertyGroup>
+              <TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable>
+              <ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable>
+              <Authors>A</Authors><Company>C</Company><Copyright>(c)</Copyright>
+              <RepositoryUrl>u</RepositoryUrl><RepositoryType>git</RepositoryType>
+            </PropertyGroup>
+            """));
+        Plant(Project, ProjectFile(
+            """
+            <PropertyGroup>
+              <OutputType>Exe</OutputType><RootNamespace>Nagwag.A</RootNamespace>
+              <IsTestProject>false</IsTestProject><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+            </PropertyGroup>
+            <ItemGroup>
+              <projectreference include="../Nagwag.Web/Nagwag.Web.csproj" />
+              <Using Include="NUnit.Framework" /><InternalsVisibleTo Include="Nagwag.A.Tests" />
+              <None Update="Pictures\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+            </ItemGroup>
+            """));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>An element other than a property group or an item group is named, and not read further.</summary>
+    [Test]
+    [TestCase(Project, "<UsingTask TaskName=\"RemoveDuplicates\" Override=\"true\" AssemblyFile=\"x.dll\" />",
+        "UsingTask")]
+    [TestCase(Project, "<ItemDefinitionGroup><PackageReference PrivateAssets=\"all\" /></ItemDefinitionGroup>",
+        "ItemDefinitionGroup")]
+    [TestCase(PackageListPath,
+        "<Choose><When Condition=\"false\"><PropertyGroup><X>true</X></PropertyGroup></When></Choose>", "Choose")]
+    [TestCase(BuildPropsPath, "<ProjectExtensions><X /></ProjectExtensions>", "ProjectExtensions")]
+    public void AnElementOutsideTheAllowList_IsNamed(string path, string body, string element)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, body));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the element <{element}> is not allowed" }));
+    }
+
+    /// <summary>A root other than a Project, or a Project with any attribute but its SDK, is named.</summary>
+    [Test]
+    [TestCase("<Other />", "the element <Other> is not allowed")]
+    [TestCase("<Project ToolsVersion=\"15.0\" />", "the attribute ToolsVersion on <Project> is not allowed")]
+    [TestCase("<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\" />",
+        "the attribute xmlns on <Project> is not allowed")]
+    public void ARootOutsideTheAllowList_IsNamed(string text, string fault)
+    {
+        PlantAGoodTree();
+        Plant(BuildPropsPath, text);
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{BuildPropsPath}: {fault}" }));
+    }
+
+    /// <summary>A property the allow-list doesn't hold is named in any build file, whatever its case.</summary>
+    [Test]
+    [TestCase(Project, "PreBuildEvent")]
+    [TestCase(Project, "PostBuildEvent")]
+    [TestCase(Project, "CscToolPath")]
+    [TestCase(Project, "BaseIntermediateOutputPath")]
+    [TestCase(Project, "PackageVersion")]
+    [TestCase(BuildPropsPath, "prebuildevent")]
+    [TestCase(PackageListPath, "TreatWarningsAsErrors")]
+    public void APropertyOutsideTheAllowList_IsNamed(string path, string name)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, $"<PropertyGroup><{name}>x</{name}></PropertyGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
+    }
+
+    /// <summary>An item the allow-list doesn't hold in that file is named, and not read further.</summary>
+    [Test]
+    [TestCase(Project, "<Reference Include=\"lib/x.dll\" />", "Reference")]
+    [TestCase(Project, "<Reference Include=\"X\"><HintPath>lib/x.dll</HintPath></Reference>", "Reference")]
+    [TestCase(Project, "<Analyzer Include=\"x.dll\" />", "Analyzer")]
+    [TestCase(PackageListPath, "<GlobalPackageReference Include=\"NUnit\" Version=\"@(V)\" />",
+        "GlobalPackageReference")]
+    [TestCase(BuildPropsPath, "<ProjectReference Include=\"src/Nagwag.A/Nagwag.A.csproj\" />", Item)]
+    [TestCase(PackageListPath, "<projectreference Include=\"src/Nagwag.A/Nagwag.A.csproj\" />", "projectreference")]
+    public void AnItemOutsideTheAllowList_IsNamed(string path, string item, string name)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, $"<ItemGroup>{item}</ItemGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the item {name} is not allowed" }));
+    }
+
+    /// <summary>An attribute the allow-list doesn't hold on a group, an item or a property is named.</summary>
+    [Test]
+    [TestCase(Project, "<ItemGroup><PackageReference Include=\"Other\" PrivateAssets=\"all\" /></ItemGroup>",
+        "PrivateAssets", "PackageReference")]
+    [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"X\" /></ItemGroup>", "Label", "ItemGroup")]
+    [TestCase(Project, "<ItemGroup><Using Include=\"X\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
+    [TestCase(Project, "<ItemGroup><None Update=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
+    [TestCase(Project, "<ItemGroup><None Include=\"x\" /></ItemGroup>", "Include", "None")]
+    [TestCase(PackageListPath, "<ItemGroup><PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" /></ItemGroup>",
+        "Update", "PackageVersion")]
+    [TestCase(BuildPropsPath, "<PropertyGroup><Nullable Label=\"x\">enable</Nullable></PropertyGroup>", "Label",
+        "Nullable")]
+    public void AnAttributeOutsideTheAllowList_IsNamed(string path, string body, string attribute, string element)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, body));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"{path}: the attribute {attribute} on <{element}> is not allowed" }));
+    }
+
+    /// <summary>An element inside an item or a property is named, a version set as a child among them.</summary>
+    [Test]
+    [TestCase(Project,
+        "<ItemGroup><PackageReference Include=\"O\"><PrivateAssets>a</PrivateAssets></PackageReference></ItemGroup>",
+        "the item PackageReference holds the element <PrivateAssets>")]
+    [TestCase(Project, "<ItemGroup><PackageReference Include=\"O\"><Version>1</Version></PackageReference></ItemGroup>",
+        "the item PackageReference holds the element <Version>")]
+    [TestCase(Project, "<ItemGroup><Using Include=\"O\"><versionoverride>1</versionoverride></Using></ItemGroup>",
+        "the item Using holds the element <versionoverride>")]
+    [TestCase(PackageListPath,
+        "<ItemGroup><PackageVersion Include=\"NUnit\"><version>$(V)</version></PackageVersion></ItemGroup>",
+        "the item PackageVersion holds the element <version>")]
+    [TestCase(BuildPropsPath, "<PropertyGroup><Nullable><X /></Nullable></PropertyGroup>",
+        "the property Nullable holds the element <X>")]
+    public void AnElementInsideAnItemOrAProperty_IsNamed(string path, string body, string fault)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, body));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: {fault}" }));
+    }
+
+    /// <summary>A condition is named in every build file, not only in the list.</summary>
+    [Test]
+    [TestCase(Project, "<ItemGroup><PackageReference Include=\"O\" Condition=\"true\" /></ItemGroup>",
+        "PackageReference")]
+    [TestCase(BuildPropsPath, "<PropertyGroup><Nullable Condition=\"true\">enable</Nullable></PropertyGroup>",
+        "Nullable")]
+    public void AConditionOutsideTheList_IsNamed(string path, string body, string element)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, body));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a Condition on <{element}>" }));
+    }
+
+    /// <summary>A binary file is named wherever the walk finds it, whatever the case of its ending.</summary>
+    [Test]
+    [TestCase("lib/x.dll")]
+    [TestCase("tools/X.EXE")]
+    [TestCase("src/Nagwag.A/runtimes/libx.so")]
+    [TestCase("libx.Dylib")]
+    [TestCase("packages/X.1.0.0.nupkg")]
+    [TestCase("X.1.0.0.SNUPKG")]
+    [TestCase("src/Windows.winmd")]
+    public void ABinary_IsNamed(string path)
+    {
+        PlantAGoodTree();
+        Plant(path, "");
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: a binary file" }));
+    }
+
+    /// <summary>A file that only mentions a binary's ending, or a binary where the walk never goes, passes.</summary>
+    [Test]
+    [TestCase("docs/x.dll.md")]
+    [TestCase("src/Nagwag.A/dll.cs")]
+    [TestCase("src/Nagwag.A/bin/Debug/Nagwag.A.dll")]
+    [TestCase("src/Nagwag.A/obj/Nagwag.A.exe")]
+    public void AFileThatIsNoBinaryOrIsOutsideTheWalk_Passes(string path)
+    {
+        PlantAGoodTree();
+        Plant(path, "");
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>References from src/ to src/ and from tests/ to src/, by either slash, pass.</summary>
+    [Test]
+    public void AReferenceToOneOfOurProjects_Passes()
+    {
+        PlantAGoodTree();
+        Plant("src/Nagwag.B/Nagwag.B.csproj", References("..\\Nagwag.A\\Nagwag.A.csproj"));
+        Plant("tests/Nagwag.A.Tests/Nagwag.A.Tests.csproj",
+            References("..\\..\\src\\Nagwag.A\\Nagwag.A.csproj; ../../src/Nagwag.Web/Nagwag.Web.csproj"));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>A reference to a project the walk doesn't list in src/ or tests/ is named, part by part.</summary>
+    [Test]
+    [TestCase("../../../outside/Outside.csproj", "../../../outside/Outside.csproj")]
+    [TestCase("../Nagwag.Missing/Nagwag.Missing.csproj", "../Nagwag.Missing/Nagwag.Missing.csproj")]
+    [TestCase("../A/A.csproj;../../../o/O.csproj", "../../../o/O.csproj")]
+    [TestCase("../../docs/D/D.csproj", "../../docs/D/D.csproj")]
+    [TestCase("../nagwag.web/Nagwag.Web.csproj", "../nagwag.web/Nagwag.Web.csproj")]
+    public void AReferenceOutsideOurProjects_IsNamed(string include, string named)
+    {
+        PlantAGoodTree();
+        Plant("src/A/A.csproj", ProjectFile());
+        Plant("docs/D/D.csproj", ProjectFile());
+        Plant(Project, References(include));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{Project}: the {Item} {named} {NotOurs}" }));
+    }
+
+    /// <summary>A reference written in lower case is read like any other.</summary>
+    [Test]
+    public void AReferenceInLowerCase_IsNamed()
+    {
+        PlantAGoodTree();
+        Plant(Project, References("../../../o/O.csproj", "projectreference"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"{Project}: the projectreference ../../../o/O.csproj {NotOurs}" }));
+    }
+
+    /// <summary>A reference into another checkout below src/, which the walk skips, is named.</summary>
+    [Test]
+    public void AReferenceIntoAnotherCheckout_IsNamed()
+    {
+        PlantAGoodTree();
+        Directory.CreateDirectory(Path.Combine(_base, "src/Nagwag.Clone/.git"));
+        Plant("src/Nagwag.Clone/Nagwag.Clone.csproj", ProjectFile());
+        Plant(Project, References("../Nagwag.Clone/Nagwag.Clone.csproj"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"{Project}: the {Item} ../Nagwag.Clone/Nagwag.Clone.csproj {NotOurs}" }));
+    }
+
+    /// <summary>A reference that reads a property, an item or metadata, or holds a wildcard, is named unread.</summary>
+    [Test]
+    [TestCase("$(Root)/X.csproj")]
+    [TestCase("@(Projects)")]
+    [TestCase("%(Identity)")]
+    [TestCase("../*/A.csproj")]
+    [TestCase("../A/A?.csproj")]
+    public void AnUnreadableReference_IsNamed(string include)
+    {
+        PlantAGoodTree();
+        Plant(Project, References(include));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{Project}: the {Item} {include} can't be read" }));
+    }
+
+    /// <summary>A project whose one project reference, by this item name, includes this.</summary>
+    private static string References(string include, string item = Item) =>
+        ProjectFile($"<ItemGroup><{item} Include=\"{include}\" /></ItemGroup>");
+
+    /// <summary>Plants the good tree in this test's own folder.</summary>
+    private void PlantAGoodTree() => PackagesTests.PlantAGoodTree(_base);
+
+    /// <summary>Writes a file with this text, and its folder, into this test's own planted tree.</summary>
+    private void Plant(string relativePath, string text) => PackagesTests.Plant(_base, relativePath, text);
+}

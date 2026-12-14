@@ -7,7 +7,7 @@ namespace Nagwag.Rules.Tests;
 public static class RepositoryFiles
 {
     /// <summary>The file that marks the repository's root.</summary>
-    private const string SolutionFile = "Nagwag.slnx";
+    public const string SolutionFile = "Nagwag.slnx";
 
     /// <summary>The top folder that holds the projects we ship.</summary>
     public const string SourceFolder = "src";

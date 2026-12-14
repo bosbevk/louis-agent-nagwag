@@ -68,8 +68,8 @@ join this list when Louis picks what the app and the wall display show.
 - Knowledge about a thing sits on a type named for it, and the code asks that type instead of working it out:
   [the framework's ADR 0123][f0123].
 - A name shows its kind: a type is named for what it is, a method for what it does: [the framework's ADR 0126][f0126].
-- A project carries its namespace as its name. In this repository every project's name starts `Nagwag.`:
-  [the framework's ADR 0129][f0129].
+- A project carries its namespace as its name. In this repository every project's name starts `Nagwag.`, and
+  `ProjectNameTests`, in `tests/Nagwag.Rules.Tests`, holds it: [the framework's ADR 0129][f0129].
 - A program's settings are options with their defaults in `appsettings.json`, and a secret is never in the
   repository: [the framework's ADR 0139][f0139].
 
@@ -118,6 +118,8 @@ join this list when Louis picks what the app and the wall display show.
   and its health check can see it: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
+- Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
+  `LouisAgent.*` comes only from the framework's feed and the rest only from nuget.org: [record 0019][n0019].
 
 [f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
 [f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
@@ -176,3 +178,4 @@ join this list when Louis picks what the app and the wall display show.
 [n0016]: ../../docs/adr/0016-camera-captures-are-returned-by-reference.md
 [n0017]: ../../docs/adr/0017-the-camera-keeps-its-own-operating-state.md
 [n0018]: ../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
+[n0019]: ../../docs/adr/0019-one-package-list-its-sources-mapped.md

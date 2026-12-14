@@ -39,7 +39,8 @@ A step is one commit with its test, small enough for Louis to review in about te
   over is a finding to put before the code, with where the new part could go instead, never found after the test
   passes.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
-  paths in the same commit ([repo-map.md](../../rules/repo-map.md)).
+  paths in the same commit, and `ProgramsTests` fails when they stop matching
+  ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
   first. A missing one stops the step before any file changes, and is said with what would unblock it.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
@@ -113,8 +114,11 @@ suite".
   changed.
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, and `SolutionListsEveryProjectTests` that every project in `src/` and
-  `tests/` is in `Nagwag.slnx`. Two are checked by hand until NCL3, the rule tests, brings them: a project is named
-  for its namespace, and no package goes in without Louis's yes.
+  `tests/` is in `Nagwag.slnx` and every project it lists is one of them, and `ProjectNameTests` that a project is
+  named for its namespace and starts `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of
+  packages, by fixing which build files may exist and what each holds. No test can see Louis's yes for a new line on
+  that list, so a review finds it in the plan
+  ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Before you change a shared file, search for who reads it, and run their tests.

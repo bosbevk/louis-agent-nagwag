@@ -14,6 +14,8 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 AGENTS.md                      # Codex's pointer to docs/CLAUDE.md, the map and the design rules
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
+Directory.Packages.props       # the one list of every package at its version; a project names a package
+                               # with none, and a new line is a new package (record 0019)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
                                # today seven tools' names in DeviceTool, and the resources'
                                # names, a camera's picture, a device's health and the
@@ -138,7 +140,8 @@ film/                          # the product film's script, its pages and the sc
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
 .github/workflows/ci.yml       # the check on GitHub: the investigator's two hooks', the commit guard's
-                               # and the implementer hook's cases, restore, build, the unit tests and the
+                               # and the implementer hook's cases, no file tracked under bin/ or obj/,
+                               # restore, build, the unit tests and the
                                # service's integration tests, on each pull request and on main
 ```
 
@@ -149,5 +152,6 @@ Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagw
 its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
 none of them and nothing says so. That is why a step that adds, removes or renames
 a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
-step whenever a host program is added, removed or renamed"), and its review checks that every program's folder is
-named there and every folder named there exists.
+step whenever a host program is added, removed or renamed"), and `ProgramsTests` checks that every program's folder is
+named there and every folder named there exists, and that no other project in `src/` starts as a program but the
+docs' tool.

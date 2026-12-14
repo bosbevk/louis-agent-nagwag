@@ -125,7 +125,8 @@ public class ToolGateTests
         await _scenario.StartWatchingAsync();
         _scenario.Register.MarkDown(DevicePart.ThermalSensor, PartReason.NoResponse);
         var part = new PartNotOkHoles("thermal_sensor", "unavailable", "no_response");
-        var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), MessageText.Format(GateToolMessage.PartNotOk, part));
+        var reason = MessageText.Format(GateToolMessage.PartNotOk, part);
+        var refused = new PartsNotOkHoles(ThermalGetHotspots.Wire(), reason);
 
         var result = await CallAsync(ThermalGetHotspots);
 
@@ -192,8 +193,9 @@ public class ToolGateTests
         await _scenario.UntilAsync(Fault);
         var radar = new PartNotOkHoles("radar", "unavailable", "no_response");
         var heat = new PartNotOkHoles("heat_sensor", "unavailable", "bad_readings");
-        var both =
-            $"{MessageText.Format(GateToolMessage.PartNotOk, radar)}; {MessageText.Format(GateToolMessage.PartNotOk, heat)}";
+        var radarReason = MessageText.Format(GateToolMessage.PartNotOk, radar);
+        var heatReason = MessageText.Format(GateToolMessage.PartNotOk, heat);
+        var both = $"{radarReason}; {heatReason}";
         var refused = new PartsNotOkHoles(MotionGetPresence.Wire(), both);
 
         var result = await CallAsync(MotionGetPresence);

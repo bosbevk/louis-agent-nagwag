@@ -75,8 +75,8 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Can the model pass a device's limit? | A limit read from the call's arguments instead of the device's own code ([record 0004][n0004]) |
 | Can it reach the siren, a relay or the armed state? | Such a change with no boundary review on the same push, or the brain switching the siren ([records 0010][n0010], [0014][n0014], the hard stops) |
 | Is a key, a token or a password in it? | A device's key or the feed's token in a file in the repository ([record 0008][n0008]) |
-| Does it add, remove or rename a program? | `hosts.md`'s paths not changed in the same commit ([repo-map.md](../../rules/repo-map.md)) |
-| Does it take the framework as released packages only? | A framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |
+| Does it add, remove or rename a program? | `hosts.md`'s paths not changed in the same commit, which `ProgramsTests` fails on ([repo-map.md](../../rules/repo-map.md)) |
+| Does it take packages only from the one list, and the framework as released packages only? | A new line in `Directory.Packages.props` with no yes from Louis in the plan, which `PackagesTests` can't see ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)); a framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |
 | Does it sit in the right place? | A product named in a pack, a pack that leans on a pack ([the framework's ADR 0027][f0027]) |
 | Does the repo or a maintained package already hold a part it builds? | A second parser, a hand-made retry ([the framework's ADR 0030][f0030]) |
 | Is a design choice in it one Louis picked? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |

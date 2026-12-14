@@ -1465,7 +1465,9 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
+`appsettings.json` holds eight sections: `Logging`, .NET's own, and one for each of the seven options types, each
+setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. The first three are
+told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
 camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
 as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
@@ -1473,7 +1475,8 @@ leaves out 0 or reaches past it stops the program, as does any other key under `
 as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
 watches, written empty because it has no default, so a camera started with no area stops at once.
 `appsettings.Development.json` holds only the
-area a run from Rider uses, `front-yard`. `launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+area a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`,
+so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7

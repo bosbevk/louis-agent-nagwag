@@ -53,7 +53,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
-  `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Then it
+  `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Before the
+  restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
   sockets. It doesn't replace the full suite run by hand before a pull request.
@@ -66,10 +67,7 @@ each one or says it stays by hand. A step that brings a test for one takes it of
 
 - A namespace is its folder, and dependencies run one way (`csharp.md`).
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
-- No C# line over 120, except one long only for a web address (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
-- `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
-- A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
   could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 
@@ -81,6 +79,25 @@ each one or says it stays by hand. A step that brings a test for one takes it of
   [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
 - **A rule test that fails means the change broke a rule.** Fix the change, not the test. Never add a file to a
   ratchet list to get green (*Keep the rule tests green*).
+- **One list of packages.** `PackagesTests`, in `tests/Nagwag.Rules.Tests`, holds `Directory.Packages.props` as the
+  one list of every package Nagwag takes, each from the feed `nuget.config` maps it to
+  ([decision record 0019](../../docs/adr/0019-one-package-list-its-sources-mapped.md)). A new line on the list
+  restores cleanly, so no test can see whether Louis said yes to it: a review that sees the list gain a line looks
+  for his yes in the plan. What the test holds is that the list can't be gone around from inside the repository. It
+  fixes which build files may exist and what each may hold, and in `nuget.config` each feed's exact address and the
+  framework feed's sign-in, since NuGet hands a sign-in to a feed by its name and an address could be a folder. So
+  each build file holds only the elements, items and properties Nagwag's own files use, each item with only its own
+  attributes, which leaves no target, no file brought in and no library referenced by its path. No build file
+  carries a condition, and the list has no line whose package or version reads a property. Every project reference
+  points at a project the test's own walk finds in `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds
+  every project `Nagwag.slnx` lists to the same, since a restore of the solution reads each one. Every project is a
+  C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file. No binary is committed,
+  and no `global.json` exists until a plan brings one. The walk skips `bin` and `obj` as build output, so a file
+  tracked there, which MSBuild imports from `obj`, is refused by CI's own step before the restore. Some ways stay
+  outside the repository, and so outside the test: the machine's and the user's own NuGet settings, whose sources
+  and mappings the two `<clear />`s in `nuget.config` remove, the command line, environment variables, a
+  `Directory.Build.rsp` in a folder above the repository, and a package already in the machine's cache, which a
+  restore takes without asking its feed.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
