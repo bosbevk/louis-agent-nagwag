@@ -75,19 +75,26 @@ when any picture was stale or couldn't be drawn, and 0 otherwise. So a clean che
 ## Configuration
 
 It has no settings. Restoring it needs the framework's feed, which the repository's `nuget.config` names beside
-nuget.org. GitHub's feed takes only a personal account and a classic personal access token, so each developer sets two
+nuget.org. That file also maps each package to its one feed: a `LouisAgent.*` package is fetched only from the
+framework's feed, and every other package only from nuget.org, so a package of the same name on nuget.org is never
+taken in its place ([decision record 0019](../adr/0019-one-package-list-its-sources-mapped.md)).
+
+GitHub's feed takes only a personal account and a classic personal access token, so each developer sets two
 environment variables of their own before the first restore, and neither is ever in the repository.
 `GITHUB_PACKAGES_USERNAME` is your GitHub account's name. `GITHUB_PACKAGES_TOKEN` is a classic token with at least
 the `read:packages` scope, made under GitHub's *Settings*, *Developer settings*, by an account that can read the
-framework's packages. On Windows, `setx` sets each one for every new terminal and for Rider after a restart. The
-project takes `LouisAgent.Abstractions` `0.2.0`, for `MessageText`, and the two drawing packages at `0.2.0`.
+framework's packages. On Windows, `setx` sets each one for every new terminal and for Rider after a restart.
 GitHub's own page is [Working with the NuGet registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
+
+The project takes `LouisAgent.Abstractions`, for `MessageText`, and the two drawing packages, all three at `0.2.0`.
+Its project file names them with no version: each version sits on its line of the repository's one package list,
+`Directory.Packages.props`, and changes only there (decision record 0019).
 
 ## Extending it
 
 A new kind of picture, a new icon or a new layout is the framework's work: it is added in louis-agent's drawing
-packages, released as a new version, and that version is referenced here (decision record 0015). A version moves only
-to one already on the feed.
+packages, released as a new version, and that version is then set on its line of `Directory.Packages.props`
+(decision records 0015 and 0019). A version moves only to one already on the feed.
 
 ## Tests
 
@@ -105,7 +112,8 @@ framework's feed hasn't been tried yet. What comes next is in [the work log](../
 
 [`/draw-a-diagram`](../../.claude/skills/draw-a-diagram/SKILL.md), how a picture is drawn, its kinds and which pictures each doc shows;
 [decision record 0015](../adr/0015-the-framework-only-as-released-packages.md), the framework only as released
-packages; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects.
+packages; [decision record 0019](../adr/0019-one-package-list-its-sources-mapped.md), one package list, its sources
+mapped; [the building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)

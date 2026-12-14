@@ -14,6 +14,8 @@ CLAUDE.md                      # one line that brings in docs/CLAUDE.md
 AGENTS.md                      # Codex's pointer to docs/CLAUDE.md, the map and the design rules
 Nagwag.slnx                    # the solution: the projects of src/ and tests/, the docs and Claude's files
 Directory.Build.props          # the build defaults every project shares (.NET 11)
+Directory.Packages.props       # the one list of every package at its version; a project names a package
+                               # with none, and a new line is a new package (record 0019)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
                                # today seven tools' names in DeviceTool, and the resources'
                                # names, a camera's picture, a device's health and the

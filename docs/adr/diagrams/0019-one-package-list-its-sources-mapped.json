@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "0019 at a glance",
+  "caption": "Every package Nagwag uses is one line of Directory.Packages.props, and each comes from one named feed.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "One package list, its sources mapped",
+            "look": "highlight",
+            "text": "Accepted, 14 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "box",
+            "title": "One list",
+            "text": "Versions only in Directory.Packages.props, overrides off."
+          },
+          {
+            "id": "c1",
+            "icon": "checks",
+            "title": "A new line, Louis's yes",
+            "text": "Found by a review; PackagesTests closes the ways around."
+          },
+          {
+            "id": "c2",
+            "icon": "tag",
+            "title": "One feed each",
+            "text": "LouisAgent.* from the framework's feed, the rest from nuget.org."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c0" },
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" }
+    ]
+  }
+}

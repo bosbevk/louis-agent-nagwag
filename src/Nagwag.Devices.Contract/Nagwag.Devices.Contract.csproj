@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="LouisAgent.Choices" Version="0.3.0" />
+    <PackageReference Include="LouisAgent.Choices" />
   </ItemGroup>
 
 </Project>

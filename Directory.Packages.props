@@ -1,0 +1,33 @@
+<Project>
+
+  <!-- The one list of every package Nagwag uses, each at its one version. A project names a package with no version,
+       and NuGet's restore refuses a package that isn't here or a version set anywhere else. So a version changes only
+       on its line here, and a new line is a new package, which needs Louis's yes first. Why, and where each package
+       comes from, is decision record 0019: docs/adr/0019-one-package-list-its-sources-mapped.md -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+  </PropertyGroup>
+
+  <!-- The framework's packages, restored only from its own feed, as nuget.config maps them. -->
+  <ItemGroup>
+    <PackageVersion Include="LouisAgent.Abstractions" Version="0.2.0" />
+    <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.1.0" />
+    <PackageVersion Include="LouisAgent.Choices" Version="0.3.0" />
+    <PackageVersion Include="LouisAgent.Diagrams" Version="0.2.0" />
+    <PackageVersion Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
+  </ItemGroup>
+
+  <!-- Everything else, restored only from nuget.org. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <PackageVersion Include="NUnit" Version="4.3.2" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
+  </ItemGroup>
+
+</Project>
