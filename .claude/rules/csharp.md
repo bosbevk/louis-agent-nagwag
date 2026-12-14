@@ -133,8 +133,8 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
 - **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
   `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
-- **Namespace = folder path, and dependencies run one way.** The framework's `ArchitectureTests` holds it there;
-  here it is checked by hand in each review until NCL3, the rule tests, brings it.
+- **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
+  holds the namespace half in src/ and tests/; the other half is checked by hand until step 3 of NCL3.2.2.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 
