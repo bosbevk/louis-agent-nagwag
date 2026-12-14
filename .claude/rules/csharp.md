@@ -131,6 +131,8 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 - **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
   change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
+- **One top-level type to a file**; a nested type is part of its outer one. `OneTypePerFileTests`, in
+  `tests/Nagwag.Rules.Tests`, holds it.
 - **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
   `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
