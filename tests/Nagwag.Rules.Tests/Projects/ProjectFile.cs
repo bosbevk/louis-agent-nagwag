@@ -33,6 +33,10 @@ public sealed class ProjectFile
     public static IEnumerable<ProjectFile> ReadAll(string root) =>
         RepositoryFiles.EnumerateFiles(root, "*.csproj").Select(Read);
 
+    /// <summary>The project's RootNamespace, or null when it sets none.</summary>
+    public string? RootNamespace =>
+        _project.Descendants("RootNamespace").Select(element => element.Value.Trim()).FirstOrDefault();
+
     /// <summary>The names of the packages the project takes.</summary>
     public IEnumerable<string> PackageNames() =>
         _project.Descendants("PackageReference").Select(element => (string?)element.Attribute("Include") ?? "");

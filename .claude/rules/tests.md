@@ -68,7 +68,7 @@ each one or says it stays by hand. A step that brings a test for one takes it of
 - One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
 - A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
 - `hosts.md`'s paths are exactly the five programs, and a program's `appsettings.json` names every key (`hosts.md`).
-- A project is named for its namespace, a new one has its design doc, and no package goes in without Louis's yes.
+- A new project has its design doc, and no package goes in without Louis's yes.
 - These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
   could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
 
