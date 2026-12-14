@@ -9,14 +9,11 @@ public sealed class SolutionListsEveryProjectTests
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>Every project in the repository's src/ and tests/ is in Nagwag.slnx.</summary>
     [Test]
@@ -92,9 +89,9 @@ public sealed class SolutionListsEveryProjectTests
     {
         var listed = ListedProjects(root).ToHashSet();
 
-        return ProjectFiles.ReadAll(Path.Combine(root, "src"))
-            .Concat(ProjectFiles.ReadAll(Path.Combine(root, "tests")))
-            .Select(project => Relative(root, project.FullPath))
+        return ProjectFile.ReadAll(Path.Combine(root, RepositoryFiles.SourceFolder))
+            .Concat(ProjectFile.ReadAll(Path.Combine(root, RepositoryFiles.TestsFolder)))
+            .Select(project => RepositoryFiles.PathFromRoot(root, project.FullPath))
             .Where(path => !listed.Contains(path))
             .Select(path => $"{path} (not in Nagwag.slnx)")
             .Order().ToList();
@@ -105,9 +102,6 @@ public sealed class SolutionListsEveryProjectTests
         XDocument.Load(Path.Combine(root, "Nagwag.slnx")).Descendants("Project")
             .Select(project => ((string?)project.Attribute("Path") ?? "").Replace('\\', '/'))
             .ToList();
-
-    /// <summary>A path from the root, with forward slashes.</summary>
-    private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
     /// <summary>Writes an empty project file, and its folder, into the planted tree.</summary>
     private void PlantProject(string relativePath)

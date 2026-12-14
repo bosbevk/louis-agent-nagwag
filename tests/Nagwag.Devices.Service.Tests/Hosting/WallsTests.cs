@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using Nagwag.Devices.Service.Hosting;
 
-namespace Nagwag.Devices.Service.Tests;
+namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
 /// The walls around what the service lets its tests see: its insides are open to its two test projects and to

@@ -12,14 +12,11 @@ public sealed class InstructionFileSizeTests
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>No instruction file in the repository is over the limit; a failure names each and its count.</summary>
     [Test]
@@ -36,7 +33,7 @@ public sealed class InstructionFileSizeTests
     {
         string root = RepositoryFiles.FindRoot();
 
-        var read = FindInstructionFiles(root).Select(file => Relative(root, file)).ToList();
+        var read = FindInstructionFiles(root).Select(file => RepositoryFiles.PathFromRoot(root, file)).ToList();
 
         Assert.Multiple(() =>
         {
@@ -63,7 +60,7 @@ public sealed class InstructionFileSizeTests
     /// <summary>Each instruction file over the limit, as its path from the root and its count of lines.</summary>
     private static List<string> FindOverLimit(string root) =>
         FindInstructionFiles(root)
-            .Select(file => (File: Relative(root, file), Lines: File.ReadAllLines(file).Length))
+            .Select(file => (File: RepositoryFiles.PathFromRoot(root, file), Lines: File.ReadAllLines(file).Length))
             .Where(counted => counted.Lines > Limit)
             .OrderBy(counted => counted.File, StringComparer.Ordinal)
             .Select(counted => $"{counted.File} ({counted.Lines} lines)")
@@ -74,15 +71,11 @@ public sealed class InstructionFileSizeTests
     {
         var claudeFiles = RepositoryFiles.EnumerateFiles(root, "CLAUDE.md");
         var rulesFiles = RepositoryFiles.EnumerateFiles(root, "*.md")
-            .Where(file => Relative(root, file).Split('/') is [".claude", "rules", _]);
+            .Where(file => RepositoryFiles.PathFromRoot(root, file).Split('/') is [".claude", "rules", _]);
         var skillFiles = RepositoryFiles.EnumerateFiles(root, "SKILL.md")
-            .Where(file => Relative(root, file).Split('/') is [".claude", "skills", _, _]);
+            .Where(file => RepositoryFiles.PathFromRoot(root, file).Split('/') is [".claude", "skills", _, _]);
         return claudeFiles.Concat(rulesFiles).Concat(skillFiles);
     }
-
-    /// <summary>The file's path from the root, with forward slashes on every platform.</summary>
-    private static string Relative(string root, string file) =>
-        Path.GetRelativePath(root, file).Replace('\\', '/');
 
     /// <summary>Writes a file of this many lines at this path inside the planted tree.</summary>
     private void Plant(string path, int lines)

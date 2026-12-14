@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Nagwag.Rules.Tests.Docs;
@@ -8,7 +7,7 @@ namespace Nagwag.Rules.Tests.Docs;
 /// applies, it ends in an example and its references, both tables of skills list it, and the solution lists every
 /// file of its folder. Each rule is proved on a planted tree that breaks only it.
 /// </summary>
-public sealed partial class SkillFilesTests
+public sealed class SkillFilesTests
 {
     private const string SkillFile = "SKILL.md";
     private const string TestsFile = "tests.md";
@@ -19,14 +18,11 @@ public sealed partial class SkillFilesTests
 
     /// <summary>Chooses the folder a test may plant its tree in.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>The check reads the repository's skills, so no rule below can pass by reading nothing.</summary>
     [Test]
@@ -101,6 +97,25 @@ public sealed partial class SkillFilesTests
 
         Assert.That(FindNamesThatDiffer(_base), Is.EqualTo(new[] { "alpha (name is 'other')" }));
     }
+
+    /// <summary>A skill whose front matter repeats a key is named with that key, not left to throw.</summary>
+    [Test]
+    public void ARepeatedFrontMatterKey_IsNamedWithTheSkillAndTheKey()
+    {
+        PlantTree("alpha");
+        Plant(".claude/skills/alpha/SKILL.md", "---\nname: alpha\nname: alpha\ndescription: Does a thing.\n---\n");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FindRepeatedFrontMatterKeys(_base), Is.EqualTo(new[] { "alpha (repeats 'name')" }));
+            Assert.That(FindNamesThatDiffer(_base), Is.Empty);
+        });
+    }
+
+    /// <summary>Every skill's front matter says each key once.</summary>
+    [Test]
+    public void EverySkill_SaysEachFrontMatterKeyOnce() =>
+        Assert.That(FindRepeatedFrontMatterKeys(RepositoryFiles.FindRoot()), Is.Empty);
 
     /// <summary>A skill with an empty description is named.</summary>
     [Test]
@@ -197,6 +212,7 @@ public sealed partial class SkillFilesTests
     [
         .. FindFoldersWithoutSkillFile(root),
         .. FindNamesThatDiffer(root),
+        .. FindRepeatedFrontMatterKeys(root),
         .. FindEmptyDescriptions(root),
         .. FindMissingSections(root),
         .. FindFoldersWithoutTestsFile(root),
@@ -216,6 +232,14 @@ public sealed partial class SkillFilesTests
                 Said: ReadFrontMatter(SkillPath(root, name, SkillFile)).GetValueOrDefault("name", "")))
             .Where(skill => skill.Said != skill.Name)
             .Select(skill => $"{skill.Name} (name is '{skill.Said}')")
+            .ToList();
+
+    /// <summary>The skills whose front matter repeats a key, each with the key it repeats.</summary>
+    private static List<string> FindRepeatedFrontMatterKeys(string root) =>
+        FindSkillsWithFile(root)
+            .SelectMany(name => ReadFrontMatterPairs(SkillPath(root, name, SkillFile))
+                .GroupBy(pair => pair.Key).Where(key => key.Count() > 1)
+                .Select(key => $"{name} (repeats '{key.Key}')"))
             .ToList();
 
     /// <summary>The skills whose front matter has no description, or an empty one.</summary>
@@ -254,7 +278,7 @@ public sealed partial class SkillFilesTests
                 folder => folder.Elements("File").Select(file => (string)file.Attribute("Path")!).ToHashSet());
         return FindSkills(root)
             .SelectMany(name => RepositoryFiles.EnumerateFiles(Path.Combine(root, ".claude", "skills", name), "*")
-                .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+                .Select(file => RepositoryFiles.PathFromRoot(root, file))
                 .Where(file => !listed.GetValueOrDefault($"/.claude/skills/{name}/", []).Contains(file)))
             .Order(StringComparer.Ordinal)
             .Select(file => $"{file} (not in Nagwag.slnx)")
@@ -262,17 +286,26 @@ public sealed partial class SkillFilesTests
     }
 
     /// <summary>
-    /// What a skill says about itself: the lines between its two --- marks, as name and value; empty when the file
+    /// What a skill says about itself: its front matter as name and value, the first of a repeated name kept, since
+    /// the repeat is named by its own rule.
+    /// </summary>
+    private static Dictionary<string, string> ReadFrontMatter(string skillFile) =>
+        ReadFrontMatterPairs(skillFile).GroupBy(pair => pair.Key)
+            .ToDictionary(key => key.Key, key => key.First().Value);
+
+    /// <summary>
+    /// The lines between a skill's two --- marks, one name and value each in the order written; empty when the file
     /// does not begin with such a block.
     /// </summary>
-    private static Dictionary<string, string> ReadFrontMatter(string skillFile)
+    private static List<(string Key, string Value)> ReadFrontMatterPairs(string skillFile)
     {
         string[] lines = File.ReadAllLines(skillFile);
         if (lines.Length == 0 || lines[0].Trim() != "---") return [];
 
         return lines.Skip(1).TakeWhile(line => line.Trim() != "---")
             .Where(line => line.Contains(':') && !char.IsWhiteSpace(line[0]))
-            .ToDictionary(line => line[..line.IndexOf(':')].Trim(), line => line[(line.IndexOf(':') + 1)..].Trim());
+            .Select(line => (line[..line.IndexOf(':')].Trim(), line[(line.IndexOf(':') + 1)..].Trim()))
+            .ToList();
     }
 
     /// <summary>
@@ -285,12 +318,10 @@ public sealed partial class SkillFilesTests
         int start = Array.IndexOf(lines, heading);
         if (start < 0) return [$"{doc}: no '{heading}' section"];
 
-        var cell = slashed ? SlashedCell() : PlainCell();
         var named = lines.Skip(start + 1).TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal))
             .Where(line => line.StartsWith('|'))
-            .SelectMany(line => line.Split('|').Select(text => cell.Match(text.Trim())))
-            .Where(match => match.Success)
-            .Select(match => match.Groups[1].Value)
+            .SelectMany(line => line.Split('|').Select(text => SkillNameIn(text.Trim(), slashed)))
+            .OfType<string>()
             .ToList();
         var skills = FindSkills(root);
         return skills.Except(named).Select(name => $"{doc}: no row for '{name}'")
@@ -298,13 +329,19 @@ public sealed partial class SkillFilesTests
             .ToList();
     }
 
-    /// <summary>A table cell that is only a skill's command, as docs/CLAUDE.md writes it.</summary>
-    [GeneratedRegex("^`/([a-z-]+)`$")]
-    private static partial Regex SlashedCell();
+    /// <summary>
+    /// The skill a table cell names when the cell is only that name in backticks, with a leading slash where the
+    /// doc writes the command; otherwise nothing. A skill's name is lowercase letters and hyphens.
+    /// </summary>
+    private static string? SkillNameIn(string cell, bool slashed)
+    {
+        string opening = slashed ? "`/" : "`";
+        if (cell.Length <= opening.Length + 1) return null;
+        if (!cell.StartsWith(opening, StringComparison.Ordinal) || !cell.EndsWith('`')) return null;
 
-    /// <summary>A table cell that is only a skill's name, as .claude/README.md writes it.</summary>
-    [GeneratedRegex("^`([a-z-]+)`$")]
-    private static partial Regex PlainCell();
+        string name = cell[opening.Length..^1];
+        return name.All(letter => letter is >= 'a' and <= 'z' or '-') ? name : null;
+    }
 
     /// <summary>Plants a repository for these skills: each whole, listed in both docs and in the solution.</summary>
     private void PlantTree(params string[] names)
@@ -322,27 +359,47 @@ public sealed partial class SkillFilesTests
 
     /// <summary>A skill's text, with the front matter given and each closing heading unless left out.</summary>
     private static string SkillText(string name, string description, bool withExample = true,
-        bool withReferences = true) =>
-        $"---\nname: {name}\ndescription: {description}\n---\n\n# Skill\n\n" +
-        (withExample ? $"{ExampleHeading}\n\nAn example.\n\n" : "") +
-        (withReferences ? $"{ReferencesHeading}\n\n- A source\n" : "");
+        bool withReferences = true)
+    {
+        string example = withExample ? $"{ExampleHeading}\n\nAn example.\n\n" : "";
+        string references = withReferences ? $"{ReferencesHeading}\n\n- A source\n" : "";
+
+        return $"---\nname: {name}\ndescription: {description}\n---\n\n# Skill\n\n{example}{references}";
+    }
 
     /// <summary>A docs/CLAUDE.md with a Skills table that has a row for each name, and a section after it.</summary>
-    private static string ClaudeMdText(params string[] names) =>
-        "# Guide\n\n## Skills\n\n| Group | Job | Skill |\n|---|---|---|\n" +
-        string.Concat(names.Select(name => $"| Build | A job | `/{name}` |\n")) + "\n## After\n\n`/mcp`\n";
+    private static string ClaudeMdText(params string[] names)
+    {
+        string rows = string.Concat(names.Select(name => $"| Build | A job | `/{name}` |\n"));
+
+        return $"# Guide\n\n## Skills\n\n| Group | Job | Skill |\n|---|---|---|\n{rows}\n## After\n\n`/mcp`\n";
+    }
 
     /// <summary>A .claude/README.md with a table of skills that has a row for each name.</summary>
-    private static string ReadmeText(params string[] names) =>
-        "# Claude\n\n## The skills\n\n| Group | Skill | Its job |\n|---|---|---|\n" +
-        string.Concat(names.Select(name => $"| Build | `{name}` | A job |\n"));
+    private static string ReadmeText(params string[] names)
+    {
+        string rows = string.Concat(names.Select(name => $"| Build | `{name}` | A job |\n"));
+
+        return $"# Claude\n\n## The skills\n\n| Group | Skill | Its job |\n|---|---|---|\n{rows}";
+    }
 
     /// <summary>A Nagwag.slnx that lists SKILL.md and tests.md under each name's folder.</summary>
-    private static string SolutionText(params string[] names) =>
-        "<Solution>\n" + string.Concat(names.Select(name =>
-            $"  <Folder Name=\"/.claude/skills/{name}/\">\n" +
-            $"    <File Path=\".claude/skills/{name}/{SkillFile}\" />\n" +
-            $"    <File Path=\".claude/skills/{name}/{TestsFile}\" />\n  </Folder>\n")) + "</Solution>\n";
+    private static string SolutionText(params string[] names)
+    {
+        string folders = string.Concat(names.Select(SolutionFolder));
+
+        return $"<Solution>\n{folders}</Solution>\n";
+    }
+
+    /// <summary>The solution's folder for one skill, with its two files, ending in a line break.</summary>
+    private static string SolutionFolder(string name) =>
+        $"""
+         <Folder Name="/.claude/skills/{name}/">
+           <File Path=".claude/skills/{name}/{SkillFile}" />
+           <File Path=".claude/skills/{name}/{TestsFile}" />
+         </Folder>
+
+         """;
 
     /// <summary>Writes a file at this path, from the planted repository's root.</summary>
     private void Plant(string path, string text)

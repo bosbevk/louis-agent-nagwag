@@ -13,14 +13,11 @@ public sealed class FileSizeTests
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>No C# file in the repository is over its limit; a failure names each with its count.</summary>
     [Test]
@@ -37,12 +34,16 @@ public sealed class FileSizeTests
     {
         string root = RepositoryFiles.FindRoot();
 
-        var read = FindSizedFiles(root).Select(sized => Relative(root, sized.File)).ToList();
+        var read = FindSizedFiles(root).Select(sized => RepositoryFiles.PathFromRoot(root, sized.File)).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(read.Count(file => file.StartsWith("src/")), Is.GreaterThan(100));
-            Assert.That(read.Count(file => file.StartsWith("tests/")), Is.GreaterThan(100));
+            Assert.That(
+                read.Count(file => file.StartsWith($"{RepositoryFiles.SourceFolder}/", StringComparison.Ordinal)),
+                Is.GreaterThan(100));
+            Assert.That(
+                read.Count(file => file.StartsWith($"{RepositoryFiles.TestsFolder}/", StringComparison.Ordinal)),
+                Is.GreaterThan(100));
         });
     }
 
@@ -50,10 +51,10 @@ public sealed class FileSizeTests
     [Test]
     public void AFileOneLineOver_IsNamedWithItsCount()
     {
-        Plant(Path.Combine("src", "A", "AtLimit.cs"), SourceLimit);
-        Plant(Path.Combine("src", "A", "Over.cs"), SourceLimit + 1);
-        Plant(Path.Combine("tests", "A.Tests", "AtLimit.cs"), TestLimit);
-        Plant(Path.Combine("tests", "A.Tests", "Over.cs"), TestLimit + 1);
+        Plant(Path.Combine(RepositoryFiles.SourceFolder, "A", "AtLimit.cs"), SourceLimit);
+        Plant(Path.Combine(RepositoryFiles.SourceFolder, "A", "Over.cs"), SourceLimit + 1);
+        Plant(Path.Combine(RepositoryFiles.TestsFolder, "A.Tests", "AtLimit.cs"), TestLimit);
+        Plant(Path.Combine(RepositoryFiles.TestsFolder, "A.Tests", "Over.cs"), TestLimit + 1);
 
         var over = FindOverLimit(_base);
 
@@ -69,8 +70,9 @@ public sealed class FileSizeTests
     [Test]
     public void ACommentOrBlankLine_IsNotCountedTowardTheLimit()
     {
-        Plant(Path.Combine("src", "A", "Padded.cs"), SourceLimit, extra: ["", "// a note", "/// a summary"]);
-        Plant(Path.Combine("src", "A", "Big.cs"), TestLimit);
+        Plant(Path.Combine(RepositoryFiles.SourceFolder, "A", "Padded.cs"), SourceLimit,
+            extra: ["", "// a note", "/// a summary"]);
+        Plant(Path.Combine(RepositoryFiles.SourceFolder, "A", "Big.cs"), TestLimit);
 
         var over = FindOverLimit(_base);
 
@@ -80,7 +82,8 @@ public sealed class FileSizeTests
     /// <summary>Each C# file over its limit, as its path from the root, its count and its limit.</summary>
     private static List<string> FindOverLimit(string root) =>
         FindSizedFiles(root)
-            .Select(sized => (File: Relative(root, sized.File), sized.Limit, Lines: CountLines(sized.File)))
+            .Select(sized => (File: RepositoryFiles.PathFromRoot(root, sized.File), sized.Limit,
+                Lines: CountLines(sized.File)))
             .Where(counted => counted.Lines > counted.Limit)
             .OrderBy(counted => counted.File, StringComparer.Ordinal)
             .Select(counted => $"{counted.File} ({counted.Lines} lines of code, at most {counted.Limit})")
@@ -92,13 +95,9 @@ public sealed class FileSizeTests
     /// <summary>Every C# file under src/ with the source limit and under tests/ with the test limit.</summary>
     private static IEnumerable<(string File, int Limit)> FindSizedFiles(string root) =>
         RepositoryFiles.EnumerateFiles(root, "*.cs")
-            .Select(file => (File: file, Folder: Relative(root, file).Split('/')[0]))
-            .Where(found => found.Folder is "src" or "tests")
-            .Select(found => (found.File, found.Folder == "src" ? SourceLimit : TestLimit));
-
-    /// <summary>The file's path from the root, with forward slashes on every platform.</summary>
-    private static string Relative(string root, string file) =>
-        Path.GetRelativePath(root, file).Replace('\\', '/');
+            .Select(file => (File: file, Folder: RepositoryFiles.PathFromRoot(root, file).Split('/')[0]))
+            .Where(found => found.Folder is RepositoryFiles.SourceFolder or RepositoryFiles.TestsFolder)
+            .Select(found => (found.File, found.Folder == RepositoryFiles.SourceFolder ? SourceLimit : TestLimit));
 
     /// <summary>Writes a C# file of this many code lines and any extra lines into the planted tree.</summary>
     private void Plant(string path, int codeLines, string[]? extra = null)

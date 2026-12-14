@@ -6,14 +6,15 @@ namespace Nagwag.Rules.Tests.Projects;
 /// One project file read as XML: the packages it takes, the projects it references as full paths, and whether it
 /// says it is not a test project. Nothing is built or restored, so a planted file reads like a real one.
 /// </summary>
-public sealed class ProjectFiles
+public sealed class ProjectFile
 {
     /// <summary>The package a project takes to be found and run as a test project.</summary>
     private const string TestSdk = "Microsoft.NET.Test.Sdk";
 
     private readonly XElement _project;
 
-    private ProjectFiles(string fullPath, XElement project)
+    /// <summary>Keeps the path and the parsed project; read one through <c>Read</c>.</summary>
+    private ProjectFile(string fullPath, XElement project)
     {
         FullPath = fullPath;
         _project = project;
@@ -26,10 +27,10 @@ public sealed class ProjectFiles
     public string Folder => Path.GetDirectoryName(FullPath)!;
 
     /// <summary>Reads the project file at this path.</summary>
-    public static ProjectFiles Read(string fullPath) => new(fullPath, XDocument.Load(fullPath).Root!);
+    public static ProjectFile Read(string fullPath) => new(fullPath, XDocument.Load(fullPath).Root!);
 
     /// <summary>Reads every project file below the root, in a walk that leaves out build output.</summary>
-    public static IEnumerable<ProjectFiles> ReadAll(string root) =>
+    public static IEnumerable<ProjectFile> ReadAll(string root) =>
         RepositoryFiles.EnumerateFiles(root, "*.csproj").Select(Read);
 
     /// <summary>The names of the packages the project takes.</summary>

@@ -13,14 +13,11 @@ public sealed class TestProjectReferenceTests
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>No test project in the repository references another test project.</summary>
     [Test]
@@ -147,8 +144,8 @@ public sealed class TestProjectReferenceTests
     }
 
     /// <summary>The test projects and support projects under tests/, read.</summary>
-    private static IEnumerable<ProjectFiles> ReadTestsFolder(string root) =>
-        ProjectFiles.ReadAll(Path.Combine(root, "tests"));
+    private static IEnumerable<ProjectFile> ReadTestsFolder(string root) =>
+        ProjectFile.ReadAll(Path.Combine(root, RepositoryFiles.TestsFolder));
 
     /// <summary>Each test project that references a test project, as "project references project".</summary>
     private static List<string> FindTestProjectsReferencingTestProjects(string root)
@@ -158,33 +155,42 @@ public sealed class TestProjectReferenceTests
 
         return testProjects
             .SelectMany(project => project.ReferencedPaths().Where(testPaths.Contains)
-                .Select(target => $"{Relative(root, project.FullPath)} references {Relative(root, target)}"))
+                .Select(target => DescribeReference(root, project, target)))
             .Order().ToList();
+    }
+
+    /// <summary>One reference as "project references project", both as paths from the root.</summary>
+    private static string DescribeReference(string root, ProjectFile project, string target)
+    {
+        string from = RepositoryFiles.PathFromRoot(root, project.FullPath);
+        string to = RepositoryFiles.PathFromRoot(root, target);
+
+        return $"{from} references {to}";
     }
 
     /// <summary>Each support project in tests/ that doesn't set IsTestProject to false.</summary>
     private static List<string> FindSupportProjectsNotMarked(string root) =>
         FindSupportProjects(root).Where(project => !project.SetsIsTestProjectToFalse())
-            .Select(project => Relative(root, project.FullPath)).Order().ToList();
+            .Select(project => RepositoryFiles.PathFromRoot(root, project.FullPath)).Order().ToList();
 
     /// <summary>Each support project in tests/ with a C# file that holds a test.</summary>
     private static List<string> FindSupportProjectsHoldingTests(string root) =>
         FindSupportProjects(root).Where(project => HoldsATest(project.Folder))
-            .Select(project => Relative(root, project.FullPath)).Order().ToList();
+            .Select(project => RepositoryFiles.PathFromRoot(root, project.FullPath)).Order().ToList();
 
     /// <summary>Each project in src/ that references a support project, as "project references project".</summary>
     private static List<string> FindSourceProjectsReferencingSupport(string root)
     {
         var supportPaths = FindSupportProjects(root).Select(project => project.FullPath).ToHashSet();
 
-        return ProjectFiles.ReadAll(Path.Combine(root, "src"))
+        return ProjectFile.ReadAll(Path.Combine(root, RepositoryFiles.SourceFolder))
             .SelectMany(project => project.ReferencedPaths().Where(supportPaths.Contains)
-                .Select(target => $"{Relative(root, project.FullPath)} references {Relative(root, target)}"))
+                .Select(target => DescribeReference(root, project, target)))
             .Order().ToList();
     }
 
     /// <summary>The projects in tests/ that are no test project: support libraries and a test's own program.</summary>
-    private static IEnumerable<ProjectFiles> FindSupportProjects(string root) =>
+    private static IEnumerable<ProjectFile> FindSupportProjects(string root) =>
         ReadTestsFolder(root).Where(project => !project.IsTestProject());
 
     /// <summary>Whether any C# file in the folder has an attribute in its code that makes a test.</summary>
@@ -196,11 +202,8 @@ public sealed class TestProjectReferenceTests
             return AttributeSections.Find(code).Any(section => AttributeSections.NamesATest(code, section));
         });
 
-    /// <summary>A path from the root, with forward slashes.</summary>
-    private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
-
     /// <summary>A project's name, from its file.</summary>
-    private static string Name(ProjectFiles project) => Path.GetFileNameWithoutExtension(project.FullPath);
+    private static string Name(ProjectFile project) => Path.GetFileNameWithoutExtension(project.FullPath);
 
     /// <summary>Writes a project file, and its folder, into the planted tree.</summary>
     private void Plant(string relativePath, string content)

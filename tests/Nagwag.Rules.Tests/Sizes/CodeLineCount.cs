@@ -8,5 +8,6 @@ public static class CodeLineCount
 {
     /// <summary>The number of lines of code in this text.</summary>
     public static int Of(string text) =>
-        text.Split('\n').Select(line => line.Trim()).Count(line => line.Length > 0 && !line.StartsWith("//"));
+        text.Split('\n').Select(line => line.Trim())
+            .Count(line => line.Length > 0 && !line.StartsWith("//", StringComparison.Ordinal));
 }

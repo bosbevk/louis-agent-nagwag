@@ -86,7 +86,7 @@ found when one on Sonnet had not.
 
 ## For the framework
 
-`RepositoryFiles`, `ProjectFiles` and `CodeWithoutLiterals` in `tests/Nagwag.Rules.Tests` are general: any product
+`RepositoryFiles`, `ProjectFile` and `CodeWithoutLiterals` in `tests/Nagwag.Rules.Tests` are general: any product
 on the framework could walk its repository, read its project files and blank its comments and strings the same way.
 `EnumToStringScan` is the other, and CL95 already folds a fix of the framework's own scan in its shape.
 

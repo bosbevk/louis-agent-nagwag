@@ -9,7 +9,9 @@ namespace Nagwag.Rules.Tests.Messages;
 /// </summary>
 public sealed class MessageEnumsTests
 {
-    /// <summary>The src assemblies that use the framework's messages, which are expected to hold message enums.</summary>
+    /// <summary>
+    /// The src assemblies that use the framework's messages, which are expected to hold message enums.
+    /// </summary>
     private static readonly Assembly[] MessageAssemblies =
         [.. MessageEnums.LoadSourceAssemblies().Where(MessageEnums.UsesMessages)];
 

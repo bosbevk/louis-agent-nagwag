@@ -9,6 +9,16 @@ public static class RepositoryFiles
     /// <summary>The file that marks the repository's root.</summary>
     private const string SolutionFile = "Nagwag.slnx";
 
+    /// <summary>The top folder that holds the projects we ship.</summary>
+    public const string SourceFolder = "src";
+
+    /// <summary>The top folder that holds the test projects.</summary>
+    public const string TestsFolder = "tests";
+
+    /// <summary>The file's path from the root, with forward slashes on every platform.</summary>
+    public static string PathFromRoot(string root, string file) =>
+        Path.GetRelativePath(root, file).Replace('\\', '/');
+
     /// <summary>The repository's root, found by walking up from the folder the tests run in.</summary>
     public static string FindRoot() => FindRoot(AppContext.BaseDirectory);
 

@@ -13,7 +13,7 @@ public sealed class RepositoryFilesTests
     [SetUp]
     public void BuildTheTree()
     {
-        _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        _base = TemporaryFolder.Make();
         _root = Path.Combine(_base, "repository");
 
         // The root is a linked worktree: its .git is a file, and it holds the solution.
@@ -36,7 +36,7 @@ public sealed class RepositoryFilesTests
 
     /// <summary>Takes the whole temporary tree away again.</summary>
     [TearDown]
-    public void DeleteTheTree() => Directory.Delete(_base, recursive: true);
+    public void DeleteTheTree() => TemporaryFolder.Remove(_base);
 
     /// <summary>Only the root's file and the ordinary folder's are read; the rest belong to someone else.</summary>
     [Test]
@@ -86,8 +86,17 @@ public sealed class RepositoryFilesTests
         Assert.That(RepositoryFiles.FindRoot(deep), Is.EqualTo(_root));
     }
 
+    /// <summary>A file deep in the tree is named from the root with forward slashes, on any platform.</summary>
+    [Test]
+    public void PathFromRoot_NamesAFileWithForwardSlashes()
+    {
+        string file = Path.Combine(_root, "docs", "guides", "ordinary.md");
+
+        Assert.That(RepositoryFiles.PathFromRoot(_root, file), Is.EqualTo("docs/guides/ordinary.md"));
+    }
+
     /// <summary>The file's path from the root, with forward slashes on every platform.</summary>
-    private string Relative(string file) => Path.GetRelativePath(_root, file).Replace('\\', '/');
+    private string Relative(string file) => RepositoryFiles.PathFromRoot(_root, file);
 
     /// <summary>Makes the folder if it is missing, and an empty file of this name in it.</summary>
     private static void Write(string folder, string name)

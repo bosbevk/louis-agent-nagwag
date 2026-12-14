@@ -22,7 +22,7 @@ public sealed class ScannedAssembliesTests
 
     /// <summary>The names of the projects in src/ with a C# file of their own, build output left out.</summary>
     private static List<string> FindSourceProjectsWithCode(string root) =>
-        ProjectFiles.ReadAll(Path.Combine(root, "src"))
+        ProjectFile.ReadAll(Path.Combine(root, RepositoryFiles.SourceFolder))
             .Where(project => RepositoryFiles.EnumerateFiles(project.Folder, "*.cs").Any())
             .Select(project => Path.GetFileNameWithoutExtension(project.FullPath))
             .Order()

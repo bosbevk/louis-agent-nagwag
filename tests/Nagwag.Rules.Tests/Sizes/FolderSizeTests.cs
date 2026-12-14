@@ -12,14 +12,11 @@ public sealed class FolderSizeTests
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
     [SetUp]
-    public void MakeTheBase() => _base = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheBase() => _base = TemporaryFolder.Make();
 
     /// <summary>Takes the planted tree away, when a test made one.</summary>
     [TearDown]
-    public void DeleteTheBase()
-    {
-        if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
-    }
+    public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>No folder under src/ or tests/ is over the limit; a failure names each with its count.</summary>
     [Test]
@@ -40,8 +37,8 @@ public sealed class FolderSizeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(read.Count(folder => folder.StartsWith("src/")), Is.GreaterThan(50));
-            Assert.That(read.Count(folder => folder.StartsWith("tests/")), Is.GreaterThan(50));
+            Assert.That(read.Count(folder => InFolder(folder, RepositoryFiles.SourceFolder)), Is.GreaterThan(50));
+            Assert.That(read.Count(folder => InFolder(folder, RepositoryFiles.TestsFolder)), Is.GreaterThan(50));
         });
     }
 
@@ -93,12 +90,17 @@ public sealed class FolderSizeTests
     /// <summary>Every folder under src/ or tests/ that holds source files, with how many it holds.</summary>
     private static IEnumerable<(string Folder, int Count)> CountFolders(string root) =>
         RepositoryFiles.EnumerateFiles(root, "*")
-            .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
-            .Where(file => file.StartsWith("src/") || file.StartsWith("tests/"))
+            .Select(file => RepositoryFiles.PathFromRoot(root, file))
+            .Where(file => InFolder(file, RepositoryFiles.SourceFolder) ||
+                           InFolder(file, RepositoryFiles.TestsFolder))
             .GroupBy(file => file[..file.LastIndexOf('/')])
             .Select(folder =>
                 (folder.Key, CountSourceFiles(folder.Select(file => file[(file.LastIndexOf('/') + 1)..]))))
             .Where(counted => counted.Item2 > 0);
+
+    /// <summary>Whether a path from the root lies below this top folder.</summary>
+    private static bool InFolder(string path, string topFolder) =>
+        path.StartsWith($"{topFolder}/", StringComparison.Ordinal);
 
     /// <summary>How many source files these names make: .cs and .razor, a code-behind counted with its page.</summary>
     private static int CountSourceFiles(IEnumerable<string> names)
