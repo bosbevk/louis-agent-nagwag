@@ -37,6 +37,13 @@ public sealed class ProjectFile
     public string? RootNamespace =>
         _project.Descendants("RootNamespace").Select(element => element.Value.Trim()).FirstOrDefault();
 
+    /// <summary>The SDK the project file opens with, or null when it names none.</summary>
+    public string? Sdk => (string?)_project.Attribute("Sdk");
+
+    /// <summary>The project's OutputType, such as Exe, or null when it sets none.</summary>
+    public string? OutputType =>
+        _project.Descendants("OutputType").Select(element => element.Value.Trim()).FirstOrDefault();
+
     /// <summary>The names of the packages the project takes.</summary>
     public IEnumerable<string> PackageNames() =>
         _project.Descendants("PackageReference").Select(element => (string?)element.Attribute("Include") ?? "");

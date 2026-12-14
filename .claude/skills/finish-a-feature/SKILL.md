@@ -43,9 +43,10 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    ([docs](../../../docs/README.md), [projects](../../../docs/projects/README.md),
    [guides](../../../docs/guides/README.md)) and the map in [repo-map.md](../../rules/repo-map.md). Then search
    `docs/` and `.claude/` for the part's id, and fix every sentence that still speaks of it as coming.
-5. **The `hosts.md` check** ([repo-map.md](../../rules/repo-map.md)): every program folder in `src/` is in the
-   `paths` of [hosts.md](../../rules/hosts.md), and every folder named there exists. A part that added, removed or
-   renamed a program changed it in the same commit; one that missed it is fixed here.
+5. **The `hosts.md` check** ([repo-map.md](../../rules/repo-map.md)): `ProgramsTests` holds that the `paths` of
+   [hosts.md](../../rules/hosts.md) name exactly the five programs repo-map.md names, that each is a project in
+   `src/`, and that no other project there starts as a program but the docs' tool. A part that added, removed or
+   renamed a program changed it in the same commit; one that missed it fails that test and is fixed here.
 6. **Decisions:** if the part made a lasting decision, its record is proposed to Louis and, on his yes, is in the
    same pull request, with its row in [docs/adr/README.md](../../../docs/adr/README.md); a decision it changed is
    superseded, not edited.

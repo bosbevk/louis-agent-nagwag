@@ -151,5 +151,6 @@ Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagw
 its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
 none of them and nothing says so. That is why a step that adds, removes or renames
 a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
-step whenever a host program is added, removed or renamed"), and its review checks that every program's folder is
-named there and every folder named there exists.
+step whenever a host program is added, removed or renamed"), and `ProgramsTests` checks that every program's folder is
+named there and every folder named there exists, and that no other project in `src/` starts as a program but the
+docs' tool.
