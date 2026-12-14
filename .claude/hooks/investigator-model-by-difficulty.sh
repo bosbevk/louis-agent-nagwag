@@ -2,6 +2,7 @@
 # Runs before every start of an agent through Claude Code's Agent tool (.claude/settings.json, PreToolUse), and acts
 # only on a start of the investigator: the Agent tool's input names the agent in subagent_type, and every other start
 # passes at once, untouched.
+# Claude Code resolves the agent's name without regard to case, so the hook does too.
 #
 # The investigator's own file sets Opus 5.5 at high, and a session may start it on Sonnet at medium for an easier
 # finding (docs/CLAUDE.md, rule 10). So exactly two pairs pass: no model and no effort, or model "sonnet" with effort
@@ -32,8 +33,11 @@ unreadable() { refuse "this check can't read the start"; }
 
 raw="$(cat)"
 
+# The investigator's name in any case of its letters, for a regular expression.
+investigator='[Ii][Nn][Vv][Ee][Ss][Tt][Ii][Gg][Aa][Tt][Oo][Rr]'
+
 # Only a start of the investigator is judged.
-[[ "$raw" =~ \"subagent_type\"[[:space:]]*:[[:space:]]*\"investigator\" ]] || exit 0
+[[ "$raw" =~ \"subagent_type\"[[:space:]]*:[[:space:]]*\"$investigator\" ]] || exit 0
 
 # What the walk finds: how many times the Agent tool's input gives each field, and the last value it gave, as JSON
 # writes it. A value that isn't a string is of kind other.
@@ -129,7 +133,7 @@ while [ -n "$rest" ]; do
     esac
 done
 [ -z "$stack" ] && [ "$expect" = comma_or_end ] && [ "$inputs" -eq 1 ] || unreadable
-[ "$sub_count" -eq 1 ] && [ "$sub_kind" = name ] && [ "$sub" = investigator ] || unreadable
+[ "$sub_count" -eq 1 ] && [ "$sub_kind" = name ] && [[ "$sub" =~ ^$investigator$ ]] || unreadable
 
 # The two pairs.
 if [ "$model_count" -eq 0 ] && [ "$effort_count" -eq 0 ]; then exit 0; fi

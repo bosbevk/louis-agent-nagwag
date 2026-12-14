@@ -65,6 +65,12 @@ expect 2 investigator claude-opus-5-5 high 'this start gives model "claude-opus-
 expect 2 investigator inherit - 'this start gives model "inherit" and no effort'
 expect 2 investigator '' - 'this start gives model "" and no effort'
 
+# Claude Code finds the agent by its name in any case, so the investigator named in another case is judged the same.
+expect 0 Investigator - -
+expect 0 Investigator sonnet medium
+expect 2 Investigator opus - 'this start gives model "opus" and no effort'
+expect 2 INVESTIGATOR opus - 'this start gives model "opus" and no effort'
+
 # A model or effort that isn't a plain name, given twice, or spelt in an escape, is refused too.
 raw 2 '{"tool_name":"Agent","tool_input":{"subagent_type":"investigator","model":null}}' \
     'this start gives a model that isn'"'"'t a name and no effort'
