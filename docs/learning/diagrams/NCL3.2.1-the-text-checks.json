@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NCL3.2.1 at a glance",
+  "caption": "Six more rules Nagwag held by hand, now tests that read text, XML and JSON with no new package, each seen failing on a sample only it catches.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "checks",
+            "title": "NCL3.2.1, the text checks",
+            "look": "highlight",
+            "text": "Eight steps and a follow-up in Nagwag.Rules.Tests, and decision record 0019. Skills 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "lines",
+            "icon": "code",
+            "title": "C# lines",
+            "text": "At most 120 characters, a line holding a web address exempt; the six over wrapped."
+          },
+          {
+            "id": "projects",
+            "icon": "folder",
+            "title": "Projects and packages",
+            "text": "Named for their namespace with Nagwag.; one package list, each package from one feed, no way around it."
+          },
+          {
+            "id": "docs",
+            "icon": "book",
+            "title": "Design docs",
+            "text": "Each project with code has its page, naming its kind of doc and of project."
+          },
+          {
+            "id": "programs",
+            "icon": "server",
+            "title": "Programs and settings",
+            "text": "hosts.md's five programs; every setting named at its default; launch profiles only as hosts.md allows."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "lines" },
+      { "from": "top", "to": "projects" },
+      { "from": "top", "to": "docs" },
+      { "from": "top", "to": "programs" }
+    ]
+  }
+}

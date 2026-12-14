@@ -20,9 +20,11 @@ The framework keeps no such list, because it publishes packages, while Nagwag on
 
 ## Decision
 
-- **Every package Nagwag uses, at its version, is one line of `Directory.Packages.props`** at the root, with central
-  package management on and version overrides off. A project names a package without a version. NuGet's restore then
-  refuses a package that isn't on the list (NU1010), a version set in a project (NU1008) and a version override.
+- **Every package a project of Nagwag's names, at its version, is one line of `Directory.Packages.props`** at the
+  root, with central package management on and version overrides off. A project names a package without a version.
+  NuGet's restore then refuses a package that isn't on the list (NU1010), a version set in a project (NU1008) and a
+  version override. The packages those bring in with them are not lines of the list: they come with the package that
+  needs them, and from a feed the mapping allows.
 - **A new line is a new package, and waits for Louis's yes.** A new line restores cleanly, so the build can't see his
   yes: a review that sees the list gain a line looks for it in the plan.
 - **Each package comes from one feed.** `nuget.config`'s `packageSourceMapping`, cleared first, sends `LouisAgent.*`

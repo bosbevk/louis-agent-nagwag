@@ -1465,7 +1465,9 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds five sections, and the first three are told here. `Logging:LogLevel` sets `Default` to
+`appsettings.json` holds eight sections: `Logging`, .NET's own, and one for each of the seven options types, each
+setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. The first three are
+told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
 camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
 as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
