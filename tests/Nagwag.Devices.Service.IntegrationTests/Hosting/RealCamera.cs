@@ -21,8 +21,8 @@ internal static class RealCamera
     private const string AreaArgument = "--Device:Area=front-yard";
 
     /// <summary>A builder for the camera's profile with this camera, the pretend parts, and these arguments.</summary>
-    public static DeviceServiceBuilder Create(ICamera camera, params string[] args) =>
-        DeviceServiceBuilder.Create(DeviceProfile.Camera, [AreaArgument, .. args])
+    public static DeviceHostBuilder Create(ICamera camera, params string[] args) =>
+        DeviceHostBuilder.Create(DeviceProfile.Camera, [AreaArgument, .. args])
             .WithCamera(camera)
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor())

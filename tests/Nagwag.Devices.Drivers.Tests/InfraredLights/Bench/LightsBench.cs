@@ -55,7 +55,7 @@ public sealed class LightsBench : IDisposable
     /// </summary>
     public static LightsLimits LimitsWithSlowSwitch()
     {
-        var limits = PretendLightsHardware.ProvisionalLimits;
+        var limits = LightsLimits.Provisional;
         return new LightsLimits(limits.CurrentLimitAmps, limits.DarkCurrentAmps, limits.HeatTripCelsius,
             limits.ClearingCelsius, limits.ClearingHold, limits.TripsToLockout, limits.TripWindow,
             limits.LedRatingCelsius, limits.SamplingPeriod, limits.ReadDeadline, switchDeadline: limits.StaleAge * 4,
@@ -67,7 +67,7 @@ public sealed class LightsBench : IDisposable
     /// </summary>
     public static LightsLimits LimitsWithStaleAgeOutOfReach()
     {
-        var limits = PretendLightsHardware.ProvisionalLimits;
+        var limits = LightsLimits.Provisional;
         return new LightsLimits(limits.CurrentLimitAmps, limits.DarkCurrentAmps, limits.HeatTripCelsius,
             limits.ClearingCelsius, limits.ClearingHold, limits.TripsToLockout, limits.TripWindow,
             limits.LedRatingCelsius, limits.SamplingPeriod, limits.ReadDeadline, limits.SwitchDeadline,

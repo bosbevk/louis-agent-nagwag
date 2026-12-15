@@ -245,7 +245,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-glass" x="0" y="291" width="427" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="309" width="28" height="28" rx="9" />
       <text class="cls-mark" x="28" y="327.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="319" text-anchor="start">DeviceService</text>
+      <text class="pic-name" x="52" y="319" text-anchor="start">DeviceHost</text>
       <text class="pic-note" x="52" y="335" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 355H413" />
       <text class="cls-member" x="14" y="373" text-anchor="start">StartAsync(): the address check, then qualification</text>
@@ -381,7 +381,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="1004">
-    <tspan class="note-head">StartAndStop registers StartupQualification, LightsInhibit and OrderlyStop, each deadline checked as the service starts. DeviceService, once its addresses check, runs StartupQualification, which asks each driver that must prove itself through PartCalls within</tspan>
+    <tspan class="note-head">StartAndStop registers StartupQualification, LightsInhibit and OrderlyStop, each deadline checked as the service starts. DeviceHost, once its addresses check, runs StartupQualification, which asks each driver that must prove itself through PartCalls within</tspan>
   </text>
   <text class="notes" x="38" y="1021">
     <tspan class="note-head">Qualification:Deadline, side by side, holds a driver that misses it as timed out in the HealthRegister, and remembers which qualified. A start refused or failed asserts LightsInhibit, which reaches the lights through PartCalls and waits for no other call. RunAsync ends,</tspan>

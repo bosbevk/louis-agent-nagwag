@@ -39,7 +39,7 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>How far the clock moves at a time when a test lets time pass: one sample period.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
-    private readonly DeviceService _service;
+    private readonly DeviceHost _service;
     private McpClient? _client;
 
     /// <summary>The service built around the pretend camera, not yet started.</summary>
@@ -141,7 +141,7 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// </summary>
     public async Task<Task> StartHeldAsync(params string[] addresses)
     {
-        InMemoryDeviceService.TellAddresses(_service, addresses);
+        InMemoryDeviceHost.TellAddresses(_service, addresses);
         var starting = _service.StartAsync();
         await Held.Reached.WaitAsync(Patience);
         return starting;
@@ -153,12 +153,12 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// </summary>
     public async Task StartWatchingAsync()
     {
-        var starting = await StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
+        var starting = await StartHeldAsync(InMemoryDeviceHost.LoopbackAddresses);
         Held.Release();
         await starting.WaitAsync(Patience);
         await UntilAsync(OperatingState.Watching);
 
-        _client = await InMemoryDeviceService.ConnectAsync(Server);
+        _client = await InMemoryDeviceHost.ConnectAsync(Server);
     }
 
     /// <summary>Starts the camera watching, then walks it to Detection.</summary>

@@ -1,4 +1,5 @@
 using Nagwag.Rules.Tests.Categories;
+using Nagwag.Rules.Tests.Layout;
 
 namespace Nagwag.Rules.Tests.Projects;
 
@@ -174,9 +175,14 @@ public sealed class TestProjectReferenceTests
             .Select(project => RepositoryFiles.PathFromRoot(root, project.FullPath)).Order().ToList();
 
     /// <summary>Each support project in tests/ with a C# file that holds a test.</summary>
-    private static List<string> FindSupportProjectsHoldingTests(string root) =>
-        FindSupportProjects(root).Where(project => HoldsATest(project.Folder))
+    private static List<string> FindSupportProjectsHoldingTests(string root)
+    {
+        var files = CSharpFiles.In(root);
+
+        return FindSupportProjects(root)
+            .Where(project => HoldsATest(files, RepositoryFiles.PathFromRoot(root, project.Folder)))
             .Select(project => RepositoryFiles.PathFromRoot(root, project.FullPath)).Order().ToList();
+    }
 
     /// <summary>Each project in src/ that references a support project, as "project references project".</summary>
     private static List<string> FindSourceProjectsReferencingSupport(string root)
@@ -193,14 +199,10 @@ public sealed class TestProjectReferenceTests
     private static IEnumerable<ProjectFile> FindSupportProjects(string root) =>
         ReadTestsFolder(root).Where(project => !project.IsTestProject());
 
-    /// <summary>Whether any C# file in the folder has an attribute in its code that makes a test.</summary>
-    private static bool HoldsATest(string folder) =>
-        RepositoryFiles.EnumerateFiles(folder, "*.cs").Any(file =>
-        {
-            string code = CodeWithoutLiterals.Blank(File.ReadAllText(file));
-
-            return AttributeSections.Find(code).Any(section => AttributeSections.NamesATest(code, section));
-        });
+    /// <summary>Whether any C# file in the folder, a path from the root, has an attribute that makes a test.</summary>
+    private static bool HoldsATest(IEnumerable<CSharpFiles.CSharpFile> files, string folder) =>
+        files.Any(file => file.Path.StartsWith($"{folder}/", StringComparison.Ordinal) &&
+                          AttributeSections.HoldsATest(file.Root));
 
     /// <summary>A project's name, from its file.</summary>
     private static string Name(ProjectFile project) => Path.GetFileNameWithoutExtension(project.FullPath);

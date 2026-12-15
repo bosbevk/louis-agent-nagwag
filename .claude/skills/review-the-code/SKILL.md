@@ -110,8 +110,8 @@ with its numbers.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
-   holds the file and folder sizes and the messages. What it doesn't hold, `tests.md`'s list, is checked by hand:
-   a summary on every type and method, no message text inline, and the rest of that list.
+   holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
+   checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
 4. For a pull request, its check on GitHub, `ci.yml`: whether it passed on the last push, and why not if it failed.

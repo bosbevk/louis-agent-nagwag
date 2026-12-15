@@ -48,8 +48,8 @@ join this list when Louis picks what the app and the wall display show.
 **The code**
 
 - A message's text is never written inline in C#, and logs go through the logger: [the framework's ADR 0009][f0009].
-- Folders are split by concern, a namespace follows its folder, and a file holds at most 200 lines of code, a test
-  file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
+- Folders are split by concern, a namespace follows its folder, a file holds one top-level type and at most 200
+  lines of code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
   [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
 - A step's tests are written and seen failing before its code: [the framework's ADR 0014][f0014].
 - While coding, run the tests of what was touched, and the whole suite once the work is built:

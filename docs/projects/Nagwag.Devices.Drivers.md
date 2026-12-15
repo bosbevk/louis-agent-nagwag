@@ -66,6 +66,10 @@ are refused, naming the one at fault: a clearing temperature at or above the tri
 period and a read's deadline, a trip count below one, a current limit at or below zero, a switch's deadline at or below
 zero, or a dark current at or below zero or at or above the current limit.
 
+One set of limits is written down already, on the limits type itself: `LightsLimits.Provisional`, reasoned values
+that hold until part 7 measures the real LED and its driver. The pretend lights state them, and the driver's tests
+read them where they need a number, such as a leak twice the dark current.
+
 ### 4. A reading is a number or nothing
 
 `LightsReading` holds the current and the board's temperature, each a `Measurement`, both in the contract's
@@ -80,8 +84,8 @@ that wasn't measured is neither above nor below any limit, and asking its value 
 board, makes it draw current, holds or fails a call to stand for hardware that won't answer, and asks whether it is
 really lit. It can also be given two faults a real board may have: an output stuck on, as a shorted switch, which
 ignores off, reads back on and draws its current until the inhibit darkens it, and a leak, current that flows while
-the output is off. Its limits are provisional, reasoned values until part 7 measures the real parts, with the LED's rating
-taken from its data sheet.
+the output is off. Its limits are `LightsLimits.Provisional`, reasoned values until part 7 measures the real parts,
+with the LED's rating taken from its data sheet.
 
 The port's own contract tests are one generic NUnit fixture, `LightsHardwareContract`, in the pretend devices'
 tests. It runs over a rig, which gives it the port, whether the LEDs are really lit, and a way to hold a call. Today
@@ -225,7 +229,10 @@ every sampling period, on the `TimeProvider` the driver was given, so tests driv
 takes the driver's turn and reads the hardware within the read deadline its limits state. A pass that reads the
 temperature, and the current too while the lights may be on, is stamped as complete. Each completed pass adds to the
 `RunningTime`, the time the loop watched, counting at most one sampling period since the last pass. So a gap the loop
-slept through, or a clock set back, never makes a trip's window pass sooner.
+slept through, or a clock set back, never makes a trip's window pass sooner. The running time sits in a folder of its
+own, `InfraredLights/Time/`, beside the loop rather than in it, because the trips and the saved history count in it
+too. In `Loop/` it would have the protection using the loop while the loop uses the protection's latch, a circle
+between sibling folders that `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, refuses.
 
 A loop can stall behind a hung read or a held turn, and a stalled loop can't say so itself. So `LoopWatchdog` watches
 it on a timer of its own, every sampling period, taking no turn and waiting for nothing. It calls monitoring lost
@@ -401,14 +408,14 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | File | What it holds |
 | --- | --- |
 | `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()` |
-| `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together |
+| `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together; `Provisional`, the reasoned values the pretend lights state until part 7 |
 | `InfraredLights/OnAdmission.cs` | Whether an *on* may switch: the first check, the marker saved, the last checks, and the marker cleared again for an *on* refused or given up before its switch |
 | `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, which also keeps whether the current was measured, the heat and exposure holds, the inhibit and stop marks, the dark check's sight, `ThrowUnlessOnMayGoAhead`, and `ThrowUnlessReadMayGoAhead`, which the two caller reads share |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, the one rule by which a kept reading decides whether the current was measured, `Start`, each pass, `IsFresh`, `RunningTime`, `LastBoardCelsius`, and `ReadLatest`, the last trusted pass from memory |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` and `IsRunning`; let go, it waits for a pass under way at most its given wait |
 | `InfraredLights/Loop/LoopWatchdog.cs` | The stamp, `Stamp` and `IsFresh`, and a timer that calls monitoring lost when it is stale or the loop has ended |
-| `InfraredLights/Loop/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
+| `InfraredLights/Time/RunningTime.cs` | The time the loop watched; `After(sinceLastPass, period)` and `Holds(earlier, window)` |
 | `InfraredLights/HistoryLocation.cs` | The history's `Folder`, empty for none, and its `WriterSource`, asked for only when a save is needed |
 | `InfraredLights/Commissioning/IRecommissions.cs` | A person's reset, `RecommissionAsync(token)`, which from an empty folder is installation |
 | `InfraredLights/Commissioning/RecommissioningAnswer.cs` | `Done`, `Failed` or `Uncertain` |
@@ -465,7 +472,8 @@ read-back holds until a read-back answers, and that a run of failing read-backs 
 `MarkerTests` adds that an on given up whose clear fails still surfaces as given up and locks out, and `MonitoringTests`
 that an on refused for a stale pass clears its marker, so the watchdog inhibits nothing. The driver's own tests sit in
 folders that mirror its source: `Protection/` for the dark check, over-current, heat and exposure, `Commissioning/` for
-recommissioning and its commit, `Loop/` for the loop's parts, and `Bench/` for what they share, `BrokenPort` among it,
+recommissioning and its commit, `Loop/` for the loop's parts, `Time/` for the running time, and `Bench/` for what
+they share, `BrokenPort` among it,
 the pretend lights behind a port whose read throws before it gives back a task, or whose inhibit throws.
 `QualificationTests` runs the driver on `LightsBench`, the pretend lights over a history folder on the durable write's
 fake, a fake clock and `RecordingJournal`. The fake clock is `BenchClock`, which watches each deadline the driver sets,
@@ -496,9 +504,11 @@ at each tick until it holds; that after such a loss a new driver is locked out u
 lights off lost monitoring refuses on, saving nothing, until passes complete again; that a read that hangs is never
 joined by another, monitoring lost until it lets go; that a port that never measures the temperature doesn't qualify;
 and the race between on and the watchdog at each point, a stale pass before the watchdog's tick, the watchdog before
-on's check and the watchdog during on's switch, with nothing left lit. `RunningTimeTests`, `LoopWatchdogTests` and
-`SafetyLoopTests` hold the loop's parts on the fake clock, among them a wall clock stepped back an hour that still finds
-a stalled loop stale, and a loop that throws and ends. `OverCurrentTests` holds that an over-current trips on the loop
+on's check and the watchdog during on's switch, with nothing left lit. `LoopWatchdogTests` and `SafetyLoopTests`
+hold the loop's parts on the fake clock, among them a wall clock stepped back an hour that still finds a stalled loop
+stale, and a loop that throws and ends. `RunningTimeTests`, in `Time/`, holds the running time: a pass on time adds the
+time since the last, a long gap adds only one period, a clock set back adds nothing, and a day asleep still holds a
+trip in its window. `OverCurrentTests` holds that an over-current trips on the loop
 alone, with no health check, dark and showing over-current with on refused; that the trip is saved by its kind's wire
 name; that one clears at the next qualification; that the window's last trip is a lockout a restart keeps; that a trip
 whose save fails, at its rename or at its folder sync, is a lockout at once, and a new driver is too whichever file it

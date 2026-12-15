@@ -389,7 +389,7 @@ can open the gate: neither the gate nor the service's container is public.
 Its `Hosting/` tests share two test doubles, kept apart in `Hosting/Fakes/`: `HeldStart` and `StoppingWork`, each told
 below where a test uses it. Its `Hosting/` tests hold the service as its builder puts it together, and every one of
 them, the guards' too, builds a complete camera through `CompleteCamera` unless it is about a part left out.
-`DeviceServiceBuilderTests` holds that the
+`DeviceHostBuilderTests` holds that the
 builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
 speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
 its register starts with each part as it was given: unchecked, not fitted or not monitored. A camera given no lights lists its
@@ -444,7 +444,7 @@ ticket answered with the gate's fixed failure, an *on* while the lights' current
 each read the latest trusted pass and never one older than the stale age, a stale pass and a stopped loop each a failed
 read that marks the lights down, readable while latched and in all nine states, an unmeasured current read as
 `measured:false` with no failure, the whole text pinned with its time ending in `Z`, and a read that never takes the
-lights' turn. `DeviceServiceTests` serves the service in memory, through `InMemoryDeviceService`, which tells the test
+lights' turn. `DeviceHostTests` serves the service in memory, through `InMemoryDeviceHost`, which tells the test
 server in plain sight the two loopback addresses it stands in for, and holds that it lists `camera_set_pan` at `/mcp`,
 that a picture taken over HTTP is read back at an address carrying the device's id from its settings, that a pan
 cancelled over HTTP stops the camera where it got to, that a server with no address to tell is stopped, and that a

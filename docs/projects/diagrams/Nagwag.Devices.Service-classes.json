@@ -47,7 +47,7 @@
       },
       {
         "id": "builder",
-        "name": "DeviceServiceBuilder",
+        "name": "DeviceHostBuilder",
         "kind": "class",
         "members": [
           "+Create(profile, args)",
@@ -96,7 +96,7 @@
       },
       {
         "id": "service",
-        "name": "DeviceService",
+        "name": "DeviceHost",
         "kind": "class",
         "members": [
           "+StartAsync()",

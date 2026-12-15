@@ -59,9 +59,9 @@ public sealed class LightsResourceTests
         await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        var server = InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        var server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         await service.StartAsync();
-        await using var client = await InMemoryDeviceService.ConnectAsync(server);
+        await using var client = await InMemoryDeviceHost.ConnectAsync(server);
 
         var listed = await client.ListResourcesAsync().AsTask().WaitAsync(Patience);
 

@@ -11,18 +11,18 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The device service as its builder makes it, served in memory on a test server, with an MCP client talking to it
+/// The device host as its builder makes it, served in memory on a test server, with an MCP client talking to it
 /// over Streamable HTTP at /mcp. No socket is opened.
 /// </summary>
-internal sealed class InMemoryDeviceService : IAsyncDisposable
+internal sealed class InMemoryDeviceHost : IAsyncDisposable
 {
     /// <summary>The two addresses the program binds, which the test server is told it stands for.</summary>
     public static readonly string[] LoopbackAddresses = ["http://127.0.0.1:5100", "http://[::1]:5100"];
 
-    private readonly DeviceService _service;
+    private readonly DeviceHost _service;
 
     /// <summary>Keeps the service running while the client talks to it.</summary>
-    private InMemoryDeviceService(DeviceService service, TestServer server, McpClient client)
+    private InMemoryDeviceHost(DeviceHost service, TestServer server, McpClient client)
     {
         _service = service;
         Server = server;
@@ -44,23 +44,23 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     /// <summary>
     /// Builds a complete camera around this one, with these arguments, serves it in memory, and connects.
     /// </summary>
-    public static Task<InMemoryDeviceService> StartAsync(ICamera camera, params string[] args) =>
+    public static Task<InMemoryDeviceHost> StartAsync(ICamera camera, params string[] args) =>
         StartAsync(parts => CompleteCamera.Give(parts, camera), args);
 
     /// <summary>
     /// Builds the service with the parts this gives it and these arguments, serves it in memory, and connects.
     /// </summary>
-    public static async Task<InMemoryDeviceService> StartAsync(
-        Func<DeviceServiceBuilder, DeviceServiceBuilder> giveParts, params string[] args)
+    public static async Task<InMemoryDeviceHost> StartAsync(
+        Func<DeviceHostBuilder, DeviceHostBuilder> giveParts, params string[] args)
     {
-        var service = giveParts(DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments(args)))
+        var service = giveParts(DeviceHostBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments(args)))
             .WithWebHost(web => web.UseTestServer())
             .Build();
         var server = TellAddresses(service, LoopbackAddresses);
         await service.StartAsync();
 
         var client = await ConnectAsync(server);
-        return new InMemoryDeviceService(service, server, client);
+        return new InMemoryDeviceHost(service, server, client);
     }
 
     /// <summary>A client connected to the /mcp of the service on this test server, over Streamable HTTP.</summary>
@@ -77,7 +77,7 @@ internal sealed class InMemoryDeviceService : IAsyncDisposable
     }
 
     /// <summary>The test server under a service built for it, told these addresses before the service starts.</summary>
-    public static TestServer TellAddresses(DeviceService service, IEnumerable<string> addresses)
+    public static TestServer TellAddresses(DeviceHost service, IEnumerable<string> addresses)
     {
         // The test server opens no socket and reports no address, and the service refuses to start on none. So it is
         // told, here in plain sight, the addresses it stands in for. That the program really binds only the two

@@ -11,8 +11,8 @@ the work means before it says how. Four stops come first.
 1. **Only on Louis's word.** Opening one pushes the branch, and a push needs his yes, each time
    ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 2. **`main` is merged in, and the branch is checked, first.** Louis, 2026-11-13: "before doing a PR main must be
-   merged and full suite unit tests passes". Until NCL3 brings the rule tests, the checks by hand stand beside
-   the suite (*Before it opens*).
+   merged and full suite unit tests passes". The checks by hand of tests.md's list stand beside the suite
+   (*Before it opens*).
 3. **One pull request at a time.** The last one is merged before this one opens.
 4. **No line names Claude** ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)). No "Generated with Claude
    Code" footer, no session link, no `Co-Authored-By` in the body, no other attribution, whatever a default asks
@@ -26,9 +26,8 @@ the work means before it says how. Four stops come first.
 2. `dotnet build Nagwag.slnx`, which must end with no error.
 3. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. The full suite of unit tests, and it must pass; and until NCL3 brings the rule tests, the checks by hand of each
-   step, as [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
-   lists them.
+4. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
+   [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand) lists them.
 
 ## The title
 
@@ -67,8 +66,8 @@ heading. Leave out a section that has nothing to say, never write "n/a".
    in the words the bench step wrote down ([decision record 0001][n0001]). "No differences" only with that record.
 8. **What to look at closely.** The one or two places a review should slow down: a rule bent, a choice made on the
    way, a risk.
-9. **Tests.** Which were seen failing first and for what reason, then passing. Until NCL3 brings the rule tests, the
-   checks by hand beside them, and what each found, and that the build passed with `main` merged in. What was
+9. **Tests.** Which were seen failing first and for what reason, then passing. The checks by
+   hand of tests.md's list beside them, and what each found, and that the build passed with `main` merged in. What was
    checked by eye, and where.
 10. **Not checked.** What could not be checked, and why, plainly. Never left out to look done.
 11. **Skill.** The [GOAL.md](../../../docs/GOAL.md) skill it moves, by number and name, such as *Skill 18, testing

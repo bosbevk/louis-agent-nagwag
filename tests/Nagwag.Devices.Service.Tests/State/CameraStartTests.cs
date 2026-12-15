@@ -29,7 +29,7 @@ public class CameraStartTests
     [Test]
     public async Task WhileTheCheckIsHeld_NothingIsChecked()
     {
-        await _scenario.StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
+        await _scenario.StartHeldAsync(InMemoryDeviceHost.LoopbackAddresses);
 
         await _scenario.PassTimeAsync(TimeSpan.FromSeconds(2));
 
@@ -44,7 +44,7 @@ public class CameraStartTests
     [Test]
     public async Task OnceTheCheckPasses_BootsCheck_BringsWatching()
     {
-        var starting = await _scenario.StartHeldAsync(InMemoryDeviceService.LoopbackAddresses);
+        var starting = await _scenario.StartHeldAsync(InMemoryDeviceHost.LoopbackAddresses);
 
         _scenario.Held.Release();
         await starting.WaitAsync(CameraScenario.Patience);
@@ -85,7 +85,7 @@ public class CameraStartTests
     /// </summary>
     private async Task RefusedAsync()
     {
-        string[] addresses = [.. InMemoryDeviceService.LoopbackAddresses, NotLoopback];
+        string[] addresses = [.. InMemoryDeviceHost.LoopbackAddresses, NotLoopback];
         var starting = await _scenario.StartHeldAsync(addresses);
 
         _scenario.Held.Release();

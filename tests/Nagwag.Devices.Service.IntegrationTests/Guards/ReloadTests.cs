@@ -91,7 +91,7 @@ public class ReloadTests
     /// Watches for the sneaky endpoint until the time is up: true as soon as the service lists more than the two or
     /// the endpoint accepts a connection.
     /// </summary>
-    private static async Task<bool> OpenedWithinAsync(DeviceService service, TimeSpan patience)
+    private static async Task<bool> OpenedWithinAsync(DeviceHost service, TimeSpan patience)
     {
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed < patience)
@@ -107,7 +107,7 @@ public class ReloadTests
     }
 
     /// <summary>The addresses the service's server says it listens on now.</summary>
-    private static string[] AddressesOf(DeviceService service) =>
+    private static string[] AddressesOf(DeviceHost service) =>
         service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.ToArray();
 
     /// <summary>Whether something on this machine accepts a TCP connection at the endpoint.</summary>

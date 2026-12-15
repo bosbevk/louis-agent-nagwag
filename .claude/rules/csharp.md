@@ -45,7 +45,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
-  `LimitsAreGivenTests` holds it there; here it is checked by hand in each review until NCL3, the rule tests, brings it.
+  `LimitsAreGivenTests` holds it there; here it holds the shapes it reads over `src/`, and a review the rest
+  (`tests.md`).
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -114,8 +115,8 @@ line: could a type answer this? These shapes say none was asked.
 - **No type for knowledge no code asks for** ([the framework's ADR 0055][f0055]).
 - **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
   the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
-- A file no step touches waits, or is fixed in a sweep a plan names. Where a breach can be counted, a rule test
-  holds it as a ratchet, once NCL3, the rule tests, brings them.
+- A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
+  holds them: each review checks them by hand, as `tests.md`'s list says.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
@@ -131,10 +132,15 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
 - **Split a bigger class by responsibility.** Group its methods by the fields they use and the reason they would
   change. Give each group its own class, named for what it does, as `GitRunner` and `BranchPrinter` are. The
   original keeps the flow. Pure logic gets its own tests. I/O stays at the edge.
-- **Nothing that hides the size instead of splitting it**: a `partial` class (other than a code-behind, or one
-  `[GeneratedRegex]` requires), a `#region`, or a `Helpers`/`Utils`/`Manager` grab-bag.
-- **Namespace = folder path, and dependencies run one way.** The framework's `ArchitectureTests` holds it there;
-  here it is checked by hand in each review until NCL3, the rule tests, brings it.
+- **One top-level type to a file**; a nested type is part of its outer one. `OneTypePerFileTests`, in
+  `tests/Nagwag.Rules.Tests`, holds it.
+- **Nothing that hides the size instead of splitting it**: `partial` only for a `[LibraryImport]`, a
+  `[GeneratedRegex]` or a code-behind, and no `#region`. `PartialAndRegionTests`, in `tests/Nagwag.Rules.Tests`,
+  holds both. The empty-word names, such as a `Helpers` grab-bag, are in `csharp-names.md`.
+- **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
+  holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds the uses it reads, each using and each
+  name written out from `Nagwag`, to no cycle between sibling folders in src/, a folder and its subfolders free;
+  test projects are left out, and `tests.md`'s hand list names the uses it can't read.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 

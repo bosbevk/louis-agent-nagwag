@@ -12,16 +12,16 @@ using Nagwag.Devices.Service.Messages.Start.Holes;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// The device service, built and ready to start. Once started it checks where it really listens, and lets requests
+/// The device host, built and ready to start. Once started it checks where it really listens, and lets requests
 /// in only if that is the loopback address and nothing else; otherwise it stops.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
-public sealed class DeviceService : IAsyncDisposable
+public sealed class DeviceHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    /// <summary>The service around the web app its builder made.</summary>
-    internal DeviceService(WebApplication app) => _app = app;
+    /// <summary>The host around the web app its builder made.</summary>
+    internal DeviceHost(WebApplication app) => _app = app;
 
     /// <summary>
     /// The service's own container, where a test finds its server. A program using the service can't reach it, so

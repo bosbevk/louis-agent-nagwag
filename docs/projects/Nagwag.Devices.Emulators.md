@@ -163,8 +163,8 @@ same kind may be held again. `Fail` makes the next one throw, as a bus that didn
 that failed shorted: the output goes on, ignores every off, reads back on and draws its current, until the inhibit
 darkens it. `Leak` makes current flow while the output is off. The limits hold a dark current too, 0.05 A, the most an
 output that is off may draw. The inhibit is never held or failed: it is a flag that any call sees, and once set, nothing
-lights again. Its limits are provisional, reasoned values until part 7 measures the real LED and driver, with the LED's
-rating, 85 °C, from its data sheet.
+lights again. Its limits are the drivers' `LightsLimits.Provisional`, reasoned values until part 7 measures the real
+LED and driver, with the LED's rating, 85 °C, from its data sheet.
 
 ## Structure
 
@@ -182,7 +182,7 @@ This is the place to look things up.
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
-| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `ProvisionalLimits` |
+| `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 
@@ -254,6 +254,7 @@ lights can be given: an output stuck on ignores off, reads back on and draws, un
 draws while the output is off and reads back off. It also holds the two readings a test can stop: once the current isn't
 measured no read gives it, off, lit or leaking, while the board is still read; and once the board isn't measured no read
 gives it, off or lit, while the current is still read; and once the current is measured again, a read gives it again.
+And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve values, each written out in the test.
 
 ## Limits and plans
 

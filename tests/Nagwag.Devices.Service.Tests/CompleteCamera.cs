@@ -27,17 +27,17 @@ internal static class CompleteCamera
     /// <summary>
     /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
     /// </summary>
-    public static DeviceServiceBuilder Create(ICamera camera, params string[] args) =>
-        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
+    public static DeviceHostBuilder Create(ICamera camera, params string[] args) =>
+        Give(DeviceHostBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
 
     /// <summary>
     /// The same builder, with these parts and event flow, which the test makes sense someone, fail, and speak for the
     /// brain.
     /// </summary>
-    public static DeviceServiceBuilder Create(
+    public static DeviceHostBuilder Create(
         ICamera camera, IPresenceSensor presence, IThermalSensor thermal, ISpeaker speaker, IEventFlow flow,
         params string[] args) =>
-        Give(DeviceServiceBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
+        Give(DeviceHostBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
             flow);
 
     /// <summary>
@@ -48,13 +48,13 @@ internal static class CompleteCamera
     /// <summary>
     /// Gives a builder this camera, a pretend presence sensor, thermal sensor and speaker, and a pretend event flow.
     /// </summary>
-    public static DeviceServiceBuilder Give(DeviceServiceBuilder builder, ICamera camera) =>
+    public static DeviceHostBuilder Give(DeviceHostBuilder builder, ICamera camera) =>
         Give(builder, camera, new PretendPresenceSensor(), new PretendThermalSensor(), new PretendSpeaker(),
             new PretendEventFlow());
 
     /// <summary>The same parts, with these other parts and event flow.</summary>
-    private static DeviceServiceBuilder Give(
-        DeviceServiceBuilder builder, ICamera camera, IPresenceSensor presence, IThermalSensor thermal,
+    private static DeviceHostBuilder Give(
+        DeviceHostBuilder builder, ICamera camera, IPresenceSensor presence, IThermalSensor thermal,
         ISpeaker speaker, IEventFlow flow) =>
         builder
             .WithCamera(camera)

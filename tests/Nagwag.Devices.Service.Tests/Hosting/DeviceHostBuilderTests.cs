@@ -41,7 +41,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting;
 /// camera turns, and a key under Camera: that no setting has stops the start; a narrower range is the one the tool
 /// keeps.
 /// </summary>
-public class DeviceServiceBuilderTests
+public class DeviceHostBuilderTests
 {
     /// <summary>The key that sets the pan's lowest angle, as a board's settings spell it.</summary>
     private const string PanMinKey = "Camera:Pan:MinDegrees";
@@ -69,7 +69,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public void ABuilderGivenNothing_IsRefused_NamingTheCameraModule()
     {
-        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, []);
+        var builder = DeviceHostBuilder.Create(DeviceProfile.Camera, []);
         var module = new RequiredPartMissingHoles("camera_module");
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
@@ -82,7 +82,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public void ACameraWithNoSpeaker_IsRefused_NamingIt()
     {
-        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+        var builder = DeviceHostBuilder.Create(DeviceProfile.Camera, [])
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor());
@@ -98,7 +98,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public void ACameraWithNoEventFlow_IsRefused()
     {
-        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+        var builder = DeviceHostBuilder.Create(DeviceProfile.Camera, [])
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithSpeaker(new PretendSpeaker());
@@ -112,7 +112,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public void ACameraWithNoPresenceSensor_IsRefused_NamingTheRadarOrTheHeatSensor()
     {
-        var builder = DeviceServiceBuilder.Create(DeviceProfile.Camera, [])
+        var builder = DeviceHostBuilder.Create(DeviceProfile.Camera, [])
             .WithCamera(new PretendCamera())
             .WithSpeaker(new PretendSpeaker());
         var presence = new RequiredCapabilityMissingHoles("radar or heat_sensor");
@@ -161,7 +161,7 @@ public class DeviceServiceBuilderTests
     [Test]
     public async Task ACameraWithNoLights_ListsItsSixTools_ItsPictures_AndItsHealth()
     {
-        await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
+        await using var device = await InMemoryDeviceHost.StartAsync(new PretendCamera());
 
         var tools = await device.Client.ListToolsAsync();
         var templates = await device.Client.ListResourceTemplatesAsync();
@@ -190,8 +190,8 @@ public class DeviceServiceBuilderTests
     [Test]
     public void TheWebHostChange_IsNotPartOfThePublicApi()
     {
-        var change = typeof(DeviceServiceBuilder).GetMethod(
-            nameof(DeviceServiceBuilder.WithWebHost), BindingFlags.Instance | BindingFlags.NonPublic);
+        var change = typeof(DeviceHostBuilder).GetMethod(
+            nameof(DeviceHostBuilder.WithWebHost), BindingFlags.Instance | BindingFlags.NonPublic);
 
         Assert.That(change?.IsAssembly, Is.True);
     }
@@ -242,7 +242,7 @@ public class DeviceServiceBuilderTests
         var refusal = Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             await using var service = ServedInMemory([argument], new PretendCamera());
-            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
             await service.StartAsync();
         });
 
@@ -369,7 +369,7 @@ public class DeviceServiceBuilderTests
     public async Task TheDefaultDeviceId_StartsTheService()
     {
         await using var service = ServedInMemory([], new PretendCamera());
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         await service.StartAsync();
 
@@ -492,8 +492,8 @@ public class DeviceServiceBuilderTests
     }
 
     /// <summary>A camera given every part but the thermal sensor, served in memory.</summary>
-    private static DeviceServiceBuilder CameraWithoutTheThermalSensor() =>
-        DeviceServiceBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments([]))
+    private static DeviceHostBuilder CameraWithoutTheThermalSensor() =>
+        DeviceHostBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments([]))
             .WithCamera(new PretendCamera())
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithSpeaker(new PretendSpeaker())
@@ -501,7 +501,7 @@ public class DeviceServiceBuilderTests
             .WithWebHost(web => web.UseTestServer());
 
     /// <summary>The service on this camera with these arguments, built to serve in memory but not started.</summary>
-    private static DeviceService ServedInMemory(string[] args, ICamera camera) =>
+    private static DeviceHost ServedInMemory(string[] args, ICamera camera) =>
         CompleteCamera.Create(camera, args).WithWebHost(web => web.UseTestServer()).Build();
 
     /// <summary>Why the options refused the service as it was built or started, or nothing when it started.</summary>
@@ -510,7 +510,7 @@ public class DeviceServiceBuilderTests
         try
         {
             await using var service = ServedInMemory(args, camera);
-            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
             await service.StartAsync();
             return null;
         }

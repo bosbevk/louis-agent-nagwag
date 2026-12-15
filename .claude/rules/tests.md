@@ -29,7 +29,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
   opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
   `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, reads every attribute's
-  category from the code, with comments and strings blanked first: `Category` by any spelling of its name, an
+  category from its syntax tree, so a name in a string or a comment never counts: `Category` by any spelling, an
   attribute named `Integration`, and a `Category = "..."` argument on any attribute. A value that isn't one plain
   literal is named as unreadable. In a unit project it names an Integration category anywhere, on a class whether or
   not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a
@@ -62,14 +62,19 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 ## What is still checked by hand
 
 `Nagwag.Rules.Tests` holds every rule a test can read today, and each rules file names the test beside its rule.
-What no test holds yet is checked by hand in every review, against this list, until NCL3, the rule tests, brings
-each one or says it stays by hand. A step that brings a test for one takes it off this list in the same commit.
+What is left needs judgement, so no test can hold it, and every review checks it by hand against this list. A step
+that brings a test for one takes it off the list in the same commit.
 
-- A namespace is its folder, and dependencies run one way (`csharp.md`).
-- One top-level type to a file, and no `partial`, `#region` or helper-named grab-bag (`csharp.md`).
-- A lock only in synchronous code (`csharp-locks.md`), and a limits object always given (`csharp.md`).
-- These stay by hand for good: no message text inline, the ask-the-type shapes (`csharp.md`), summaries a person
-  could have written (`csharp-summaries.md`), a doc's facts (`/check-a-doc`), and a finished part's write-up.
+- No message text inline, and the ask-the-type shapes (`csharp.md`).
+- Summaries a person could have written (`csharp-summaries.md`).
+- A doc's facts (`/check-a-doc`), and a finished part's write-up.
+- Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
+- A limits object made, or a limit copied out, in a shape `LimitsAreGivenTests` doesn't read: a `new()` in an
+  accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a
+  limit copied into a field through a port, such as `hardware.Limits.StaleAge` (`csharp.md`).
+- The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
+  namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
+  a Nagwag namespace.
 
 ## Golden files, and the rule tests
 

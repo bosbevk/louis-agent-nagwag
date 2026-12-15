@@ -28,8 +28,9 @@ below is the framework's, linked.
   dependency rule; its class is named for its idea, never `…Extensions`.
 - No `Get` on what should be a property, no abbreviation, no `Ex` or `2` suffix.
 - A type is a noun for what it is, no prefix, no empty word (`Manager`, `Helper`, `Utils`, `Data`, `Info`, `Service`,
-  `Base`); .NET's endings (`…Exception`, `…Attribute`, `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`,
-  `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an enum singular, plural if `[Flags]`; generics `T…`.
+  `Base`; `TypeNameTests`, in `tests/Nagwag.Rules.Tests`, holds it); .NET's endings (`…Exception`, `…Attribute`,
+  `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`, `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an
+  enum singular, plural if `[Flags]`; generics `T…`.
 - A touched file leaves with every method and type named this way; a rename goes through Rider, a type with its file.
 
 *Decided in:* [the framework's ADR 0126][f0126].

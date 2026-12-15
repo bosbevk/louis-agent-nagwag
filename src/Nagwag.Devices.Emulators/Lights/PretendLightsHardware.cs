@@ -30,25 +30,8 @@ public sealed class PretendLightsHardware : ILightsHardware
     private bool _measuresTemperature = true;
     private bool _measuresCurrent = true;
 
-    /// <summary>
-    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
-    /// 85 °C.
-    /// </summary>
-    /// <remarks>
-    /// The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
-    /// before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
-    /// a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save. Part 7 measures
-    /// the real values.
-    /// </remarks>
-    public static LightsLimits ProvisionalLimits { get; } = new(
-        currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
-        clearingHold: TimeSpan.FromSeconds(60),
-        tripsToLockout: 3, tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85,
-        samplingPeriod: TimeSpan.FromSeconds(1), readDeadline: TimeSpan.FromSeconds(1),
-        switchDeadline: TimeSpan.FromMilliseconds(500), staleAge: TimeSpan.FromSeconds(5));
-
     /// <inheritdoc />
-    public LightsLimits Limits => ProvisionalLimits;
+    public LightsLimits Limits => LightsLimits.Provisional;
 
     /// <summary>Whether the LEDs give light now: switched on, and not inhibited.</summary>
     public bool IsLit

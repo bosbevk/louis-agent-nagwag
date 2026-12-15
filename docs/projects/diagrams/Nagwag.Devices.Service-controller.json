@@ -25,7 +25,7 @@
         "kind": "class",
         "members": [
           "+IsOpen",
-          "Open(), internal, by DeviceService",
+          "Open(), internal, by DeviceHost",
           "+WaitUntilOpenAsync(token)"
         ]
       },

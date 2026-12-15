@@ -34,7 +34,7 @@ public sealed class QualifiedStartTests
     {
         var lights = new HeldLights(held: false);
 
-        await using var service = await InMemoryDeviceService.StartAsync(parts =>
+        await using var service = await InMemoryDeviceHost.StartAsync(parts =>
             CompleteCamera.Give(parts, new PretendCamera()).WithInfraredLights(_ => lights));
 
         Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "qualified" }));
@@ -50,7 +50,7 @@ public sealed class QualifiedStartTests
         var lights = new HeldLights { CheckHangs = true };
         try
         {
-            await using var service = await InMemoryDeviceService.StartAsync(
+            await using var service = await InMemoryDeviceHost.StartAsync(
                 parts => CompleteCamera.Give(parts, new PretendCamera()).WithInfraredLights(_ => lights),
                 "--Qualification:Deadline=00:00:00.200");
             var states = service.Server.Services.GetRequiredService<CameraStates>();
@@ -104,7 +104,7 @@ public sealed class QualifiedStartTests
             .WithInfraredLights(_ => lights)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         var thrown = await CaughtAsync(service.RunAsync().WaitAsync(TimeSpan.FromSeconds(10)));
 
@@ -129,7 +129,7 @@ public sealed class QualifiedStartTests
             .WithInfraredLights(_ => lights)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         var thrown = await CaughtAsync(service.RunAsync().WaitAsync(TimeSpan.FromSeconds(10)));
 
@@ -155,7 +155,7 @@ public sealed class QualifiedStartTests
             .WithInfraredLights(_ => lights)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         var running = service.RunAsync();
         while (lights.Asked.Count < 2)
@@ -204,7 +204,7 @@ public sealed class QualifiedStartTests
             .WithInfraredLights(_ => lights)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         var lifetime = service.Services.GetRequiredService<IHostApplicationLifetime>();
 
         var starting = service.StartAsync();

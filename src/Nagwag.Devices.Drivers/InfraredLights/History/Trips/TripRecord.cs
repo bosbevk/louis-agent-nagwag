@@ -1,5 +1,5 @@
-using Nagwag.Devices.Drivers.InfraredLights.Loop;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
+using Nagwag.Devices.Drivers.InfraredLights.Time;
 
 namespace Nagwag.Devices.Drivers.InfraredLights.History.Trips;
 

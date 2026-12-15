@@ -26,18 +26,18 @@ using Nagwag.Storage;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// Puts the device service together for the parts a device has: their tools over MCP at /mcp, on the loopback
+/// Puts the device host together for the parts a device has: their tools over MCP at /mcp, on the loopback
 /// address only. A setting that would open an address or widen the camera's range stops it here.
 /// </summary>
 /// <remarks>
 /// Builder: the program and a test take the same steps, Create, a With for each part, then Build, and a test adds
-/// its web host change between. Build refuses a service with no part, and alone writes what keeps the service safe,
-/// so no caller can leave a step out or put a change after it. The service it builds owns starting and running.
+/// its web host change between. Build refuses a host with no part, and alone writes what keeps the service safe,
+/// so no caller can leave a step out or put a change after it. The host it builds owns starting and running.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0007-a-tool-call-carries-a-short-lived-token.md">decision record 0007: a tool call carries a short-lived token</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
-public sealed class DeviceServiceBuilder
+public sealed class DeviceHostBuilder
 {
     /// <summary>The port the service listens on, on the loopback address.</summary>
     private const int Port = 5100;
@@ -55,41 +55,41 @@ public sealed class DeviceServiceBuilder
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
 
     /// <summary>A builder for a device of this profile, reading the program's settings.</summary>
-    private DeviceServiceBuilder(WebApplicationBuilder web, DeviceProfile profile)
+    private DeviceHostBuilder(WebApplicationBuilder web, DeviceProfile profile)
     {
         _web = web;
         _profile = profile;
     }
 
     /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
-    public static DeviceServiceBuilder Create(DeviceProfile profile, string[] args) =>
+    public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
         new(WebApplication.CreateBuilder(args), profile);
 
     /// <summary>
     /// The camera the service turns and takes pictures with: the pretend one, or later a real one's driver.
     /// </summary>
-    public DeviceServiceBuilder WithCamera(ICamera camera)
+    public DeviceHostBuilder WithCamera(ICamera camera)
     {
         _parts.FitCamera(camera);
         return this;
     }
 
     /// <summary>The radar and heat sensor that say who is there: the pretend pair, or later a real one.</summary>
-    public DeviceServiceBuilder WithPresenceSensor(IPresenceSensor presence)
+    public DeviceHostBuilder WithPresenceSensor(IPresenceSensor presence)
     {
         _parts.FitPresenceSensor(presence);
         return this;
     }
 
     /// <summary>The thermal sensor the service reads warm regions from: the pretend one, or later a real one.</summary>
-    public DeviceServiceBuilder WithThermalSensor(IThermalSensor thermal)
+    public DeviceHostBuilder WithThermalSensor(IThermalSensor thermal)
     {
         _parts.FitThermalSensor(thermal);
         return this;
     }
 
     /// <summary>The speaker the service says utterances through: the pretend one, or a real one's driver.</summary>
-    public DeviceServiceBuilder WithSpeaker(ISpeaker speaker)
+    public DeviceHostBuilder WithSpeaker(ISpeaker speaker)
     {
         _parts.FitSpeaker(speaker);
         return this;
@@ -99,7 +99,7 @@ public sealed class DeviceServiceBuilder
     /// The flow a camera reads its events' outcomes and the alert's controls from: the pretend one, or later the
     /// siren's board's.
     /// </summary>
-    public DeviceServiceBuilder WithEventFlow(IEventFlow flow)
+    public DeviceHostBuilder WithEventFlow(IEventFlow flow)
     {
         _parts.FitEventFlow(flow);
         return this;
@@ -109,7 +109,7 @@ public sealed class DeviceServiceBuilder
     /// The infrared lights, behind the driver that protects them, made by this once the service's log, settings and
     /// clock exist. The driver is made before the start's checks and touches nothing until it is qualified.
     /// </summary>
-    public DeviceServiceBuilder WithInfraredLights<TLights>(Func<LightsInputs, TLights> make)
+    public DeviceHostBuilder WithInfraredLights<TLights>(Func<LightsInputs, TLights> make)
         where TLights : IInfraredLights, IQualifies
     {
         _parts.FitInfraredLights(services => make(LightsInputsIn(services)));
@@ -120,7 +120,7 @@ public sealed class DeviceServiceBuilder
     /// Gives the lights' history another writer, such as a test's fake folder. Only this project and its tests can
     /// call it, so the program always writes through the durable write of the machine it runs on.
     /// </summary>
-    internal DeviceServiceBuilder WithHistoryWriter(Func<DurableWriter> writer)
+    internal DeviceHostBuilder WithHistoryWriter(Func<DurableWriter> writer)
     {
         _historyWriter = writer;
         return this;
@@ -130,16 +130,16 @@ public sealed class DeviceServiceBuilder
     /// Changes the web host before the service is built, such as to serve it in memory for a test. Only this project
     /// and its tests can call it, so a program using the builder can't add a listener of its own.
     /// </summary>
-    internal DeviceServiceBuilder WithWebHost(Action<IWebHostBuilder> change)
+    internal DeviceHostBuilder WithWebHost(Action<IWebHostBuilder> change)
     {
         _webHostChanges.Add(change);
         return this;
     }
 
     /// <summary>
-    /// Builds the service, ready to start, or refuses a setting that would open an address or widen the range.
+    /// Builds the host, ready to start, or refuses a setting that would open an address or widen the range.
     /// </summary>
-    public DeviceService Build()
+    public DeviceHost Build()
     {
         // A device missing a part its profile needs is refused before anything is built. This checks what was given,
         // never whether it works: only its driver can say that, once the service runs.
@@ -221,7 +221,7 @@ public sealed class DeviceServiceBuilder
         app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
-        return new DeviceService(app);
+        return new DeviceHost(app);
     }
 
     /// <summary>

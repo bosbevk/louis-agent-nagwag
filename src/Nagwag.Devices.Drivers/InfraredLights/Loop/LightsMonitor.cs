@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.InfraredLights.Protection;
+using Nagwag.Devices.Drivers.InfraredLights.Time;
 
 namespace Nagwag.Devices.Drivers.InfraredLights.Loop;
 

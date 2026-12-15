@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Emulators.Lights;
 
 namespace Nagwag.Devices.Emulators.Tests.Lights;
@@ -215,6 +216,19 @@ public sealed class PretendLightsTests
         second.Release();
         await next.WaitAsync(Wait);
         Assert.That(heldBySecond, Is.True);
+    }
+
+    /// <summary>The pretend lights state the provisional limits, each value as reasoned before the bench.</summary>
+    [Test]
+    public void TheLimits_AreTheProvisionalValues()
+    {
+        var provisional = new LightsLimits(currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70,
+            clearingCelsius: 55, clearingHold: TimeSpan.FromSeconds(60), tripsToLockout: 3,
+            tripWindow: TimeSpan.FromHours(24), ledRatingCelsius: 85, samplingPeriod: TimeSpan.FromSeconds(1),
+            readDeadline: TimeSpan.FromSeconds(1), switchDeadline: TimeSpan.FromMilliseconds(500),
+            staleAge: TimeSpan.FromSeconds(5));
+
+        Assert.That(new PretendLightsHardware().Limits, Is.EqualTo(provisional));
     }
 
     /// <summary>A hold of one kind of call waiting to be reached refuses no hold of another kind.</summary>

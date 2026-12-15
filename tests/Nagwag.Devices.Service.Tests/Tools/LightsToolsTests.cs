@@ -361,7 +361,7 @@ public sealed class LightsToolsTests
     [Test]
     public async Task WithNoLightsFitted_AnOff_IsNeverAnsweredAsASuccess()
     {
-        await using var device = await InMemoryDeviceService.StartAsync(new PretendCamera());
+        await using var device = await InMemoryDeviceHost.StartAsync(new PretendCamera());
         var off = new Dictionary<string, object?> { ["output"] = LightsOutput.Off.Wire() };
 
         CallToolResult? result = null;

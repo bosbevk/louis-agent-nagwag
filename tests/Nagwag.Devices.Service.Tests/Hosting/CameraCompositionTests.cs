@@ -41,9 +41,9 @@ public class CameraCompositionTests
         await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), flow)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        var server = InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        var server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         await service.StartAsync();
-        await using var client = await InMemoryDeviceService.ConnectAsync(server);
+        await using var client = await InMemoryDeviceHost.ConnectAsync(server);
 
         var tools = await client.ListToolsAsync();
         await ControllerRig.UntilAsync(() => flow.Attempts > 0, "The controller's open of the given flow");
@@ -62,7 +62,7 @@ public class CameraCompositionTests
         await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
         await service.StartAsync();
 
         // The controller's Boot asks every part once the start has qualified them, and goes on to watch.
@@ -96,7 +96,7 @@ public class CameraCompositionTests
                 .WithHistoryWriter(platform.CreateWriter)
                 .WithWebHost(web => web.UseTestServer())
                 .Build();
-            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
             var register = service.Services.GetRequiredService<HealthRegister>();
             var lit = new List<bool>();
 
@@ -132,7 +132,7 @@ public class CameraCompositionTests
         await using var service = CompleteCamera.Create(new PretendCamera(), DevelopmentArgument)
             .WithWebHost(web => web.UseTestServer())
             .Build();
-        InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+        InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
         await service.StartAsync();
 
@@ -162,7 +162,7 @@ public class CameraCompositionTests
                 .WithHistoryWriter(platform.CreateWriter)
                 .WithWebHost(web => web.UseTestServer())
                 .Build();
-            InMemoryDeviceService.TellAddresses(service, InMemoryDeviceService.LoopbackAddresses);
+            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
 
             await service.StartAsync();
 
