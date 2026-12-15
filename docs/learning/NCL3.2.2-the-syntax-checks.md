@@ -39,11 +39,11 @@ top-level statements has none and needs none. Every file already agreed.
 `SiblingFoldersTests` holds that two folders side by side in `src/` never use each other in a circle, while a folder
 and its own subfolders may. It reads the usings and every `Nagwag` name written out in code, counts each use at the
 two folders' nearest common parent, and names every cycle, not only two folders that use each other. That mattered on
-the first run: in the infrared lights' driver, `Loop` used `Protection`, `Protection` used `History`, and `History`
-used `Loop`, a circle of three. Every use back into `Loop` was for one small value, `RunningTime`, the time the loop
-watched, so it moved into a folder of its own, `InfraredLights/Time/`, and the circle opened. Test projects are left
-out on purpose: their shared fakes and rigs make circles no defect follows, and the framework holds its own rule for
-its core alone.
+the first run: in the infrared lights' driver, `Loop` used `Protection`, `Protection` used `History`,
+and both `History` and `Protection` used `Loop`, a circle of three. Every use back into `Loop` was for one small value,
+`RunningTime`, the time the loop watched, so it moved into a folder of its own, `InfraredLights/Time/`, and the circle
+opened. Test projects are left out on purpose: their shared fakes and rigs make circles no defect follows, and the
+framework holds its own rule for its core alone.
 
 ## The shape of a file, and its names
 
@@ -54,9 +54,10 @@ there now. `PartialAndRegionTests` allows `partial` only where a source generato
 `partial` today.
 
 `TypeNameTests` holds the framework's seven empty words, `Manager`, `Helper`, `Utils`, `Data`, `Info`, `Service` and
-`Base`, never a type's name or its last word, since such a word says nothing of what the type is. It named the device
-service's host, its test and the tests' fixture, which Rider renamed to `DeviceHost`, `DeviceHostBuilder` and
-`InMemoryDeviceHost`. The older write-ups keep the old name, since they tell what was true then.
+`Base`, never a type's name or its last word, since such a word says nothing of what the type is. It named three types:
+the device service's host, its test class and the tests' fixture, which Rider renamed to `DeviceHost`, `DeviceHostTests`
+and `InMemoryDeviceHost`. The host's builder, never named since `Builder` ends it, was renamed `DeviceHostBuilder`
+beside them, on Louis's pick. The older write-ups keep the old name, since they tell what was true then.
 
 ## Locks and limits
 
@@ -70,16 +71,20 @@ Since those are the lights' protection limits, that step has its boundary review
 
 ## What was measured
 
-`Nagwag.Rules.Tests` now holds 422 tests, with one skip that was there before. Each new rule was seen failing
-on planted cases only it catches, and five of the seven failed first on the real repository, each naming exactly the
-place the plan had measured by search: the drivers' cycle, the manifest's five records, the three empty names, the
-one lock and the one limits object. Nothing else turned up. No eval measured this part, since nothing here reaches a
+`Nagwag.Rules.Tests` now holds 429 tests, with one skip that was there before. Each new rule was seen failing
+on planted cases only it catches, and five of the seven failed first on the real repository, each naming what the
+plan had measured by search, with one more: the drivers' cycle, the manifest's five records, three empty names where
+the search had found two (the host's test class was the third), the one lock and the one limits object. Nothing else
+turned up. No eval measured this part, since nothing here reaches a
 model.
 
 ## The trade-offs
 
 Reading syntax only keeps the tests fast and the package small, and costs precision: a check reads names, not types,
-so a use of a sibling's type with no name written out, through `var`, is not seen by the cycle check. The compiled
+so the cycle check doesn't see a use of a sibling's type through `var`, a name written from an enclosing
+namespace, or a `global using` or a project's `<Using>` item of a Nagwag namespace. None exists today, and a review
+watches for them, as the limits test's own missed shapes are watched: the rules files say each test holds what it
+reads, and `tests.md` lists the rest. The compiled
 reader that would see it was weighed and left out, as more than the rule needed. Leaving test projects out of the
 cycle check keeps their support where the tests use it, at the cost of one rule fewer there.
 

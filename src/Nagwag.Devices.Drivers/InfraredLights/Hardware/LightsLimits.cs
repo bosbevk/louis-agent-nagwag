@@ -9,15 +9,12 @@ namespace Nagwag.Devices.Drivers.InfraredLights.Hardware;
 public sealed record LightsLimits
 {
     /// <summary>
-    /// The pretend lights' limits, provisional until the real parts are measured; the LED's rating is DSAE2820's
-    /// 85 °C.
+    /// The provisional limits the pretend lights state until a real board states its own measured ones. The LED's
+    /// rating is DSAE2820's 85 °C.
     /// </summary>
-    /// <remarks>
-    /// The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
-    /// before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
-    /// a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save. Part 7 measures
-    /// the real values.
-    /// </remarks>
+    // The deadlines fit the stale age with room to spare. The gap the watchdog sees runs from a pass's stamp, taken
+    // before its read, to the next pass's read answering; at its longest, with the lights off and then one on, it is
+    // a read, a dark read-back, the marker's save, a switch and the next read: 3.5 s and the save.
     public static LightsLimits Provisional { get; } = new(
         currentLimitAmps: 1.0, darkCurrentAmps: 0.05, heatTripCelsius: 70, clearingCelsius: 55,
         clearingHold: TimeSpan.FromSeconds(60),

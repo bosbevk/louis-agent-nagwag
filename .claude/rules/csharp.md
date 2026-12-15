@@ -45,8 +45,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
-  `LimitsAreGivenTests` holds it there, and here `LimitsAreGivenTests`, in `tests/Nagwag.Rules.Tests`, holds it
-  over `src/`.
+  `LimitsAreGivenTests` holds it there; here it holds the shapes it reads over `src/`, and a review the rest
+  (`tests.md`).
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -138,8 +138,9 @@ How a method, a type and a member are named is in [csharp-names.md](csharp-names
   `[GeneratedRegex]` or a code-behind, and no `#region`. `PartialAndRegionTests`, in `tests/Nagwag.Rules.Tests`,
   holds both. The empty-word names, such as a `Helpers` grab-bag, are in `csharp-names.md`.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
-  holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds that sibling folders in src/ use each
-  other with no cycle, a folder and its own subfolders free; test projects are left out.
+  holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds the uses it reads, each using and each
+  name written out from `Nagwag`, to no cycle between sibling folders in src/, a folder and its subfolders free;
+  test projects are left out, and `tests.md`'s hand list names the uses it can't read.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 

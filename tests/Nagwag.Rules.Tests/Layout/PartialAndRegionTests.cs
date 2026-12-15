@@ -70,6 +70,17 @@ public sealed class PartialAndRegionTests
         Assert.That(Problems(CSharpFiles.In(_base)), Is.Empty);
     }
 
+    /// <summary>An outer type is partial because a nested type's library import needs it, so it isn't named.</summary>
+    [Test]
+    public void AnOuterPartialOfANestedLibraryImport_Passes()
+    {
+        Plant("src/Nagwag.A/X.cs",
+            "namespace Nagwag.A;\n\npublic static partial class X\n{\n    private static partial class Native\n    {\n"
+            + "        [LibraryImport(\"c\")]\n        private static partial int Open();\n    }\n}");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.Empty);
+    }
+
     /// <summary>A page's code-behind may be partial.</summary>
     [Test]
     public void ACodeBehind_Passes()
@@ -103,9 +114,13 @@ public sealed class PartialAndRegionTests
                          + "holds no [LibraryImport] or [GeneratedRegex]";
     }
 
-    /// <summary>Whether a member of this declaration carries a library import or a generated regex.</summary>
+    /// <summary>
+    /// Whether a member of this declaration, or of a type nested in it, carries a library import or a generated
+    /// regex: the generator needs every type around the member partial.
+    /// </summary>
     private static bool HoldsGeneratedMember(TypeDeclarationSyntax type) =>
-        type.Members.SelectMany(member => member.AttributeLists).SelectMany(list => list.Attributes)
+        type.DescendantNodes().OfType<MemberDeclarationSyntax>().SelectMany(member => member.AttributeLists)
+            .SelectMany(list => list.Attributes)
             .Any(attribute => GeneratorAttributes.Contains(ShortName(attribute)));
 
     /// <summary>An attribute's own name, with any namespace and any Attribute ending taken off.</summary>

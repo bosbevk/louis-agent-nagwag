@@ -91,6 +91,24 @@ public sealed class LocksStaySynchronousTests
         Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/Program.cs:2" }));
     }
 
+    /// <summary>A lock in top-level statements that only await a foreach is named.</summary>
+    [Test]
+    public void ALockInTopLevelStatementsWithAnAwaitForeach_IsNamed()
+    {
+        Plant("var gate = new object();\nlock (gate) { }\nawait foreach (var x in Items()) { }", "Program.cs");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/Program.cs:2" }));
+    }
+
+    /// <summary>A lock in top-level statements that only await a using is named.</summary>
+    [Test]
+    public void ALockInTopLevelStatementsWithAnAwaitUsing_IsNamed()
+    {
+        Plant("var gate = new object();\nlock (gate) { }\nawait using var s = Open();", "Program.cs");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/Program.cs:2" }));
+    }
+
     /// <summary>A lock in a synchronous lambda inside an async method is fine.</summary>
     [Test]
     public void ALockInASynchronousLambdaInAnAsyncMethod_Passes()

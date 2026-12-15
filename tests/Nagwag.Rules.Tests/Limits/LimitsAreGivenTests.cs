@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Nagwag.Rules.Tests.Layout;
 
@@ -116,6 +115,33 @@ public sealed class LimitsAreGivenTests
         Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/X.cs:3" }));
     }
 
+    /// <summary>A limits property that may be null is named.</summary>
+    [Test]
+    public void ALimitsPropertyThatMayBeNull_IsNamed()
+    {
+        Plant("class Part\n{\n    HostLimits? Limits { get; init; }\n}");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/X.cs:3" }));
+    }
+
+    /// <summary>A limit copied out into a property of the part's own by its initializer is named.</summary>
+    [Test]
+    public void ALimitCopiedOutByAPropertyInitializer_IsNamed()
+    {
+        Plant("class Part(HostLimits limits)\n{\n    int Most { get; } = limits.Engines;\n}");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/X.cs:3" }));
+    }
+
+    /// <summary>A nullable limits field given a bare new() is named once, not once for each way it breaks.</summary>
+    [Test]
+    public void ANullableLimitsFieldMadeByABareNew_IsNamedOnce()
+    {
+        Plant("class Part\n{\n    private readonly HostLimits? _host = new();\n}");
+
+        Assert.That(Problems(CSharpFiles.In(_base)), Is.EqualTo(new[] { "src/Nagwag.A/X.cs:3" }));
+    }
+
     /// <summary>A limit copied out into a field of the part's own in its constructor is named.</summary>
     [Test]
     public void ALimitCopiedOutInAConstructor_IsNamed()
@@ -175,6 +201,7 @@ public sealed class LimitsAreGivenTests
                 .Where(node => Makes(node) || LeavesOut(node) || CopiesOut(node))
                 .Where(node => !InALimitsType(node))
                 .Select(node => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1)
+                .Distinct()
                 .Order()
                 .Select(line => $"{file.Path}:{line}"))
             .ToList();

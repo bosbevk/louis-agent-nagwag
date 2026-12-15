@@ -69,6 +69,12 @@ that brings a test for one takes it off the list in the same commit.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
+- A limits object made, or a limit copied out, in a shape `LimitsAreGivenTests` doesn't read: a `new()` in an
+  accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a
+  limit copied into a field through a port, such as `hardware.Limits.StaleAge` (`csharp.md`).
+- The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
+  namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
+  a Nagwag namespace.
 
 ## Golden files, and the rule tests
 

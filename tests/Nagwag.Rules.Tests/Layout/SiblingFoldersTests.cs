@@ -4,9 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Nagwag.Rules.Tests.Layout;
 
 /// <summary>
-/// Keeps the folders of each project in src/ from using each other in a circle. A use between two folders counts
-/// between their nearest common parent's two children it falls under, and a folder and its own subfolders may use
-/// each other freely. Test projects are left out.
+/// Keeps the folders of each project in src/ from using each other in a circle. A folder and its own subfolders may
+/// use each other, and test projects are left out.
 /// </summary>
 public sealed class SiblingFoldersTests
 {
@@ -67,6 +66,21 @@ public sealed class SiblingFoldersTests
             {
                 string.Join("; ", "src/Nagwag.P: A, B form a cycle: A uses B at src/Nagwag.P/A/X/F.cs:1",
                     "B uses A at src/Nagwag.P/B/G.cs:5")
+            }));
+    }
+
+    /// <summary>A use written with global:: in front is a use too, and is named with its line.</summary>
+    [Test]
+    public void AUseSpelledWithGlobal_IsNamed()
+    {
+        Plant("src/Nagwag.A/B/X.cs", "using Nagwag.A.C;\n\nnamespace Nagwag.A.B;\n\npublic class X { }");
+        Plant("src/Nagwag.A/C/Y.cs",
+            "namespace Nagwag.A.C;\n\npublic class Y\n{\n    global::Nagwag.A.B.X f = new();\n}");
+
+        Assert.That(Cycles(CSharpFiles.In(_base)),
+            Is.EqualTo(new[]
+            {
+                "src/Nagwag.A: B, C form a cycle: B uses C at src/Nagwag.A/B/X.cs:1; C uses B at src/Nagwag.A/C/Y.cs:5"
             }));
     }
 
