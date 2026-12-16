@@ -1,4 +1,15 @@
-// Nagwag Eye prototype casing, version 0.4.5 "black mirror", 2026-12-16
+// Nagwag Eye prototype casing, version 0.4.6 "black mirror", 2026-12-16
+// v0.4.6 (fourth outside review and Louis's cooling pick, 2026-12-16):
+// the three bottom vent cutters run 7 deep instead of wall+2, because the
+// wall curves away from the chord and the outer two slots only broke
+// through by 0.19 mm; the fit piece reaches y -55 so the lower PIR
+// pilot at -52.5 is proved on the coupon, not only the dome hole; and
+// the passive-cooling reserves go in: star_backing_t (clamp_reach now
+// derives from the stack, reprint the bars when plates arrive), a
+// 15 x 15 x 6 Pi heatsink mocked under the pHAT, and the lid already a
+// bolt-off part, so a fan lid is a later variant on the same screws.
+// First prototype fanless (his pick): mics, dust and one more failure
+// point speak against a fan before temperatures are measured.
 // v0.4.5 (third outside review, 2026-12-16, both model findings proven):
 // the fit piece's box grows to y -51..52 so the thermal bay (to +50.2 with
 // its gap) and the PIR hole (to -49.7) are complete openings, not cropped
@@ -151,11 +162,17 @@ plug_shrink = 0.25;
 lid_gap = 0.3;
 // Gap around the lens barrel in its hole, per side
 barrel_gap = 0.2;
-// How far the clamp bar's feet reach into the pocket to press the board.
-// Boss top sits at 11, the star's PCB rear at 7.8 (pocket floor 6.2 plus a
-// 1.6 board, a reading), so 3.3 presses about 0.1 (4.3 before v0.4.4's
-// deeper floor; 3.0 left a 1.2 gap). Check 3 proves the press on the bench.
-clamp_reach = 3.3;
+// Aluminium backing plate behind each star, a cooling reserve (Louis's
+// pick, 2026-12-16): 0 for the first bench, 3 once plates are bought.
+// It sits between the star's rear and the clamp feet, so only the clamp
+// reach follows it; reprint the clamp bars when it changes.
+star_backing_t = 0;
+// How far the clamp bar's feet reach into the pocket to press the stack.
+// Boss top sits at 11, the stack's rear at led_floor + 1.6 board (a
+// reading) + any backing, and 0.1 is the press. At 0 backing this is the
+// 3.3 of v0.4.4 (4.3 before the deeper floor; 3.0 left a 1.2 gap).
+// Check 3 proves the press on the bench.
+// (clamp_reach is derived just under led_floor, which it needs.)
 // Pilot hole for an M3 self-tapping screw
 m3_pilot_d = 2.5;
 // Pilot hole for an M2.5 self-tapping screw (Pi)
@@ -233,6 +250,7 @@ view_half_deg = 62;
 // the disc's rear face. At the old 5.2 the dome reached 0.6 into the disc
 // (second outside review, 2026-12-16).
 led_floor = recess_t + (star_t - 1.6) + 0.4;
+clamp_reach = 11 - (led_floor + 1.6 + star_backing_t) + 0.1;
 // The lens window (Louis, 2026-12-16): a clear laser-cut acrylic disc that
 // closes the cone against dust, insects and rain. It sits in a rebate at
 // the ring's front, 0.2 under flush, glued at its edge. Cut it with the
@@ -501,9 +519,13 @@ module body() {
             cylinder(d = cable_d, h = shell_d);
             rotate([0, 0, 45]) translate([0, 0, 0]) cube([cable_d/2, cable_d/2, shell_d]);
         }
-        // Bottom vent slots, which also drain the lowest point.
+        // Bottom vent slots, which also drain the lowest point. The wall
+        // curves away from the chord, so at x +-12 the cavity only starts
+        // at y -56.3: the cutter runs 7 deep (to y -54) so every slot
+        // breaks through whole (third outside review, 2026-12-16; the old
+        // wall+2 cutter left the outer two slots 0.19 mm open).
         for (dx = [-12, 0, 12])
-            translate([dx - 1.5, -shell_d/2 - 1, 8]) cube([3, wall + 2, 12]);
+            translate([dx - 1.5, -shell_d/2 - 1, 8]) cube([3, 7, 12]);
         // Mic holes through the wall, one near each end of the pHAT on the
         // lid. Whether speech reaches the mics well enough is a bench test.
         for (a = mic_hole_angles) rotate([0, 0, a])
@@ -563,13 +585,14 @@ module fit() {
         // no support. The rim floated the slice in the slicer.
         translate([0, 0, -recess_t]) intersection() {
             face();
-            // x -17..56, y -51..52 (v0.4.5): the slice keeps the whole right
+            // x -17..56, y -55..52 (v0.4.6: down to -55 so the lower PIR
+            // pilot at -52.5 is on the coupon too): the slice keeps the whole right
             // clamp bar with its three bosses, both right pockets, the
             // camera bosses, and now the COMPLETE thermal bay (to +50.2
             // with its gap) and the COMPLETE PIR hole (to -49.7), so the
             // coupon proves the plug in a closed rectangle and the dome
             // in a closed circle, not in open-ended notches.
-            translate([-17, -51, recess_t]) cube([73, 103, face_t + cam_standoff + 2]);
+            translate([-17, -55, recess_t]) cube([73, 107, face_t + cam_standoff + 2]);
         }
         // The real PIR hole now falls inside the slice (v0.4.3), so the
         // old stand-in ring at the slice's edge is gone.
@@ -628,6 +651,11 @@ module mock_boards() {
 module mock_lid_boards() {
     // Pi Zero 2 W on its standoffs.
     color("forestgreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff]) cube([pi_w, pi_h, 1.4]);
+    // Cooling reserve (Louis's pick, 2026-12-16): a low-profile heatsink
+    // on the Pi's chip, 15 x 15 x 6, under the stacked ReSpeaker pHAT.
+    // The 8.5 header gap is a READING to confirm with the pHAT in hand.
+    color("silver") translate([-7.5, 14 - 7.5, 3 + pi_standoff + 1.4]) cube([15, 15, 6]);
+    color("seagreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff + 1.4 + 8.5]) cube([pi_w, pi_h, 1.4]);
     // Buck converter and LED driver between the zip-tie slots.
     color("crimson") translate([-20 + 4, -24 - 7.5, 3]) cube([25, 15, 6.3]);
     color("navy") translate([8 + 4, -24 - 5, 3]) cube([22.6, 9.9, 8.9]);

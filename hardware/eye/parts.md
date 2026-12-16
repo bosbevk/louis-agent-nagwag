@@ -33,6 +33,24 @@ feed shows no VAT words, so those are taken as excluding and multiplied by 1.15.
 the cart; RS and Communica not read). The thermal camera (Waveshare MLX90640, R1,499.90 at PiShop,
 read 2026-12-14) comes next month on his word and is not in the total.
 
+## Cooling (passive, Louis's pick 2026-12-16; prices read 2026-12-16)
+
+| Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
+|---|---|---|---|---|---|
+| Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
+| Aluminium flat bar 20 x 3 mm, one short length, hacksaw it into four 20 x 20 x 3 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+
+Two honest notes. First, the 7 mm heatsink stands taller than the 6 mm the model reserves: measure
+the gap under the stacked ReSpeaker pHAT with calipers before sticking it on, since the 8.5 mm
+header gap in the model is a reading, not a fact. Second, the flat bar: no Malmesbury shelf price
+is online; RS sells a 1 m bar (136-8738, "In Stock") at R2,191.99 inc VAT, which is silly money for
+this, so buy the bar at the hardware store with the screws. ILS makes a finned heatsink for exactly
+our PowerStar (RS 780-5893, R292.64 inc VAT each, "In Stock" 27) but it is 50 dia x 20 tall and
+cannot fit inside the face's pockets, so it is named here only so nobody orders it. The stars run
+at 300 mA and their own page asks for a heatsink only above 700 mA, so the plates are margin, not
+a rescue. An internal temperature sensor near the stars for the night test (a DS18B20 or similar)
+is proposed but not yet priced: say the word and it goes on this list.
+
 ## Screws (26)
 
 All drive into printed pilot holes. The design calls for self-tapping screws for plastic; a plain

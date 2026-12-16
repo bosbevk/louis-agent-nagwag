@@ -65,8 +65,13 @@ What still lives only on the bench: the plug and ring bound on the 16 Dec print 
 0.2 a side, so the printer is cutting tight. Calibrate against the CAD numbers, never part against
 part, or the designed clearance gets fed into the printer as if it were an error. With calipers,
 compare each printed size with its own drawing number: the bay opening against 26.4 wide and 20.4
-tall, the plug against 25.5 by 19.5, the PIR hole against 23.4. How much a printed hole comes out
-under its number goes into Orca's X-Y hole compensation, and how much a printed outside comes out
-over its number goes into X-Y contour compensation (both under Quality, Precision). A perfect
-printer measures zero on both and gets no correction. Re-measure on the next fit piece before
-trusting any friction fit.
+tall, the plug against 25.5 by 19.5, the PIR hole against 23.4. Measure width and height separately,
+because the two axes can err differently. Treat the compensation as a per-edge offset and start with
+HALF of each total shortfall: a bay that measures 26.2 against 26.4 is 0.2 under in total, so start
+with +0.10 in Orca's X-Y hole compensation; a plug that measures 25.7 against 25.5 gets -0.10 in X-Y
+contour compensation (both under Quality, Precision). One honest note: Orca's own precision page
+only says a hole will "expand or contract in the XY plane by the configured value" and does not say
+whether that value is per edge or per diameter, so prove it once: enter the half value, reprint only
+the coupon, and if the hole grew by only half of what it needed, double the entry. Entering the full
+shortfall first risks doubling the correction. A perfect printer measures zero on both and gets no
+correction. Re-measure on the next fit piece before trusting any friction fit.

@@ -188,6 +188,21 @@ the recess floor 3.2 mm over the bed; the scar hides under the disc), and the ca
 drawing notes now compares each printed size against its own CAD number, so the designed clearance is
 never fed into the printer compensation.
 
+**Version 0.4.6 (the fourth outside review, and the cooling, same evening)** fixes the two faults that
+review proved in the model: the three bottom vent slots now cut 7 mm deep, because the curved wall
+runs away from a straight cutter and the outer two slots only broke through by 0.19 mm; and the fit
+piece reaches down to the lower PIR pilot at -52.5, so the coupon proves the whole PIR mounting, not
+just the dome hole. It also builds in Louis's cooling picks: the casing stays fanless (fan noise sits
+right next to the microphones, dust and weather hate vents, and a fan is one more thing that fails),
+a 14 x 14 x 7 heatsink goes on the Pi's chip once the pHAT gap is measured, each star can take a
+20 x 20 x 3 aluminium plate behind it (the model's `star_backing_t` value; set it and reprint only the
+clamp bars, whose reach now follows the stack), and the rear lid is already the fan path: it is its
+own printed part on four M3 x 12, so a later fan lid is a drop-in swap on the same screws, no other
+piece changes. The thermal camera's bay sits at the top edge, a quarter turn from the nearest star
+and the full casing away from the Pi on the lid; its real isolation (an insulating sleeve in the bay)
+is designed when the module is in hand next month. During the first sustained night test, log the
+Pi's own temperature and, if the sensor is bought, the air near the stars.
+
 ## How it fits together
 
 ![The face's back: the two clamp bars over the four star pockets, the camera between them, the PIR upright below, the radar at the right and the bay above](pictures/face-back.png)
@@ -204,8 +219,11 @@ Front to back, the order the exploded picture shows:
 2. The **camera** screws onto its four bosses (M2 x 6), lens into the bore.
 3. The **PIR** pushes its dome through from behind and takes two M2 x 6 screws, its board standing
    upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars; the **radar**
-   beds into its recess on foam; the **thermal plug** pushes into the bay until flush (next month its
-   module takes this spot).
+   beds into its recess on foam; the **thermal plug** pushes into the bay until flush and is held by a
+   small dab of the neutral-cure silicone (the Silirub on the parts list) on one long edge, which seals
+   the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
+   Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
+   in and out without a fight.
 4. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess first. The
    **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it: glue
    the ring's back face to the floor (superglue or acetone weld, before any board goes in, then two
