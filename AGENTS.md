@@ -1,5 +1,7 @@
 # Nagwag repository instructions
 
+The main session orchestrates. For substantive domain work, use [specialist routing](.claude/skills/route-specialist-work/SKILL.md) and the local roles in `.codex/agents`. A delegated agent stays within its assignment and returns findings to the main session without delegating again.
+
 Read [the development guide](docs/CLAUDE.md), [the repository map](.claude/rules/repo-map.md), and [the design rules](.claude/rules/design-rules.md) before working in this repository.
 
 When working with these files, read the linked rules and use the `paths` header in each rule for its exact scope.

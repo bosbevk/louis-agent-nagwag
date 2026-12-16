@@ -141,12 +141,13 @@ Five more ways of working, in his words:
   plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
-- **A step's code is the implementer's; the rest is yours.** Louis, 2026-12-12: "you will never implement the code
+- **The main session orchestrates.** Use [specialist routing](../.claude/skills/route-specialist-work/SKILL.md)
+  for substantive work. Agents return to the main session without delegating. Louis, 2026-12-12: "you will never implement the code
   but hand it off to the implementer". Each step's code goes to `.claude/agents/implementer.md`, always passing the
   model and effort: the plan's *Which model does which work*; with none, Haiku low for a move, rename or setting,
   Sonnet medium for a step the plan spells out, Opus high for a limit, a state's check, the gate, a driver's
   protection, storage, concurrency, a boundary or a hard test, and Fable only on his word. You brief it, check its
-  diff, rerun the touched tests, and show the step; nothing else is handed on unless he asks.
+  diff, rerun the touched tests, and show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
@@ -156,11 +157,8 @@ Five more ways of working, in his words:
 
 ## Beside the framework
 
-In Rider, opened on Nagwag alone, only this repository's files load, so every hard stop Nagwag needs is here. In a
-thread with both repositories open, the framework's instructions and skills load beside these, and Claude Code does
-not decide between two that disagree. So nothing written here may contradict the framework's files. Where a skill
-exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files. How all
-of Claude's instructions are laid out here is in [.claude/README.md](../.claude/README.md).
+Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents
+and its `louis-agent-nagwag:` skills for Nagwag files.
 
 Protect the next milestone. Record evidence during planned work. Defer extras, preserving safety and correctness.
 Always read [the map](../.claude/rules/repo-map.md) and [design rules](../.claude/rules/design-rules.md).
@@ -192,6 +190,10 @@ Use [the index](../.claude/README.md) for scoped rules.
 | Hardware | Repeat a build from a released set of files | `/prepare-for-manufacturing` |
 | Hardware | Check South African parts, availability and delivered cost | `/buy-the-hardware` |
 | Hardware | Design or correct a printed part and verify fit | `/design-a-printed-part` |
+| Plan | Assign substantive work to the right specialist | `/route-specialist-work` |
+| Plan | Define boundaries, requirements and ownership | `/design-a-system` |
+| Plan | Choose evidence for a requirement or failure case | `/plan-verification` |
+| Hardware | Draft a circuit for independent review | `/design-a-circuit` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---

@@ -16,6 +16,10 @@ Run an agreed home or farm trial. Record the result in the existing part write-u
 2. Agree on the task, expected result, duration, responsible operator and rollback. Assign anonymous site and revision codes. Record installation time and help.
 3. Log observed hours, gaps, faults, interruptions, repairs and feedback by session. Stop on withdrawal or unsafe conditions and follow the agreed data policy.
 
+## Count observed time
+
+Use a single time basis per site. Merge overlapping downtime intervals before summing minutes, retain each incident separately and exclude gaps in observation. If there is no observed time, leave availability unknown.
+
 ## Checks
 
 Reconcile observed, missing and planned hours. Report counts with denominators and separate assisted from independent use.
@@ -29,6 +33,8 @@ Give the owner an anonymised summary, unresolved issues and an explicit continue
 For the seven home nights, a missing log leaves a gap. Report six documented nights if six were complete and the seventh was missing. Keep the seventh open.
 
 ## References
+
+- [NASA product validation](https://www.nasa.gov/reference/5-4-product-validation/)
 
 - [Eye build](../../../hardware/eye/parts.md)
 - [NASA product validation](https://www.nasa.gov/reference/5-4-product-validation/) and [transition](https://www.nasa.gov/reference/5-5-product-transition/)

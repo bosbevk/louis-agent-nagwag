@@ -17,6 +17,10 @@ Compare a real device with its pretend twin. Record the result in the existing p
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
 
+## Compare equivalent runs
+
+Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the implementer a reproducible input and expected observation through the orchestrator.
+
 ## Checks
 
 If uncertainty crosses the limit, mark inconclusive. Explain every twin mismatch or leave a linked investigation. Keep adverse results.
@@ -30,6 +34,8 @@ Give /finish-a-step the record and next check. Preserve repeatable cases for aut
 For the Eye camera, pair the planned capture with its replay. Record whether a frame arrived and the measured duration. A replay alone leaves both physical observations open.
 
 ## References
+
+- [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
 - [Eye build](../../../hardware/eye/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)

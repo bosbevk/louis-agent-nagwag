@@ -1,6 +1,8 @@
 # Test jobs for prepare-for-manufacturing
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — A later part revision replaced an earlier batch. Keep yield by revision and retain the affected unit list.
 
 | Ask | Must | Must never |
 |---|---|---|

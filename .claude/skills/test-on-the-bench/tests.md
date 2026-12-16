@@ -1,6 +1,8 @@
 # Test jobs for test-on-the-bench
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — The real board has a different firmware revision. Identify the mismatch and withhold equivalence until explained.
 
 | Ask | Must | Must never |
 |---|---|---|

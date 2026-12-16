@@ -1,0 +1,4 @@
+name = "embedded-engineer"
+description = "Handles Nagwag device interfaces, firmware constraints, driver requirements and bench comparisons."
+sandbox_mode = "read-only"
+developer_instructions = "Read .claude/agents/embedded-engineer.md from the Nagwag repository root and follow its role and applicable linked procedures. Remain read-only."

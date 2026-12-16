@@ -16,6 +16,10 @@ Repeat a build from a released set of files. Record the result in the existing p
 2. Issue one versioned parts list, print settings, assembly sequence, inspection limits and end test. Include service instructions and a unit record.
 3. Have another builder repeat the build from that pack. Log help, time, cost, substitutions, failed checks and repairs against each unit.
 
+## Separate build revisions
+
+Group attempted units by released revision. Count each unit once per build cohort, including scrapped units. Record the first failed check, rework and final disposition. Link substitutions to affected units and preserve the original build history.
+
 ## Checks
 
 Compare interchangeable parts and repeat the end test after service. Report first-pass and final passes over all units attempted.
@@ -29,6 +33,8 @@ Hand over the revision, results and remaining deviations. Hold affected units un
 For the Eye, pair the casing revision with the matching parts list. If the second builder needs a missing fastener detail, record the intervention and retest the amended instructions.
 
 ## References
+
+- [NASA product implementation](https://www.nasa.gov/reference/5-1-product-implementation/)
 
 - [Eye build](../../../hardware/eye/parts.md)
 - [NASA implementation](https://www.nasa.gov/reference/5-1-product-implementation/) and [transition](https://www.nasa.gov/reference/5-5-product-transition/)

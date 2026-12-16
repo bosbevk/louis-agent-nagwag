@@ -16,6 +16,10 @@ Check South African parts, availability and delivered cost. Record the result in
 2. Reconcile owned items with required quantities, including cables, storage, power and tools. Distinguish spares from requirements.
 3. Open each South African supplier page that day. Link the exact item and record date, stock wording, VAT basis, lead time, delivery and returns.
 
+## Check the order quantity
+
+For each exact maker code subtract verified stock and bundled items from the build quantity. Round the remaining quantity up to whole supplier packs. Show unused spares separately and price the actual pack count.
+
 ## Checks
 
 Compare like quantities in rand including VAT and delivery. Show a subtotal plus unknowns if any cost is unresolved.
@@ -29,6 +33,8 @@ Give Louis the cost to complete the build separately from its replacement cost, 
 The Eye list records an owned Camera Module 3 NoIR Wide. Check the supplied cable against the Pi before adding a cable to the order.
 
 ## References
+
+- [NASA product implementation](https://www.nasa.gov/reference/5-1-product-implementation/)
 
 - [Eye build](../../../hardware/eye/parts.md)
 - [Camera documentation](https://www.raspberrypi.com/documentation/accessories/camera.html)

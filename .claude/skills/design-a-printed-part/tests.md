@@ -1,6 +1,8 @@
 # Test jobs for design-a-printed-part
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — The lid fits but the cable cannot be removed. Verify the service path before accepting the assembly.
 
 | Ask | Must | Must never |
 |---|---|---|

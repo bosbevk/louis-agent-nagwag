@@ -40,6 +40,17 @@
     <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/agents/">
+    <File Path=".claude/agents/systems-architect.md" />
+    <File Path=".claude/agents/software-architect.md" />
+    <File Path=".claude/agents/software-engineer.md" />
+    <File Path=".claude/agents/ai-engineer.md" />
+    <File Path=".claude/agents/test-engineer.md" />
+    <File Path=".claude/agents/technical-writer.md" />
+    <File Path=".claude/agents/product-manager.md" />
+    <File Path=".claude/agents/electronics-engineer.md" />
+    <File Path=".claude/agents/mechanical-engineer.md" />
+    <File Path=".claude/agents/embedded-engineer.md" />
+    <File Path=".claude/agents/field-engineer.md" />
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
     <File Path=".claude/agents/implementer.md" />
@@ -130,6 +141,22 @@
   <Folder Name="/.claude/skills/design-a-printed-part/">
     <File Path=".claude/skills/design-a-printed-part/SKILL.md" />
     <File Path=".claude/skills/design-a-printed-part/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/route-specialist-work/">
+    <File Path=".claude/skills/route-specialist-work/SKILL.md" />
+    <File Path=".claude/skills/route-specialist-work/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/design-a-system/">
+    <File Path=".claude/skills/design-a-system/SKILL.md" />
+    <File Path=".claude/skills/design-a-system/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/plan-verification/">
+    <File Path=".claude/skills/plan-verification/SKILL.md" />
+    <File Path=".claude/skills/plan-verification/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/design-a-circuit/">
+    <File Path=".claude/skills/design-a-circuit/SKILL.md" />
+    <File Path=".claude/skills/design-a-circuit/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
