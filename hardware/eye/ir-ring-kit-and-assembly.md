@@ -166,10 +166,18 @@ cutting file.
 
 **Version 0.4.1 (the outside print review, 2026-12-16)** mirrors the lid's screw holes so they land on the
 body's rear pilots after the lid's mounting flip, and lengthens the clamp bars' feet from 3.0 to 4.3 mm so
-they press the LED stars instead of stopping 1.2 mm short. Two findings stay open on Louis's cards: the
-camera's lower bosses overlap the 225 and 315-degree LED pockets (the fix moves the ring of LEDs outward),
-and the clamp-bar bosses clip the thermal bay, the radar recess and the PIR hole (the fix moves the
-clamps). The face and fit piece reprint after his picks.
+they press the LED stars instead of stopping 1.2 mm short. His picks the same day became v0.4.2 (the LED
+ring moves out to 31 mm) and v0.4.3 (two vertical clamp bars, the PIR board upright).
+
+**Version 0.4.4 (the second outside review and the bench, same day)** fixes four proven faults: the
+50-degree star lens reached 0.6 mm into the disc, so the pockets sit 1 mm deeper (the floor is now derived
+from that clearance, and the clamp feet reach 3.3); the ring's buried seat asked the printer to bridge
+25.4 mm of flat roof, which shredded on the bench, so the seat is gone and the ring, now 3 mm tall, glues
+flat on the recess floor with the disc's own hole as the jig (the 4 mm ring printed on 16 December is
+scrap); the two mic holes bored into screw bosses and never reached the cavity, so they move to the boss
+gaps at 0 and 180 degrees; and the star-turning instruction below was corrected. The full dimensioned
+drawing set, with the tolerance table, the 28-pair interference report and the printability table, is in
+[drawings/drawings.md](drawings/drawings.md); Louis reviews it before anything else prints.
 
 ## How it fits together
 
@@ -177,9 +185,11 @@ clamps). The face and fit piece reprint after his picks.
 
 Front to back, the order the exploded picture shows:
 
-1. The four **LED stars** drop into their pockets from behind, lens first. Turn each star so its two
-   2 mm holes point along the face's vertical axis: the clamp feet press the bare strip that runs
-   through those holes, clear of the solder pads on the corners and the wire pads top and bottom. Then
+1. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
+   pockets and turn each star so its two 2 mm holes sit under the bar's two feet: the feet sit on short
+   diagonal arms, so the bare strip through the holes runs at 45 degrees ACROSS the bar, never along
+   it (the strip is tangential, perpendicular to the line from the face's centre; the first write-up
+   said vertical, which was wrong). That keeps the feet on bare board, clear of the solder pads. Then
    the two **clamp bars** screw on (three M3 x 8 each: a shared middle boss and two end tabs), one bar
    covering both pockets of its side, its four feet pressing the boards down.
 2. The **camera** screws onto its four bosses (M2 x 6), lens into the bore.
@@ -187,11 +197,13 @@ Front to back, the order the exploded picture shows:
    upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars; the **radar**
    beds into its recess on foam; the **thermal plug** pushes into the bay until flush (next month its
    module takes this spot).
-4. The **lens ring** glues into its seat from the front (superglue or acetone weld, before any board goes
-   in, then two hours' air for the fumes); the **22 mm clear window** beds into the ring's rebate on a
-   thin ring of clear neutral-cure silicone, never superglue, whose vapour frosts a window white. The
-   **disc** (the ASA dummy until the acrylic comes) then lies in the face's front recess, its cut lens
-   edge covered by the ring's rim. The glue-by-joint table is in `parts.md`.
+4. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess first. The
+   **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it: glue
+   the ring's back face to the floor (superglue or acetone weld, before any board goes in, then two
+   hours' air for the fumes). Since v0.4.4 there is no buried seat: the floor is flat and the ring is
+   3 mm tall. The **22 mm clear window** beds into the ring's rebate on a thin ring of clear
+   neutral-cure silicone, never superglue, whose vapour frosts a window white. The ring's black wall
+   faces the disc's cut lens edge across a 0.4 mm gap. The glue-by-joint table is in `parts.md`.
 5. All wires run loose through the open drum to the back: the stars' own 200 mm leads, the camera's
    200 mm 22-pin cable he bought, the PIR's and radar's jumper wires, and the speaker's JST-PH lead to
    the pHAT.
@@ -220,7 +232,7 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 | Plate | Pieces | Lies on | Supports | Layer | Walls | Infill | About |
 |---|---|---|---|---|---|---|---|
 | 1, first | fit piece | flat, pockets up | none | 0.2 | 3 | 15% | ~1.5 h; proves the fits, and carries the whole right clamp bar for the bench |
-| 2 | ring, plug, 2 clamp bars | ring back face down, rest flat | none | 0.2 | 3 | 20% | ~1 h; the one clamp STL prints twice, the left bar is the right one turned 180 |
+| 2 | ring, plug, 2 clamp bars | ring back face down, rest flat | none | 0.2 | 3 | 20% | ~1 h; the 3 mm v0.4.4 ring (the 16 Dec ring is scrap); the one clamp STL prints twice, the left bar is the right one turned 180 |
 | 3 | face | front down | none | 0.2 | 4 | 25% | ~5 h; 10 mm thick now, the cones are 45 degrees on purpose |
 | 4 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
 | 5 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
@@ -231,13 +243,15 @@ piece's answers.
 
 **Print first: the fit piece** (`fit.stl`, about 70 x 92 x 9 mm, roughly an hour and a half, not the
 whole casing). Since v0.4.3 it carries the whole right clamp bar's bosses, both right pockets, the
-camera bosses, the real PIR hole and the bay notch. Then tell back:
+camera bosses, the real PIR hole and the bay notch, and since v0.4.4 its whole underside is one flat
+plane, so nothing on it bridges. Then tell back:
 
 1. Does a star board drop into a pocket and sit flat, and how loose?
 2. Do the camera's holes land on the four bosses, and does an M2 screw bite?
 3. Does the clamp bar (printed with the fit piece) screw onto its three bosses, and do its feet press
    a star down firmly without bending it? Turn the star holes-under-the-bar first.
-4. Does the camera's lens barrel pass the centre bore freely, and does the ring sit in its seat?
+4. Does the camera's lens barrel pass the centre bore freely, and does the new 3 mm ring drop through
+   the disc dummy's hole and sit flat on the floor around the bore?
 5. Does the PIR dome click through its hole?
 6. Does a 3 mm piece sit flush in the recess rim without rocking (on the `rimtest` coupon)?
 

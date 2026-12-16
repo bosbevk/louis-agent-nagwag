@@ -1,4 +1,20 @@
-// Nagwag Eye prototype casing, version 0.4.3 "black mirror", 2026-12-16
+// Nagwag Eye prototype casing, version 0.4.4 "black mirror", 2026-12-16
+// v0.4.4 (second outside review, 2026-12-16, all four findings proven):
+// 1. The 50-degree star's lens dome (4.2 total, 2.6 proud of the 1.6 board)
+//    reached 0.6 into the disc: the pocket floor is now derived, led_floor,
+//    so the dome clears the disc's rear by 0.4; clamp_reach follows, 3.3.
+// 2. The ring's buried seat roof bridged 25.4 mm flat, which no printer
+//    bridges cleanly (Hubs: spans over ~5 sag): the seat is deleted. The
+//    ring is 1 mm shorter, glues flat on the recess floor, and centres in
+//    the disc's own lens hole (the disc goes in dry first, as the jig);
+//    pupil_r grows to 1.2 spare so the off-centre worst case still clears
+//    the 120-degree diagonal. The fit piece's underside is now one plane.
+// 3. The mic holes at -24 and 204 bored into the 337.5 and 202.5 bosses
+//    and never reached the cavity: moved to 0 and 180, mid-gap.
+// 4. The write-up's star-orientation wording is corrected beside this file.
+// Bench, same day: the printed ring also bound in its seat (25 in 25.4 was
+// a snug 0.2 a side where a glued joint wants a loose 0.3 to 0.4, and
+// printed holes come out undersized); the seat's deletion resolves it.
 // v0.4.3 (Louis's pick, 2026-12-16): the four tangential clamp bars become
 // two vertical bars, one a side, each on three screws: a shared middle
 // boss and two end tabs, all clear of the bay, the radar recess and the
@@ -129,10 +145,10 @@ lid_gap = 0.3;
 // Gap around the lens barrel in its hole, per side
 barrel_gap = 0.2;
 // How far the clamp bar's feet reach into the pocket to press the board.
-// Boss top sits at 11, the star's PCB rear at 6.8 (pocket floor 5.2 plus a
-// 1.6 board, a reading), so 4.3 presses about 0.1; 3.0 left a 1.2 gap
-// (outside review, 2026-12-16). Check 3 proves the press on the bench.
-clamp_reach = 4.3;
+// Boss top sits at 11, the star's PCB rear at 7.8 (pocket floor 6.2 plus a
+// 1.6 board, a reading), so 3.3 presses about 0.1 (4.3 before v0.4.4's
+// deeper floor; 3.0 left a 1.2 gap). Check 3 proves the press on the bench.
+clamp_reach = 3.3;
 // Pilot hole for an M3 self-tapping screw
 m3_pilot_d = 2.5;
 // Pilot hole for an M2.5 self-tapping screw (Pi)
@@ -157,9 +173,12 @@ recess_t = disc_t + 0.2;
 // Clearance hole in the disc for an M3 face screw (laser-cut, loose so the
 // acrylic is never stressed; snug black button heads sit on the disc)
 disc_screw_d = 3.6;
-// Mic holes in the body wall, one near each end of the pHAT (bench test)
+// Mic holes in the body wall, one near each end of the pHAT (bench test).
+// 0 and 180 sit mid-gap between the bosses at 22.5 + k*45: the old -24 and
+// 204 bored into the 337.5 and 202.5 bosses and stopped inside them,
+// never opening into the cavity (second outside review, 2026-12-16).
 mic_hole_d = 2.5;
-mic_hole_angles = [-24, 204];
+mic_hole_angles = [0, 180];
 // Body depth behind the face
 body_depth = 50;
 // Wall thickness of body and lid
@@ -200,9 +219,13 @@ cam_lens_offset = 6.15;
 // edge, which was the old proud collar's job. The collar vignetted the view
 // to ~54 degrees and is gone.
 ring_od = 25;
-ring_seat_d = 25.4;
-ring_seat_t = 1;
 view_half_deg = 62;
+// The pocket floor, derived from what must clear: the recess floor (3.2),
+// the 50-degree lens dome standing star_t - 1.6 = 2.6 proud of the board
+// (datasheet: 50-degree part is the 4.2 tall one), and 0.4 clearance to
+// the disc's rear face. At the old 5.2 the dome reached 0.6 into the disc
+// (second outside review, 2026-12-16).
+led_floor = recess_t + (star_t - 1.6) + 0.4;
 // The lens window (Louis, 2026-12-16): a clear laser-cut acrylic disc that
 // closes the cone against dust, insects and rain. It sits in a rebate at
 // the ring's front, 0.2 under flush, glued at its edge. Cut it with the
@@ -263,14 +286,14 @@ module filleted_boss(d, h) {
 
 module led_pocket() {
     p = star_w + 2*pocket_gap;
-    // The board drops in from the rear, lens toward the front.
-    translate([-p/2, -p/2, face_t - (star_t + 0.6)]) cube([p, p, star_t + 0.7]);
+    // The board drops in from the rear, lens toward the front, onto the
+    // derived floor (led_floor), which keeps the dome clear of the disc.
+    translate([-p/2, -p/2, led_floor]) cube([p, p, face_t - led_floor + 0.1]);
     // Window cone to the front at 45 degrees, so it prints without support.
-    cone_h = face_t - (star_t + 0.6);
     translate([0, 0, -0.1])
-        cylinder(d1 = led_window_d + 2*cone_h, d2 = led_window_d, h = cone_h + 0.2);
+        cylinder(d1 = led_window_d + 2*led_floor, d2 = led_window_d, h = led_floor + 0.2);
     // Wire slot out of one corner into the body cavity.
-    translate([p/2 - 8, -2, face_t - (star_t + 0.6)]) cube([10, 4, star_t + 0.7]);
+    translate([p/2 - 8, -2, led_floor]) cube([10, 4, face_t - led_floor + 0.1]);
 }
 
 module face() {
@@ -297,10 +320,10 @@ module face() {
         }
         // Recess in the front for the acrylic disc (design B).
         translate([0, 0, -0.1]) cylinder(d = disc_d + 2*disc_gap, h = recess_t + 0.1);
-        // The lens path (v0.4): a seat for the flush ring below the recess
-        // floor, the barrel's clearance hole, and a pocket the 10.8 square
-        // lens holder seats into from the back.
-        translate([0, 0, recess_t]) cylinder(d = ring_seat_d, h = ring_seat_t + 0.01);
+        // The lens path (v0.4.4): the barrel's clearance hole and a pocket
+        // the 10.8 square lens holder seats into from the back. The ring
+        // glues flat on the recess floor; its old buried seat bridged
+        // 25.4 mm of flat roof, which failed on the bench.
         translate([0, 0, recess_t - 0.1])
             cylinder(d = lens_barrel_d + 2*barrel_gap, h = face_t - 2.4 - recess_t + 0.2);
         translate([-(holder_w + 2*pocket_gap)/2, -(holder_w + 2*pocket_gap)/2, face_t - 2.4])
@@ -338,14 +361,18 @@ module face() {
 }
 
 // ---------- the flush lens ring ----------
-// Fills the disc's lens hole flush with its front, glued into the seat
-// below the recess floor. Its black wall covers the disc's laser-cut edge
-// (the old collar's light job) and its inside is a 62-degree cone, so the
-// Wide camera's whole 120-degree diagonal view clears with margin. Prints
-// back (narrow) end down; the cone widens upward, so no support.
+// Fills the disc's lens hole flush with its front, glued flat onto the
+// recess floor through the disc's own hole: the disc goes in dry first
+// and is the jig that centres it, 0.4 a side (v0.4.4; the old buried
+// seat could not print and bound the ring on the bench). Its black wall
+// faces the disc's laser-cut edge across that gap, and its inside is a
+// 62-degree cone, so the Wide camera's whole 120-degree diagonal view
+// clears. Prints back (narrow) end down; the cone widens upward.
 module lens_ring() {
-    rh = recess_t - 0.2 + ring_seat_t;   // 4.0: disc front to seat floor
-    pupil_r = lens_barrel_d/2 + 0.5;     // barrel edge + off-centre spare
+    rh = recess_t - 0.2;                 // 3.0: disc front to recess floor
+    pupil_r = lens_barrel_d/2 + 1.2;     // barrel edge + the 0.7 worst-case
+                                         // centring slop + spare, so the
+                                         // diagonal still clears off-centre
     difference() {
         cylinder(d = ring_od, h = rh);
         // Straight barrel clearance for the ring's bottom 0.3.
@@ -557,8 +584,9 @@ module rimtest() {
 module mock_boards() {
     // The four LED stars on their pocket floors, lenses in the windows.
     color("gold") for (a = led_angles) rotate([0, 0, a]) translate([led_ring_r, 0, 0]) {
-        translate([-star_w/2, -star_w/2, face_t - (star_t + 0.6)]) cube([star_w, star_w, 1.6]);
-        translate([0, 0, face_t - (star_t + 0.6) - 2.4]) cylinder(d = 8, h = 2.5);
+        translate([-star_w/2, -star_w/2, led_floor]) cube([star_w, star_w, 1.6]);
+        // The 50-degree dome, 2.6 proud of the board, through the window.
+        translate([0, 0, led_floor - (star_t - 1.6)]) cylinder(d = 8, h = star_t - 1.6 + 0.1);
     }
     // The two clamp bars on their bosses, feet reaching into the pockets.
     // The left bar is the right one turned 180 degrees. Each star is
@@ -612,8 +640,8 @@ module assembly_at(s) {
 }
 
 module ring_placed() {
-    // Front flush with the disc's front (z 0.2), seated to z recess_t + 1.
-    translate([0, 0, recess_t + ring_seat_t]) rotate([0, 180, 0]) lens_ring();
+    // Front flush with the disc's front (z 0.2), back on the recess floor.
+    translate([0, 0, recess_t]) rotate([0, 180, 0]) lens_ring();
 }
 
 module mock_boards_spread(s) {
