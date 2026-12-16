@@ -1,4 +1,10 @@
-// Nagwag Eye prototype casing, version 0.4.6 "black mirror", 2026-12-16
+// Nagwag Eye prototype casing, version 0.4.7 "black mirror", 2026-12-16
+// v0.4.7 (fifth outside review, 2026-12-16): the backing-plate reserve
+// drops to 2 mm, since a 3 mm plate at the 45-degree pockets reaches
+// z 10.8 and hits the plug's rear lip and the PIR board (both from
+// z 10) by 0.8; the four plates are now drawn in the assembly when
+// star_backing_t > 0 and probed against every neighbour; the Pi
+// heatsink mock is the real PiShop part, 14 x 14 x 7.
 // v0.4.6 (fourth outside review and Louis's cooling pick, 2026-12-16):
 // the three bottom vent cutters run 7 deep instead of wall+2, because the
 // wall curves away from the chord and the outer two slots only broke
@@ -163,9 +169,12 @@ lid_gap = 0.3;
 // Gap around the lens barrel in its hole, per side
 barrel_gap = 0.2;
 // Aluminium backing plate behind each star, a cooling reserve (Louis's
-// pick, 2026-12-16): 0 for the first bench, 3 once plates are bought.
-// It sits between the star's rear and the clamp feet, so only the clamp
-// reach follows it; reprint the clamp bars when it changes.
+// pick, 2026-12-16): 0 for the first bench, 2 once plates are bought.
+// Never 3: the plug's rear lip and the PIR board both start at z 10, a
+// 3 mm plate reaches 10.8 and hits both by 0.8 (fifth outside review);
+// 2 ends at 9.8 and clears them by 0.2. The plate sits between the
+// star's rear and the clamp feet, so only the clamp reach follows it;
+// reprint the clamp bars when it changes.
 star_backing_t = 0;
 // How far the clamp bar's feet reach into the pocket to press the stack.
 // Boss top sits at 11, the stack's rear at led_floor + 1.6 board (a
@@ -359,12 +368,15 @@ module face() {
                 cylinder(d = m2_pilot_d, h = 6.1);
         // The four LED pockets.
         for (a = led_angles) rotate([0, 0, a]) translate([led_ring_r, 0, 0]) led_pocket();
-        // Clamp pilots, blind, under the three bosses of each bar.
+        // Clamp pilots, blind, under the three bosses of each bar. 6 deep
+        // from the boss top (z11 down to z5): an M3 x 8 leaves 5 mm past the
+        // 3 mm bar, and a 5 mm pilot bottomed the screw out with no
+        // clearance (sixth outside review, 2026-12-16). 1 mm spare now.
         for (sx = [-1, 1]) {
-            translate([sx*clamp_bar_x, 0, face_t - 4]) cylinder(d = m3_pilot_d, h = 5.1);
+            translate([sx*clamp_bar_x, 0, face_t - 5]) cylinder(d = m3_pilot_d, h = 6.1);
             for (sy = [-1, 1])
-                translate([sx*(clamp_bar_x + clamp_tab_out), sy*clamp_tab_y, face_t - 4])
-                    cylinder(d = m3_pilot_d, h = 5.1);
+                translate([sx*(clamp_bar_x + clamp_tab_out), sy*clamp_tab_y, face_t - 5])
+                    cylinder(d = m3_pilot_d, h = 6.1);
         }
         // Thermal bay opening, blanked by the plug until the module is bought.
         translate([-bay_w/2 - plug_gap, bay_y - bay_h/2 - plug_gap, -0.1])
@@ -419,7 +431,8 @@ module lens_ring() {
 module disc2d() {
     difference() {
         circle(d = disc_d);
-        // The lens ring fills this hole, its wall covering the cut edge.
+        // The lens ring fills this hole, its wall facing the cut edge
+        // across the 0.4 gap (the edge shows through that gap).
         circle(d = ring_od + 2*hole_gap);
         // PIR dome hole.
         translate([0, pir_y]) circle(d = pir_dome_d + hole_gap);
@@ -622,6 +635,10 @@ module mock_boards() {
         translate([-star_w/2, -star_w/2, led_floor]) cube([star_w, star_w, 1.6]);
         // The 50-degree dome, 2.6 proud of the board, through the window.
         translate([0, 0, led_floor - (star_t - 1.6)]) cylinder(d = 8, h = star_t - 1.6 + 0.1);
+        // The aluminium backing plate behind the board, when reserved.
+        if (star_backing_t > 0) color("silver")
+            translate([-star_w/2, -star_w/2, led_floor + 1.6])
+                cube([star_w, star_w, star_backing_t]);
     }
     // The two clamp bars on their bosses, feet reaching into the pockets.
     // The left bar is the right one turned 180 degrees. Each star is
@@ -651,10 +668,11 @@ module mock_boards() {
 module mock_lid_boards() {
     // Pi Zero 2 W on its standoffs.
     color("forestgreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff]) cube([pi_w, pi_h, 1.4]);
-    // Cooling reserve (Louis's pick, 2026-12-16): a low-profile heatsink
-    // on the Pi's chip, 15 x 15 x 6, under the stacked ReSpeaker pHAT.
-    // The 8.5 header gap is a READING to confirm with the pHAT in hand.
-    color("silver") translate([-7.5, 14 - 7.5, 3 + pi_standoff + 1.4]) cube([15, 15, 6]);
+    // Cooling reserve (Louis's pick, 2026-12-16): PiShop's CPU heatsink,
+    // 14 x 14 x 7, on the Pi's chip under the stacked ReSpeaker pHAT.
+    // The 8.5 header gap is a READING: caliper the real stack before
+    // sticking it on, since 7 plus the chip may not fit under the pHAT.
+    color("silver") translate([-7, 14 - 7, 3 + pi_standoff + 1.4]) cube([14, 14, 7]);
     color("seagreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff + 1.4 + 8.5]) cube([pi_w, pi_h, 1.4]);
     // Buck converter and LED driver between the zip-tie slots.
     color("crimson") translate([-20 + 4, -24 - 7.5, 3]) cube([25, 15, 6.3]);

@@ -11,7 +11,6 @@ Nothing here is ordered; Louis buys.
 - Pi Zero 2 WH with the acrylic kit and 64 GB card
 - Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable
 - HC-SR501 PIR, LD2410C radar
-- ReSpeaker 2-Mics Pi pHAT, 8 ohm 5 W speaker, JST-PH lead, two terminal blocks
 - Two 940 nm 5 mm LED kits (stay as spares: low power, and the sensor is weaker at 940 than 850),
   2N2222 x10, 330R/1k/10k resistors, breadboard, jumpers
 - Flashforge Adventurer 5M Pro, 1 kg black ASA, 1 kg black PETG
@@ -29,6 +28,24 @@ feed shows no VAT words, so those are taken as excluding and multiplied by 1.15.
 | 12 V 2.55 A plug pack, 5.5x2.1 plug (the one supply) | Communica | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
 | Inline DC socket 2.1 mm with lead | Communica | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
 
+## Audio still to buy (prices read 2026-12-16)
+
+His order screenshot (2026-12-16) shows none of the audio made it into the PiShop order, so the four
+audio parts move here from "already his".
+
+| Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
+|---|---|---|---|---|---|
+| ReSpeaker 2-Mics Pi pHAT (the two microphones, stacks on the Pi Zero) | PiShop | 1 | R357.90 | "5 In Stock" | https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0 |
+| 8 ohm 5 W speaker set, 100 x 45 x 21 | PiShop | 1 | R79.90 | "7 In Stock" | https://www.pishop.co.za/store/8%CF%89-5w-speaker |
+| JST-PH 2-pin jumper cable, 200 mm (speaker into the pHAT's JST socket) | PiShop | 1 | R10.90 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=JST |
+| 2-pin plug-in screw terminal blocks, 5.08 mm (pack of 5; the two quick-connects) | PiShop | 1 pack | R11.39 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=terminal+block |
+
+**Audio still to buy: about R460 including VAT.** Not verified: the speaker's page says it suits a
+"4PIN speaker header" on Waveshare boards and does not name its connector, and the pHAT's socket is
+JST-PH; the JST lead covers that only if the speaker's wires can be joined to it with the terminal
+blocks, which is our judgement, not a page's. RS also lists the pHAT (174-3272, R274.76 inc VAT) but
+on back order to late January 2027, named so nobody waits on it.
+
 **Electronics still to buy: about R1,111 including VAT**, delivery not included (PiShop shows it in
 the cart; RS and Communica not read). The thermal camera (Waveshare MLX90640, R1,499.90 at PiShop,
 read 2026-12-14) comes next month on his word and is not in the total.
@@ -38,18 +55,21 @@ read 2026-12-14) comes next month on his word and is not in the total.
 | Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
 |---|---|---|---|---|---|
 | Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
-| Aluminium flat bar 20 x 3 mm, one short length, hacksaw it into four 20 x 20 x 3 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+| Aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (the air near the stars, logged on the night test) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
 Two honest notes. First, the 7 mm heatsink stands taller than the 6 mm the model reserves: measure
 the gap under the stacked ReSpeaker pHAT with calipers before sticking it on, since the 8.5 mm
 header gap in the model is a reading, not a fact. Second, the flat bar: no Malmesbury shelf price
 is online; RS sells a 1 m bar (136-8738, "In Stock") at R2,191.99 inc VAT, which is silly money for
-this, so buy the bar at the hardware store with the screws. ILS makes a finned heatsink for exactly
-our PowerStar (RS 780-5893, R292.64 inc VAT each, "In Stock" 27) but it is 50 dia x 20 tall and
-cannot fit inside the face's pockets, so it is named here only so nobody orders it. The stars run
-at 300 mA and their own page asks for a heatsink only above 700 mA, so the plates are margin, not
-a rescue. An internal temperature sensor near the stars for the night test (a DS18B20 or similar)
-is proposed but not yet priced: say the word and it goes on this list.
+this, so buy the bar at the hardware store with the screws. The plates are 2 mm, not 3: a 3 mm
+plate's back reaches the thermal plug's rear lip and the PIR board, both at 10 mm, by 0.8 mm, while
+a 2 mm plate stops 0.2 mm short of them (proved in the model's interference run, 2026-12-16). If
+the store only has 20 x 3 bar, file or grind the four small plates down. ILS makes a finned
+heatsink for exactly our PowerStar (RS 780-5893, R292.64 inc VAT each, "In Stock" 27) but it is
+50 dia x 20 tall and cannot fit inside the face's pockets, so it is named here only so nobody
+orders it. The stars run at 300 mA and their own page asks for a heatsink only above 700 mA, so
+the plates are margin, not a rescue.
 
 ## Screws (26)
 
@@ -79,7 +99,7 @@ look in the box first.
 
 | Joint | Glue | Why |
 |---|---|---|
-| Lens ring into its seat (ASA to ASA) | A drop of superglue, or acetone weld | Prusa's gluing guide: ASA welds with acetone; CA is the strongest off-the-shelf on ASA. Glue the ring BEFORE the window, and give it 2 hours in open air |
+| Lens ring onto the recess floor (ASA to ASA) | Superglue or acetone weld, as a continuous bead all round | Prusa's gluing guide: ASA welds with acetone; CA is the strongest off-the-shelf on ASA. A full bead, not dots: a gap is a light path under the ring. Glue the ring BEFORE the window, and give it 2 hours in open air |
 | 22 mm clear window into the ring | Clear NEUTRAL-CURE silicone, a thin ring | Superglue vapour frosts a window white (Permabond on CA blooming); acetoxy silicone's acetic acid corrodes electronics (Intertronics), so neutral cure only |
 | Disc edge and the casing's seams, later outdoor seal | The same neutral-cure silicone | One tube covers both jobs |
 

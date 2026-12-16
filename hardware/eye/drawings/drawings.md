@@ -24,7 +24,7 @@ these numbers.
 
 | Mating pair | Sizes | Designed clearance | Kind |
 |---|---|---|---|
-| Thermal plug in its bay | 25.5 x 19.5 in 26.4 x 20.4 | 0.45 a side | friction, lead-in 0.8 |
+| Thermal plug in its bay | 25.5 x 19.5 in 26.4 x 20.4 | 0.45 a side | slides in, lead-in 0.8, held by a silicone dab |
 | Acrylic disc in its recess | 116 in 116.6, 3 thick in 3.2 | 0.3 a side, 0.2 under flush | drop-in, held by 4 screws |
 | Lens ring in the disc's hole | ring 25 in hole 25.8 | 0.4 a side | glued to the floor, disc is the jig |
 | Clear window in the ring's rebate | 22 in 22.8, 2 thick in 2.2 | 0.4 a side, 0.2 under flush | glued, neutral-cure silicone |
@@ -37,8 +37,10 @@ these numbers.
 | Lid lip in the body | shell - 2 x wall - 0.3 a side | 0.3 a side | drop-in |
 | PIR dome in its hole | 23 in 23.4 | 0.2 a side | free pass |
 
-Screw engagement: M2 pilots 1.7 x 6 (camera, PIR), M2.5 pilots 2.05 x 7.2 (Pi), M3 pilots 2.5 x 5
-(clamps), 2.5 x 14 (face and lid into the body's bosses).
+Screw engagement: M2 pilots 1.7 x 6 (camera) and 1.7 x 5 (PIR), M2.5 pilots 2.05 x 7 usable (Pi; the
+cut runs 7.2 but its last 0.2 is above the standoff top), M3 pilots 2.5 x 6 (clamps: an M3 x 8 leaves
+5 mm past the 3 mm bar, so the old 5 mm pilot bottomed the screw with no clearance; 1 mm spare now),
+2.5 x 14 (face and lid into the body's bosses).
 
 ## The interference report
 
@@ -47,6 +49,13 @@ Screw engagement: M2 pilots 1.7 x 6 (camera, PIR), M2.5 pilots 2.05 x 7.2 (Pi), 
 the four stars, 12.8 mm3 in total, which is the 0.1 preload. The checks include the pairs the old
 matrix lacked: disc against the LED domes, the camera, the stars and the ring. The probe file is the
 model itself included with the parts placed as assembled, so it cannot drift from the STLs.
+
+The backing plates (v0.4.7, 2026-12-16) add five pairs, run with `star_backing_t = 2`: plates
+against the thermal plug, the PIR board, the face and the body are all empty, and plates against
+the clamp feet show the intended 12.8 mm3 press (the 0.1 preload moves from the stars to the
+plates when they are fitted, since the clamp reach follows the stack). The same five pairs run at
+3 mm prove the fifth review's finding: 0.33 mm3 into the plug's rear lip and 13.7 mm3 into the PIR
+board, which is why the plates are 2 mm and the reserve is never 3.
 
 ## Printability
 
@@ -74,4 +83,6 @@ only says a hole will "expand or contract in the XY plane by the configured valu
 whether that value is per edge or per diameter, so prove it once: enter the half value, reprint only
 the coupon, and if the hole grew by only half of what it needed, double the entry. Entering the full
 shortfall first risks doubling the correction. A perfect printer measures zero on both and gets no
-correction. Re-measure on the next fit piece before trusting any friction fit.
+correction. Re-measure on the next fit piece before trusting the corrected sizes. The plug is not held
+by friction: after compensation it slides in and a dab of neutral-cure silicone on one long edge holds
+and seals it, cut free later.

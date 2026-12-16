@@ -180,7 +180,7 @@ drawing set, with the tolerance table, the 28-pair interference report and the p
 [drawings/drawings.md](drawings/drawings.md); Louis reviews it before anything else prints.
 
 **Version 0.4.5 (the third outside review, same evening)** fixes what that review proved: the fit piece
-grows to 73 x 103 so the thermal bay and the PIR hole are complete closed openings on the coupon instead
+grows to 73 x 107 so the thermal bay, the PIR hole and both PIR pilots are complete on the coupon instead
 of cropped notches, the lid's zip-tie slot pairs move to x -5 and 21.8 so each pair actually straddles
 its own board (the old pairs crossed empty space beside the buck and caught the buck's edge instead of
 the driver), plate 3 below now says the face needs tree supports on the build plate (front down leaves
@@ -195,13 +195,28 @@ piece reaches down to the lower PIR pilot at -52.5, so the coupon proves the who
 just the dome hole. It also builds in Louis's cooling picks: the casing stays fanless (fan noise sits
 right next to the microphones, dust and weather hate vents, and a fan is one more thing that fails),
 a 14 x 14 x 7 heatsink goes on the Pi's chip once the pHAT gap is measured, each star can take a
-20 x 20 x 3 aluminium plate behind it (the model's `star_backing_t` value; set it and reprint only the
+20 x 20 x 2 aluminium plate behind it (the model's `star_backing_t` value; set it and reprint only the
 clamp bars, whose reach now follows the stack), and the rear lid is already the fan path: it is its
 own printed part on four M3 x 12, so a later fan lid is a drop-in swap on the same screws, no other
-piece changes. The thermal camera's bay sits at the top edge, a quarter turn from the nearest star
+piece changes. The thermal camera's bay sits at the top edge, 45 degrees from the nearest stars, and
+the nearest pocket's edge passes about 1.4 mm of plastic from the bay's corner, so the bay is not far
+from the heat, only out of its straight line,
 and the full casing away from the Pi on the lid; its real isolation (an insulating sleeve in the bay)
 is designed when the module is in hand next month. During the first sustained night test, log the
 Pi's own temperature and, if the sensor is bought, the air near the stars.
+
+**Version 0.4.7 (the fifth and sixth outside reviews, same evening)** is the collision and depth
+round. The reviews proved the 3 mm backing plates wrong: the thermal plug's rear lip and the PIR
+board both start 10 mm behind the front, a 3 mm plate's back reaches 10.8, and the interference run
+confirmed the two overlaps (0.33 and 13.7 cubic millimetres). The plates become 20 x 20 x 2, which
+the same run shows clearing both by 0.2 mm, with the clamp feet still pressing them by the intended
+0.1; the plates now also appear in the model's assembly mock so the next review can see them. The
+clamp screw pilots deepen from 5 to 6 mm, because an M3 x 8 leaves exactly 5 mm past the 3 mm bar
+and was bottoming out with no clearance before it clamped. The documented depths now match the
+model: the PIR pilots are 5 mm (not 6), and the Pi's standoff pilots are 7 mm usable. And the
+thermal isolation is said honestly: the bay sits 45 degrees from the nearest stars with about
+1.4 mm of plastic at the closest pass, which is separation from the straight light path, not from
+heat; the insulating sleeve is still the real answer, designed when the module arrives.
 
 ## How it fits together
 
@@ -227,7 +242,9 @@ Front to back, the order the exploded picture shows:
 4. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess first. The
    **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it: glue
    the ring's back face to the floor (superglue or acetone weld, before any board goes in, then two
-   hours' air for the fumes). Since v0.4.4 there is no buried seat: the floor is flat and the ring is
+   hours' air for the fumes). Lay the glue as a continuous bead all the way round, not dots: the
+   recess floor carries support scars, and a gap in the bead is a thin light path under the ring;
+   the night test looks for a ghost ring of IR around the lens. Since v0.4.4 there is no buried seat: the floor is flat and the ring is
    3 mm tall. The **22 mm clear window** beds into the ring's rebate on a thin ring of clear
    neutral-cure silicone, never superglue, whose vapour frosts a window white. The ring's black wall
    faces the disc's cut lens edge across a 0.4 mm gap. The glue-by-joint table is in `parts.md`.
@@ -268,7 +285,7 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 6 wait for the fit
 piece's answers.
 
-**Print first: the fit piece** (`fit.stl`, about 73 x 103 x 9 mm, roughly two hours, not the
+**Print first: the fit piece** (`fit.stl`, about 73 x 107 x 9 mm, roughly two hours, not the
 whole casing). Since v0.4.3 it carries the whole right clamp bar's bosses, both right pockets and the
 camera bosses; since v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and
 since v0.4.5 it holds the thermal bay as a complete closed rectangle and the PIR hole as a complete
