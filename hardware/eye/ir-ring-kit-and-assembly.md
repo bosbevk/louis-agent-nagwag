@@ -233,8 +233,11 @@ Front to back, the order the exploded picture shows:
    covering both pockets of its side, its four feet pressing the boards down.
 2. The **camera** screws onto its four bosses (M2 x 6), lens into the bore.
 3. The **PIR** pushes its dome through from behind and takes two M2 x 6 screws, its board standing
-   upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars; the **radar**
-   beds into its recess on foam; the **thermal plug** pushes into the bay until flush and is held by a
+   upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars. The **radar**
+   waits for the disc (step 4): its opening is a through hole with no floor of its own, the disc is
+   its window, so the board goes in from the rear only once the disc is there to lie against, face
+   down on the disc's back, held by a small dab of the neutral-cure silicone on each long side wall
+   (or a strip of foam wedged behind it). The **thermal plug** pushes into the bay until flush and is held by a
    small dab of the neutral-cure silicone (the Silirub on the parts list) on one long edge, which seals
    the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
    Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
@@ -275,25 +278,24 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 
 | Plate | Pieces | Lies on | Supports | Layer | Walls | Infill | About |
 |---|---|---|---|---|---|---|---|
-| 1, first | fit piece | flat, pockets up | none | 0.2 | 3 | 15% | ~1.5 h; proves the fits, and carries the whole right clamp bar for the bench |
-| 2 | ring, plug, 2 clamp bars | ring back face down, rest flat | none | 0.2 | 3 | 20% | ~1 h; the 3 mm v0.4.4 ring (the 16 Dec ring is scrap); the one clamp STL prints twice, the left bar is the right one turned 180 |
-| 3 | face | front down | tree, on the build plate only | 0.2 | 4 | 25% | ~5 h; front down leaves the 116.6 recess floor 3.2 mm over the bed, so it needs supports and their scar hides under the disc; the cones are 45 degrees on purpose |
-| 4 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
-| 5 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
-| 6 | disc dummy | flat | none | 0.2 | 3 | 20% | ~1 h; stands in for the acrylic, proves `disc.dxf` |
+| 1, first | fit piece, rimtest, ring, plug, 2 clamp bars, disc dummy | all flat (ring back face down, rimtest on the face's flat back) | none | 0.2 | 3 | 15-20% | ~3.5 h; one plate holds every part the six fit checks below need, so nothing the checks ask for waits on a later plate (the seventh review caught the old loop) |
+| 2 | face | front down | tree, on the build plate only | 0.2 | 4 | 25% | ~5 h; front down leaves the 116.6 recess floor 3.2 mm over the bed, so it needs supports and their scar hides under the disc; the cones are 45 degrees on purpose |
+| 3 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
+| 4 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
 
-All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 6 wait for the fit
-piece's answers.
+All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 4 wait for plate
+1's answers.
 
-**Print first: the fit piece** (`fit.stl`, about 73 x 107 x 9 mm, roughly two hours, not the
-whole casing). Since v0.4.3 it carries the whole right clamp bar's bosses, both right pockets and the
-camera bosses; since v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and
-since v0.4.5 it holds the thermal bay as a complete closed rectangle and the PIR hole as a complete
-circle, so the plug and the dome are proved against real walls, not open notches. Then tell back:
+**Print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
+coupon carries the whole right clamp bar's bosses, both right pockets and the camera bosses; since
+v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and since v0.4.5 it holds
+the thermal bay as a complete closed rectangle and the PIR hole as a complete circle, so the plug
+and the dome are proved against real walls, not open notches. The ring, plug, clamp bars, rimtest
+and disc dummy print beside it, so every check below has its parts in one print. Then tell back:
 
 1. Does a star board drop into a pocket and sit flat, and how loose?
 2. Do the camera's holes land on the four bosses, and does an M2 screw bite?
-3. Does the clamp bar (printed with the fit piece) screw onto its three bosses, and do its feet press
+3. Does a clamp bar (printed on the same plate) screw onto its three bosses, and do its feet press
    a star down firmly without bending it? Turn the star holes-under-the-bar first.
 4. Does the camera's lens barrel pass the centre bore freely, and does the new 3 mm ring drop through
    the disc dummy's hole and sit flat on the floor around the bore?

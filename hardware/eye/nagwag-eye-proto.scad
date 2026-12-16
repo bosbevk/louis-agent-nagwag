@@ -284,6 +284,10 @@ cable_d = 8.5;
 cam_standoff = 2;
 // Pi standoff height on the lid
 pi_standoff = 6;
+// The Pi Zero 2's processor package height on the board. A PLACEHOLDER
+// for the drawing only, not a read fact: Louis measures the real stack
+// (processor top to the pHAT's underside) before a heatsink is bought.
+pi_soc_h = 1.4;
 // Chamfer on edges that touch the bed
 bed_chamfer = 0.8;
 
@@ -387,9 +391,12 @@ module face() {
         translate([0, pir_y, -0.1]) cylinder(d = pir_dome_d + hole_gap, h = face_t + 0.2);
         for (sy = [-1, 1])
             translate([0, pir_y + sy*pir_hole_dx/2, face_t - 5]) cylinder(d = m2_pilot_d, h = 5.1);
-        // Radar recess, open at the rear; the acrylic disc itself is now the
-        // window (v0.3), so the cavity starts at the recess floor.
-        translate([radar_x - (radar_w + 0.6)/2, -(radar_h + 0.6)/2, recess_t])
+        // Radar opening: a through cavity from the recess floor out the
+        // rear, closed at the front only by the acrylic disc, which is the
+        // radar's window (v0.3). It starts 0.1 below the recess floor so
+        // the opening shows in a render instead of z-fighting the floor
+        // (seventh outside review, 2026-12-16).
+        translate([radar_x - (radar_w + 0.6)/2, -(radar_h + 0.6)/2, recess_t - 0.1])
             cube([radar_w + 0.6, radar_h + 0.6, face_t]);
         // Face-to-body screw clearance holes.
         for (a = face_screw_angles) rotate([0, 0, a])
@@ -669,10 +676,13 @@ module mock_lid_boards() {
     // Pi Zero 2 W on its standoffs.
     color("forestgreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff]) cube([pi_w, pi_h, 1.4]);
     // Cooling reserve (Louis's pick, 2026-12-16): PiShop's CPU heatsink,
-    // 14 x 14 x 7, on the Pi's chip under the stacked ReSpeaker pHAT.
-    // The 8.5 header gap is a READING: caliper the real stack before
-    // sticking it on, since 7 plus the chip may not fit under the pHAT.
-    color("silver") translate([-7, 14 - 7, 3 + pi_standoff + 1.4]) cube([14, 14, 7]);
+    // 14 x 14 x 7, on TOP OF THE PROCESSOR PACKAGE, not the bare board
+    // (seventh outside review). pi_soc_h is a PLACEHOLDER, not a read
+    // fact: with it the stack is soc + 7 against the 8.5 header gap,
+    // which leaves next to nothing, so measure from the processor's top
+    // to the lowest thing under the pHAT before buying the sink.
+    color("dimgray") translate([-6, 14 - 6, 3 + pi_standoff + 1.4]) cube([12, 12, pi_soc_h]);
+    color("silver") translate([-7, 14 - 7, 3 + pi_standoff + 1.4 + pi_soc_h]) cube([14, 14, 7]);
     color("seagreen") translate([-pi_w/2, 14 - pi_h/2, 3 + pi_standoff + 1.4 + 8.5]) cube([pi_w, pi_h, 1.4]);
     // Buck converter and LED driver between the zip-tie slots.
     color("crimson") translate([-20 + 4, -24 - 7.5, 3]) cube([25, 15, 6.3]);
@@ -688,7 +698,12 @@ module placed_lid(dz) {
 
 module assembly_at(s) {
     // s spreads the pieces: 0 is assembled, 1 is exploded.
-    color([0.1, 0.1, 0.12]) translate([0, 0, -s*55]) ring_placed();
+    // The ring explodes past the disc's silhouette so the drawing shows
+    // it (seventh review: at -55 the big disc hid it from the camera).
+    color([0.1, 0.1, 0.12]) translate([0, 0, -s*100]) ring_placed();
+    // The clear camera window in the ring's rebate (seventh review: it
+    // was missing from the assembly). It travels with the ring.
+    color("lightblue", 0.7) translate([0, 0, 0.4 - s*78]) cylinder(d = window_d, h = window_t);
     // The black-mirror disc in its recess (design B).
     color([0.07, 0.07, 0.09]) translate([0, 0, 0.2 - s*38]) disc_dummy();
     color("lightsteelblue", 0.6) face();

@@ -58,9 +58,11 @@ read 2026-12-14) comes next month on his word and is not in the total.
 | Aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
 | Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (the air near the stars, logged on the night test) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
-Two honest notes. First, the 7 mm heatsink stands taller than the 6 mm the model reserves: measure
-the gap under the stacked ReSpeaker pHAT with calipers before sticking it on, since the 8.5 mm
-header gap in the model is a reading, not a fact. Second, the flat bar: no Malmesbury shelf price
+Two honest notes. First, the heatsink: measure from the TOP OF THE PROCESSOR PACKAGE to the lowest
+thing under the stacked ReSpeaker pHAT before buying it. The 8.5 mm header gap is a reading, not a
+fact, and the processor's own height and the adhesive pad come off that gap too, so the 7 mm sink
+plus the package is probably a squeeze or worse; if the measured room is under about 8 mm, a
+shorter sink (or none, the Zero 2 throttles itself safely) is the answer. Second, the flat bar: no Malmesbury shelf price
 is online; RS sells a 1 m bar (136-8738, "In Stock") at R2,191.99 inc VAT, which is silly money for
 this, so buy the bar at the hardware store with the screws. The plates are 2 mm, not 3: a 3 mm
 plate's back reaches the thermal plug's rear lip and the PIR board, both at 10 mm, by 0.8 mm, while
