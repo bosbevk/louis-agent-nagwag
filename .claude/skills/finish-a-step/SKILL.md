@@ -17,6 +17,10 @@ The step's test passes. This takes it to a commit. Four stops come first.
 
 ## The list
 
+For physical work show the prediction, units, measured value, uncertainty and verdict beside the existing bench
+record. If uncertainty spans a limit, keep the result inconclusive. Link unresolved differences to the next check.
+Software steps need no hardware form.
+
 1. **Build and test** the projects the step touches, and `Nagwag.Rules.Tests` whole (in Rider, through its MCP
    server; elsewhere `dotnet build <project>` and `dotnet test <project>`); the whole solution (`dotnet build Nagwag.slnx`) before a PR. The
    rules that need judgement, which no test holds, are checked by hand too, against

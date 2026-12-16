@@ -24,6 +24,10 @@ A step is one commit with its test, small enough for Louis to review in about te
 
 ## Read before you write
 
+During the planned test keep the prediction, version, conditions and observed result together. Label simulation
+and physical measurements separately. Use /test-on-the-bench for a real device. Leave absent readings unknown.
+Capture this in the step's existing record without adding a reporting task.
+
 - **The step in the plan**: what it builds, its test, and the types its namespace map names. Hold each name you
   are about to write, the plan's too, to [the framework's ADR 0126][f0126] and ask whether a reader would know what
   it is without looking it up. A doubtful one goes to Louis as a finding before it is written, never quietly

@@ -21,6 +21,13 @@ first.
 
 ## Finishing a part
 
+When closing the part, use the existing private planning update to link new evidence in the master plan's
+engineering scorecard. Include the revision, limitations and next check. Change a rating only with a supported
+assessment. A score never gates closure. Use /run-a-field-trial for site evidence, /test-the-environment for
+exposure claims and /prepare-for-manufacturing for repeat builds. Keep private records out of the public write-up.
+For AI-assisted work, use existing independent review records to count items checked, accepted and corrected,
+and defects found later over the observed period. Leave missing counts unknown. This adds no review.
+
 A cleanup (`NCL`) finishes by the same list, and so does each child of a parent (`N4.1`). A fix finishes by
 [`/fix-a-bug`](../fix-a-bug/SKILL.md)'s own list.
 

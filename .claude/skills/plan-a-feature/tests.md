@@ -1,5 +1,9 @@
 # Test jobs for plan-a-feature
 
+## Engineering evidence (untried)
+
+“Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
+
 Three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.

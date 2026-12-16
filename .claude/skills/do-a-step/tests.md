@@ -1,5 +1,9 @@
 # Test jobs for do-a-step
 
+## Engineering evidence (untried)
+
+“I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
+
 Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is

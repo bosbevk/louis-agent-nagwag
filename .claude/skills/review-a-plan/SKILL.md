@@ -38,6 +38,10 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 
 ## The steps
 
+Trace each evidence request to an existing check or a later part. Challenge extra reviews and hidden dependencies.
+Verify spare hands, equipment and time before accepting parallel work. Flag any displaced milestone, safety check
+or unsupported physical claim. A target rating alone never justifies another step.
+
 1. **Read what the plan answers to.** The plan as saved in the private nagwag/docs folder, its
    pictures, Louis's words in its *Context* and every pick he made since (the thread, the cards), its GitHub issue, and `/plan-a-feature` for the shape a plan must have.
 2. **Pass one, proofread.** Every ask runs both passes, "proofread" alone too. Read it top to bottom and list

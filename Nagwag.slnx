@@ -103,6 +103,34 @@
     <File Path=".claude/skills/ship-it/SKILL.md" />
     <File Path=".claude/skills/ship-it/tests.md" />
   </Folder>
+  <Folder Name="/.claude/skills/review-the-electronics/">
+    <File Path=".claude/skills/review-the-electronics/SKILL.md" />
+    <File Path=".claude/skills/review-the-electronics/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/test-on-the-bench/">
+    <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
+    <File Path=".claude/skills/test-on-the-bench/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/test-the-environment/">
+    <File Path=".claude/skills/test-the-environment/SKILL.md" />
+    <File Path=".claude/skills/test-the-environment/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/run-a-field-trial/">
+    <File Path=".claude/skills/run-a-field-trial/SKILL.md" />
+    <File Path=".claude/skills/run-a-field-trial/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/prepare-for-manufacturing/">
+    <File Path=".claude/skills/prepare-for-manufacturing/SKILL.md" />
+    <File Path=".claude/skills/prepare-for-manufacturing/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/buy-the-hardware/">
+    <File Path=".claude/skills/buy-the-hardware/SKILL.md" />
+    <File Path=".claude/skills/buy-the-hardware/tests.md" />
+  </Folder>
+  <Folder Name="/.claude/skills/design-a-printed-part/">
+    <File Path=".claude/skills/design-a-printed-part/SKILL.md" />
+    <File Path=".claude/skills/design-a-printed-part/tests.md" />
+  </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />
