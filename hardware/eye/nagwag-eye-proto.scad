@@ -737,7 +737,12 @@ if (part == "face") face();
 if (part == "body") body();
 if (part == "lid") lid();
 if (part == "ring") lens_ring();
-if (part == "plug") plug();
+// The plug prints on its broad rear flange, body up: front down would hang
+// the 2 mm flange over air at z10 and droop onto the seating surface
+// (eighth review). The lead-in chamfer ends up at the top, so the entering
+// edge stays crisp, and any elephant foot lands on the flange, which never
+// enters the bay.
+if (part == "plug") translate([0, 0, face_t + 2]) rotate([180, 0, 0]) plug();
 // The clamp prints on its bar's face, feet up, so no support.
 if (part == "clamp") translate([0, 0, clamp_bar_t]) rotate([180, 0, 0]) clamp();
 if (part == "disc") disc_dummy();

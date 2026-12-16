@@ -67,7 +67,7 @@ board, which is why the plates are 2 mm and the reserve is never 3.
 | lid | flat side down | none | none |
 | ring | back (narrow) down | cone widens upward, 45-degree chamfers | none |
 | clamp bar x2 | bar face down, feet up | none | none |
-| plug | front down | lead-in chamfer at the bed | none |
+| plug | rear flange down | none: the body stands on the flange, the lead-in chamfer is at the top; front down would hang the flange 2 mm over air (eighth review) | none |
 | disc dummy | flat | none | none |
 
 What still lives only on the bench: the plug and ring bound on the 16 Dec print even with 0.45 and

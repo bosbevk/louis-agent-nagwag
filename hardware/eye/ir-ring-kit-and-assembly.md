@@ -222,35 +222,39 @@ heat; the insulating sleeve is still the real answer, designed when the module a
 
 ![The face's back: the two clamp bars over the four star pockets, the camera between them, the PIR upright below, the radar at the right and the bay above](pictures/face-back.png)
 
-Front to back, the order the exploded picture shows:
+In the order the bench follows (the exploded picture shows the stack front to back). The optics
+are bonded first, on the bare face, so the glue fumes air out with no electronics inside (the
+eighth review caught the old order, which glued after the boards were in):
 
-1. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
+1. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess. The
+   **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it:
+   glue the ring's back face to the floor (superglue or acetone weld). Lay the glue as a continuous
+   bead all the way round, not dots: the recess floor carries support scars, and a gap in the bead
+   is a thin light path under the ring; the night test looks for a ghost ring of IR around the
+   lens. Then two hours' air for the fumes, before anything else goes in. Since v0.4.4 there is no
+   buried seat: the floor is flat and the ring is 3 mm tall. The **22 mm clear window** beds into
+   the ring's rebate on a thin ring of clear neutral-cure silicone, never superglue, whose vapour
+   frosts a window white. The ring's black wall faces the disc's cut lens edge across a 0.4 mm
+   gap. The disc itself stays loose in the recess until the face screws hold it down at step 7.
+   The glue-by-joint table is in `parts.md`.
+2. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
    pockets and turn each star so its two 2 mm holes sit under the bar's two feet: the feet sit on short
    diagonal arms, so the bare strip through the holes runs at 45 degrees ACROSS the bar, never along
    it (the strip is tangential, perpendicular to the line from the face's centre; the first write-up
    said vertical, which was wrong). That keeps the feet on bare board, clear of the solder pads. Then
    the two **clamp bars** screw on (three M3 x 8 each: a shared middle boss and two end tabs), one bar
    covering both pockets of its side, its four feet pressing the boards down.
-2. The **camera** screws onto its four bosses (M2 x 6), lens into the bore.
-3. The **PIR** pushes its dome through from behind and takes two M2 x 6 screws, its board standing
-   upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars. The **radar**
-   waits for the disc (step 4): its opening is a through hole with no floor of its own, the disc is
-   its window, so the board goes in from the rear only once the disc is there to lie against, face
+3. The **camera** screws onto its four bosses (M2 x 6), lens into the bore.
+4. The **PIR** pushes its dome through from behind and takes two M2 x 6 screws, its board standing
+   upright (long side vertical, v0.4.3), so its corners stay clear of the clamp bars. The **radar**'s
+   opening is a through hole with no floor of its own and the disc is its window; the disc has been
+   lying in the recess since step 1, so the board goes in from the rear, face
    down on the disc's back, held by a small dab of the neutral-cure silicone on each long side wall
    (or a strip of foam wedged behind it). The **thermal plug** pushes into the bay until flush and is held by a
    small dab of the neutral-cure silicone (the Silirub on the parts list) on one long edge, which seals
    the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
    Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
    in and out without a fight.
-4. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess first. The
-   **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it: glue
-   the ring's back face to the floor (superglue or acetone weld, before any board goes in, then two
-   hours' air for the fumes). Lay the glue as a continuous bead all the way round, not dots: the
-   recess floor carries support scars, and a gap in the bead is a thin light path under the ring;
-   the night test looks for a ghost ring of IR around the lens. Since v0.4.4 there is no buried seat: the floor is flat and the ring is
-   3 mm tall. The **22 mm clear window** beds into the ring's rebate on a thin ring of clear
-   neutral-cure silicone, never superglue, whose vapour frosts a window white. The ring's black wall
-   faces the disc's cut lens edge across a 0.4 mm gap. The glue-by-joint table is in `parts.md`.
 5. All wires run loose through the open drum to the back: the stars' own 200 mm leads, the camera's
    200 mm 22-pin cable he bought, the PIR's and radar's jumper wires, and the speaker's JST-PH lead to
    the pHAT.
@@ -278,7 +282,7 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 
 | Plate | Pieces | Lies on | Supports | Layer | Walls | Infill | About |
 |---|---|---|---|---|---|---|---|
-| 1, first | fit piece, rimtest, ring, plug, 2 clamp bars, disc dummy | all flat (ring back face down, rimtest on the face's flat back) | none | 0.2 | 3 | 15-20% | ~3.5 h; one plate holds every part the six fit checks below need, so nothing the checks ask for waits on a later plate (the seventh review caught the old loop) |
+| 1, first | fit piece, rimtest, ring, plug, 2 clamp bars, disc dummy | all flat (ring back face down, plug rear flange down, rimtest on the face's flat back) | none | 0.2 | 3 | 15-20% | ~3.5 h; one plate holds every part the six fit checks below need, so nothing the checks ask for waits on a later plate (the seventh review caught the old loop) |
 | 2 | face | front down | tree, on the build plate only | 0.2 | 4 | 25% | ~5 h; front down leaves the 116.6 recess floor 3.2 mm over the bed, so it needs supports and their scar hides under the disc; the cones are 45 degrees on purpose |
 | 3 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
 | 4 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
@@ -300,7 +304,10 @@ and disc dummy print beside it, so every check below has its parts in one print.
 4. Does the camera's lens barrel pass the centre bore freely, and does the new 3 mm ring drop through
    the disc dummy's hole and sit flat on the floor around the bore?
 5. Does the PIR dome click through its hole?
-6. Does a 3 mm piece sit flush in the recess rim without rocking (on the `rimtest` coupon)?
+6. Does a 3 mm piece sit 0.2 mm BELOW the rim's top without rocking (on the `rimtest` coupon)? The
+   recess is 3.2 deep on purpose, so a correct part sits just under flush; flush would mean the
+   recess printed shallow. Check the radial fit separately: the piece slides in and out without
+   force (that is `disc_gap`).
 
 Each answer moves one named value (`pocket_gap`, the hole pattern readings, `clamp_reach`, `disc_gap`),
 then the full face, body, lid and disc dummy print.
