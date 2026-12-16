@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0014 at a glance",
-  "caption": "The agent sends a verdict, and the siren's board alone decides and switches the house siren, by a deadline it owns.",
+  "caption": "The brain orders the house siren, and the siren's board alone switches it, starts it by itself when the brain can't, and limits how long and how often it sounds.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "book",
             "title": "Only the siren's board switches the house siren",
             "look": "highlight",
-            "text": "Accepted, 5 December 2026."
+            "text": "Accepted, 5 December 2026. Amended 16 December."
           }
         ]
       },
@@ -26,8 +26,8 @@
           {
             "id": "c1",
             "icon": "chip",
-            "title": "The agent only advises",
-            "text": "A verdict, checked against the sensors."
+            "title": "The brain orders",
+            "text": "The board obeys, within its own limits."
           },
           {
             "id": "c2",

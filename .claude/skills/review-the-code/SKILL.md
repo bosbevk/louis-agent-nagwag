@@ -73,7 +73,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Does it do what the step or the fix said, all of it and no more? | A done-when not met. A part no plan names ([the framework's ADR 0055][f0055]) |
 | Does a device tool have its pretend twin, and was the twin's test first? | A tool on a real device first, or its test written after the code ([decision record 0001][n0001]) |
 | Can the model pass a device's limit? | A limit read from the call's arguments instead of the device's own code ([record 0004][n0004]) |
-| Can it reach the siren, a relay or the armed state? | Such a change with no boundary review on the same push, or the brain switching the siren ([records 0010][n0010], [0014][n0014], the hard stops) |
+| Can it reach the siren, a relay or the armed state? | Such a change with no boundary review on the same push, or the siren switched by anything but its board's own checked code ([records 0010][n0010], [0014][n0014], the hard stops) |
 | Is a key, a token or a password in it? | A device's key or the feed's token in a file in the repository ([record 0008][n0008]) |
 | Does it add, remove or rename a program? | `hosts.md`'s paths not changed in the same commit, which `ProgramsTests` fails on ([repo-map.md](../../rules/repo-map.md)) |
 | Does it take packages only from the one list, and the framework as released packages only? | A new line in `Directory.Packages.props` with no yes from Louis in the plan, which `PackagesTests` can't see ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)); a framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |

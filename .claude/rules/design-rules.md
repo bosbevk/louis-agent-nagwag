@@ -92,8 +92,8 @@ join this list when Louis picks what the app and the wall display show.
   whoever asked and whether or not the service runs: [record 0004][n0004].
 - A filter in code runs before the agent judges, and with no model every event that passed wakes the house:
   [record 0005][n0005].
-- The agent first only looks and gives a verdict code checks, and acts only in a second turn that the sensors must
-  back: [record 0006][n0006].
+- The agent first only looks and gives a verdict code checks, and acts in a second turn; the sensors can wake the
+  house and never keep it asleep: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server: [record 0007][n0007].
 - A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
   [record 0008][n0008].
@@ -106,8 +106,8 @@ join this list when Louis picks what the app and the wall display show.
 - The siren's board restarts itself in three layers, the service manager, its services' own reports and the chip's
   timer: [record 0012][n0012].
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
-- Only the siren's board switches the house siren; the agent sends a verdict, never a command:
-  [record 0014][n0014].
+- The brain orders the house siren and only the siren's board switches it, within its own limits; the board also
+  starts it when the brain can't judge, and neither stops the other: [record 0014][n0014].
 - The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
   released as a new version first: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through

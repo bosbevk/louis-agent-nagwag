@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0006 at a glance",
-  "caption": "At the gate Nagwag lights, speaks and asks; over the gate it sounds the siren and wakes the house, in two turns, and only when the sensors back the model's verdict.",
+  "caption": "At the gate Nagwag lights, speaks and asks; over the gate it sounds the siren and wakes the house, in two turns, and the sensors can wake the house but never keep it asleep.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "book",
             "title": "What Nagwag may do alone",
             "look": "highlight",
-            "text": "Accepted, 5 December 2026."
+            "text": "Accepted, 5 December 2026. Amended 16 December."
           }
         ]
       },
@@ -26,8 +26,8 @@
           {
             "id": "c1",
             "icon": "checks",
-            "title": "Sensors must agree",
-            "text": "Radar and thermal must also show a person."
+            "title": "Sensors can only wake",
+            "text": "If they show a person, \"nothing there\" is not believed."
           },
           {
             "id": "c2",

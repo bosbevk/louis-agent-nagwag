@@ -64,7 +64,7 @@
       {
         "from": "brain",
         "to": "siren",
-        "word": "verdict: MQTT 5",
+        "word": "verdict, siren order: MQTT 5",
         "style": "dashed"
       },
       {

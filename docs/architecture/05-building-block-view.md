@@ -36,9 +36,9 @@ the device service's program also references the pretend devices, since it gives
 
 ## What each board holds
 
-**The main board** runs the agent. It holds the conversation, calls the device tools, and sends its verdict on each event to the siren's board.
+**The main board** runs the agent. It holds the conversation, calls the device tools, and sends its verdict on each event, and its orders for the house siren, to the siren's board.
 
-The wall disc is itself a device. Its microphone, speaker and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The light ring is a tool there as well if item 9 of the plan's *Waiting for you* puts it on that board. The house siren is not among those tools, by record 0014. Whether the two programs are one process or two on that board is not settled, and is decided when part 13, the wall disc, is planned.
+The wall disc is itself a device. Its microphone, speaker and display are offered to the agent as tools through the same device service a camera runs, so `Nagwag.Devices.Service` runs on the main board too, beside `Nagwag.Brain`. The light ring is a tool there as well if item 9 of the plan's *Waiting for you* puts it on that board. The house siren is not among those tools: the brain has a tool of its own that sends the order to the siren's board, by record 0014. Whether the two programs are one process or two on that board is not settled, and is decided when part 13, the wall disc, is planned.
 
 **A backup unit**, where a site has one, is a camera unit with a bigger board that also runs `Nagwag.Brain`, token server included. It is no project of its own. How it takes over is in [the runtime view](06-runtime-view.md#when-the-main-board-stops-and-a-backup-unit-takes-over).
 

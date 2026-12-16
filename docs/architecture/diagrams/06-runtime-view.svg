@@ -253,12 +253,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M689 658H347" />
       <path class="seq-tip" d="M347 658H339" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="689" cy="658" r="4.5" />
-      <text class="seq-call-words" x="514" y="649" text-anchor="middle">the verdict, naming the event</text>
+      <text class="seq-call-words" x="514" y="649" text-anchor="middle">the verdict, an order to sound the siren</text>
       <path class="seq-turn" d="M339 724H365Q373 724 373 732V734Q373 742 365 742H339" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M339 724H365Q373 724 373 732V734Q373 742 365 742H339" />
       <circle class="mrq-node" cx="339" cy="724" r="4.5" />
-      <text class="seq-call-words" x="385" y="729.5" text-anchor="start">checks it against radar and thermal, and</text>
-      <text class="seq-call-words" x="385" y="744.5" text-anchor="start">the armed state</text>
+      <text class="seq-call-words" x="385" y="729.5" text-anchor="start">checks the armed state and its own</text>
+      <text class="seq-call-words" x="385" y="744.5" text-anchor="start">limits</text>
       <path class="seq-turn" d="M339 808H365Q373 808 373 816V818Q373 826 365 826H339" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M339 808H365Q373 808 373 816V818Q373 826 365 826H339" />
       <circle class="mrq-node" cx="339" cy="808" r="4.5" />

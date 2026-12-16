@@ -1,8 +1,8 @@
 # 0014. Only the siren's board switches the house siren
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Proposed by the investigation of 5 December 2026, and accepted by Louis that evening with "Accept it")
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Proposed by the investigation of 5 December 2026, and accepted by Louis that evening with "Accept it") · **Amended:** 2026-12-16, the brain orders the house siren and the board carries it out, on Louis's words "the brain must be able to sound the siren itself" and "main actor is the AI", and his pick "Brain orders, board obeys"
 
-![0014 at a glance: The agent sends a verdict, and the siren's board alone decides and switches the house siren, by a deadline it owns](diagrams/0014-only-the-sirens-board-switches-the-house-siren.svg)
+![0014 at a glance: The brain orders the house siren, and the siren's board alone switches it, starts it by itself when the brain can't, and limits how long and how often it sounds](diagrams/0014-only-the-sirens-board-switches-the-house-siren.svg)
 
 ## Context
 
@@ -11,13 +11,17 @@ Records 0005, 0006 and 0009 each say something about one event, and none said wh
 ## Decision
 
 - **The siren's board owns every event until its final word.** When it writes an event down it also writes a deadline: the seconds the agent has to give its verdict.
-- **The agent sends a verdict and never switches the house siren.** The verdict is a message that names the event, on a topic only the agent may write. The board checks it against the camera's own readings and the armed state, in both directions.
+- **The brain orders the house siren, and the board carries it out.** A verdict of "a person over the gate" is an order. After its verdict the brain may also order the siren with a tool of its own, when what it sees gets worse. Each order is a message that names its event, on a topic only the brain may write. The board never refuses one because its own sensors disagree.
+- **The board also starts the siren by itself**, in an armed area: when an event passed the filter and the brain is silent at the deadline or says it cannot judge, and when the brain says "an animal" or "nothing" while the sensors show a person.
+- **Either may start it, and neither may stop the other.** The brain has no way to silence the siren. Only a person or the board's time limit ends it.
+- **A disarmed area stays silent.** The brain sends a message instead. A fault counts as armed, by [record 0010](0010-the-sirens-board-owns-the-armed-state.md).
+- **The board refuses an order only by rules in its own code:** the area is not armed, the sender is not proved, the lease is old, the order has expired, the siren is resting, or the night's number of orders that no sensor backed is used up. That number never holds back a case the board starts itself. The numbers are Louis's to set.
 - **Silence by the deadline means nobody could judge.** Record 0005 then applies, and the house is woken.
-- **The board serves no tools.** The camera's own alarm stays a tool of the agent. The siren in the wall disc does not.
+- **The board serves no tools.** The brain's siren tool is the brain's own, and it only sends the order. The camera's own alarm stays a tool of the agent.
 
 ## What it costs
 
-The agent loses a tool it could have had. In return one small program that can be read in an afternoon holds the one action that must not go wrong.
+A model that is fooled can wake the house for nothing, and the board's limits are what keep that bounded. A real order can be refused too, once the night's number is used up with no sensor behind it. In return the one who judges can act at once. One small program that can be read in an afternoon still holds the switch and the limits, and still wakes the house when the brain cannot.
 
 The deadline is one number to set, above how long a first turn takes, which is measured when the nights are replayed.
 

@@ -1,6 +1,6 @@
 # How the parts talk
 
-![The brain asks a device over MCP, a device tells the siren's board over MQTT 5, the brain sends its verdict to the siren's board, and the app reaches the siren's board directly or through the relay, which passes messages on to both boards](diagrams/how-the-parts-talk.svg)
+![The brain asks a device over MCP, a device tells the siren's board over MQTT 5, the brain sends its verdict and its siren orders to the siren's board, and the app reaches the siren's board directly or through the relay, which passes messages on to both boards](diagrams/how-the-parts-talk.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
@@ -21,6 +21,7 @@ An **event** is told without being asked. A device says what it noticed, and who
 | The agent to make a device do something, or read something from it | A tool, over MCP | It has an answer, and the agent already calls tools |
 | A device to say something happened | An event, over MQTT 5 | Nobody asked, and it must arrive with the main board down |
 | The agent to tell the siren's board what it concluded | A verdict message, over MQTT 5 | The board owns the event, and it must cope when no verdict comes |
+| The agent to sound the house siren | An order, over MQTT 5: its verdict, or the brain's own siren tool | The board holds the switch and its limits |
 | A person to arm, disarm or answer | A message from the app or the keypad to the siren's board | It must work with the main board down |
 | One farm's agent to ask another's | Agent to agent, as the framework does it | It is a question with an answer |
 | One farm to tell another it is alive, or ask it to watch | An event over the relay | Nobody is waiting on an answer |
@@ -51,7 +52,8 @@ A device also leaves a last message with the broker, to be sent if it drops off 
 | Written down, or refused | The siren's board | The device | The event is saved, or the save failed |
 | The passed event | The siren's board | The agent | The filter let it through |
 | The verdict, or "cannot judge" | The agent | The siren's board | Before the deadline, on a topic only the agent may write. [Record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
-| The level | The siren's board | The agent | After the check against the sensors |
+| An order to sound the house siren | The agent | The siren's board | With the verdict "a person over the gate", or later when what it sees gets worse. It names the event. There is no order to silence it |
+| The level | The siren's board | The agent | After the board has checked the verdict |
 | The final word | The siren's board | The device | Refused, handled with no alarm, alarm sounded or missed, in pick 23's words. The plan proposes "alarm ended" for the third, which waits for Louis |
 | What became of my event? | The device | The siren's board | No final word came. It uses MQTT 5's own request and answer, by the event's id |
 | An area's state | The siren's board | Everyone | After each change, as a message the broker keeps |
