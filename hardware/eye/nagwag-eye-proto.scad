@@ -1,4 +1,11 @@
-// Nagwag Eye prototype casing, version 0.4.4 "black mirror", 2026-12-16
+// Nagwag Eye prototype casing, version 0.4.5 "black mirror", 2026-12-16
+// v0.4.5 (third outside review, 2026-12-16, both model findings proven):
+// the fit piece's box grows to y -51..52 so the thermal bay (to +50.2 with
+// its gap) and the PIR hole (to -49.7) are complete openings, not cropped
+// notches, and the coupon really proves the plug and the dome; and the
+// lid's zip-tie slot pairs move to x -5 and 21.8, centred on the buck
+// (x -16..9) and the LDD driver (x 12..34.6), where the old pairs at -20
+// and 8 crossed empty space and the buck's edge.
 // v0.4.4 (second outside review, 2026-12-16, all four findings proven):
 // 1. The 50-degree star's lens dome (4.2 total, 2.6 proud of the 1.6 board)
 //    reached 0.6 into the disc: the pocket floor is now derived, led_floor,
@@ -534,30 +541,35 @@ module lid() {
         // the body's pilots at +a (outside review, 2026-12-16).
         for (a = lid_screw_angles) rotate([0, 0, -a])
             translate([face_screw_r, 0, -0.1]) cylinder(d = m3_clear_d, h = 7.2);
-        // Zip-tie slots for the buck converter and the LED driver.
-        for (cx = [-20, 8]) for (sy = [-1, 1])
+        // Zip-tie slots for the buck converter and the LED driver, each
+        // pair centred over its board's middle: buck x -16..9, driver
+        // x 12..34.6 (third outside review, 2026-12-16).
+        for (cx = [-5, 21.8]) for (sy = [-1, 1])
             translate([cx, -24 + sy*11 - 1, -0.1]) cube([3, 2, 3.2]);
     }
 }
 
 // ---------- the fit piece ----------
 // A slice of the real face: lens bore, camera bosses, one LED pocket and
-// its clamp bosses, plus the PIR hole in a corner the slice reaches.
+// its clamp bosses, plus the complete PIR hole and thermal bay.
 
 module fit() {
     union() {
         // A slice of the real face: lens bore, camera bosses, the 45-degree
-        // LED pocket with its clamp bosses, and a notch of the thermal bay.
+        // LED pockets with their clamp bosses, the whole thermal bay and
+        // the whole PIR hole.
         // Cut from the recess floor up, then dropped onto the bed, so the
         // slice's whole underside is the floor: one flat plane, no rim,
         // no support. The rim floated the slice in the slicer.
         translate([0, 0, -recess_t]) intersection() {
             face();
-            // y runs -46 to 46 (v0.4.3): the slice now keeps the whole
-            // right clamp bar with its three bosses, both right pockets,
-            // the camera bosses, the PIR hole and the bay notch, so one
-            // print bench-tests the clamp as Louis asked.
-            translate([-14, -46, recess_t]) cube([70, 92, face_t + cam_standoff + 2]);
+            // x -17..56, y -51..52 (v0.4.5): the slice keeps the whole right
+            // clamp bar with its three bosses, both right pockets, the
+            // camera bosses, and now the COMPLETE thermal bay (to +50.2
+            // with its gap) and the COMPLETE PIR hole (to -49.7), so the
+            // coupon proves the plug in a closed rectangle and the dome
+            // in a closed circle, not in open-ended notches.
+            translate([-17, -51, recess_t]) cube([73, 103, face_t + cam_standoff + 2]);
         }
         // The real PIR hole now falls inside the slice (v0.4.3), so the
         // old stand-in ring at the slice's edge is gone.

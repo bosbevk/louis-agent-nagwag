@@ -179,6 +179,15 @@ gaps at 0 and 180 degrees; and the star-turning instruction below was corrected.
 drawing set, with the tolerance table, the 28-pair interference report and the printability table, is in
 [drawings/drawings.md](drawings/drawings.md); Louis reviews it before anything else prints.
 
+**Version 0.4.5 (the third outside review, same evening)** fixes what that review proved: the fit piece
+grows to 73 x 103 so the thermal bay and the PIR hole are complete closed openings on the coupon instead
+of cropped notches, the lid's zip-tie slot pairs move to x -5 and 21.8 so each pair actually straddles
+its own board (the old pairs crossed empty space beside the buck and caught the buck's edge instead of
+the driver), plate 3 below now says the face needs tree supports on the build plate (front down leaves
+the recess floor 3.2 mm over the bed; the scar hides under the disc), and the caliper method in the
+drawing notes now compares each printed size against its own CAD number, so the designed clearance is
+never fed into the printer compensation.
+
 ## How it fits together
 
 ![The face's back: the two clamp bars over the four star pockets, the camera between them, the PIR upright below, the radar at the right and the bay above](pictures/face-back.png)
@@ -233,7 +242,7 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 |---|---|---|---|---|---|---|---|
 | 1, first | fit piece | flat, pockets up | none | 0.2 | 3 | 15% | ~1.5 h; proves the fits, and carries the whole right clamp bar for the bench |
 | 2 | ring, plug, 2 clamp bars | ring back face down, rest flat | none | 0.2 | 3 | 20% | ~1 h; the 3 mm v0.4.4 ring (the 16 Dec ring is scrap); the one clamp STL prints twice, the left bar is the right one turned 180 |
-| 3 | face | front down | none | 0.2 | 4 | 25% | ~5 h; 10 mm thick now, the cones are 45 degrees on purpose |
+| 3 | face | front down | tree, on the build plate only | 0.2 | 4 | 25% | ~5 h; front down leaves the 116.6 recess floor 3.2 mm over the bed, so it needs supports and their scar hides under the disc; the cones are 45 degrees on purpose |
 | 4 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
 | 5 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
 | 6 | disc dummy | flat | none | 0.2 | 3 | 20% | ~1 h; stands in for the acrylic, proves `disc.dxf` |
@@ -241,10 +250,11 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 6 wait for the fit
 piece's answers.
 
-**Print first: the fit piece** (`fit.stl`, about 70 x 92 x 9 mm, roughly an hour and a half, not the
-whole casing). Since v0.4.3 it carries the whole right clamp bar's bosses, both right pockets, the
-camera bosses, the real PIR hole and the bay notch, and since v0.4.4 its whole underside is one flat
-plane, so nothing on it bridges. Then tell back:
+**Print first: the fit piece** (`fit.stl`, about 73 x 103 x 9 mm, roughly two hours, not the
+whole casing). Since v0.4.3 it carries the whole right clamp bar's bosses, both right pockets and the
+camera bosses; since v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and
+since v0.4.5 it holds the thermal bay as a complete closed rectangle and the PIR hole as a complete
+circle, so the plug and the dome are proved against real walls, not open notches. Then tell back:
 
 1. Does a star board drop into a pocket and sit flat, and how loose?
 2. Do the camera's holes land on the four bosses, and does an M2 screw bite?
