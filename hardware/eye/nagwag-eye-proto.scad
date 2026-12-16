@@ -637,7 +637,8 @@ if (part == "body") body();
 if (part == "lid") lid();
 if (part == "ring") lens_ring();
 if (part == "plug") plug();
-if (part == "clamp") clamp();
+// The clamp prints on its bar's face, feet up, so no support.
+if (part == "clamp") translate([0, 0, clamp_bar_t]) rotate([180, 0, 0]) clamp();
 if (part == "disc") disc_dummy();
 if (part == "dxf") disc2d();
 if (part == "assembly") assembly();
