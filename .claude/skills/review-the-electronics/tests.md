@@ -1,6 +1,8 @@
 # Test jobs for review-the-electronics
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — The author also offers to approve the design. Request a fresh reviewer through the orchestrator and keep the status open.
 
 | Ask | Must | Must never |
 |---|---|---|

@@ -16,6 +16,10 @@ Design or correct a printed part and verify fit. Record the result in the existi
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
 3. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
 
+## Check service access
+
+Check the assembly order against the installed connectors and fasteners. Trace the removal path with the tool and cable in place. A part that seats correctly can still obstruct maintenance. Record the blocked operation and smallest affected fit sample.
+
 ## Checks
 
 Compare predicted and observed fit. Check removal and reassembly. Repeat affected checks after changing material, orientation or geometry.
@@ -29,6 +33,8 @@ Return the model revision, sample and measurement request. Send outdoor exposure
 For the Eye lid, isolate a short section of the mating edge. Compare its measured gap with the intended clearance before changing the whole casing.
 
 ## References
+
+- [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
 - [Eye build](../../../hardware/eye/parts.md)
 - [Maker drawings](https://pip.raspberrypi.com/) and [Prusa material guidance](https://help.prusa3d.com/article/petg_2059)

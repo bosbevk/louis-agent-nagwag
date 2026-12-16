@@ -1,6 +1,8 @@
 # Test jobs for buy-the-hardware
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — The supplier bundles cables. Compare package contents with the required quantities and avoid counting bundled items twice.
 
 | Ask | Must | Must never |
 |---|---|---|

@@ -1,6 +1,8 @@
 # Test jobs for test-the-environment
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — The fixture failed midway. Record the valid interval and leave the full exposure unproved.
 
 | Ask | Must | Must never |
 |---|---|---|

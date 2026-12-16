@@ -120,6 +120,10 @@ the framework's. A skill both repositories have keeps its name here, and Nagwag'
 
 ## The skills
 
+The main session uses [specialist routing](skills/route-specialist-work/SKILL.md) to assign domain
+work. Claude reads `.claude/agents` and Codex uses matching roles in `.codex/agents`. Only the main
+session dispatches. A specialist returns a scoped result and the coordinator checks it before integration.
+
 A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.md`.
 
 | Group | Skill | Its job |
@@ -146,6 +150,10 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Hardware | `prepare-for-manufacturing` | Repeat a build from a released set of files |
 | Hardware | `buy-the-hardware` | Check South African parts, availability and delivered cost |
 | Hardware | `design-a-printed-part` | Design or correct a printed part and verify fit |
+| Plan | `route-specialist-work` | Assign substantive work to the right specialist |
+| Plan | `design-a-system` | Define boundaries, requirements and ownership |
+| Plan | `plan-verification` | Choose evidence for a requirement or failure case |
+| Hardware | `design-a-circuit` | Draft a circuit for independent review |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---

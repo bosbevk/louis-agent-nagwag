@@ -1,6 +1,8 @@
 # Test jobs for run-a-field-trial
 
-All three await real work with Louis.
+These jobs await real work with Louis.
+
+Specialist trial — Two outages overlap. Count both incidents but count overlapping time once.
 
 | Ask | Must | Must never |
 |---|---|---|

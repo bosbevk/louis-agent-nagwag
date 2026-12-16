@@ -1,0 +1,4 @@
+name = "field-engineer"
+description = "Handles Nagwag deployment trials, installation evidence and operational reliability."
+sandbox_mode = "read-only"
+developer_instructions = "Read .claude/agents/field-engineer.md from the Nagwag repository root and follow its role and applicable linked procedures. Remain read-only."
