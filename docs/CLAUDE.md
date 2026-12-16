@@ -162,18 +162,11 @@ not decide between two that disagree. So nothing written here may contradict the
 exists in both, Nagwag's copy, under the prefix `louis-agent-nagwag:`, is the one used for Nagwag's files. How all
 of Claude's instructions are laid out here is in [.claude/README.md](../.claude/README.md).
 
-## What is loaded with this file
-
-Two rules files load with this one in every session, because neither has a `paths` header.
-[repo-map.md](../.claude/rules/repo-map.md) is the map of Nagwag's repository, with every folder and project and the
-part that fills it. [design-rules.md](../.claude/rules/design-rules.md) holds the decisions every change keeps: the
-framework's that Nagwag follows, and Nagwag's own. The other rules files load only when Claude reads or edits a file
-of their kind, as [.claude/README.md](../.claude/README.md) says.
+Protect the next milestone. Record evidence during planned work. Defer extras, preserving safety and correctness.
+Always read [the map](../.claude/rules/repo-map.md) and [design rules](../.claude/rules/design-rules.md).
+Use [the index](../.claude/README.md) for scoped rules.
 
 ## Skills
-
-A skill is a procedure that loads for its job. Use the one that fits. Each skill adds its row here when it comes
-over from the framework, rewritten for Nagwag.
 
 | Group | Job | Skill |
 |---|---|---|
@@ -192,6 +185,13 @@ over from the framework, rewritten for Nagwag.
 | Ship | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer | `/review-a-boundary` |
 | Ship | A pull request's title and body are written, and it is opened | `/open-a-pull-request` |
 | Ship | A commit, a push or a merge, on Louis's word, authored as him | `/ship-it` |
+| Hardware | Review a circuit or a board revision | `/review-the-electronics` |
+| Hardware | Compare a real device with its pretend twin | `/test-on-the-bench` |
+| Hardware | Check an enclosure against its intended conditions | `/test-the-environment` |
+| Hardware | Run an agreed home or farm trial | `/run-a-field-trial` |
+| Hardware | Repeat a build from a released set of files | `/prepare-for-manufacturing` |
+| Hardware | Check South African parts, availability and delivered cost | `/buy-the-hardware` |
+| Hardware | Design or correct a printed part and verify fit | `/design-a-printed-part` |
 | Maintain | A skill is written or changed | `/write-a-skill` |
 
 ---

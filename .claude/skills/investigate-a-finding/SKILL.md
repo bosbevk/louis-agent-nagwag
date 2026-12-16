@@ -28,6 +28,10 @@ come first.
 
 ## The steps
 
+For a physical discrepancy compare the prediction, instrument limits and observations for the same revision.
+Name competing explanations and the smallest safe check that would distinguish them. Use existing runs first.
+If the evidence cannot distinguish causes, report the uncertainty and leave the cause open.
+
 1. **Say what you are doing first**, in one line, naming this skill, before the reading starts.
 2. **Read the codebase.** Find every place the thing lives, not only the one the finding names. `grep` the name
    across code, compose files, settings, launch profiles and tests, since a setting or a type is often read in more

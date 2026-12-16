@@ -25,6 +25,10 @@ Six stops come first.
 
 ## Where the branch starts
 
+For a measured fault retain the failing observation and compare the repaired revision under the same conditions.
+Record the supported cause, correction and repeatable regression check. Keep explanations provisional when the
+conditions differ. Use /test-on-the-bench for hardware and report any physical check still outstanding.
+
 - **From `main`**, after a fetch, when the broken code is on `main`.
 - **From the feature branch's tip**, when the code it fixes exists only on a feature branch that is not merged.
   The fix then merges back into that feature, or into `main` after it.

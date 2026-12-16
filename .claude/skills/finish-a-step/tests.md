@@ -1,5 +1,9 @@
 # Test jobs for finish-a-step
 
+## Engineering evidence (untried)
+
+“The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
+
 Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is

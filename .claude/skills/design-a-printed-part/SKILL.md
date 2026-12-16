@@ -1,0 +1,35 @@
+---
+name: design-a-printed-part
+description: Designs a printed part for Nagwag. Use when asked to design or correct a printed part and verify fit. Holds the checks, evidence and handover.
+---
+
+# Design a printed part
+
+Design or correct a printed part and verify fit. Record the result in the existing part write-up.
+
+1. Use measured or dimensioned sizes. Mark a missing size for measurement.
+2. Louis prints. A render cannot prove fit.
+
+## Steps
+
+1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
+2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
+3. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
+
+## Checks
+
+Compare predicted and observed fit. Check removal and reassembly. Repeat affected checks after changing material, orientation or geometry.
+
+## Handing it over
+
+Return the model revision, sample and measurement request. Send outdoor exposure questions to /test-the-environment.
+
+## An example
+
+For the Eye lid, isolate a short section of the mating edge. Compare its measured gap with the intended clearance before changing the whole casing.
+
+## References
+
+- [Eye build](../../../hardware/eye/parts.md)
+- [Maker drawings](https://pip.raspberrypi.com/) and [Prusa material guidance](https://help.prusa3d.com/article/petg_2059)
+- [Framework procedure](https://github.com/bosbevk/louis-agent/blob/ae3e061856582de9211034d491d4c7bbdcd4f626/.claude/skills/design-a-printed-part/SKILL.md)

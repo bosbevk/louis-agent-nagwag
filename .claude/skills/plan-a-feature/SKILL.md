@@ -22,6 +22,11 @@ Nothing is built before its plan is approved. Five stops come first.
 
 ## Research before you write it
 
+Read the master plan's evidence row for this part. Name the largest uncertainty, prediction, acceptance limit
+and existing test that can settle it. Mark work embedded, parallel with confirmed capacity, or deferred to a named
+part. Keep the agreed demo scope. For hardware use /buy-the-hardware, /design-a-printed-part or
+/review-the-electronics where relevant. Budget extra runs explicitly.
+
 Do this first, and write the plan from what you found.
 
 - **What is there already.** Read the code the work will touch, and how the repo solved the nearest problem. The

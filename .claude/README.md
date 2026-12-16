@@ -139,6 +139,13 @@ A file beside a `SKILL.md` is the skill's own, such as its test jobs in `tests.m
 | Ship | `review-a-boundary` | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer |
 | Ship | `open-a-pull-request` | A pull request's title and body are written, and it is opened |
 | Ship | `ship-it` | A commit, a push or a merge, on Louis's word, authored as him |
+| Hardware | `review-the-electronics` | Review a circuit or a board revision |
+| Hardware | `test-on-the-bench` | Compare a real device with its pretend twin |
+| Hardware | `test-the-environment` | Check an enclosure against its intended conditions |
+| Hardware | `run-a-field-trial` | Run an agreed home or farm trial |
+| Hardware | `prepare-for-manufacturing` | Repeat a build from a released set of files |
+| Hardware | `buy-the-hardware` | Check South African parts, availability and delivered cost |
+| Hardware | `design-a-printed-part` | Design or correct a printed part and verify fit |
 | Maintain | `write-a-skill` | A skill is written or changed |
 
 ---
