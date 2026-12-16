@@ -228,7 +228,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 6l0 13" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">What Nagwag may do alone</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">Accepted, 5 December 2026.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">Accepted, 5 December 2026. Amended 16 December.</text>
       <rect class="mrq-glass" x="0" y="186" width="284" height="114" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -246,9 +246,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="crd-name" x="370" y="227" text-anchor="start">Sensors must agree</text>
-      <text class="pic-text" x="324" y="262" text-anchor="start">Radar and thermal must also show a</text>
-      <text class="pic-text" x="324" y="280" text-anchor="start">person.</text>
+      <text class="crd-name" x="370" y="227" text-anchor="start">Sensors can only wake</text>
+      <text class="pic-text" x="324" y="262" text-anchor="start">If they show a person, "nothing there"</text>
+      <text class="pic-text" x="324" y="280" text-anchor="start">is not believed.</text>
       <rect class="mrq-glass" x="612" y="186" width="284" height="114" rx="14" />
       <rect class="mrq-edge" x="640" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
@@ -274,6 +274,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">At the gate Nagwag lights, speaks and asks; over the gate it sounds the siren and wakes the house, in two turns, and</tspan>
   </text>
   <text class="notes" x="38" y="453">
-    <tspan class="note-rest">only when the sensors back the model's verdict.</tspan>
+    <tspan class="note-rest">the sensors can wake the house but never keep it asleep.</tspan>
   </text>
 </svg>

@@ -94,13 +94,13 @@
         "step": "message",
         "from": "A",
         "to": "S",
-        "text": "the verdict, naming the event"
+        "text": "the verdict, an order to sound the siren"
       },
       {
         "step": "message",
         "from": "S",
         "to": "S",
-        "text": "checks it against radar and thermal, and the armed state"
+        "text": "checks the armed state and its own limits"
       },
       {
         "step": "message",

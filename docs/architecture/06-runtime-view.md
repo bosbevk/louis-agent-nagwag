@@ -1,6 +1,6 @@
 # 6. Runtime view
 
-![A camera's event is written down by the siren's board, filtered, judged by the agent in two turns, checked against the sensors, and the siren sounds](diagrams/06-runtime-view.svg)
+![A camera's event is written down by the siren's board, filtered, judged by the agent in two turns, and the siren sounds on the agent's order](diagrams/06-runtime-view.svg)
 
 > This page describes the design the plan approved on 5 December 2026. Almost none of it is built yet: so far the device service offers a camera's tools, its sensors', its speaker's and its lights', hands a picture over as a link, and the camera's own controller switches the lights for a dark scene, as [its page](../projects/Nagwag.Devices.Service.md) tells. As each part is built, its page here is checked against the code and this note goes.
 
@@ -14,7 +14,7 @@ The siren's board writes the event down before it answers, so the camera's one a
 
 The agent wakes with the event as its message. In its first turn it can only look. It asks the camera for a picture and gets back a short reference, and a reading tool turns the picture into a typed record. The picture itself never enters the conversation, which keeps a night cheap. The agent returns a typed verdict.
 
-The siren's board checks the verdict against the camera's own readings and the armed state of that area. Only when radar and thermal also show a person does the rule for a person over the gate open ([record 0006](../adr/0006-what-nagwag-may-do-alone.md)). The board saves that it intends to sound the alarm, switches the relay, and saves that too. The agent's second turn opens with the rule for the level the board settled on, and there it lights, speaks and sends its message.
+A verdict of a person over the gate is an order to sound the siren ([record 0014](../adr/0014-only-the-sirens-board-switches-the-house-siren.md)). The siren's board checks that the area is armed and that none of its own limits is reached, and it writes down whether radar and thermal show a person too. It never refuses the order because they don't ([record 0006](../adr/0006-what-nagwag-may-do-alone.md)). The board saves that it intends to sound the alarm, switches the relay, and saves that too. The agent's second turn opens with the rule for the level the board settled on, and there it lights, speaks and sends its message. When what it sees gets worse, it may order the siren there too.
 
 The board sends the camera a final word. Until a final word arrives, the camera keeps asking, and if none comes in time it sounds its own alarm.
 
@@ -24,7 +24,9 @@ The board sends the camera a final word. Until a final word arrives, the camera 
 | --- | --- |
 | The model, or the internet | The agent's host says "cannot judge", or says nothing. At the deadline the board wakes the house |
 | The main board | The same. The board cannot tell a dead board from a slow model, and needs no way to |
-| The verdict and the sensors disagree | The house is woken and the household is asked, whichever way round they disagree |
+| The sensors' backing for "a person over the gate" | The siren sounds, and the record says no sensor backed it. After a set number of those in one night the board refuses the next one |
+| The brain's agreement, when the sensors show a person in an armed area | The brain said "an animal" or "nothing". The board wakes the house, and the household is asked |
+| Arming: the area is disarmed | The siren stays silent, and the brain sends a message instead |
 | The siren's board restarts | It reads its record and finishes every event that was written down and has not expired |
 | Power is cut in the moment of sounding | After the restart the siren sounds again for its bounded time, and the record says the first try is uncertain. What happens when the power stays off longer than the event's life is an open question for Louis |
 | The siren's board itself | The camera hears no answer, sends again, and then sounds its own alarm |

@@ -13,7 +13,7 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0003](0003-other-makers-devices-behind-a-csharp-gateway.md) | Our devices run one C# device service, and another maker's device sits behind a C# gateway | Accepted |
 | [0004](0004-a-devices-limits-live-in-the-device.md) | A device's limits live in the device, never in the model | Accepted |
 | [0005](0005-a-filter-in-code-then-the-agent-judges.md) | A filter in code, then the agent judges, and with no model every passed event wakes the house | Accepted |
-| [0006](0006-what-nagwag-may-do-alone.md) | What Nagwag may do alone: two turns, and a verdict the sensors must back | Accepted |
+| [0006](0006-what-nagwag-may-do-alone.md) | What Nagwag may do alone: two turns, and sensors that can only wake the house | Accepted |
 | [0007](0007-a-tool-call-carries-a-short-lived-token.md) | A tool call carries a short-lived token from a token server in the brain | Accepted |
 | [0008](0008-a-device-proves-itself-with-its-own-name-and-key.md) | A device proves itself to the broker with its own name and its own key | Accepted |
 | [0009](0009-an-event-is-written-down-before-it-is-answered.md) | An event is written down before it is answered, finished after a restart, and in doubt the siren sounds again | Accepted |

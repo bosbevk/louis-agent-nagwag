@@ -53,14 +53,14 @@ and these records, each cited by its number.
 | Record | The guard |
 |---|---|
 | [0004][n0004] | A device enforces its own limits in its own code, on every call, whatever the model asks |
-| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts only in a second turn the sensors back |
+| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts in a second turn; the sensors can wake the house and never keep it asleep |
 | [0007][n0007] | Every tool call to a device carries a short-lived token from the brain's token server, checked before the tool runs |
 | [0008][n0008] | A device proves itself with its own name and key, never in the repository; what it may write follows from who it proved to be |
 | [0009][n0009] | An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again |
 | [0010][n0010] | The siren's board alone owns the armed state; only a proven caller with the right changes it, and an unreadable state is a fault that acts as armed |
 | [0011][n0011] | Arming and disarming never need the main board: the keypad and the app reach the siren's board directly, the app as a caller with its own name and key |
 | [0012][n0012] | The siren's board restarts itself in three layers: the service manager, its services' own reports, and the chip's timer |
-| [0014][n0014] | Only the siren's board switches the house siren; the agent sends a verdict, never a command |
+| [0014][n0014] | The brain orders the house siren, and only the siren's board switches it, within limits in its own code; a disarmed area stays silent, and the brain can never silence it |
 
 A finding names its guard by the record's number, or says "none names it" and proposes the guard, as a rule in
 the record that owns that part. A new record or rule is Louis's to approve.
