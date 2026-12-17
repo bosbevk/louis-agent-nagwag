@@ -61,8 +61,9 @@ board, which is why the plates are 2 mm and the reserve is never 3.
 
 | Piece | Lies on the bed | Unsupported geometry | Supports |
 |---|---|---|---|
-| fit piece | recess floor down, flat | none: the underside is one plane since v0.4.4 (the buried seat that shredded on 16 Dec is gone) | none |
-| face | front down | the 3.2 disc recess floats on the thin rim | tree, build plate only; scar hides under the disc |
+| fit piece | recess floor down, flat | the underside is one plane since v0.4.4; the 45-degree cone walls are at the edge of what ASA prints clean (Polymaker: ASA curls at 45 degrees, and the 16 Dec bench saw it) | tree or grid, build plate only, so the slicer holds the cone walls; scars land inside the cones, harmless on a coupon |
+| face | front (recess floor) flat on the bed | none: v0.5.0 splits the rim off, so the whole front is one plane; the cones narrow upward at 45 degrees and open into their pockets, no ceiling | none |
+| rim | front down (its bed chamfer at the plate) | none: a flat Ø116.6 to Ø120 ring, 3.2 tall, glued onto the face's front with CA | none |
 | body | front rim down | cable teardrop self-supports; vents are vertical | none |
 | lid | flat side down | none | none |
 | ring | back (narrow) down | cone widens upward, 45-degree chamfers | none |

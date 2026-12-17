@@ -226,7 +226,10 @@ In the order the bench follows (the exploded picture shows the stack front to ba
 are bonded first, on the bare face, so the glue fumes air out with no electronics inside (the
 eighth review caught the old order, which glued after the boards were in):
 
-1. The **disc** (the ASA dummy until the acrylic comes) lies dry in the face's front recess. The
+1. First the **rim ring** glues onto the face's flat front: a continuous bead of the Pro Glue
+   (CA, never acetone once the acrylic disc is in the house, acetone crazes acrylic) on the ring,
+   aligned flush with the face's edge by a collar of masking tape wrapped around both. That
+   remakes the disc's recess. Then the **disc** (the ASA dummy until the acrylic comes) lies dry in that recess. The
    **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it:
    glue the ring's back face to the floor (superglue or acetone weld). Lay the glue as a continuous
    bead all the way round, not dots: the recess floor carries support scars, and a gap in the bead
@@ -282,8 +285,8 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 
 | Plate | Pieces | Lies on | Supports | Layer | Walls | Infill | About |
 |---|---|---|---|---|---|---|---|
-| 1, first | fit piece, rimtest, ring, plug, 2 clamp bars, disc dummy | all flat (ring back face down, plug rear flange down, rimtest on the face's flat back) | none | 0.2 | 3 | 15-20% | ~3.5 h; one plate holds every part the six fit checks below need, so nothing the checks ask for waits on a later plate (the seventh review caught the old loop) |
-| 2 | face | front down | tree, on the build plate only | 0.2 | 4 | 25% | ~5 h; front down leaves the 116.6 recess floor 3.2 mm over the bed, so it needs supports and their scar hides under the disc; the cones are 45 degrees on purpose |
+| 1, first | fit piece, rimtest, ring, plug, 2 clamp bars, disc dummy | all flat (ring back face down, plug rear flange down, rimtest a flat rim arc since v0.5.0) | none | 0.2 | 3 | 15-20% | ~3.5 h; one plate holds every part the six fit checks below need, so nothing the checks ask for waits on a later plate (the seventh review caught the old loop) |
+| 2 | face + rim ring | both flat, no supports | none | 0.2 | 4 | 25% | ~5 h; since v0.5.0 the face prints as two pieces: the recess-floor-up slice lies with its whole front on the bed, and the thin rim ring prints beside it and glues on with the Pro Glue. Seven one-piece attempts died where the recess floor crossed the support field; the split deletes that feature (his card pick, 2026-12-17) |
 | 3 | body | front rim down | none | 0.2 | 3 | 15% | ~5 h; brim against warp |
 | 4 | lid | outside down | none | 0.2 | 3 | 20% | ~2 h |
 
@@ -304,10 +307,11 @@ and disc dummy print beside it, so every check below has its parts in one print.
 4. Does the camera's lens barrel pass the centre bore freely, and does the new 3 mm ring drop through
    the disc dummy's hole and sit flat on the floor around the bore?
 5. Does the PIR dome click through its hole?
-6. Does a 3 mm piece sit 0.2 mm BELOW the rim's top without rocking (on the `rimtest` coupon)? The
-   recess is 3.2 deep on purpose, so a correct part sits just under flush; flush would mean the
-   recess printed shallow. Check the radial fit separately: the piece slides in and out without
-   force (that is `disc_gap`).
+6. Stand the `rimtest` coupon (since v0.5.0 a 30 mm arc of the separate rim ring) beside a 3 mm
+   offcut on a flat surface: the arc must stand 0.2 mm proud of the offcut, since the rim is 3.2
+   tall for a 3 mm disc that sits just under flush. Flush or lower means the ring printed short.
+   The radial fit (`disc_gap`) is proved on the glued face, where the disc must slide in and out
+   without force.
 
 Each answer moves one named value (`pocket_gap`, the hole pattern readings, `clamp_reach`, `disc_gap`),
 then the full face, body, lid and disc dummy print.
