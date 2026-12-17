@@ -101,6 +101,7 @@ look in the box first.
 
 | Joint | Glue | Why |
 |---|---|---|
+| Rim ring onto the face's front (ASA to ASA, v0.5.0) | Superglue (the Pro Glue), a continuous bead on the 632 mm2 ring face | Prusa's tensile table puts CA strongest on ASA; never acetone on or near the acrylic disc, acetone crazes acrylic (eplastics chemical chart). Align with a masking-tape collar around the edge |
 | Lens ring onto the recess floor (ASA to ASA) | Superglue or acetone weld, as a continuous bead all round | Prusa's gluing guide: ASA welds with acetone; CA is the strongest off-the-shelf on ASA. A full bead, not dots: a gap is a light path under the ring. Glue the ring BEFORE the window, and give it 2 hours in open air |
 | 22 mm clear window into the ring | Clear NEUTRAL-CURE silicone, a thin ring | Superglue vapour frosts a window white (Permabond on CA blooming); acetoxy silicone's acetic acid corrodes electronics (Intertronics), so neutral cure only |
 | Disc edge and the casing's seams, later outdoor seal | The same neutral-cure silicone | One tube covers both jobs |

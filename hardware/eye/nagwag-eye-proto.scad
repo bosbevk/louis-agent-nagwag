@@ -1,4 +1,12 @@
-// Nagwag Eye prototype casing, version 0.4.7 "black mirror", 2026-12-16
+// Nagwag Eye prototype casing, version 0.5.0 "black mirror, split rim", 2026-12-17
+// v0.5.0 (Louis's card pick, 2026-12-17): the face prints as two pieces.
+// Seven prints in a row died where the recess floor crossed the support
+// field, so the recess's outer rim is now its own ring (part "rim"),
+// glued on with CA (never acetone near the acrylic disc, it crazes it).
+// part "face" exports the recess-floor-up slice, whole front flat on
+// the bed, no supports; part "facewhole" keeps the one-piece design for
+// the drawings, the assembly and the probes. rimtest is now an arc of
+// the rim ring. The glued pair reproduces the old geometry exactly.
 // v0.4.7 (fifth outside review, 2026-12-16): the backing-plate reserve
 // drops to 2 mm, since a 3 mm plate at the 45-degree pockets reaches
 // z 10.8 and hits the plug's rear lip and the PIR board (both from
@@ -623,11 +631,32 @@ module fit() {
 // face's flat back, so it prints without support. The disc-gap check,
 // a 3 mm piece against the rim's step, happens on this coupon.
 module rimtest() {
-    rotate([0, 180, 0]) translate([0, 0, -face_t])
-        intersection() {
-            face();
-            translate([54, -14, -1]) cube([10, 28, face_t + 2]);
-        }
+    intersection() {
+        rim();
+        translate([54, -15, -1]) cube([10, 30, recess_t + 2]);
+    }
+}
+
+// The rim ring: the face's own z 0..recess_t slice (only the outer band
+// is solid there), so it carries the band's bed chamfer and nothing
+// else. It prints front down and glues onto the flat face with CA.
+module rim() {
+    intersection() {
+        face();
+        translate([-shell_d/2 - 1, -shell_d/2 - 1, 0])
+            cube([shell_d + 2, shell_d + 2, recess_t]);
+    }
+}
+
+// The face as it prints (v0.5.0): everything above the recess floor,
+// dropped onto the bed. The whole front is one plane, so no supports.
+// Its front edge has no chamfer; elephant-foot compensation stands in.
+module face_print() {
+    translate([0, 0, -recess_t]) intersection() {
+        face();
+        translate([-shell_d/2 - 1, -shell_d/2 - 1, recess_t])
+            cube([shell_d + 2, shell_d + 2, face_t]);
+    }
 }
 
 // ---------- the assembly drawings ----------
@@ -733,7 +762,9 @@ anim_s = 0;
 
 if (part == "fit") fit();
 if (part == "rimtest") rimtest();
-if (part == "face") face();
+if (part == "face") face_print();
+if (part == "facewhole") face();
+if (part == "rim") rim();
 if (part == "body") body();
 if (part == "lid") lid();
 if (part == "ring") lens_ring();
