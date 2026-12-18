@@ -225,6 +225,21 @@ A 1 kΩ resistor is a small cylinder with a wire leg at each end. One leg joins 
 | PIR OUT | 16 (GPIO23) | Through its own 1 kΩ resistor |
 | Radar OUT | 18 (GPIO24) | Through its own 1 kΩ resistor |
 
+**Make both splits on a solderless breadboard.** Use three holes on the A–E side of one row
+for each split. With the breadboard disconnected from everything, use a multimeter in continuity
+mode. A12, B12 and C12 should connect to one another. A17, B17 and C17 should also connect to
+one another. There must be no continuity between the two rows. Keep the Pi unplugged while
+fitting the wires.
+
+- **5 V row.** Pi pin 2 to A12. B12 to PIR VCC. C12 to radar VCC.
+- **Ground row.** Pi pin 9 to A17. B17 to PIR GND. C17 to radar GND.
+
+Use six female-to-male jumpers if the devices have matching male headers. The female ends fit
+over the pins and the male ends go into the breadboard. If a sensor has bare solder holes,
+fit the proper header first. Keep both OUT leads disconnected during this power check.
+
+![Three jumper leads connect in row 12 for 5 V and three in row 17 for ground](drawings/sensor-power-breadboard-split.png)
+
 Before connection, have a technician check each OUT with an oscilloscope at startup, idle, detection and shutdown. A meter can miss spikes. Confirm 3.3 V logic compatibility and check that the sensor cannot feed current back into an unpowered Pi. A 1 kΩ resistor does not convert voltage. Leave any unverified OUT disconnected. Verify that the
 Pi pins are configured as inputs and that the one supply can handle simultaneous startup with the camera.
 The firmware does not yet assign these inputs. GPIO18, at physical pin 12, remains reserved for audio.
