@@ -173,6 +173,10 @@ The matching [PiShop kit](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infr
 contains receivers as well as emitters. Set the receivers aside. The listing does not specify whether
 the 100 mA rating is continuous. Use verified emitters.
 
+![Rear view of the plate with the PIR below the camera, the four LED holders in their pockets, and R1 and R2 inline in the loose wiring to the Pi on the lid](drawings/rear-faceplate-led-wires.png)
+
+R1 and R2 sit inline in the insulated wire harness beside the plate. There are no resistor mounting holes. Leave enough slack to lift the lid and keep the wires away from the lens and screw paths.
+
 ![Physical pin 4 feeds two separate resistors, one to the upper pair and one to the lower pair. Both pairs return to physical pin 6](drawings/four-led-physical-wiring.png)
 
 With the Pi unplugged, hold it with the microSD slot on the left and the USB sockets at the bottom.
@@ -208,6 +212,10 @@ either signal to the Pi. The radar manual has conflicting signal positions. Use 
 the actual board instead of counting pins or trusting wire colour. Leave radar TX and RX disconnected
 and insulated separately.
 
+![Rear view showing the PIR below the lens, radar to its right and both 1 kΩ resistors inline in the proposed OUT wires near the Pi on the lid](drawings/rear-faceplate-sensor-wires.png)
+
+A 1 kΩ resistor is a small cylinder with a wire leg at each end. One leg joins the sensor OUT wire. The other joins the wire that goes to the Pi. Either end can face the sensor. Insulate both joins. The resistor stays in the lead, clear of screw paths.
+
 ![Sensor VCC wires go to physical pin 2, ground wires to pin 9, and the verified outputs go through separate resistors to pins 16 and 18](drawings/sensor-physical-wiring.png)
 
 | Board label | Pi physical pin | Where the wire goes |
@@ -217,8 +225,7 @@ and insulated separately.
 | PIR OUT | 16 (GPIO23) | Through its own 1 kΩ resistor |
 | Radar OUT | 18 (GPIO24) | Through its own 1 kΩ resistor |
 
-Before connection, confirm each OUT stays within 3.3 V logic limits at startup and in both detection
-states. A 1 kΩ resistor does not convert voltage. Leave any unverified OUT disconnected. Verify that the
+Before connection, have a technician check each OUT with an oscilloscope at startup, idle, detection and shutdown. A meter can miss spikes. Confirm 3.3 V logic compatibility and check that the sensor cannot feed current back into an unpowered Pi. A 1 kΩ resistor does not convert voltage. Leave any unverified OUT disconnected. Verify that the
 Pi pins are configured as inputs and that the one supply can handle simultaneous startup with the camera.
 The firmware does not yet assign these inputs. GPIO18, at physical pin 12, remains reserved for audio.
 
