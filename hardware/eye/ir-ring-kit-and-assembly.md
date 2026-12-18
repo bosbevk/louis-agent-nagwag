@@ -1,4 +1,10 @@
-# The Nagwag Eye prototype: 850 nm ring, casing and assembly
+# Nagwag Eye assembly for the 940 nm desk demo and 850 nm star ring
+
+**Starting with the 5 mm kit?** Go straight to the [940 nm desk demo](#the-940-nm-desk-demo).
+Print one sample, [wire one pocket](#wire-one-pocket) and test it at 5 V before making four.
+Leave out the star clamps, driver and dimming circuit.
+
+The exploded view and shopping list below describe the 850 nm star build.
 
 ![The Eye pulled apart: disc and lens ring in front, face with its pockets and clamp bars, body, and the lid with the Pi](pictures/exploded.png)
 
@@ -74,32 +80,121 @@ stars' own 200 mm leads.
 **Why not the 940 nm kit he bought:** the 5 mm 940 nm LEDs are low-power indicators (tens of mW), and the
 NoIR sensor is noticeably less sensitive at 940 than 850. They stay useful as close-range fill or IR beacons.
 
-**The 940 nm desk-demo carriers:** until the stars arrive, a printed carrier the size
-of a star board sits in each LED pocket and holds two of the 5 mm LEDs aimed down the window cone — two per
-pocket, eight in all. The model is `led-carrier.scad` beside this file: a 20.4 mm square, 6 mm thick, held by
-three small crush ribs on each side, so the clamp bars stay off; past the pocket mouth only a 19 mm
-cylinder stands, so no corner reaches the PIR board or the thermal plug's lip; the legs leave over a groove in the rear
-face, and a small triangle notch beside one hole marks the anode side. Print the `fit` coupon first — it
-proves whether the 4.9 mm hole grips a 5 mm LED on his printer, with a 5.0 mm hole beside it as the fallback
-(a drill bit rescues a tight hole; a loose one gets a dab of glue). One value still waits on his caliper: the
-LED's height from flange underside to dome tip (`led_h`, drawn at the typical 8.6). Wiring on the 12 V
-supply: two LEDs in series per pocket, two pockets joined per 330 Ω string, about 20 mA a string, two strings
-for all eight; on 5 V a two-LED series branch still runs through the same 330 Ω, at about 7 mA, dim but
-enough for a bench check. The kit is 5 emitters and 5 receivers per 10-pack —
-sort them by powering one on 3.3 V with 330 Ω and looking through the NoIR camera. The dimensioned drawing is
-`drawings/led-carrier-drawing.png`.
+### The 940 nm desk demo
 
-## Power budget, on the one 12 V supply
+Use four [v0.4 carriers](led-carrier.scad) in place of the stars. Leave both clamp bars, backing plates
+and their fasteners off. Each carrier has a shallow square base and a raised seat for two emitters. The
+base ends 0.4 mm below the face rear so the PIR board and thermal plug can overlap it. See the
+[rear view and section](drawings/led-carrier-drawing.png). All dimensions below are in mm.
+
+1. **Measure before printing.** Sort the emitters as described below. The [PiShop kit listing](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit)
+   gives a nominal 5 mm lens but no dimensioned package drawing. Measure each barrel, flange diameter
+   and thickness, lead spacing and height from the flange face that touches the seat to the dome tip.
+   Set `led_h` to the tallest of the eight (8.6 assumed). Check every flange is wider than the selected
+   bore and at most 6 across. Stop for a revised seat if it falls outside that range. Measure pocket
+   width, depth and floor-to-disc distance on the actual face. The model assumes 20.6, 3.8 and 3.0.
+2. **Print one sample.** Choose `part = "fit"` in OpenSCAD, render and export STL. Use black PETG for
+   this indoor trial, broad front flat on the bed as drawn, no supports. Start with the printer's PETG
+   profile and a clean compatible bed. [Prusa's PETG guide](https://help.prusa3d.com/article/petg_2059)
+   covers stringing and excessive bed adhesion. Both sources checked 2026-12-18.
+3. **Test bare first.** Point the recessed arrow out from the camera along the pocket wire slot. The
+   ribs nominally squeeze 0.15 per wall while the flats clear by 0.10. Check actual width across both
+   flats and ribs. Seat by hand without shaving, rocking or bowing the face. Grip the raised seat's
+   long sides to lift straight out. Check all four pockets, including retention after reinsertion.
+   Adjust `carrier_fit` for the flats and `rib_proud` for grip, then repeat if tight or loose.
+4. **Try both bores off the face.** With the arrow pointing right, the left bore is 4.9 and the right
+   is 5.0. Try the same emitter in each from the rear. Pick a light push fit with the flange sitting
+   flat and no cracking or play. Set `led_hole_d` for both production holes. If neither works, change
+   the diameter and test one `carrier`. Never force the lens or pull on leads.
+5. **Build one pair first.** Align both anodes with the arrow. The seat stands 2.2 above the rear
+   at the assumed height. Leads emerge behind the flanges. Allow for measured flange thickness, the
+   straight length before bending, insulation and wire bend radius. Support each lead with pliers
+   away from the package while forming it. Insulate joints individually and route wires rearward
+   before turning toward the shell. Keep them clear of screw paths and leave slack for removal.
+6. **Check the stack before making the rest.** Both tips should project at most 2.6 past the base
+   front and clear the disc by at least 0.4. Check both through the 17 mm opening before fitting the
+   disc. Dry-fit the camera and ribbon, PIR, thermal plug, body and populated lid. Confirm no pinching
+   or pressure on any lead. Disconnect power and remove the lid and body. Free the cables,
+   remove the PIR and thermal plug (their edges trap the bases), then lift out the camera before
+   withdrawing carriers. Leave sealant off during trials. Check grip after reinsertion and repeat
+   with all four finished pairs. Record measured
+   gaps, nozzle, layer height, material and compensation. Repeat the sample after changing these or
+   the geometry. Physical fit and optical transmission still need a bench check.
+
+#### Wire one pocket
+
+Keep the LDD driver disconnected throughout the desk demo. The star wiring below is for the other
+build. Unplug both supplies before changing connections. Never connect both supplies at once.
+
+Check the pack against the [PiShop kit](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit).
+It contains five emitters and five receivers. Set the receivers aside. Four pockets need eight
+emitters, so allow two matching kits. Confirm the parts and pinout from the supplier before cutting
+any leads. Check each emitter with a meter in diode mode and mark its anode (A) and cathode (K).
+If identification is uncertain, stop before soldering.
+
+Look from behind with the PIR below the lens. The outer LED sits nearer the wire slot, the inner
+one nearer the camera. Turn both anodes towards the slot along the moulded arrow. Solder the feed
+to outer A, join outer K to inner A and solder the return to inner K. Sleeve each joint separately.
+Label both wires. The arrows in the diagrams show current flow.
+
+![Feed to outer A, insulated outer K to inner A joint, inner K to return](diagrams/ir-pair.svg)
+
+#### Test one isolated pocket at 5 V
+
+Before applying 5 V, confirm the actual emitter can tolerate the full 10 mA bench limit for
+the test duration. If that rating is unknown, wait for supplier confirmation.
+
+Use a regulated bench supply set to 5 V with a 10 mA limit. With its output off, connect positive
+through R3 (330 Ω ±5%, 0.5 W) to the feed and the return to bench 0 V. Switch on briefly and
+inspect both emitters with the NoIR camera facing the pocket. Avoid looking into the emitters.
+Compare the bare pair with the actual disc in front at the same exposure and distance. Measure the voltage across R3 and divide by its measured
+resistance in ohms to get amperes. Measure resistance before fitting, with power off.
+
+![Bench positive through R3 and two series emitters to bench return](diagrams/ir-5v.svg)
+
+At the listed 1.2–1.4 V per emitter and nominal 330 Ω, expect about 6.7–7.9 mA.
+Switch off and investigate if the supply limits current or either emitter stays dark. Disconnect
+the bench leads and R3. Repeat for each pocket before joining pairs.
+
+#### Run all eight at 12 V
+
+Confirm the actual emitters’ continuous current and thermal limits with the supplier before this
+test. PiShop lists 100 mA without a duty cycle. Hold off on 12 V if the rating is unknown or
+cannot cover the branch current at the measured temperature. Use only the nominal 12 V regulated
+adapter (11.4–12.6 V) for the assembled demo. Never apply 24 V.
+
+Check the label against the [Communica regulated supply](https://www.communica.co.za/products/psu-swm-12v-2-55a-smf).
+Verify 12 V DC with the centre positive relative to the sleeve using a meter. Unplug it and use
+continuity to identify the socket terminals. Take both rails beside the buck input. Fit a separate
+330 Ω ±5%, 0.5 W resistor in each positive branch. Keep resistors clear of plastic and wiring.
+
+![12 V splits through R1 to P1 then P2 and through R2 to P3 then P4, both returning to the sleeve](diagrams/ir-12v.svg)
+
+1. From behind, run R1 to the upper left feed (P1). Join P1 return to the upper right feed (P2).
+2. Run R2 to the lower left feed (P3). Join P3 return to the lower right feed (P4).
+3. Connect only P2 and P4 returns to the socket sleeve. Check for shorts and verify both paths
+   before plugging in. The LEDs stay on whenever the socket has power.
+4. Check each resistor drop as for R3. At 12 V, four emitters leave 6.4–7.2 V across each resistor,
+   giving 19.4–21.8 mA per branch at 330 Ω. At the adapter's upper tolerance of 12.6 V,
+   four 1.2 V drops leave 7.8 V across 313.5 Ω. That gives about 24.9 mA per branch,
+   49.8 mA total and 0.194 W per resistor. Actual forward voltage varies. Disconnect immediately
+   if a branch exceeds 25 mA or its component rating, either pair stays dark or parts overheat.
+   Check temperatures before closing and again during the enclosed trial.
+5. With the camera installed, compare the same nearby target at fixed exposure with the lights
+   off and on. Disconnect power before changing the lighting connections. Check for reflections
+   and shadows with the actual disc fitted.
+
+## 850 nm star power budget on 12 V
 
 - LED string: 4 LEDs x at most 2.3 V = 9.2 V at 300 mA = 2.8 W; through the driver about 0.25 A at 12 V.
 - Pi Zero 2 W + camera + LD2410C + PIR: about 1.2 A peak at 5 V = 6 W; through the buck about 0.55 A at 12 V.
 - Total about 0.9 A, so the 2.55 A plug pack has nearly 3x headroom, with room for the thermal camera later.
 
 Four in series is the ceiling on 12 V: the driver is a buck, so its output must stay under its input, and
-six LEDs would need about 13 V. A 24 V plug pack is the path to 6 or 8 LEDs later; the buck takes up to 27 V
+six LEDs would need about 13 V. For 850 nm stars only, a 24 V plug pack is the path to 6 or 8 LEDs later; the buck takes up to 27 V
 in, so nothing else changes.
 
-## Wiring
+## Wiring the 850 nm stars
 
 ```
                  12 V plug pack
@@ -128,7 +223,7 @@ about 500 Hz and invert in code. The AI-engineering tie-in: this is the real har
 `InfraredLightsDriver` and its `LightsLimits` in the Nagwag repo, where the driver's own code, not the agent,
 holds the current and heat trips (decision record 0004).
 
-## Heat
+## Heat from the 850 nm stars
 
 At 300 mA each star burns about 0.7 W and the maker only requires a heatsink above 700 mA, so the bare
 20x20 aluminium star boards are within spec. The pockets are open at the back into the vented body so air
@@ -255,7 +350,8 @@ eighth review caught the old order, which glued after the boards were in):
    frosts a window white. The ring's black wall faces the disc's cut lens edge across a 0.4 mm
    gap. The disc itself stays loose in the recess until the face screws hold it down at step 7.
    The glue-by-joint table is in `parts.md`.
-2. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
+2. For the [desk demo](#the-940-nm-desk-demo), fit the four wired carriers here and skip the bars.
+   For 850 nm, the four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
    pockets and turn each star so its two 2 mm holes sit under the bar's two feet: the feet sit on short
    diagonal arms, so the bare strip through the holes runs at 45 degrees ACROSS the bar, never along
    it (the strip is tangential, perpendicular to the line from the face's centre; the first write-up
@@ -273,10 +369,11 @@ eighth review caught the old order, which glued after the boards were in):
    the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
    Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
    in and out without a fight.
-5. All wires run loose through the open drum to the back: the stars' own 200 mm leads, the camera's
+5. All wires run loose through the open drum to the back: the carrier harness or the stars' own 200 mm leads, the camera's
    200 mm 22-pin cable he bought, the PIR's and radar's jumper wires, and the speaker's JST-PH lead to
    the pHAT.
-6. The **Pi with the ReSpeaker pHAT on its header, the buck and the LDD driver** mount on the **lid**:
+6. For the desk demo omit the LDD and follow the [12 V branches](#run-all-eight-at-12-v).
+   For the star build, the **Pi with the ReSpeaker pHAT on its header, the buck and the LDD driver** mount on the **lid**:
    Pi on its standoffs (M2.5 x 8), the two converters under zip ties through the lid's slots, the two
    terminal blocks stuck beside the cable entry. The **speaker** rests over the bottom vent slots; its
    printed cradle comes once it is measured.
@@ -331,7 +428,7 @@ and disc dummy print beside it, so every check below has its parts in one print.
 Each answer moves one named value (`pocket_gap`, the hole pattern readings, `clamp_reach`, `disc_gap`),
 then the full face, body, lid and disc dummy print.
 
-## Assembly, night vision end to end
+## Final assembly and night vision with 850 nm stars
 
 1. Flash Raspberry Pi OS, connect the camera with the 22-pin-to-camera cable he bought, and prove a daylight
    picture: `rpicam-still -o day.jpg`.
@@ -359,7 +456,7 @@ then the full face, body, lid and disc dummy print.
 - The star's solder pad extents are an undimensioned part of its drawing, so "the feet press bare
   board" is a reading until the bench sees a star under its bar (fit check 3).
 - Communica's two prices and stock, and RS's and Communica's delivery charges.
-- The plug pack's centre-positive polarity: read it on the product page before wiring.
+- Actual adapter polarity. Verify the specified positive centre with a meter before wiring.
 - Whether the LD2410C reads through the 3 mm acrylic disc, its window since v0.3: proved on the bench
   with the dummy out and the real disc in; if it fails, a cut-out in the disc over the recess is the
   fallback, at a cost to the clean face.

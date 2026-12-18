@@ -90,10 +90,9 @@ and seals it, cut free later.
 
 ## The LED carrier
 
-`led-carrier-drawing.png` is the 940 nm desk-demo carrier from `led-carrier.scad`: a rear view with the
-20.4 body in the 20.6 pocket, the two 4.9 holes on an 8.0 pitch, the ribs, the rear groove and the polarity
-notch, and a section in the pocket showing the 6.0 thickness against the pocket floor at 6.2, the rear narrowed to a
-Ø19 cylinder past the pocket mouth (the PIR board and the plug's lip start there), and the dome's 2.6 of
-room. The carrier's one caliper value is the LED's height, flange underside to dome tip (`led_h`,
-drawn at the typical 8.6); the fit coupon proves the 4.9 hole against a 5.0 fallback before the four
-carriers print.
+The [v0.4 drawing](led-carrier-drawing.png) shows the temporary 940 nm pair from
+[the carrier model](../led-carrier.scad). Read the rear view with the arrow pointing out from
+the camera. The 20.4 mm base fits a 20.6 mm pocket with two ribs per side. Only the 16 × 8 mm
+seat rises above the face. The section shows the nominal 0.4 mm gap to the disc for an 8.6 mm LED.
+The package and leads are schematic. Follow the [sample checks](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo)
+before printing the set.

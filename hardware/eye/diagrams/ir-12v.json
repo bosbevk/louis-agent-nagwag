@@ -1,0 +1,85 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "Eight emitters on 12 V",
+  "caption": "Rear view with PIR below lens. Each pocket runs from outer A to inner K. Leave the LDD disconnected.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Socket centre +12 V\nAt buck input",
+        "tone": "blue"
+      },
+      {
+        "id": "n1",
+        "label": "R1\n330 Ω ±5% · 0.5 W",
+        "tone": "green"
+      },
+      {
+        "id": "n2",
+        "label": "R2\n330 Ω ±5% · 0.5 W",
+        "tone": "green"
+      },
+      {
+        "id": "n3",
+        "label": "P1 · Upper left\nOuter A → inner K",
+        "tone": "green"
+      },
+      {
+        "id": "n4",
+        "label": "P3 · Lower left\nOuter A → inner K",
+        "tone": "green"
+      },
+      {
+        "id": "n5",
+        "label": "P2 · Upper right\nOuter A → inner K",
+        "tone": "green"
+      },
+      {
+        "id": "n6",
+        "label": "P4 · Lower right\nOuter A → inner K",
+        "tone": "green"
+      },
+      {
+        "id": "n7",
+        "label": "Socket sleeve\nCommon 0 V",
+        "tone": "blue"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n7"
+      },
+      {
+        "from": "n0",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      },
+      {
+        "from": "n6",
+        "to": "n7"
+      }
+    ],
+    "direction": "right"
+  }
+}

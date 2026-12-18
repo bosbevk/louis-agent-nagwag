@@ -11,8 +11,10 @@ Nothing here is ordered; Louis buys.
 - Pi Zero 2 WH with the acrylic kit and 64 GB card
 - Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable
 - HC-SR501 PIR, LD2410C radar
-- Two 940 nm 5 mm LED kits (stay as spares: low power, and the sensor is weaker at 940 than 850),
+- Two 940 nm 5 mm LED kits (eight emitters for the [desk demo](ir-ring-kit-and-assembly.md#the-940-nm-desk-demo), two spare),
   2N2222 x10, 330R/1k/10k resistors, breadboard, jumpers
+- Check the desk resistors before use. Two 330 Ω ±5%, 0.5 W parts suffice if the isolated
+  test resistor R3 becomes R1 after testing. Allow three to keep R3 separate.
 - Flashforge Adventurer 5M Pro, 1 kg black ASA, 1 kg black PETG
 
 ## Electronics still to buy (prices read 2026-12-14)
@@ -132,4 +134,4 @@ capetown@stixo.co.za). Not priced: the sheet and the cutting, quote first.
 - Delivery for RS and Communica; the acrylic sheet and its cutting; the hardware-store screws.
 - Prices dated 2026-12-14 are two days old; read the page again before ordering.
 - Hookup wire past the stars' own 200 mm leads, and foam for the radar: oddments, not priced.
-- Whether the plug pack is centre-positive: read its page before wiring.
+- Check the specified positive centre on the actual plug pack with a meter before wiring.
