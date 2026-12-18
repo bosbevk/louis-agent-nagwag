@@ -1,4 +1,4 @@
-// Nagwag Eye: 5 mm LED carrier, v0.3, 2026-12-18.
+// Nagwag Eye: 5 mm LED carrier, v0.4, 2026-12-18.
 // A stopgap insert that stands in for an OSLON star in one LED pocket,
 // holding two of Louis's 5 mm IR LEDs aimed down the window cone, until
 // the real stars arrive (his pick, 2026-12-18: two per socket, eight in
@@ -43,6 +43,12 @@ groove_w = 3;
 groove_deep = 1.2;
 // Front edge and vertical corner chamfer leg
 chamfer = 1.0;
+// Past the pocket mouth (the face's rear plane) the body narrows to this
+// cylinder: the PIR board and the thermal plug's rear lip both start at
+// that plane, and a full-width corner would reach into them. Every point
+// of a 19 cylinder stays within 9.5 of centre; the nearest board edge,
+// the PIR's, sits 10.0 away from a pocket's centre in the v0.5.0 face.
+rear_d = 19;
 
 carrier_side = pocket_side - carrier_fit;
 // The flange seats on the rear face, so the thickness fixes the protrusion.
@@ -53,15 +59,21 @@ pocket_deep = 3.8;
 $fn = 64;
 
 // One rib: a round ridge up a side, its centre sunk into the wall so it
-// stands proud by exactly rib_proud, crushed on the way in.
+// stands proud by exactly rib_proud, crushed on the way in. It starts
+// above the front chamfer, whose cut would otherwise leave loose fins of
+// rib at the bed.
 module rib(h) {
-    translate([-(0.75 - rib_proud), 0, 0]) cylinder(d = 1.5, h = h);
+    translate([-(0.75 - rib_proud), 0, chamfer]) cylinder(d = 1.5, h = h - chamfer);
 }
 
-// The block with its ribs, before the cuts.
+// The block with its ribs, before the cuts. The square stops at the
+// pocket mouth; what stands past the face's rear plane is the rear_d
+// cylinder, so no corner reaches the PIR board or the plug's lip.
 module body(t, ribbed = true) {
     translate([-carrier_side/2, -carrier_side/2, 0])
-        cube([carrier_side, carrier_side, t]);
+        cube([carrier_side, carrier_side, min(t, pocket_deep)]);
+    if (t > pocket_deep)
+        translate([0, 0, pocket_deep - 0.1]) cylinder(d = rear_d, h = t - pocket_deep + 0.1);
     // Three crush ribs per side, over the depth the pocket touches.
     if (ribbed)
         for (a = [0, 90, 180, 270]) rotate([0, 0, a])
@@ -98,11 +110,11 @@ module carrier() {
         translate([-carrier_side/2 - 1, -groove_w/2, carrier_t - groove_deep])
             cube([carrier_side + 2, groove_w, groove_deep + 0.1]);
         // Polarity notch on the rear, beside the +x hole: the long leg
-        // (anode) of BOTH LEDs points toward it.
-        translate([carrier_side/2 - 1.6, 3.2, carrier_t - 0.6])
+        // (anode) of BOTH LEDs points toward it. It sits inside rear_d.
+        translate([6.8, 3.2, carrier_t - 0.6])
             cylinder(d = 1.8, h = 0.7, $fn = 3);
-        // Pull nick on one rear corner.
-        translate([carrier_side/2 - 3, carrier_side/2 - 3, carrier_t - 2])
+        // Pull nick, a bite out of the rear cylinder's edge.
+        translate([rear_d/2 * 0.707, rear_d/2 * 0.707, carrier_t - 2])
             cylinder(d = 4, h = 2.1);
         cuts(carrier_t);
     }
