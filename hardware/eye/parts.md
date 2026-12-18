@@ -14,10 +14,9 @@ assembly unpowered pending the [electrical review](ir-ring-kit-and-assembly.md#e
 - Pi Zero 2 WH with the acrylic kit and 64 GB card
 - Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable
 - HC-SR501 PIR, LD2410C radar
-- Two 940 nm 5 mm LED kits (eight emitters for the [desk demo](ir-ring-kit-and-assembly.md#the-940-nm-desk-demo), two spare),
-  2N2222 x10, 330R/1k/10k resistors, breadboard, jumpers
-- Check the desk resistors before use. Two 330 Ω ±5%, 0.5 W parts suffice if the isolated
-  test resistor R3 becomes R1 after testing. Allow three to keep R3 separate.
+- Two 940 nm 5 mm LED kits. Use four verified emitters, one per holder. Keep the receivers and spare emitters aside.
+- Two 330 Ω ±5%, 0.5 W resistors for the lights. Two 1 kΩ resistors for the later, verified sensor outputs.
+- The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink.
 - Flashforge Adventurer 5M Pro, 1 kg black ASA, 1 kg black PETG
 
 ## Electronics still to buy (prices read 2026-12-14)
@@ -30,7 +29,7 @@ feed shows no VAT words, so those are taken as excluding and multiplied by 1.15.
 | OSLON Black 1 PowerStar 850 nm star, 20x20 board (the ring) | RS 188-0393 | 4 | R171.59 each, R686.36 | "In Stock", 109 | https://za.rs-online.com/web/p/ir-leds/1880393 |
 | Mean Well LDD-300L driver, 300 mA, PWM dim pin | RS 149-581 | 1 | R97.13 | "In Stock", 89 | https://za.rs-online.com/web/p/led-drivers/0149581 |
 | 5 V 2.5 A buck converter, 6.5-27 V in (Pi from the 12 V) | PiShop | 1 | R153.51 | 9 in stock | https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input |
-| 12 V 2.55 A plug pack, 5.5x2.1 plug (standalone 940 nm harness, candidate only for 850 nm) | Communica | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
+| 12 V 2.55 A plug pack, 5.5x2.1 plug (candidate for the unpowered 850 nm design review) | Communica | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
 | Inline DC socket 2.1 mm with lead | Communica | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
 
 ## Audio still to buy (prices read 2026-12-16)

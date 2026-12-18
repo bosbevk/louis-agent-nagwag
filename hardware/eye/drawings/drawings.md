@@ -133,9 +133,9 @@ and seals it, cut free later.
 
 ## The LED carrier
 
-The [v0.4 drawing](led-carrier-drawing.png) shows the temporary 940 nm pair from
+The [v0.5 drawing](led-carrier-drawing.png) shows the single centred 940 nm emitter from
 [the carrier model](../led-carrier.scad). Read the rear view with the arrow pointing out from
 the camera. The 20.4 mm base fits a 20.6 mm pocket with two ribs per side. Only the 16 × 8 mm
-seat rises above the face. The section shows the nominal 0.4 mm gap to the disc for an 8.6 mm LED.
+seat rises above the face. A centred 5 mm lens leaves 6 mm radial clearance at the 17 mm opening. The section shows the nominal 0.4 mm gap to the disc for an 8.6 mm LED.
 The package and leads are schematic. Follow the [sample checks](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo)
 before printing the set.

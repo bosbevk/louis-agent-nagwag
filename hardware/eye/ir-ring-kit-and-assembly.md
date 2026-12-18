@@ -1,8 +1,52 @@
 # Nagwag Eye assembly for the 940 nm desk demo and 850 nm star ring
 
-**Starting with the 5 mm kit?** Go straight to the [940 nm desk demo](#the-940-nm-desk-demo).
-Print one sample, [wire one pocket](#wire-one-pocket) and test it at 5 V before making four.
-Leave out the star clamps, driver and dimming circuit.
+## Start here: connect the bench camera
+
+Start in daylight on a clean, non-conductive surface. Set out the Pi Zero 2 WH, a microSD
+card with Raspberry Pi OS installed, the Camera Module 3 NoIR Wide, the 200 mm Standard–Mini
+camera ribbon and a dedicated 5 V, 2.5 A micro-USB supply. Leave the infrared lights unplugged.
+You can take a first picture before printing the case.
+
+[Download the picture guide with parts and numbered connections](drawings/Eye-one-supply-wiring-guide.pdf).
+
+![The wall adapter cable goes into PWR IN. The wide ribbon end plugs into the camera and the narrow end into the Pi](drawings/bench-camera-plugs.png)
+
+1. **Unplug the Pi.** Turn the board so the long double row of pins is at the top and the three
+   metal sockets are along the bottom, as drawn. Slide the prepared microSD card into the slot
+   on the short left edge. If the card is blank, [install Raspberry Pi OS](https://www.raspberrypi.com/documentation/computers/getting-started.html)
+   first. Set up remote access if you will control the Pi from another computer.
+2. **Wide ribbon end → camera.** Turn the lens away from you. Find the long narrow socket on
+   the back. Ease both ends of its locking strip out evenly until it stops. Leave it attached.
+   Slide the wide end straight in with **15 metal contacts facing the camera board**. Push
+   the strip back evenly to lock it.
+3. **Narrow ribbon end → Pi.** Find the thin socket on the short right edge opposite the card.
+   This is the camera connector, labelled CSI in the picture. Open its locking strip. Slide
+   the narrow end straight in with **22 metal contacts facing away from the locking strip**.
+   Close the strip. Leave a gentle curve in the ribbon. If either end sits crooked, reopen the
+   strip and reseat it before applying power.
+4. **Pi supply → PWR IN.** Of the two matching small sockets along the bottom, use the one on
+   the **right**, nearest the camera ribbon. Leave the USB accessory socket empty. Plug the
+   micro-USB lead into PWR IN and switch on the Pi supply.
+5. **Check the picture.** In a terminal on the Pi, run `rpicam-hello --list-cameras`.
+   If it lists the camera, run `rpicam-still -o test.jpg` and open `test.jpg`. If no camera
+   appears, shut down the Pi, wait for shutdown to finish and unplug it before checking both
+   ribbon ends. Do the same before removing the camera. Open the strips before pulling the ribbon.
+
+See [Raspberry Pi’s illustrated setup](https://www.raspberrypi.com/quickstart/raspberry-pi-camera-module-3/)
+for the latches and [The MagPi 139, page 57](https://www.roc-ham.net/wp-content/uploads/2024/03/MagPi139.pdf#page=57)
+for the Pi ports.
+
+**Add only the lights next.** Use one 940 nm emitter in each of the four holders.
+[Follow the wire-by-wire picture](#wire-four-ir-leds-from-the-pis-5-v-pins).
+Start with the top two emitters and leave the sensors unplugged for this test.
+
+
+**Leave the other connectors empty.** The ReSpeaker microphone board and speaker need a connector
+and load check. The motion sensors and future temperature sensors need their pins and voltages
+verified. Keep the 850 nm stars, LDD driver and buck voltage converter disconnected and the
+integrated enclosure unpowered pending [electrical review](#electrical-review-before-integration).
+
+## Housing and star parts for dry fitting
 
 The exploded view and shopping list below describe the 850 nm star build.
 
@@ -32,7 +76,7 @@ and multiplied by 1.15.
 | OSLON Black 1 PowerStar 850 nm LED on 20x20 star board (the ring) | RS 188-0393, ILH-IN01-85NL-SC201-WIR200 | 4 | R171.59 each, R686.36 | "In Stock", 109 | https://za.rs-online.com/web/p/ir-leds/1880393 |
 | Mean Well LDD-300L constant-current driver, 300 mA, PWM dim pin (drives the string) | RS 149-581 | 1 | R97.13 | "In Stock", 89 | https://za.rs-online.com/web/p/led-drivers/0149581 |
 | 5 V 2.5 A buck converter, 6.5-27 V in (powers the Pi from the 12 V) | PiShop | 1 | R153.51 | 9 in stock | https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input |
-| 12 V 2.55 A plug pack, 5.5x2.1 mm plug (standalone 940 nm harness, candidate only for 850 nm) | Communica psu-swm-12v-2-55a-smf | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
+| 12 V 2.55 A plug pack, 5.5x2.1 mm plug (candidate for the unpowered 850 nm design review) | Communica psu-swm-12v-2-55a-smf | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
 | Inline DC socket 2.1 mm with lead (takes the plug pack) | Communica mj077-lead | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
 
 **Parts only: about R1,111 including VAT.** Delivery: PiShop shows it in the cart; RS and Communica not read.
@@ -75,17 +119,17 @@ NoIR sensor is noticeably less sensitive at 940 than 850. They stay useful as cl
 
 ### The 940 nm desk demo
 
-[Print the electrical schematic](drawings/ir-940.pdf) or [open the vector drawing](drawings/ir-940.svg).
+[Print the parts and wire-by-wire diagrams](drawings/Eye-one-supply-wiring-guide.pdf).
 
-Use four [v0.4 carriers](led-carrier.scad) in place of the stars. Leave both clamp bars, backing plates
-and their fasteners off. Each carrier has a shallow square base and a raised seat for two emitters. The
+Use four [v0.5 carriers](led-carrier.scad) in place of the stars. Leave both clamp bars, backing plates
+and their fasteners off. Each carrier has a shallow square base and a raised seat for one centred emitter. The
 base ends 0.4 mm below the face rear so the PIR board and thermal plug can overlap it. See the
 [rear view and section](drawings/led-carrier-drawing.png). All dimensions below are in mm.
 
 1. **Measure before printing.** Sort the emitters as described below. The [PiShop kit listing](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit)
    gives a nominal 5 mm lens but no dimensioned package drawing. Measure each barrel, flange diameter
    and thickness, lead spacing and height from the flange face that touches the seat to the dome tip.
-   Set `led_h` to the tallest of the eight (8.6 assumed). Check every flange is wider than the selected
+   Set `led_h` to the tallest of the four (8.6 assumed). Check every flange is wider than the selected
    bore and at most 6 across. Stop for a revised seat if it falls outside that range. Measure pocket
    width, depth and floor-to-disc distance on the actual face. The model assumes 20.6, 3.8 and 3.0.
 2. **Print one sample.** Choose `part = "fit"` in OpenSCAD, render and export STL. Use black PETG for
@@ -97,88 +141,108 @@ base ends 0.4 mm below the face rear so the PIR board and thermal plug can overl
    flats and ribs. Seat by hand without shaving, rocking or bowing the face. Grip the raised seat's
    long sides to lift straight out. Check all four pockets, including retention after reinsertion.
    Adjust `carrier_fit` for the flats and `rib_proud` for grip, then repeat if tight or loose.
-4. **Try both bores off the face.** With the arrow pointing right, the left bore is 4.9 and the right
-   is 5.0. Try the same emitter in each from the rear. Pick a light push fit with the flange sitting
-   flat and no cracking or play. Set `led_hole_d` for both production holes. If neither works, change
-   the diameter and test one `carrier`. Never force the lens or pull on leads.
-5. **Build one pair first.** Align both anodes with the arrow. The seat stands 2.2 above the rear
-   at the assumed height. Leads emerge behind the flanges. Allow for measured flange thickness, the
+4. **Try the centred bore off the face.** Insert one emitter from the rear. Start with
+   `led_hole_d = 4.9`. If tight, print a second sample with `led_hole_d = 5.0`. Adjust further
+   as needed for a light push fit with the flange flat and no cracking or play. Never force
+   the lens or pull on leads. Keep the successful setting for `part = "carrier"`. A good
+   full-height sample can serve as the first of four.
+5. **Fit one emitter per carrier.** Point the anode toward the arrow. The seat stands 2.2 above the rear
+   at the assumed height. Leads emerge behind the flange. Allow for measured flange thickness, the
    straight length before bending, insulation and wire bend radius. Support each lead with pliers
    away from the package while forming it. Insulate joints individually and route wires rearward
    before turning toward the shell. Keep them clear of screw paths and leave slack for removal.
-6. **Check the stack before making the rest.** Both tips should project at most 2.6 past the base
-   front and clear the disc by at least 0.4. Check both through the 17 mm opening before fitting the
+6. **Check the stack before making the rest.** The tip should project at most 2.6 past the base
+   front and clear the disc by at least 0.4. A centred 5 mm lens clears the 17 mm opening by 6 mm
+   radially. Check this before fitting the
    disc. Dry-fit the camera and ribbon, PIR, thermal plug, body and populated lid. Confirm no pinching
    or pressure on any lead. Disconnect power and remove the lid and body. Free the cables,
    remove the PIR and thermal plug (their edges trap the bases), then lift out the camera before
    withdrawing carriers. Leave sealant off during trials. Check grip after reinsertion and repeat
-   with all four finished pairs. Record measured
+   with all four finished carriers. Record measured
    gaps, nozzle, layer height, material and compensation. Repeat the sample after changing these or
    the geometry. Physical fit and optical transmission still need a bench check.
 
-#### Wire one pocket
+#### Wire four IR LEDs from the Pi's 5 V pins
 
-Use a standalone lighting harness. Leave the buck, Pi, sensors and LDD disconnected. Use a separate
-camera setup for optical checks. Unplug both lighting supplies before changing connections. Never
-connect both lighting supplies at once. Verify protection against shorts before testing.
+![Top view of the Pi Zero 2 WH with all 40 physical pin positions numbered and pins 2, 4, 6, 9, 16 and 18 highlighted](drawings/pi-header-pin-numbers.png)
 
-Check the pack against the [PiShop kit](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit).
-It contains five emitters and five receivers. Set the receivers aside. Four pockets need eight
-emitters, so allow two matching kits. Confirm the parts and pinout from the supplier before cutting
-any leads. Check each emitter with a meter in diode mode and mark its anode (A) and cathode (K).
-If identification is uncertain, stop before soldering.
+Use the Pi's one 5 V micro-USB adapter at **PWR IN**. The camera takes its power through the ribbon.
+The four 940 nm emitters use two wires from the Pi's 40-pin connector. This is the proposed
+bench arrangement. Confirm the actual emitter polarity and continuous rating before applying power.
+The matching [PiShop kit](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit)
+contains receivers as well as emitters. Set the receivers aside. The listing does not specify whether
+the 100 mA rating is continuous. Use verified emitters.
 
-Look from behind with the PIR below the lens. The outer LED sits nearer the wire slot, the inner
-one nearer the camera. Turn both anodes towards the slot along the moulded arrow. Solder the feed
-to outer A, join outer K to inner A and solder the return to inner K. Sleeve each joint separately.
-Label both wires. The arrows in the diagrams show current flow.
+![Rear view of the plate with the PIR below the camera, the four LED holders in their pockets, and R1 and R2 inline in the loose wiring to the Pi on the lid](drawings/rear-faceplate-led-wires.png)
 
-![Feed to outer A, insulated outer K to inner A joint, inner K to return](diagrams/ir-pair.svg)
+R1 and R2 sit inline in the insulated wire harness beside the plate. There are no resistor mounting holes. Leave enough slack to lift the lid and keep the wires away from the lens and screw paths.
 
-#### Test one isolated pocket at 5 V
+![Physical pin 4 feeds two separate resistors, one to the upper pair and one to the lower pair. Both pairs return to physical pin 6](drawings/four-led-physical-wiring.png)
 
-Before applying 5 V, confirm the actual emitter can tolerate the full 10 mA bench limit for
-the test duration. If that rating is unknown, wait for supplier confirmation.
+With the Pi unplugged, hold it with the microSD slot on the left and the USB sockets at the bottom.
+On the top row of the 40-pin header, counting from the left, the **second pin is physical pin 4
+(+5 V)** and the **third is physical pin 6 (ground)**. Use insulated female jumper sockets.
+Check the [official Pi pin diagram](https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008360-DS-1-raspberry-pi-zero-2-w-reduced-schematics.pdf#page=1)
+before attaching them. Leave the HAT, sensors and any other power supply unplugged.
 
-Use a regulated bench supply set to 5 V with a 10 mA limit. With its output off, connect positive
-through R3 (330 Ω ±5%, 0.5 W) to the feed and the return to bench 0 V. Switch on briefly and
-inspect both emitters with the NoIR camera facing the pocket. Avoid looking into the emitters.
-Compare the bare pair with the actual disc in front at the same exposure and distance. Measure the voltage across R3 and divide by its measured
-resistance in ohms to get amperes. Measure resistance before fitting, with power off.
+Look at the back of the face with the motion sensor hole below the lens. The upper left holder is P1
+and the upper right is P2. The lower left is P3 and the lower right is P4. Find each LED's positive
+leg (anode) and negative leg (cathode) with its documentation and a diode tester before trimming.
 
-![Bench positive through R3 and two series emitters to bench return](diagrams/ir-5v.svg)
+1. **Top pair first.** Run the wire from physical pin 4 to either leg of a 330 Ω ±5%, 0.5 W
+   resistor. Join the resistor's other leg to P1 positive. Join P1 negative to P2 positive.
+   Join P2 negative to the wire from physical pin 6.
+2. **Check the top pair.** Insulate every joint and check for shorts with the power unplugged.
+   Verify the Pi has spare supply current with the camera running. At 5.1 V the pair should draw
+   about 7–8 mA. Measure the resistance before fitting it with power off. To check current, measure the voltage across the fitted resistor and divide by that resistance.
+   Never put a meter in current mode directly across pins 4 and 6. Use the NoIR camera to see both
+   emitters. Switch off if the current exceeds the verified parts limit, anything gets hot, or the
+   Pi resets. Keep the emitters pointed away from eyes.
+3. **Add the bottom pair after the top pair passes.** Unplug the Pi. Split the pin 4 wire using an
+   insulated join. Run the new branch through a **second** 330 Ω resistor to P3 positive.
+   Join P3 negative to P4 positive. Join P4 negative to the pin 6 return using an insulated join.
+   Check current again with both branches. Expect about 14–16 mA total at 5.1 V.
+   The lights come on whenever the Pi has power. The branches share only pin 4 and pin 6. Keep their middle joins separate.
 
-At the listed 1.2–1.4 V per emitter and nominal 330 Ω, expect about 6.7–7.9 mA.
-Switch off and investigate if the supply limits current or either emitter stays dark. Disconnect
-the bench leads and R3. Repeat for each pocket before joining pairs.
+#### PIR and radar pin plan
 
-#### Run all eight at 12 V
+This is a proposed later bench connection. Leave both sensors unplugged during the LED test.
+Have the actual board markings, supply specifications, and output voltage checked before attaching
+either signal to the Pi. The radar manual has conflicting signal positions. Use verified labels on
+the actual board instead of counting pins or trusting wire colour. Leave radar TX and RX disconnected
+and insulated separately.
 
-Confirm the actual emitters’ continuous current and thermal limits with the supplier before this
-test. PiShop lists 100 mA without a duty cycle. Hold off on 12 V if the rating is unknown or
-cannot cover the branch current at the measured temperature. Use only the nominal 12 V regulated
-adapter (11.4–12.6 V) for the isolated lighting harness. Never apply 24 V.
+![Rear view showing the PIR below the lens, radar to its right and both 1 kΩ resistors inline in the proposed OUT wires near the Pi on the lid](drawings/rear-faceplate-sensor-wires.png)
 
-Check the label against the [Communica regulated supply](https://www.communica.co.za/products/psu-swm-12v-2-55a-smf).
-Verify 12 V DC with the centre positive relative to the sleeve using a meter. Unplug it and use
-continuity to identify the socket terminals. Use the socket rails with the buck unplugged. Fit a separate
-330 Ω ±5%, 0.5 W resistor in each positive branch. Keep resistors clear of plastic and wiring.
+A 1 kΩ resistor is a small cylinder with a wire leg at each end. One leg joins the sensor OUT wire. The other joins the wire that goes to the Pi. Either end can face the sensor. Insulate both joins. The resistor stays in the lead, clear of screw paths.
 
-![12 V splits through R1 to P1 then P2 and through R2 to P3 then P4, both returning to the sleeve](diagrams/ir-12v.svg)
+![Sensor VCC wires go to physical pin 2, ground wires to pin 9, and the verified outputs go through separate resistors to pins 16 and 18](drawings/sensor-physical-wiring.png)
 
-1. From behind, run R1 to the upper left feed (P1). Join P1 return to the upper right feed (P2).
-2. Run R2 to the lower left feed (P3). Join P3 return to the lower right feed (P4).
-3. Connect only P2 and P4 returns to the socket sleeve. Check for shorts and verify both paths
-   before plugging in. The LEDs stay on whenever the socket has power.
-4. Check each resistor drop as for R3. At 12 V, four emitters leave 6.4–7.2 V across each resistor,
-   giving 19.4–21.8 mA per branch at 330 Ω. At the adapter's upper tolerance of 12.6 V,
-   four 1.2 V drops leave 7.8 V across 313.5 Ω. That gives about 24.9 mA per branch,
-   49.8 mA total and 0.194 W per resistor. Actual forward voltage varies. Disconnect immediately
-   if a branch exceeds 25 mA or its component rating, either pair stays dark or parts overheat.
-   Monitor temperature throughout. Keep this test on the open bench.
-5. With the separately powered camera aligned, compare the same nearby target at fixed exposure with the lights
-   off and on. Disconnect power before changing the lighting connections. Check for reflections
-   and shadows with the actual disc fitted.
+| Board label | Pi physical pin | Where the wire goes |
+| --- | --- | --- |
+| PIR VCC and radar VCC | 2 (+5 V) | Two wires from an insulated split |
+| PIR GND and radar GND | 9 (ground) | Two wires from an insulated split |
+| PIR OUT | 16 (GPIO23) | Through its own 1 kΩ resistor |
+| Radar OUT | 18 (GPIO24) | Through its own 1 kΩ resistor |
+
+**Make both splits on a solderless breadboard.** Use three holes on the A–E side of one row
+for each split. With the breadboard disconnected from everything, use a multimeter in continuity
+mode. A12, B12 and C12 should connect to one another. A17, B17 and C17 should also connect to
+one another. There must be no continuity between the two rows. Keep the Pi unplugged while
+fitting the wires.
+
+- **5 V row.** Pi pin 2 to A12. B12 to PIR VCC. C12 to radar VCC.
+- **Ground row.** Pi pin 9 to A17. B17 to PIR GND. C17 to radar GND.
+
+Use six female-to-male jumpers if the devices have matching male headers. The female ends fit
+over the pins and the male ends go into the breadboard. If a sensor has bare solder holes,
+fit the proper header first. Keep both OUT leads disconnected during this power check.
+
+![Three jumper leads connect in row 12 for 5 V and three in row 17 for ground](drawings/sensor-power-breadboard-split.png)
+
+Before connection, have a technician check each OUT with an oscilloscope at startup, idle, detection and shutdown. A meter can miss spikes. Confirm 3.3 V logic compatibility and check that the sensor cannot feed current back into an unpowered Pi. A 1 kΩ resistor does not convert voltage. Leave any unverified OUT disconnected. Verify that the
+Pi pins are configured as inputs and that the one supply can handle simultaneous startup with the camera.
+The firmware does not yet assign these inputs. GPIO18, at physical pin 12, remains reserved for audio.
 
 ## Electrical review before integration
 
@@ -356,8 +420,7 @@ eighth review caught the old order, which glued after the boards were in):
    printed cradle comes once it is measured.
 7. The **face screws to the body** with four M3 x 16 through the disc's loose holes into the front of
    four bosses, so the same four screws hold the disc down; the **lid closes the back** with four
-   M3 x 12 into the other four, its lip inside the wall. The 12 V lead enters through the teardrop hole
-   at the bottom rear before the lid goes on.
+   M3 x 12 into the other four, its lip inside the wall. For the unpowered 850 nm fit check, check the future lead clearance at the bottom rear teardrop.
 
 Screws, all self-tapping for plastic: 4x M2x6 (camera), 2x M2x6 (PIR), 6x M3x8 (clamp bars, three a
 bar), 4x M2.5x8 (Pi), 4x M3x16 (face and disc, black button heads), 4x M3x12 (lid). The priced list
