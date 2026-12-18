@@ -1,0 +1,54 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "One pocket on the bench",
+  "caption": "Disconnect 12 V. Test each pocket separately on the regulated, current-limited bench supply.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "+5 V bench supply\n10 mA limit",
+        "tone": "blue"
+      },
+      {
+        "id": "n1",
+        "label": "R3\n330 Ω ±5% · 0.5 W",
+        "tone": "green"
+      },
+      {
+        "id": "n2",
+        "label": "Outer LED\nA → K",
+        "tone": "green"
+      },
+      {
+        "id": "n3",
+        "label": "Inner LED\nA → K",
+        "tone": "green"
+      },
+      {
+        "id": "n4",
+        "label": "Bench return\n0 V",
+        "tone": "blue"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ],
+    "direction": "right"
+  }
+}

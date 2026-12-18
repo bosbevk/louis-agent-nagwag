@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="760" viewBox="0 0 1460 760" role="img" aria-labelledby="title desc">
+  <title id="title">Nagwag Eye v0.5.1 NoIR Wide camera section</title>
+  <desc id="desc">Section through the optical axis with the exterior above. An eleven millimetre flare leads to a twelve millimetre ring throat. The nominal lens holder clears the rear shoulder by half a millimetre.</desc>
+  <rect width="1460" height="760" fill="white"/>
+  <g font-family="Segoe UI, sans-serif" fill="#172f49">
+    <text x="48" y="58" font-size="32" font-weight="bold">NAGWAG  /  EYE     NoIR Wide camera section</text>
+    <text x="1020" y="58" font-size="23">v0.5.1   •   millimetres</text>
+    <text x="50" y="105" font-size="20">Exterior   /   front datum z 0</text>
+    <g transform="translate(500 120) scale(36)" stroke="#17304a" stroke-width=".04">
+      <g id="half">
+        <path fill="#567794" d="M12.5 .2H11.4V2.4H7.505L6 3.2H12.5Z"/>
+        <path fill="#aec3d6" d="M13.2 3.2H5.5L4.8 3.9V6.2H6.7V10H13.2Z"/>
+      </g>
+      <use href="#half" transform="scale(-1 1)"/>
+      <rect x="-11" y=".4" width="22" height="2" fill="#d9f5fd"/>
+      <rect x="-3.475" y="3.7" width="6.95" height="3.01" fill="#57bca9"/>
+      <rect x="-5.4" y="6.71" width="10.8" height="4.07" fill="#bbe6dc"/>
+      <rect x="-5.4" y="10.78" width="10.8" height="1.22" fill="#edf7f5"/>
+      <rect x="-12.5" y="12" width="25" height="1.12" fill="#347e72"/>
+      <path d="M0 -.4V13.6" stroke-dasharray=".15 .14"/>
+      <path d="M-10.732 .2L-1.1 5.43M10.732 .2L1.1 5.43" fill="none" stroke="#bc490c" stroke-width=".07" stroke-dasharray=".24 .14"/>
+    </g>
+    <g font-size="20" text-anchor="middle">
+      <text x="500" y="180">Ø22 × 2 clear window</text>
+      <text x="500" y="308">Ø6.95 barrel</text>
+      <text x="500" y="442">10.8 square holder</text>
+      <text x="500" y="532">Estimated support</text>
+      <text x="500" y="580" fill="white">Camera PCB</text>
+    </g>
+    <g font-size="21">
+      <text x="1015" y="130" font-weight="bold">Opening through the ring</text>
+      <text x="1015" y="168">z 0.2    Ø22.8 rebate</text>
+      <text x="1015" y="204">z 2.4    Ø15.01 cone mouth</text>
+      <text x="1015" y="240">z 3.2    Ø12 throat, Ø11 face exit</text>
+      <text x="1015" y="299" font-weight="bold">Camera clearance</text>
+      <text x="1015" y="337">z 3.7    Estimated tip at infinity</text>
+      <text x="1015" y="373">z 3.9    Ø9.6 guide starts</text>
+      <text x="1015" y="409">z 6.2    13.4 square relief starts</text>
+      <text x="1015" y="445">z 6.71  Holder front, nominal</text>
+      <text x="1015" y="481">z 10     Rear of face</text>
+      <text x="1015" y="517">z 12     Board mounting plane</text>
+      <text x="48" y="656" fill="#a23d09">Dashed orange lines show the assumed field envelope. Confirm the full sensor view at near and far focus.</text>
+      <text x="48" y="700">Section through the barrel, perpendicular to the ribbon direction. Check the holder shoulder gap before tightening screws.</text>
+    </g>
+  </g>
+</svg>

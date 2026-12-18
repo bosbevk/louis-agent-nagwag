@@ -1,4 +1,46 @@
-# Nagwag Eye v0.4.4: the engineering drawing set
+# Nagwag Eye engineering drawings
+
+## Camera section
+
+Use the [v0.5.1 section](camera-section.svg) for all camera dimensions. It supersedes the
+camera details in sheets 1 to 6. Reprint both the fit coupon and ring from
+[the housing model](../nagwag-eye-proto.scad). Select `part = "camera_check"` and render to
+check the default clearances and export both pieces together, narrow end of the ring down.
+The flare slopes at 45° and widens towards the bed. The holder relief opens towards the rear
+without a bridge. Inspect the first layer for excess material at the exit and throat.
+
+The [board drawing, page 4](https://pip-assets.raspberrypi.com/categories/786-raspberry-pi-camera-module-3/documents/RP-008151-DS-1-camera-module-3-product-brief.pdf#page=4)
+places the optical axis 14.4 mm from the lower edge. The 23.862 mm board therefore centres
+at y −2.469 mm while the mounting holes centre at y −6.15 mm. The
+[NoIR Wide assembly drawing](https://pip-assets.raspberrypi.com/categories/1207-design-files/documents/RP-009994-DS-1-camera-module-3-sensor-assembly-noir-widefov-datasheet.pdf)
+gives 7.08 ±0.20 mm at infinity and 7.15 ±0.20 mm at 10 cm. Subtracting the 4.07 ±0.15 mm
+holder leaves nominal projections of 3.01 and 3.08 mm. With an estimated infinity tip at
+z 3.7 the holder starts at z 6.71. The new shoulder at z 6.2 leaves 0.51 mm nominal,
+or 0.16 mm after allowing 0.35 mm for the two component tolerances. Mounting height and
+printer errors still need measuring. The support below the holder is schematic. With the
+PCB fixed, focusing can move the tip. Check both ends of its travel.
+
+For the 120 ±3° diagonal field, the model uses a 61.5° half-angle, an assumed apex 1.53 mm
+behind the estimated tip and 0.2 mm further axial allowance. It adds 0.9 mm for combined
+decentring and 0.2 mm for radial print error. These are design allowances. Measure the
+combined offsets, including ring placement, before trusting them. For a plane at z, the
+required radius in mm is `(5.43 − z) × tan(61.5°) + 1.1` in the region ahead of the lens.
+
+| Plane | Required radius | Available radius |
+|---|---:|---:|
+| Guide at z 3.9 | 3.92 | 4.80 |
+| Face exit at z 3.2 | 5.21 | 5.50 |
+| Ring throat at z 3.2 | 5.21 | 6.00 |
+| Window seat at z 2.4 | 6.68 | 7.50 |
+| Window front at z 0.4 | 10.36 | 11.00 before window shift |
+| Front rim at z 0.2 | 10.73 | 11.40 |
+
+The ring flares at 62°. A 22 mm window can shift 0.4 mm in its rebate. Keep adhesive
+outside the central 18 mm at the seat and off the front face. The model checks straight
+rays and ignores refraction. The true entrance pupil, ribbon routing and optical performance
+need the [mounted camera comparison](../ir-ring-kit-and-assembly.md#camera-checks).
+
+## Earlier v0.4.4 sheets
 
 Drawn 2026-12-16 from `nagwag-eye-proto.scad` (every number on a sheet is read out of the model's
 named values, never retyped by hand), after the second outside review. Louis reviews this set before
@@ -26,10 +68,10 @@ these numbers.
 |---|---|---|---|
 | Thermal plug in its bay | 25.5 x 19.5 in 26.4 x 20.4 | 0.45 a side | slides in, lead-in 0.8, held by a silicone dab |
 | Acrylic disc in its recess | 116 in 116.6, 3 thick in 3.2 | 0.3 a side, 0.2 under flush | drop-in, held by 4 screws |
-| Lens ring in the disc's hole | ring 25 in hole 25.8 | 0.4 a side | glued to the floor, disc is the jig |
+| Lens ring in the disc's hole | ring 25 in hole 25.8 | 0.4 a side | dry-align, remove disc before gluing |
 | Clear window in the ring's rebate | 22 in 22.8, 2 thick in 2.2 | 0.4 a side, 0.2 under flush | glued, neutral-cure silicone |
-| Lens barrel in its bore | 6.95 in 7.35 | 0.2 a side | free pass |
-| Lens holder in its pocket | 10.8 in 11.4 | 0.3 a side | drop-in |
+| Lens barrel in its bore | 6.95 in 9.6 | 1.325 a side | free pass |
+| Lens holder in its pocket | 10.8 in 13.4 | 1.3 a side | drop-in |
 | LED star in its pocket | 20 in 20.6 | 0.3 a side | drop-in, clamped |
 | Camera board over its bosses | holes 21 x 12.5, M2 pilots 1.7 | screw-set | 4x M2 x 6, 6 mm pilots |
 | Star dome to the disc's rear | tip at 3.6, disc rear at 3.2 | 0.4 axial | v0.4.4 fix of finding 1 |
@@ -50,6 +92,7 @@ the four stars, 12.8 mm3 in total, which is the 0.1 preload. The checks include 
 matrix lacked: disc against the LED domes, the camera, the stars and the ring. The probe file is the
 model itself included with the parts placed as assembled, so it cannot drift from the STLs.
 
+These historical fit checks cover geometry only. Keep the stars unpowered for fit checks.
 The backing plates (v0.4.7, 2026-12-16) add five pairs, run with `star_backing_t = 2`: plates
 against the thermal plug, the PIR board, the face and the body are all empty, and plates against
 the clamp feet show the intended 12.8 mm3 press (the 0.1 preload moves from the stars to the
@@ -90,10 +133,9 @@ and seals it, cut free later.
 
 ## The LED carrier
 
-`led-carrier-drawing.png` is the 940 nm desk-demo carrier from `led-carrier.scad`: a rear view with the
-20.4 body in the 20.6 pocket, the two 4.9 holes on an 8.0 pitch, the ribs, the rear groove and the polarity
-notch, and a section in the pocket showing the 6.0 thickness against the pocket floor at 6.2, the rear narrowed to a
-Ø19 cylinder past the pocket mouth (the PIR board and the plug's lip start there), and the dome's 2.6 of
-room. The carrier's one caliper value is the LED's height, flange underside to dome tip (`led_h`,
-drawn at the typical 8.6); the fit coupon proves the 4.9 hole against a 5.0 fallback before the four
-carriers print.
+The [v0.4 drawing](led-carrier-drawing.png) shows the temporary 940 nm pair from
+[the carrier model](../led-carrier.scad). Read the rear view with the arrow pointing out from
+the camera. The 20.4 mm base fits a 20.6 mm pocket with two ribs per side. Only the 16 × 8 mm
+seat rises above the face. The section shows the nominal 0.4 mm gap to the disc for an 8.6 mm LED.
+The package and leads are schematic. Follow the [sample checks](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo)
+before printing the set.

@@ -1,0 +1,46 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "One pocket from behind",
+  "caption": "Point both anodes towards the arrow and wire slot. Check polarity before trimming.",
+  "flow": {
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Feed\nOuter anode",
+        "tone": "blue"
+      },
+      {
+        "id": "n1",
+        "label": "Outer LED\nA → K",
+        "tone": "green"
+      },
+      {
+        "id": "n2",
+        "label": "Inner LED\nA → K",
+        "tone": "green"
+      },
+      {
+        "id": "n3",
+        "label": "Return\nInner cathode",
+        "tone": "blue"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2",
+        "word": "Insulate K to A"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ],
+    "direction": "right"
+  }
+}
