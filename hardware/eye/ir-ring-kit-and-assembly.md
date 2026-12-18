@@ -164,6 +164,8 @@ base ends 0.4 mm below the face rear so the PIR board and thermal plug can overl
 
 #### Wire four IR LEDs from the Pi's 5 V pins
 
+![Top view of the Pi Zero 2 WH with all 40 physical pin positions numbered and pins 2, 4, 6, 9, 16 and 18 highlighted](drawings/pi-header-pin-numbers.png)
+
 Use the Pi's one 5 V micro-USB adapter at **PWR IN**. The camera takes its power through the ribbon.
 The four 940 nm emitters use two wires from the Pi's 40-pin connector. This is the proposed
 bench arrangement. Confirm the actual emitter polarity and continuous rating before applying power.
