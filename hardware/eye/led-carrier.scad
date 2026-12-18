@@ -1,8 +1,8 @@
-// Nagwag Eye 940 nm desk carrier v0.4. Front on bed, +X out along
+// Nagwag Eye 940 nm desk carrier v0.5. Front on bed, +X out along
 // the pocket wire slot. Omit both star clamps and backing plates.
 part = "carrier"; // [carrier, fit]
 
-// From nagwag-eye-proto.scad v0.5.0, in mm.
+// From nagwag-eye-proto.scad v0.5.1, in mm.
 pocket_side = 20.6;
 window_d = 17;
 pocket_deep = 3.8; // face_t - led_floor
@@ -11,10 +11,10 @@ disc_distance = 3; // led_floor - recess_t
 // Check on the printed face and the actual emitters before making four.
 carrier_fit = 0.10; // per side, excluding ribs
 rib_proud = 0.25;
-led_hole_d = 4.9;
+led_hole_d = 4.9; // One central bore. Try 5.0 on a second sample if tight.
 led_h = 8.6; // assumed from seating face of flange to tip
 flange_d = 6; // assumed maximum
-led_half_pitch = 4;
+arrow_x = 5.5;
 disc_gap = 0.4;
 rear_clearance = 0.4;
 seat_l = 16;
@@ -26,11 +26,11 @@ base_t = pocket_deep - rear_clearance;
 carrier_t = led_h - (disc_distance - disc_gap);
 $fn = 64;
 
-module carrier(sample = false) {
+module carrier() {
     edge = carrier_side/2;
     assert(carrier_t >= base_t + 1 && carrier_t <= 7, "Check seat height and wiring clearance");
-    assert(led_half_pitch + 2.5 < window_d/2);
-    assert(led_hole_d < flange_d && flange_d <= min(seat_w, seat_l - 2*led_half_pitch, 2*led_half_pitch));
+    assert(2.5 < window_d/2);
+    assert(led_hole_d < flange_d && flange_d <= min(6, seat_w, seat_l));
     assert(carrier_fit > 0 && carrier_fit < rib_proud && rib_proud < chamfer);
     difference() {
         union() {
@@ -52,13 +52,13 @@ module carrier(sample = false) {
             translate([edge, edge, -0.1]) rotate([0, 0, 45])
                 translate([-chamfer/sqrt(2), -2, 0]) cube([4, 4, base_t + 0.2]);
         }
-        for (sx = [-1, 1])
-            translate([sx*led_half_pitch, 0, -0.1])
-                cylinder(d = sample ? (sx < 0 ? 4.9 : 5.0) : led_hole_d, h = carrier_t + 0.2);
-        // Recessed arrow between flanges points radially outward (+X).
-        translate([0, 2.3, carrier_t - 0.6]) cylinder(d = 2.4, h = 0.7, $fn = 3);
+        translate([0, 0, -0.1])
+            cylinder(d = led_hole_d, h = carrier_t + 0.2);
+        // Recessed arrow outside the flange points radially outward (+X).
+        translate([arrow_x, 0, carrier_t - 0.6]) cylinder(d = 2.4, h = 0.7, $fn = 3);
     }
 }
 
 assert(part == "carrier" || part == "fit");
-carrier(part == "fit");
+// The full-height sample is identical and can become the first carrier.
+carrier();
