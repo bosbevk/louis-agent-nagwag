@@ -78,7 +78,7 @@ heatsink for exactly our PowerStar (RS 780-5893, R292.64 inc VAT each, "In Stock
 orders it. A powered design needs a verified metal heatsink, thermal interface material, case
 temperature monitoring and protective controls. These are still unspecified and unpriced.
 
-## Screws (26)
+## Screws (24 with clamp bars, 18 without)
 
 All drive into printed pilot holes. The design calls for self-tapping screws for plastic; a plain
 machine screw of the same size also cuts its own thread in ASA at these pilot sizes, which is our

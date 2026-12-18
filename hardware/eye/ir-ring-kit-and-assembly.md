@@ -60,11 +60,11 @@ the LEDs; at that price it is a cheap bench test, but the shop is closed 11 Dece
 lists no cutting service. Until a shop confirms, record 0001 counts the IR disc as missing, and the
 printed ASA dummy (`disc.stl`) checks fit only. Remove it for optical and radar tests.
 
-**The audio set (Louis, 2026-12-14, already his):** ReSpeaker 2-Mics Pi pHAT stacked on the Pi, the 8 ohm
-5 W speaker on the JST-PH lead, and two quick-connect terminal blocks by the cable entry. The casing holds
-space for all of them: two mic holes through the body wall by the pHAT's ends, and the speaker firing
-through the bottom vent slots. The speaker's size and the pHAT's exact stack height are not read anywhere,
-so the speaker's printed cradle is drawn once Louis measures it with a caliper.
+**Audio still to buy.** The 2026-12-16 order screenshot excludes the [four audio items](parts.md#audio-still-to-buy-prices-read-2026-12-16).
+The layout reserves room for the ReSpeaker 2-Mics Pi pHAT on the Pi, an 8 ohm 5 W speaker over
+the bottom vents, a JST-PH lead and two quick-connect terminal blocks by the cable entry. Two
+mic holes line up with the planned pHAT position. Verify the speaker connector and pinout before
+wiring. Measure the pHAT stack and speaker before drawing the cradle.
 
 **Not priced:** M2, M2.5 and M3 self-tapping screws, M3 machine screws and nuts (hardware store, or Riaan's
 quote), the dome, the acrylic disc and its cutting, foam tape for under the disc, hookup wire beyond the
@@ -346,9 +346,9 @@ eighth review caught the old order, which glued after the boards were in):
    the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
    Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
    in and out without a fight.
-5. All wires run loose through the open drum to the back: the carrier harness or the stars' own 200 mm leads, the camera's
-   200 mm 22-pin cable he bought, the PIR's and radar's jumper wires, and the speaker's JST-PH lead to
-   the pHAT.
+5. Dry-route the carrier harness or the stars’ 200 mm leads and the 200 mm camera ribbon
+   through the drum. Reserve space for the PIR and radar jumpers and the speaker lead.
+   Leave those three accessories disconnected until their pinouts and voltage levels are verified.
 6. Dry-fit only. Omit the LDD for the desk demo. Keep all power wiring disconnected.
    For the star build, the **Pi with the ReSpeaker pHAT on its header, the buck and the LDD driver** mount on the **lid**:
    Pi on its standoffs (M2.5 x 8), the two converters under zip ties through the lid's slots, the two
