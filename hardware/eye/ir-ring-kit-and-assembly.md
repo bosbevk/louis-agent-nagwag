@@ -74,6 +74,19 @@ stars' own 200 mm leads.
 **Why not the 940 nm kit he bought:** the 5 mm 940 nm LEDs are low-power indicators (tens of mW), and the
 NoIR sensor is noticeably less sensitive at 940 than 850. They stay useful as close-range fill or IR beacons.
 
+**The 940 nm desk-demo carriers:** until the stars arrive, a printed carrier the size
+of a star board sits in each LED pocket and holds two of the 5 mm LEDs aimed down the window cone — two per
+pocket, eight in all. The model is `led-carrier.scad` beside this file: a 20.4 mm square, 6 mm thick, held by
+three small crush ribs on each side, so the clamp bars stay off; the legs leave over a groove in the rear
+face, and a small triangle notch beside one hole marks the anode side. Print the `fit` coupon first — it
+proves whether the 4.9 mm hole grips a 5 mm LED on his printer, with a 5.0 mm hole beside it as the fallback
+(a drill bit rescues a tight hole; a loose one gets a dab of glue). One value still waits on his caliper: the
+LED's height from flange underside to dome tip (`led_h`, drawn at the typical 8.6). Wiring on the 12 V
+supply: two LEDs in series per pocket, two pockets joined per 330 Ω string, about 20 mA a string, two strings
+for all eight; on 5 V only single-LED branches run, dim. The kit is 5 emitters and 5 receivers per 10-pack —
+sort them by powering one on 3.3 V with 330 Ω and looking through the NoIR camera. The dimensioned drawing is
+`drawings/led-carrier-drawing.png`.
+
 ## Power budget, on the one 12 V supply
 
 - LED string: 4 LEDs x at most 2.3 V = 9.2 V at 300 mA = 2.8 W; through the driver about 0.25 A at 12 V.
