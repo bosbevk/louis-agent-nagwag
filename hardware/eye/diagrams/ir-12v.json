@@ -2,12 +2,12 @@
   "kind": "flow",
   "type": "component",
   "title": "Eight emitters on 12 V",
-  "caption": "Rear view with PIR below lens. Each pocket runs from outer A to inner K. Leave the LDD disconnected.",
+  "caption": "Rear view with PIR below lens. Each pocket runs from outer A to inner K. Leave the buck and LDD disconnected.",
   "flow": {
     "nodes": [
       {
         "id": "n0",
-        "label": "Socket centre +12 V\nAt buck input",
+        "label": "J1 socket centre\n+12 V standalone",
         "tone": "blue"
       },
       {
@@ -42,7 +42,7 @@
       },
       {
         "id": "n7",
-        "label": "Socket sleeve\nCommon 0 V",
+        "label": "J1 socket sleeve\nCommon 0 V",
         "tone": "blue"
       }
     ],

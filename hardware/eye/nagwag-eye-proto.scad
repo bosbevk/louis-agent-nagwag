@@ -1,4 +1,6 @@
-// Nagwag Eye prototype casing, version 0.5.0 "black mirror, split rim", 2026-12-17
+// Nagwag Eye prototype casing, version 0.5.1, 2026-12-18
+// v0.5.1: NoIR Wide holder relief, PCB datum and open optical path.
+// Reprint fit and ring together. See drawings/drawings.md before use.
 // v0.5.0 (Louis's card pick, 2026-12-17): the face prints as two pieces.
 // Seven prints in a row died where the recess floor crossed the support
 // field, so the recess's outer rim is now its own ring (part "rim"),
@@ -81,7 +83,7 @@
 // The lens collar passes through the disc and its front flange covers the
 // disc's cut edge (light trapped in a sheet leaves at its cut edges). The
 // PIR dome and the thermal bay stay open through disc cut-outs; the radar
-// now reads through the disc itself (acrylic is non-metallic; bench-proved).
+// now reads through the disc itself (test with actual acrylic).
 // The disc is laser-cut from part="dxf"; part="disc" prints an ASA dummy
 // to prove the sandwich before any acrylic is ordered.
 // v0.3 readings still open: no SA shop confirmed for IR-black acrylic
@@ -96,9 +98,10 @@
 //   https://www.raspberrypi.com/documentation/accessories/camera.html
 // - Camera mounting holes 21 x 12.5 mm, M2, lens centre 6.15 mm off the
 //   pattern's centre: confirmed on the Camera Module 3 product brief drawing
-//   at pip.raspberrypi.com, read 2026-12-16. Proved on the fit piece.
+//   at pip.raspberrypi.com, read 2026-12-16. Check on the fit piece.
 // - PowerStar LED board 20 x 20 mm, M3 screws, lens height 3.1 to 4.2 mm,
-//   "heatsink required above 700 mA":
+//   Unpowered fit only. Before power, fit the ILS metal heatsink and
+//   thermal interface. Verify stable case temperature under controlled test.
 //   https://docs.rs-online.com/0fea/0900766b8171bf15.pdf (family sheet)
 // - Pi Zero 2 W 65 x 30 mm, holes 58 x 23 mm, M2.5: a READING carried from
 //   the earlier Nagwag housing (product brief). Proved on the fit piece.
@@ -134,12 +137,13 @@
 // drawings that are not printed: assembly, exploded.
 
 /* [What to draw] */
-part = "fit"; // [fit, rimtest, face, body, lid, ring, plug, clamp, disc, dxf, assembly, exploded]
+part = "fit"; // [fit, camera_check, rimtest, face, body, lid, ring, plug, clamp, disc, dxf, assembly, exploded]
 
 /* [Read at source] */
 // Camera board width and height (docs page)
 cam_board_w = 25;
-cam_board_h = 24;
+cam_board_h = 23.862;
+cam_lens_from_bottom = 14.4;
 // Camera mounting hole spacing (reading, see header)
 cam_hole_dx = 21;
 cam_hole_dy = 12.5;
@@ -174,10 +178,9 @@ plug_gap = 0.2;
 plug_shrink = 0.25;
 // Gap for the lid's lip inside the body, per side
 lid_gap = 0.3;
-// Gap around the lens barrel in its hole, per side
-barrel_gap = 0.2;
+
 // Aluminium backing plate behind each star, a cooling reserve (Louis's
-// pick, 2026-12-16): 0 for the first bench, 2 once plates are bought.
+// pick, 2026-12-16): 0 or 2 for dry fit only. Neither qualifies cooling.
 // Never 3: the plug's rear lip and the PIR board both start at z 10, a
 // 3 mm plate reaches 10.8 and hits both by 0.8 (fifth outside review);
 // 2 ends at 9.8 and clears them by 0.2. The plate sits between the
@@ -247,20 +250,28 @@ clamp_tab_y = 41;
 // Feet press this far from a star's centre along its bare hole strip:
 // past the hole's edge at 5.3, short of the board's edge at 9.5
 clamp_foot_r = 6.8;
-// The Wide lens, from the product brief drawing (page 4, read 2026-12-16,
-// pip-assets.raspberrypi.com RP-008151-DS-1): barrel 6.95 dia x 4.23 long,
-// holder 10.8 square x 4.07, lens front 8.3 ahead of the board's front face.
-// The lens centre sits 14.4 from the board edge, level with the 14.5 hole
-// pair: 6.15 off the 21 x 12.5 hole pattern's centre.
+// NoIR Wide. Board RP-008151-DS-1 p4, sensor RP-009994-DS-1.
+// Keep the mounting hole pattern independent of the PCB outline.
+cam_lens_offset = 6.15;
 lens_barrel_d = 6.95;
 holder_w = 10.8;
-cam_lens_offset = 6.15;
-// The flush lens ring (v0.4): fills the disc's lens hole with a 62-degree
-// cone so the 120-degree diagonal view clears, and covers the disc's cut
-// edge, which was the old proud collar's job. The collar vignetted the view
-// to ~54 degrees and is gone.
+holder_h = 4.07;
+sensor_h = 7.08; // infinity, 7.15 at 10 cm
+tip_z = 3.7; // assembly estimate, verify both focus positions
+relief_w = 13.4;
+relief_depth = 3.8;
+guide_d = 9.6;
+exit_d = 11;
 ring_od = 25;
+ring_throat_d = 12;
 view_half_deg = 62;
+// Conservative straight rays for sizing only. Aperture and decentre
+// need checking against the installed camera at full sensor coverage.
+apex_depth = 1.53;
+axial_allowance = 0.2;
+radial_allowance = 0.9 + 0.2;
+function ray_radius(z) = max(0, tip_z + apex_depth + axial_allowance - z)
+    * tan(61.5) + radial_allowance;
 // The pocket floor, derived from what must clear: the recess floor (3.2),
 // the 50-degree lens dome standing star_t - 1.6 = 2.6 proud of the board
 // (datasheet: 50-degree part is the 4.2 tall one), and 0.4 clearance to
@@ -338,7 +349,7 @@ module led_pocket() {
     // Window cone to the front at 45 degrees, so it prints without support.
     translate([0, 0, -0.1])
         cylinder(d1 = led_window_d + 2*led_floor, d2 = led_window_d, h = led_floor + 0.2);
-    // Wire slot out of one corner into the body cavity.
+    // Radial wire slot through the outward edge.
     translate([p/2 - 8, -2, led_floor]) cube([10, 4, face_t - led_floor + 0.1]);
 }
 
@@ -346,7 +357,7 @@ module face() {
     difference() {
         union() {
             bed_cylinder(shell_d, face_t);
-            // Camera standoff bosses on the rear, M2 pilots. The board's
+            // Camera standoff bosses on the rear, M2 pilots. The hole pattern's
             // centre sits cam_lens_offset below the lens, which stays on the
             // face's axis (the drawing: the lens is off the hole pattern).
             for (sx = [-1, 1], sy = [-1, 1])
@@ -366,14 +377,14 @@ module face() {
         }
         // Recess in the front for the acrylic disc (design B).
         translate([0, 0, -0.1]) cylinder(d = disc_d + 2*disc_gap, h = recess_t + 0.1);
-        // The lens path (v0.4.4): the barrel's clearance hole and a pocket
-        // the 10.8 square lens holder seats into from the back. The ring
-        // glues flat on the recess floor; its old buried seat bridged
-        // 25.4 mm of flat roof, which failed on the bench.
-        translate([0, 0, recess_t - 0.1])
-            cylinder(d = lens_barrel_d + 2*barrel_gap, h = face_t - 2.4 - recess_t + 0.2);
-        translate([-(holder_w + 2*pocket_gap)/2, -(holder_w + 2*pocket_gap)/2, face_t - 2.4])
-            cube([holder_w + 2*pocket_gap, holder_w + 2*pocket_gap, 2.4 + 0.1]);
+        // The guide never locates the barrel by force. Its front flares
+        // at 45 degrees, then opens into the ring without a straight lip.
+        translate([0, 0, recess_t - 0.1]) {
+            cylinder(d = guide_d, h = face_t - recess_t + 0.2);
+            cylinder(d1 = exit_d + 0.2, d2 = guide_d, h = (exit_d - guide_d)/2 + 0.1);
+        }
+        translate([-relief_w/2, -relief_w/2, face_t - relief_depth])
+            cube([relief_w, relief_w, relief_depth + 0.1]);
         // Camera screw pilots, blind: they stop short of the front face.
         for (sx = [-1, 1], sy = [-1, 1])
             translate([sx*cam_hole_dx/2, -cam_lens_offset + sy*cam_hole_dy/2, face_t + cam_standoff - 6])
@@ -413,28 +424,19 @@ module face() {
 }
 
 // ---------- the flush lens ring ----------
-// Fills the disc's lens hole flush with its front, glued flat onto the
-// recess floor through the disc's own hole: the disc goes in dry first
-// and is the jig that centres it, 0.4 a side (v0.4.4; the old buried
-// seat could not print and bound the ring on the bench). Its black wall
-// faces the disc's laser-cut edge across that gap, and its inside is a
-// 62-degree cone, so the Wide camera's whole 120-degree diagonal view
-// clears. Prints back (narrow) end down; the cone widens upward.
+// Dry-align the ring. Remove all acrylic before gluing it to the floor.
+// Print narrow end down. The cone widens to the window rebate.
 module lens_ring() {
-    rh = recess_t - 0.2;                 // 3.0: disc front to recess floor
-    pupil_r = lens_barrel_d/2 + 1.2;     // barrel edge + the 0.7 worst-case
-                                         // centring slop + spare, so the
-                                         // diagonal still clears off-centre
+    rh = recess_t - 0.2;
+    cone_h = rh - window_t - 0.2;
     difference() {
         cylinder(d = ring_od, h = rh);
-        // Straight barrel clearance for the ring's bottom 0.3.
-        translate([0, 0, -0.1]) cylinder(d = lens_barrel_d + 2*barrel_gap, h = 0.4);
-        // The 62-degree cone, from the lens front up to the window's seat.
-        translate([0, 0, 0.3])
-            cylinder(r1 = pupil_r, r2 = pupil_r + (rh - 0.3)*tan(view_half_deg), h = rh - 0.3 + 0.01);
+        translate([0, 0, -0.1])
+            cylinder(r1 = ring_throat_d/2 - 0.1*tan(view_half_deg),
+                     r2 = ring_throat_d/2 + (cone_h + 0.1)*tan(view_half_deg), h = cone_h + 0.2);
         // Rebate at the front for the clear window, 0.2 deeper than the
         // sheet so the glass sits just under flush, out of scratch reach.
-        translate([0, 0, rh - (window_t + 0.2)])
+        translate([0, 0, cone_h])
             cylinder(d = window_d + 2*hole_gap, h = window_t + 0.3);
     }
 }
@@ -683,11 +685,14 @@ module mock_boards() {
     color("dimgray") translate([-clamp_bar_x, 0, face_t + 1]) rotate([0, 0, 180]) clamp();
     // The camera on its standoffs, board centre below the lens axis, the
     // holder and barrel to the drawing: lens front at z 3.7.
-    color("forestgreen") translate([-cam_board_w/2, -cam_lens_offset - cam_board_h/2, face_t + cam_standoff])
+    color("forestgreen") translate([-cam_board_w/2, -cam_lens_from_bottom, face_t + cam_standoff])
         cube([cam_board_w, cam_board_h, 1.12]);
-    color("darkslategray") translate([-holder_w/2, -holder_w/2, face_t + cam_standoff - 4.07])
-        cube([holder_w, holder_w, 4.07]);
-    color("darkslategray") translate([0, 0, 3.7]) cylinder(d = lens_barrel_d, h = 4.23);
+    color("darkslategray") translate([-holder_w/2, -holder_w/2, tip_z + sensor_h - holder_h])
+        cube([holder_w, holder_w, holder_h]);
+    // Remaining stack to PCB, approximate footprint only.
+    translate([-holder_w/2, -holder_w/2, tip_z + sensor_h])
+        cube([holder_w, holder_w, face_t + cam_standoff - tip_z - sensor_h]);
+    color("darkslategray") translate([0, 0, tip_z]) cylinder(d = lens_barrel_d, h = sensor_h - holder_h);
     // The PIR flat against the rear, dome through its hole, board upright
     // (v0.4.3) so its corners stay clear of the clamp bars' lower feet.
     color("mediumpurple") translate([-pir_board_h/2, pir_y - pir_board_w/2, face_t])
@@ -754,12 +759,31 @@ module mock_boards_spread(s) {
 
 module plug_in_place() { plug(); }
 
+// Include polygon faceting at the narrowest planes. The straight ray
+// envelope is linear between them. Clear adhesive aperture is 18 mm.
+module camera_check() {
+    facet = cos(180/$fn);
+    for (p = [[recess_t + (exit_d-guide_d)/2, guide_d/2],
+              [recess_t, exit_d/2], [recess_t, ring_throat_d/2],
+              [0.4+window_t, ring_throat_d/2 + (recess_t-0.4-window_t)*tan(view_half_deg)],
+              [0.4+window_t, 9], [0.4, window_d/2-hole_gap],
+              [0.2, window_d/2+hole_gap]])
+        assert(p[1]*facet > ray_radius(p[0]), str("Optical restriction at z ", p[0]));
+    assert(guide_d/2*facet > lens_barrel_d/2 + radial_allowance);
+    assert(relief_w/2 > holder_w/2 + radial_allowance);
+    assert(face_t - relief_depth < tip_z + sensor_h - holder_h - 0.2 - 0.15);
+    // Render the checked coupon and ring side by side.
+    fit();
+    translate([-33, 0, 0]) lens_ring();
+}
+
 module assembly() { assembly_at(0); }
 module exploded() { assembly_at(1); }
 
 // For the turntable film: how far apart the pieces are, 0 to 1, set with -D.
 anim_s = 0;
 
+if (part == "camera_check") camera_check();
 if (part == "fit") fit();
 if (part == "rimtest") rimtest();
 if (part == "face") face_print();

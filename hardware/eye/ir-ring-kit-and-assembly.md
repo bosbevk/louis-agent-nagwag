@@ -8,11 +8,9 @@ The exploded view and shopping list below describe the 850 nm star build.
 
 ![The Eye pulled apart: disc and lens ring in front, face with its pockets and clamp bars, body, and the lid with the Pi](pictures/exploded.png)
 
-Pages read 2026-12-14 and 2026-12-16. The build in one sentence: Louis's Pi Zero 2 WH and Camera Module 3
-NoIR Wide get a proper built-in infrared ring of four high-power 850 nm LEDs around the lens, dimmable from
-the Pi, in a printed casing whose LED pockets and black disc keep the IR out of the lens, with a bay held
-open for the thermal camera coming next month. Louis picked 4 LEDs on 12 V on the card (2026-12-14), and
-later the same day he picked **design B, the black mirror**: a disc of infrared-transmitting black acrylic
+**850 nm is for unpowered fit checks only.** Hold purchases for the powered design pending the
+[electrical review](#electrical-review-before-integration). On 2026-12-14 Louis chose
+**design B, the black mirror**: a disc of infrared-transmitting black acrylic
 over the whole face that hides the LEDs the way Arlo-class cameras do, while the lens, the PIR dome and the
 thermal bay stay open through cut-outs. The casing prints and assembles without the disc, so the bench
 prototype does not wait for the acrylic (his word, 2026-12-14). **Version 0.4 (2026-12-16) deleted the
@@ -20,7 +18,7 @@ baffle collar**: it vignetted the Wide camera's 120-degree view to about 54 degr
 the lens's true position (the lens sits 6.15 mm off the hole pattern, per the product brief drawing). In
 its place a flush printed **lens ring** glues into a seat under the disc's hole, and a **22 mm clear
 acrylic window** glues into the ring's front rebate, so the lens looks through glass-clear acrylic with
-nothing standing proud to clip the view, and the module stays sealed at the lens path. The full parts
+a recessed front. Check the view and seal on the bench. The full parts
 list, glue included, is in `parts.md` beside this file.
 
 ## What is still to buy
@@ -34,15 +32,10 @@ and multiplied by 1.15.
 | OSLON Black 1 PowerStar 850 nm LED on 20x20 star board (the ring) | RS 188-0393, ILH-IN01-85NL-SC201-WIR200 | 4 | R171.59 each, R686.36 | "In Stock", 109 | https://za.rs-online.com/web/p/ir-leds/1880393 |
 | Mean Well LDD-300L constant-current driver, 300 mA, PWM dim pin (drives the string) | RS 149-581 | 1 | R97.13 | "In Stock", 89 | https://za.rs-online.com/web/p/led-drivers/0149581 |
 | 5 V 2.5 A buck converter, 6.5-27 V in (powers the Pi from the 12 V) | PiShop | 1 | R153.51 | 9 in stock | https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input |
-| 12 V 2.55 A plug pack, 5.5x2.1 mm plug (the one supply for everything) | Communica psu-swm-12v-2-55a-smf | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
+| 12 V 2.55 A plug pack, 5.5x2.1 mm plug (standalone 940 nm harness, candidate only for 850 nm) | Communica psu-swm-12v-2-55a-smf | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
 | Inline DC socket 2.1 mm with lead (takes the plug pack) | Communica mj077-lead | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
 
 **Parts only: about R1,111 including VAT.** Delivery: PiShop shows it in the cart; RS and Communica not read.
-
-Upgrade line, only if the ring later runs at 500-700 mA: the LDD-500L (R351.04 inc, "Last RS stock" 6) or
-LDD-700L (back order to June 2027), plus metal backing for the stars: 2 x 40x40x11 aluminium heatsinks at
-PiShop R46.13 each (price from the shop's search list, stock not read) and its 25x25x2 thermal pad pack
-R139.90. At 300 mA none of that is needed: the family datasheet says "heatsink required above 700 mA".
 
 **The thermal camera, next month, NOT bought (his word):** Waveshare MLX90640 IR array, 32x24 pixels,
 55 x 35 degree view, board 28 x 16 mm with 2.0 mm holes, I2C on the Pi's bus, R1,499.90 inc VAT, 7 in
@@ -65,7 +58,7 @@ to size by quote, so a clear disc proves the geometry meanwhile. Maxlaser's R177
 (600 x 300, inc VAT) is ordinary black acrylic with no transmission figure on its page, so it may blind
 the LEDs; at that price it is a cheap bench test, but the shop is closed 11 December to 4 January and
 lists no cutting service. Until a shop confirms, record 0001 counts the IR disc as missing, and the
-printed ASA dummy (`disc.stl`) stands in.
+printed ASA dummy (`disc.stl`) checks fit only. Remove it for optical and radar tests.
 
 **The audio set (Louis, 2026-12-14, already his):** ReSpeaker 2-Mics Pi pHAT stacked on the Pi, the 8 ohm
 5 W speaker on the JST-PH lead, and two quick-connect terminal blocks by the cable entry. The casing holds
@@ -81,6 +74,8 @@ stars' own 200 mm leads.
 NoIR sensor is noticeably less sensitive at 940 than 850. They stay useful as close-range fill or IR beacons.
 
 ### The 940 nm desk demo
+
+[Print the electrical schematic](drawings/ir-940.pdf) or [open the vector drawing](drawings/ir-940.svg).
 
 Use four [v0.4 carriers](led-carrier.scad) in place of the stars. Leave both clamp bars, backing plates
 and their fasteners off. Each carrier has a shallow square base and a raised seat for two emitters. The
@@ -123,8 +118,9 @@ base ends 0.4 mm below the face rear so the PIR board and thermal plug can overl
 
 #### Wire one pocket
 
-Keep the LDD driver disconnected throughout the desk demo. The star wiring below is for the other
-build. Unplug both supplies before changing connections. Never connect both supplies at once.
+Use a standalone lighting harness. Leave the buck, Pi, sensors and LDD disconnected. Use a separate
+camera setup for optical checks. Unplug both lighting supplies before changing connections. Never
+connect both lighting supplies at once. Verify protection against shorts before testing.
 
 Check the pack against the [PiShop kit](https://www.pishop.co.za/store/10pcs-5mm-940nm-ir-infrared-diode-emitterreceiver-led-kit).
 It contains five emitters and five receivers. Set the receivers aside. Four pockets need eight
@@ -161,11 +157,11 @@ the bench leads and R3. Repeat for each pocket before joining pairs.
 Confirm the actual emitters’ continuous current and thermal limits with the supplier before this
 test. PiShop lists 100 mA without a duty cycle. Hold off on 12 V if the rating is unknown or
 cannot cover the branch current at the measured temperature. Use only the nominal 12 V regulated
-adapter (11.4–12.6 V) for the assembled demo. Never apply 24 V.
+adapter (11.4–12.6 V) for the isolated lighting harness. Never apply 24 V.
 
 Check the label against the [Communica regulated supply](https://www.communica.co.za/products/psu-swm-12v-2-55a-smf).
 Verify 12 V DC with the centre positive relative to the sleeve using a meter. Unplug it and use
-continuity to identify the socket terminals. Take both rails beside the buck input. Fit a separate
+continuity to identify the socket terminals. Use the socket rails with the buck unplugged. Fit a separate
 330 Ω ±5%, 0.5 W resistor in each positive branch. Keep resistors clear of plastic and wiring.
 
 ![12 V splits through R1 to P1 then P2 and through R2 to P3 then P4, both returning to the sleeve](diagrams/ir-12v.svg)
@@ -179,56 +175,42 @@ continuity to identify the socket terminals. Take both rails beside the buck inp
    four 1.2 V drops leave 7.8 V across 313.5 Ω. That gives about 24.9 mA per branch,
    49.8 mA total and 0.194 W per resistor. Actual forward voltage varies. Disconnect immediately
    if a branch exceeds 25 mA or its component rating, either pair stays dark or parts overheat.
-   Check temperatures before closing and again during the enclosed trial.
-5. With the camera installed, compare the same nearby target at fixed exposure with the lights
+   Monitor temperature throughout. Keep this test on the open bench.
+5. With the separately powered camera aligned, compare the same nearby target at fixed exposure with the lights
    off and on. Disconnect power before changing the lighting connections. Check for reflections
    and shadows with the actual disc fitted.
 
-## 850 nm star power budget on 12 V
+## Electrical review before integration
 
-- LED string: 4 LEDs x at most 2.3 V = 9.2 V at 300 mA = 2.8 W; through the driver about 0.25 A at 12 V.
-- Pi Zero 2 W + camera + LD2410C + PIR: about 1.2 A peak at 5 V = 6 W; through the buck about 0.55 A at 12 V.
-- Total about 0.9 A, so the 2.55 A plug pack has nearly 3x headroom, with room for the thermal camera later.
+**Keep the 850 nm stars and integrated assembly unpowered.** Use the enclosure for dry fitting
+only. Leave the LDD input, output and control pins disconnected and individually insulated.
+Do not hot-plug LEDs. Release requires an independently reviewed circuit and test plan covering
+the following checks before any powered trials, followed by recorded results before use.
 
-Four in series is the ceiling on 12 V: the driver is a buck, so its output must stay under its input, and
-six LEDs would need about 13 V. For 850 nm stars only, a 24 V plug pack is the path to 6 or 8 LEDs later; the buck takes up to 27 V
-in, so nothing else changes.
-
-## Wiring the 850 nm stars
-
-```
-                 12 V plug pack
-                       |
-              inline socket (2.1 mm)
-               |                  |
-        buck converter        LDD-300L driver
-        IN+      IN-          +Vin(red)  -Vin(black)
-         |        |                |         |
-        OUT 5V   GND          +Vout(yel)  -Vout(blue)
-         |        |                |         |
-   Pi 5V (pin2) Pi GND (pin6)   LED1+ ... LED4-   (four stars in series,
-                                                   + of one to - of the next)
-   Pi GND  ----- common ground ----- -Vin(black)
-
-   dimming:  Pi GPIO18 --- 1k resistor --- base of 2N2222
-             2N2222 emitter --- ground (-Vin)
-             2N2222 collector --- DIM (white) of the LDD
-```
-
-The trick in the last block: the LDD's dim pin counts "on" above 3.5 V or left open, "off" below 0.5 V, with
-PWM from 100 Hz to 1 kHz (its datasheet). The Pi's pins are 3.3 V, under that 3.5 V line, so the pin is never
-driven directly. Instead the 2N2222 he already owns pulls the pin low to switch the ring off, and lets it
-float to switch on. That inverts the duty cycle, so in software 20% PWM means 80% brightness; set PWM to
-about 500 Hz and invert in code. The AI-engineering tie-in: this is the real hardware behind
-`InfraredLightsDriver` and its `LightsLimits` in the Nagwag repo, where the driver's own code, not the agent,
-holds the current and heat trips (decision record 0004).
-
-## Heat from the 850 nm stars
-
-At 300 mA each star burns about 0.7 W and the maker only requires a heatsink above 700 mA, so the bare
-20x20 aluminium star boards are within spec. The pockets are open at the back into the vented body so air
-reaches them. Going brighter later means the metal backing from the upgrade line, and the lights driver's
-heat trip values come from a thermistor added then.
+- **Driver and voltage.** [RS 149-581](https://za.rs-online.com/web/p/led-drivers/0149581) is the
+  pinned LDD-300L. Use the [Mean Well pin drawing](https://www.meanwell.com.cn/upload/pdf/LDD-L/LDD-L-SPEC-CN.PDF)
+  for the actual part. Lead colours for the wired W variant do not apply. Allowing 3 V driver
+  headroom at 11.4 V leaves 8.4 V before cable losses. Four estimated 2.3 V drops need 9.2 V,
+  or 12.2 V at the driver input before losses. Verify maximum cold forward voltage at the intended
+  current against minimum loaded input. The proposed string has no demonstrated regulation margin.
+- **Control.** Reserve GPIO18 for the [ReSpeaker](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/)
+  I²S bit clock. Check the [schematic](https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mics-pi-hat-schematics.pdf)
+  against the actual board revision and enabled overlays. Open DIM enables the LDD. Require
+  driver-local default-off control, an independent normally-off supply inhibit, fault feedback
+  and overtemperature shutdown. Prove shutdown during startup, reset, crashes, broken wires,
+  Pi power loss and sensor faults. Software alone cannot guarantee darkness.
+- **Heat and exposure.** Follow [ILS V8, page 11](https://i-led.co.uk/PDFs/IR/ILH-Ix01-xxxx-SC2x1-WIR200-V8-datasheet.pdf).
+  Provide a metal heatsink and thermal interface material for each module. The small backing plates
+  establish fit only. Measure each specified Tc point to stability in the closed enclosure under
+  worst-case load and ambient conditions. Free-air readings and a nearby air probe cannot establish
+  case temperature. Verify thermal limits and shutdown. Assess infrared exposure through the actual
+  optics and during servicing. Approve shielding and exposure controls before energising.
+- **Power and interfaces.** The [Pi Zero 2 W brief](https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008359-DS-1-raspberry-pi-zero-2-w-product-brief.pdf)
+  recommends 5 V at 2.5 A, matching the proposed buck rating. Measure rail voltage and current
+  at simultaneous camera, processor, sensor and audio peaks, including startup. Verify converter
+  derating, wiring, strain relief, supply isolation, backfeed prevention, polarity and short-circuit
+  protection. Leave PIR and [radar](https://www.hlktech.net/index.php?id=65) outputs disconnected until
+  the exact revisions, pinouts, supply voltages, output levels and GPIO compatibility are verified.
 
 ## The casing, version 0.1
 
@@ -266,7 +248,7 @@ the printable ASA dummy that proves every hole before acrylic is ordered.
 **Version 0.4 replaces the collar with the flush lens ring.** The collar's 16 mm bore vignetted the Wide
 camera, so it is gone. The disc's lens hole grows to 25.8 mm, and a printed ring (25 mm across, 4 mm
 thick) glues into a shallow seat cut below the recess floor, so its front face sits flush with the disc's.
-The ring's bore is a 62-degree cone opening from the lens pupil, wide enough for the whole 120-degree
+The ring uses a 62-degree half-angle as a starting point for testing the 120-degree
 diagonal view, and its front carries a rebate for the 22 mm clear window, which sits 0.2 mm under flush.
 The ring also covers the disc's laser-cut inner edge, because light trapped inside an acrylic sheet leaves
 at its cut edges (the Hikvision and Axis dome bulletins are the whole lesson: IR gets into the lens
@@ -312,8 +294,7 @@ piece changes. The thermal camera's bay sits at the top edge, 45 degrees from th
 the nearest pocket's edge passes about 1.4 mm of plastic from the bay's corner, so the bay is not far
 from the heat, only out of its straight line,
 and the full casing away from the Pi on the lid; its real isolation (an insulating sleeve in the bay)
-is designed when the module is in hand next month. During the first sustained night test, log the
-Pi's own temperature and, if the sensor is bought, the air near the stars.
+is designed when the module is in hand. Air temperature logging is supplementary only.
 
 **Version 0.4.7 (the fifth and sixth outside reviews, same evening)** is the collision and depth
 round. The reviews proved the 3 mm backing plates wrong: the thermal plug's rear lip and the PIR
@@ -336,20 +317,16 @@ In the order the bench follows (the exploded picture shows the stack front to ba
 are bonded first, on the bare face, so the glue fumes air out with no electronics inside (the
 eighth review caught the old order, which glued after the boards were in):
 
-1. First the **rim ring** glues onto the face's flat front: a continuous bead of the Pro Glue
-   (CA, never acetone once the acrylic disc is in the house, acetone crazes acrylic) on the ring,
-   aligned flush with the face's edge by a collar of masking tape wrapped around both. That
-   remakes the disc's recess. Then the **disc** (the ASA dummy until the acrylic comes) lies dry in that recess. The
-   **lens ring** then drops through the disc's hole onto the recess floor, and the disc centres it:
-   glue the ring's back face to the floor (superglue or acetone weld). Lay the glue as a continuous
-   bead all the way round, not dots: the recess floor carries support scars, and a gap in the bead
-   is a thin light path under the ring; the night test looks for a ghost ring of IR around the
-   lens. Then two hours' air for the fumes, before anything else goes in. Since v0.4.4 there is no
-   buried seat: the floor is flat and the ring is 3 mm tall. The **22 mm clear window** beds into
-   the ring's rebate on a thin ring of clear neutral-cure silicone, never superglue, whose vapour
-   frosts a window white. The ring's black wall faces the disc's cut lens edge across a 0.4 mm
-   gap. The disc itself stays loose in the recess until the face screws hold it down at step 7.
-   The glue-by-joint table is in `parts.md`.
+1. Dry-fit the **rim**, disc, lens ring and window before bonding. Mark the lens ring position
+   against the camera axis. Check the daylight view as described in the [camera checks](#camera-checks).
+   Remove the camera, electronics, dummy and all acrylic before gluing the printed joints. Align
+   the rim flush around the face with masking tape. Bond the rim and the back of the 3 mm lens
+   ring to the flat face with separate continuous beads of CA, keeping glue outside the bores.
+   Let both joints cure fully per the adhesive instructions and air until fumes have cleared.
+   Keep acetone away from acrylic. Bed the 22 mm clear window on a thin continuous bead of
+   clear neutral-cure silicone at the outer edge of its rebate. Keep the central 18 mm clear.
+   Let the silicone cure before refitting the loose acrylic disc or electronics. See the joint
+   table in [parts](parts.md).
 2. For the [desk demo](#the-940-nm-desk-demo), fit the four wired carriers here and skip the bars.
    For 850 nm, the four **LED stars** drop into their pockets from behind, lens first. Hold the bar over its two
    pockets and turn each star so its two 2 mm holes sit under the bar's two feet: the feet sit on short
@@ -372,7 +349,7 @@ eighth review caught the old order, which glued after the boards were in):
 5. All wires run loose through the open drum to the back: the carrier harness or the stars' own 200 mm leads, the camera's
    200 mm 22-pin cable he bought, the PIR's and radar's jumper wires, and the speaker's JST-PH lead to
    the pHAT.
-6. For the desk demo omit the LDD and follow the [12 V branches](#run-all-eight-at-12-v).
+6. Dry-fit only. Omit the LDD for the desk demo. Keep all power wiring disconnected.
    For the star build, the **Pi with the ReSpeaker pHAT on its header, the buck and the LDD driver** mount on the **lid**:
    Pi on its standoffs (M2.5 x 8), the two converters under zip ties through the lid's slots, the two
    terminal blocks stuck beside the cable entry. The **speaker** rests over the bottom vent slots; its
@@ -405,7 +382,11 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 4 wait for plate
 1's answers.
 
-**Print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
+For the 940 nm build, print the [carrier sample](#the-940-nm-desk-demo) first. Omit both bars
+and defer checks 1 and 3 below until the 850 nm stars arrive. Run the shared camera, aperture,
+plug, PIR and rim checks before printing a full face.
+
+**For the 850 nm build print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
 coupon carries the whole right clamp bar's bosses, both right pockets and the camera bosses; since
 v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and since v0.4.5 it holds
 the thermal bay as a complete closed rectangle and the PIR hole as a complete circle, so the plug
@@ -428,31 +409,30 @@ and disc dummy print beside it, so every check below has its parts in one print.
 Each answer moves one named value (`pocket_gap`, the hole pattern readings, `clamp_reach`, `disc_gap`),
 then the full face, body, lid and disc dummy print.
 
-## Final assembly and night vision with 850 nm stars
+## Camera checks
 
-1. Flash Raspberry Pi OS, connect the camera with the 22-pin-to-camera cable he bought, and prove a daylight
-   picture: `rpicam-still -o day.jpg`.
-2. Drop the four stars into the face pockets, lens through the window, wires out the corner slots; screw a
-   clamp bar over each.
-3. Chain the stars in series with their 200 mm leads; wire the LDD, buck, socket and transistor as above on
-   the breadboard first.
-4. Smoke test before the camera goes in: power up, GPIO18 low, the ring must light (it is on when the pin
-   floats or is low-off inverted; check with a phone camera, which sees 850 nm as purple glow).
-5. Screw the camera to its bosses (the ring and window are already glued in from the front), plug in
-   the bay, close the body and lid.
-6. Night test: `rpicam-still --shutter 100000 --gain 8 -o night.jpg` in a dark room, then the yard. Look for
-   a bright ghost ring in the corners: that would be reflection the baffle missed.
-7. Then wire GPIO18 into the lights tool's path so the agent's verdict, through the device service's own
-   limits, is what switches the ring.
+Use the current housing model’s `fit` and `ring` parts and the
+[dimensioned camera section](drawings/drawings.md#camera-section). Check the actual NoIR Wide
+module against the printed coupon. Measure from the PCB mounting face to both the holder front
+and the barrel tip at near and far focus. Record the printed boss height, square relief depth and
+width, guide bore and flare. Check all four bosses touch without screw force. The holder must
+clear the shoulder, the barrel must move freely and the ribbon must latch and bend clear of
+the PIR, fasteners and LED wires. Check again with the body and lid in place. Stop and revise
+the coupon if a screw would have to draw the board down or anything touches the moving lens.
+
+Lock the camera position facing a detailed daylight target with markers near all four corners.
+Use the full active sensor with no crop, digital zoom or stabilisation. Keep exposure and focus
+fixed for each comparison. Capture bare, then with the coupon and ring dry-fitted, then with
+the actual clear window and acrylic disc. Keep the opaque printed dummy out. Compare all four
+edges and corners for clipping, shading and lost detail. Repeat at near and far focus, then
+repeat after final mounting and curing. A missing acrylic part leaves that comparison pending.
 
 ## Not verified
 
 - The camera's 21 x 12.5 mm hole pattern, the Pi Zero's 58 x 23 mm pattern, the PIR's 23 mm dome and
   32 x 24 board with holes 29 mm apart, and the radar's 22 x 16 board are readings, not maker drawings
   read today; the fit piece proves the first four, and the radar's recess is generous on purpose.
-- The lens barrel (6.95 mm) and the lens's 6.15 mm offset come from the Camera Module 3 product brief
-  drawing (read 2026-12-16), so the v0.4 ring is drawn to the maker's numbers; the first day photo
-  still proves the 120-degree view clears the ring's 62-degree cone.
+- The camera stack, optical centre, usable aperture and field coverage await the [camera checks](#camera-checks).
 - The star's solder pad extents are an undimensioned part of its drawing, so "the feet press bare
   board" is a reading until the bench sees a star under its bar (fit check 3).
 - Communica's two prices and stock, and RS's and Communica's delivery charges.
