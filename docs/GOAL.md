@@ -46,7 +46,7 @@ Skills 2, 8 and 20 are not exercised by any part as the plan reads today.
 |---|---|---|
 | Devices as tools | A device on another machine offers its abilities as tools, with its limits inside it and a pretend twin that serves the same tools | N1, N2, N7, N8 and N14 |
 | Events that wake an agent | Something in the world, not a person, starts a turn; a repeated or expired event does not, and every event is written down | N4 |
-| Physical safety | An agent's call can sound a siren or switch a light, so what it may do alone is set beforehand, a device's limits hold whatever the model asks, and the house still wakes with the model gone | N2.2.1.2.3, N2.2.1.2.4, N5, N6, N8 and N13, and N15 if Louis says yes to it, by decision records [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
+| Physical safety | An agent's call can sound a siren or switch a light, so what it may do alone is set beforehand, a device's limits hold whatever the model asks, and the house still wakes with the model gone | N2.2.1.2.1, N2.2.1.2.2, N2.2.1.2.3, N2.2.1.2.4, N5, N6, N8 and N13, and N15 if Louis says yes to it, by decision records [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md) |
 
 ## When a part is done
 

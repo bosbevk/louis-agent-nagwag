@@ -45,8 +45,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 Electrical installation and consequential sign-off require a qualified human. Separate circuit design
 and review assignments. Never claim physical proof from a simulated run.
 
-Existing specialist procedures for findings, formal plans, code implementation and independent review
-retain their named owners. For a task outside the table use its existing procedure and report any missing
+A finding goes to the domain owner above by rule 10 of docs/CLAUDE.md, the investigator when none fits.
+Existing specialist procedures for formal plans, code implementation and independent review retain their
+named owners. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
 ## Checks

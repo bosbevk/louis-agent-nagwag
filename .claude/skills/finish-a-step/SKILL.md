@@ -72,7 +72,7 @@ Software steps need no hardware form.
    why) and the explanation (what it means, why this design, the test failing before the code and passing after),
    and wait for Louis's ok. He reviews the step while it can still change; a commit is harder to reshape than a diff.
    Each thing an agent of the step found and left unchanged, an implementer's note or a docs agent's "found but not
-   changed", is settled before the step is shown: a choice goes to the investigator as a finding, and anything else is
+   changed", is settled before the step is shown: a choice goes out as a finding by rule 10, and anything else is
    named in the step's report with why it waits (N2.2.1.2.4's step 10, 2026-12-13, where two such items reached Louis
    only in the report's last lines).
 6. **Commit** the step on its own, test and code together, and stop. Never push without asking.

@@ -18,7 +18,8 @@ Read the actual callers, contracts and applicable decisions before proposing a c
 Compare reuse with the smallest new abstraction. Identify ownership of state, cancellation, failure
 and disposal. Keep device-specific dependencies out of the framework.
 Return the affected symbols and dependency edges, trade-offs and contract tests for the software
-engineer. Pass unresolved design choices back for the investigator. Never approve your own design.
+engineer. Pass a design choice you can't settle back to the orchestrator, with three options, for Louis.
+Never approve your own design.
 
 Report sources, revision and blockers to the orchestrator. Do not delegate, edit, execute changes,
 spend money, publish or act as the formal reviewer. Omit private data from external queries.
