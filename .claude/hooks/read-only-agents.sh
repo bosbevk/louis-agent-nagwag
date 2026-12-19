@@ -181,29 +181,6 @@ check_listing() {
     return 0
 }
 
-check_gh() {
-    local -a a=("$@")
-    [ ${#a[@]} -gt 0 ] || refuse "gh with no command"
-    if [ "${a[0]}" = "api" ]; then
-        # Only these options, so a call stays a GET that sends nothing: no field, no input, no header, no other method.
-        local k
-        for ((k = 1; k < ${#a[@]}; k++)); do
-            case "${a[k]}" in
-                -q | --jq | -t | --template | --cache) k=$((k + 1)) ;;
-                --paginate | --slurp | -i | --include | --silent | --verbose) ;;
-                -X | --method) k=$((k + 1)); [ "${a[k]:-}" = "GET" ] || refuse "gh api with a method other than GET" ;;
-                -*) refuse "gh api's option ${a[k]}" ;;
-            esac
-        done
-        return 0
-    fi
-    case "${a[0]}:${a[1]:-}" in
-        pr:view | pr:list | pr:diff | pr:checks | issue:view | issue:list | run:view | run:list | repo:view | \
-            release:view | release:list | search:*) return 0 ;;
-    esac
-    refuse "gh ${a[0]} ${a[1]:-}"
-}
-
 check_curl() {
     # Only a plain download: these options and nothing else, each address an http or https one, and a file written
     # only into the scratchpad. Any other option, such as --json, --libcurl or --write-out, is refused.
@@ -320,7 +297,6 @@ check_segment() {
                 esac
             done ;;
         git) check_git "${a[@]}" ;;
-        gh) check_gh "${a[@]}" ;;
         curl) check_curl "${a[@]}" ;;
         pdftotext)
             # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or the scratchpad.

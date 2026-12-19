@@ -58,11 +58,12 @@ judge() {
 named() { if [ "$1" = untyped ]; then printf 'agent with no agent_type'; else printf '%s' "${1,,}"; fi; }
 
 # A refusal's reason: git's state changed, git beside something else, the plan reviewer's git outside its own
-# worktree, git from PowerShell.
+# worktree, git from PowerShell, gh from either shell.
 state() { printf "the %s never changes git's state" "$(named "$1")"; }
 alone="run git as a command of its own"
 elsewhere="outside its own worktree"
 powershell="reads git only from the Bash tool"
+gh_words="never runs gh"
 
 # One Bash command from one agent, with its cwd the worktree unless a case gives another: allowed (0), refused for
 # changing git's state (2), refused as git beside something else (alone), or refused as the plan reviewer's git
@@ -77,6 +78,7 @@ expect() {
     judge "$want" "$words" "$(json "$cmd" Bash "$who" "$cwd")" "$who in ${cwd##*\\}: $cmd"
 }
 expect_ps() { judge "$2" "$powershell" "$(json "$3" PowerShell "$1" "$worktree")" "$1, PowerShell: $3"; }
+expect_gh() { judge 2 "$gh_words" "$(json "$3" "$2" "$1" "$worktree")" "$1, $2: $3"; }
 raw() { judge "$1" "Refused: the $2" "$3" "$3"; }
 
 # The main session, with neither agent_type nor agent_id, passes before any parsing: even input that isn't JSON, an
@@ -267,10 +269,51 @@ for cmd in 'git branch -v' 'git branch -vv' 'git branch -a' 'git branch -r' 'git
 done
 
 # git from PowerShell is refused for every agent, and a PowerShell command that spells no git passes.
-for who in implementer general-purpose untyped; do
+for who in implementer software-engineer general-purpose untyped; do
     expect_ps "$who" 0 'dotnet test x'
+    expect_ps "$who" 0 'Get-Content .github/workflows/ci.yml'
+    expect_ps "$who" 0 'Get-ChildItem .githooks'
+    expect_ps "$who" 0 'Select-String -Path docs/x.md -Pattern high'
     expect_ps "$who" 2 'git status'
     expect_ps "$who" 2 '& "C:/Program Files/Git/cmd/git.exe" add y'
+    expect_ps "$who" 2 'git-credential-manager get'
+    expect_ps "$who" 2 'headless-git.exe commit -m x'
+    expect_ps "$who" 2 '& "g`it" commit -m x'
+    expect_ps "$who" 2 '$env:GITHUB_PACKAGES_TOKEN = "x"'
+    expect_ps "$who" 2 'Get-Content "$env:APPDATA/GitHub CLI/hosts.yml"'
+    expect_ps "$who" 2 'Get-ChildItem "C:/Program Files/GitHub CLI"'
+done
+
+# gh is refused for every agent the hook judges, from Bash or PowerShell, in every form, a reading one too, and a word
+# that only holds g and h passes.
+for who in $sample; do
+    for tool in Bash PowerShell; do
+        expect_gh "$who" "$tool" 'gh pr merge 5'
+        expect_gh "$who" "$tool" 'gh pr view 5'
+        expect_gh "$who" "$tool" 'gh auth token'
+        expect_gh "$who" "$tool" 'gh.exe api -X PUT repos/a/b/pulls/5/merge'
+        expect_gh "$who" "$tool" 'gh'
+        expect_gh "$who" "$tool" "g''h pr checkout 5"
+        expect_gh "$who" "$tool" 'GH_TOKEN=x curl -s https://api.github.com/user'
+    done
+    expect_gh "$who" Bash '"/c/Program Files/GitHub CLI/gh.exe" pr merge 5'
+    expect_gh "$who" Bash 'C:\\Program\ Files\\GitHub\ CLI\\gh.EXE auth token'
+    expect_gh "$who" PowerShell '& "C:/Program Files/GitHub CLI/gh.exe" pr checkout 5'
+    expect_gh "$who" PowerShell '& "C:\Program Files\GitHub CLI\gh.exe" api -X PUT repos/a/b/pulls/5/merge'
+    expect_gh "$who" PowerShell 'g`h pr merge 5'
+    expect_gh "$who" PowerShell '$env:GH_TOKEN'
+    expect "$who" 0 'grep -rn high docs'
+    expect "$who" 0 'cat ghost.txt'
+done
+
+# A command that names GitHub, or the feed's two settings, spells git, so it passes only as one plain git call; and a
+# backtick between git's letters still spells it, so the command is read, and its open backquote refuses it.
+for who in $sample; do
+    expect "$who" alone 'GITHUB_PACKAGES_TOKEN=x dotnet restore'
+    expect "$who" alone 'export GITHUB_PACKAGES_USERNAME=x GITHUB_PACKAGES_TOKEN=y'
+    expect "$who" alone 'cat "$APPDATA/GitHub CLI/hosts.yml"'
+    expect "$who" alone 'ls "/c/Program Files/GitHub CLI"'
+    expect "$who" 2 'g`it commit -m x'
 done
 
 # A call this hook can't read is refused.

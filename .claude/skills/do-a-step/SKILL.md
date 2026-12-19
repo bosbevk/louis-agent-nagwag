@@ -46,7 +46,10 @@ Capture this in the step's existing record without adding a reporting task.
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
-  first. A missing one stops the step before any file changes, and is said with what would unblock it.
+  first. A missing one stops the step before any file changes, and is said with what would unblock it. The
+  framework's feed is one: its token is the session's alone. A builder runs `dotnet` plainly, from the packages
+  already on the machine, and a restore error that names the feed, such as a 401, stops the step until the session
+  has run the restore with the feed's sign-in.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.

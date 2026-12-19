@@ -69,8 +69,6 @@ expect 0 'sed -n 1,40p docs/adr/0004-a-devices-limits-live-in-the-device.md'
 expect 0 'curl -sL --max-time 30 -o SCR/inv/a.pdf https://www.ti.com/lit/ds/symlink/tps3430.pdf && pdftotext -layout SCR/inv/a.pdf - | grep -n watchdog'
 expect 0 'mkdir -p SCR/inv'
 expect 0 'rm -rf SCR/inv'
-expect 0 'gh api repos/bosbevk/louis-agent-nagwag/pulls/37 --jq .body'
-expect 0 'gh pr view 37'
 expect 0 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md 2>/dev/null | wc -l'
 expect 0 'find src -name "*.cs" | wc -l'
 expect 0 'MSYS_NO_PATHCONV=1 git show origin/main:README.md'
@@ -129,6 +127,9 @@ expect 2 'gh api -X PATCH repos/a/b/pulls/1'
 expect 2 'gh api repos/a/b/issues -f title=x'
 expect 2 'gh pr merge 37'
 expect 2 'gh pr create'
+expect 2 'gh api repos/bosbevk/louis-agent-nagwag/pulls/37 --jq .body'
+expect 2 'gh pr view 37'
+expect 2 'gh api repos/a/b/pulls/37 --jq .body --paginate'
 expect 2 "awk '{print > \"f\"}' a"
 expect 2 'ls; rm x'
 expect 2 'ls && npm i'
@@ -199,7 +200,6 @@ expect 0 "sed -n '100,200p;300p' f"
 expect 0 "sed 's/<[^>]*>//g' f"
 expect 0 "sed -e 's/a/b/gI' -e 3q f"
 expect 0 'curl -sSL -m 30 -A "Mozilla/5.0" -o SCR/a.html https://example.com/a'
-expect 0 'gh api repos/a/b/pulls/37 --jq .body --paginate'
 expect 0 'sort -u a | uniq -c'
 expect 0 'xxd a | head'
 expect 0 'mkdir -p SCR/inv && curl -sL -o SCR/inv/a.pdf https://example.com/a.pdf'
@@ -226,6 +226,7 @@ raw 0 '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"invest
 # A refusal names the agent and the hook that gave it.
 says 2 investigator 'git commit -m x' '(.claude/hooks/read-only-agents.sh), and git commit could change something'
 says 2 field-engineer 'git add .' '(.claude/hooks/read-only-agents.sh), and git add could change something'
+says 2 investigator 'gh pr view 37' 'the program gh could change something'
 
 # A setting in front of git is refused, as its splitting already refuses every setting but MSYS_NO_PATHCONV, LC_ALL
 # and LANG with a plain value, and env and export aren't programs on its list.

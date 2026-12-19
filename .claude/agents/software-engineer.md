@@ -53,6 +53,13 @@ sent to you afterwards is never answered (Louis's pick, 12 December 2026, after 
 Never run a command in the background. Never run one that reads its input, such as `python -` with no heredoc or a
 bare `cat`. Give every shell call a timeout. Change code with Edit and Write, never with a script.
 
+The framework's packages come from its feed on GitHub Packages, signed in with Louis's GitHub token, and you never
+hold that token. Run `dotnet` plainly: a restore takes a package already on this machine without asking its feed.
+Never set `GITHUB_PACKAGES_USERNAME` or `GITHUB_PACKAGES_TOKEN`, and never run gh, from Bash or PowerShell; the git
+guard refuses it. A restore error that names the framework's feed (nuget.pkg.github.com), such as a 401, stops the
+step: hand back with the command, and the session that started you runs the restore with the feed's sign-in, then
+sends the step back.
+
 You write only your own folders: `src/`, `tests/`, `.claude/hooks/`, `.githooks/`, `.github/` and `docs/projects/`,
 and the files `.claude/settings.json`, `Directory.Build.props`, `Directory.Packages.props`, `nuget.config`,
 `.editorconfig`, `.gitattributes` and `.gitignore`. In `Nagwag.slnx` you add only the entries for those files. The

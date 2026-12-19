@@ -5,31 +5,41 @@
 # once. Claude can't start a fork at all, since settings.json's permissions deny Agent(fork).
 #
 # Only the session that started an agent stages and commits. The agents' own words already say so; this hook holds it
-# whether they read them or not. It judges only git. A command that spells git passes only as one plain git call of
-# its own: the whole command is git, by its name or its full path, with nothing in front but MSYS_NO_PATHCONV, LC_ALL
-# or LANG set to a plain value, the read-only guard's three, and git's subcommand one that reads, from the list
-# check_git holds below, a copy of the read-only guard's (read-only-agents.sh). Nothing else may be in the command: no
-# other setting, since a GIT_CONFIG_ setting can make even git status run a program, and HOME or XDG_CONFIG_HOME can
-# point git at a config file the agent wrote; no wrapper such as env, timeout, xargs or bash -c; no ;, &&, ||, |, & or
-# second line; no redirection; no $( ), backquote, ( ) or heredoc. This is an allow-list, like the read-only guard's
-# list of programs, so a new wrapper or a new way to set a variable needs no rule of its own. Each such refusal says to
-# run git as a command of its own.
+# whether they read them or not. It judges only git, and gh, which reaches GitHub with Louis's token. A command that
+# spells git passes only as one plain git call of its own: the whole command is git, by its name or its full path, with
+# nothing in front but MSYS_NO_PATHCONV, LC_ALL or LANG set to a plain value, the read-only guard's three, and git's
+# subcommand one that reads, from the list check_git holds below, a copy of the read-only guard's
+# (read-only-agents.sh). Nothing else may be in the command: no other setting, since a GIT_CONFIG_ setting can make
+# even git status run a program, and HOME or XDG_CONFIG_HOME can point git at a config file the agent wrote; no wrapper
+# such as env, timeout, xargs or bash -c; no ;, &&, ||, |, & or second line; no redirection; no $( ), backquote, ( ) or
+# heredoc. This is an allow-list, like the read-only guard's list of programs, so a new wrapper or a new way to set a
+# variable needs no rule of its own. Each such refusal says to run git as a command of its own.
 #
 # A command spells git when, with the exact names in not_git removed, its text in lower case still holds g, i and t
-# with only quotes or backslashes between them, or holds $'. So headless-git.exe commit, which runs git, spells it. A
-# command that spells no git, such as dotnet test, passes before it is read at all, even one whose program is named by
-# a variable, such as $a$b status: that is a name built while the command runs, one of the limits below.
+# with only quotes, backslashes or backticks between them, or holds $'. So headless-git.exe commit, which runs git,
+# spells it, and so does a command that names GitHub or GITHUB_PACKAGES_, the feed's two settings, which is never a
+# plain git call. A command that spells no git and names no gh, such as dotnet test, passes before it is read at all,
+# even one whose program is named by a variable, such as $a$b status: that is a name built while the command runs, one
+# of the limits below.
 #
 # Two exceptions join git's reading forms, each only as the whole command with nothing in front. The reviewers in
 # fetchers may run exactly git fetch origin main, which moves only origin/main. The plan reviewer may run exactly
 # git checkout --detach and a commit of 7 to 40 hex characters. The plan reviewer's two pass only when the hook's cwd
 # is inside $CLAUDE_PROJECT_DIR/.claude/worktrees/<name>, where Claude Code makes its worktree, the two compared as Git
 # Bash spells a path, since it must never move the main checkout or any other; its git -C is refused. A PowerShell
-# command that names git is refused, since git is read from Bash, where this hook can parse it.
+# command that spells git, read the same way, is refused, since git is read from Bash, where this hook can parse it; so
+# is one that names GitHub, git-credential-manager or headless-git.exe.
+#
+# gh is refused for every agent this hook judges, from Bash or PowerShell, in every form, a reading one too: it signs
+# in with Louis's whole GitHub token, which no agent holds, so the session runs anything that needs GitHub, a restore
+# from the framework's feed among it. A command names gh when its text in lower case holds gh as a word of its own, by
+# its name, as gh.exe or at the end of a path, with only quotes, backslashes or backticks between the two letters, or a
+# word that starts gh_, such as GH_TOKEN, which gh reads before its stored token.
 #
 # It stops an honest slip, not a command built to hide git: a script file the agent wrote, a program that runs git
-# itself, a program's name built while the command runs, text decoded and piped into a shell, and a setting made in an
-# earlier call all get past it. A main session started with --agent carries an agent_type too, so its git is judged.
+# itself, a program's name built while the command runs or found by a wildcard (g?.exe, gi?.exe), a token a program
+# reads from the machine's credential store, text decoded and piped into a shell, and a setting made in an earlier call
+# all get past it. A main session started with --agent carries an agent_type too, so its git is judged.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -106,9 +116,23 @@ while :; do
     i=$((i + 1))
 done
 
+# Between two letters of a name, what a shell drops: a quote, a backslash or a backtick. The names that aren't git
+# go first.
+between="[\"'\`\\\\]*"
+text="${command,,}"
+for n in $not_git; do text="${text//"$n"/}"; done
+
+# gh, by its name, gh.exe or a full path, as a word of its own, or a GH_ setting: refused from either shell.
+gh_named="(^|[^a-z0-9_.-])g${between}h(_|(\\.exe)?([^a-z0-9_.-]|\$))"
+if [[ "$text" =~ $gh_named ]]; then
+    echo "Refused: the $agent never runs gh (.claude/hooks/agent-git-read-only.sh): gh signs in with Louis's whole GitHub token, which no agent holds. The session that started you runs anything that needs GitHub, a restore from the framework's feed too: hand back with the command." >&2
+    exit 2
+fi
+
 if [ "$tool" = PowerShell ]; then
-    if [[ "${command,,}" =~ (^|[^a-z0-9_.-])git(\.exe)?([^a-z0-9_.-]|$) ]]; then
-        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command runs git. Run git from Bash, as a command of its own; the session that started you stages and commits." >&2
+    ps_gitish="g${between}i${between}t"
+    if [[ "$text" =~ $ps_gitish ]]; then
+        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command spells git, or GitHub. Run git from Bash, as a command of its own; the session that started you stages and commits, and runs anything that needs GitHub." >&2
         exit 2
     fi
     exit 0
@@ -232,10 +256,9 @@ check_listing() {
     return 0
 }
 
-# A command that can't spell git, even split by quotes or backslashes, once the names that aren't git are gone, passes.
-text="${command,,}"
-for n in $not_git; do text="${text//"$n"/}"; done
-gitish="g[\"'\\\\]*i[\"'\\\\]*t"
+# A command that can't spell git, even split by quotes, backslashes or backticks, once the names that aren't git are
+# gone, passes.
+gitish="g${between}i${between}t"
 if ! [[ "$text" =~ $gitish ]] && [[ "$text" != *"\$'"* ]]; then exit 0; fi
 
 # It spells git, so it must be one plain git call: words only, with nothing in front of git but the three settings.

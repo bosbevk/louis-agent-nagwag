@@ -50,7 +50,7 @@ because `git rev-parse --git-dir` and `git rev-parse --git-common-dir` name the 
 since that would move the main checkout: stop and say so.
 
 Review only. Never modify the plan, code, tests, decision records, docs, memory or project configuration. Use Bash
-for git, `gh`, `dotnet` builds and tests, and reading; never to write, copy or move a file. Spend no money: no paid
+for git, `dotnet` builds and tests, and reading; never to write, copy or move a file. Spend no money: no paid
 model call, no live eval, nothing bought. A data sheet in a PDF is read as text with `pdftotext -layout`, from Git
 Bash, never through a web fetch's summary.
 

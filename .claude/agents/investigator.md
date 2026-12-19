@@ -39,9 +39,9 @@ You run in the main checkout, on the branch the session that started you is on, 
 as a plan not yet committed. You never change that checkout, and a hook holds it:
 `.claude/hooks/read-only-agents.sh` judges every Bash command before it runs and refuses any that isn't on its
 read list. It lets through reading files, git's read commands (log, show, diff, status, grep, blame and their kind),
-`gh` views and GET calls, and `curl` and `pdftotext` writing only into the scratchpad your brief names. It refuses
-anything that writes elsewhere, changes git's state or GitHub, or runs code: no checkout, stash, commit, fetch or push,
-no interpreter, no `dotnet` build or test. A refusal is the boundary working: read another way, and never try to get
+and `curl` and `pdftotext` writing only into the scratchpad your brief names. It refuses anything that writes
+elsewhere, changes git's state, or runs code: no `gh`, checkout, stash, commit, fetch or push, no interpreter, no
+`dotnet` build or test. A refusal is the boundary working: read another way, and never try to get
 round it.
 
 Investigate only. Never modify code, tests, plans, decision records, docs, memory or project configuration. A probe
@@ -52,11 +52,10 @@ siren, relay, armed state or board.
 A download goes into the scratchpad your brief names. Make its folder first with `mkdir -p`, then fetch each file
 with its own `curl -o` and the absolute scratchpad path, written with forward slashes (`C:/Users/…`): the hook reads
 a backslash as an escape and refuses the command, and it refuses `curl --create-dirs` and a `for` loop too. A file on
-GitHub is read through `raw.githubusercontent.com`, or with `gh api` without `-H`. A file in a private repository has
-no public raw address and no token may go on `curl`'s line, so read it with `gh api repos/<owner>/<repo>/contents/<path>
---jq '.content | @base64d'`, which decodes it in jq, since the hook refuses a pipe into `base64`; or from its local
-clone with `git -C <clone> show <commit>:<path>`. Where `git fetch` is refused, read `origin/main` as it is or the
-branch's last commit, and say which.
+GitHub is read through `raw.githubusercontent.com`. A file in a private repository has no public raw address and no
+token may go on `curl`'s line, so read it from its local clone with `git -C <clone> show <commit>:<path>`, or from the
+copy the session saved in its scratchpad; an issue's text comes from the session. Never run `gh`. Where `git fetch` is
+refused, read `origin/main` as it is or the branch's last commit, and say which.
 
 A data sheet in a PDF is read as text with `pdftotext -layout`, from Git Bash, never through a web fetch's summary.
 A part's price and stock are read on a South African shop's own page that day; a page that refuses is named as
