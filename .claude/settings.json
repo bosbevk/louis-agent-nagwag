@@ -1,4 +1,7 @@
 {
+  "permissions": {
+    "deny": ["Agent(fork)"]
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -36,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/implementer-git-read-only.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-git-read-only.sh",
             "onFailure": "block"
           }
         ]

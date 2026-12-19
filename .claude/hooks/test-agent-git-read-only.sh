@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# The cases of agent-git-read-only.sh: each command an agent might give, and whether the hook must let it run (0) or
+# refuse it (2). A refusal must also give the hook's own words, naming the agent and the reason, so a command refused
+# for another reason, such as the hook failing, doesn't pass as one. Run it from Git Bash, from anywhere:
+# bash .claude/hooks/test-agent-git-read-only.sh
+# It prints every case that answers wrongly and ends with code 1 if there is one.
+
+hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
+wrong=0
+total=0
+
+# The project folder as the hook's environment names it, a worktree inside it where the plan reviewer works, and the
+# session's scratchpad.
+export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
+project='C:\Users\louis\RiderProjects\louis-agent-nagwag'
+worktree='C:\Users\louis\RiderProjects\louis-agent-nagwag\.claude\worktrees\agent-a1'
+scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
+
+# The agents: the builders, the reviewers, and the others, untyped standing for a call with an agent_id and no
+# agent_type, as a fork's might be.
+builders="implementer software-engineer technical-writer mechanical-engineer electronics-engineer"
+reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
+others="Explore general-purpose untyped"
+everyone="$builders $reviewers $others"
+fetchers="code-reviewer boundary-reviewer plan-reviewer"
+sample="implementer software-engineer code-reviewer plan-reviewer Explore general-purpose untyped"
+
+escape() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+# The hook's input: the command as a JSON string, the cwd, and the agent's fields, agent_type only when it has one.
+json() {
+    local cmd="$1" tool="$2" who="$3" cwd="$4" agent=',"agent_id":"a1"'
+    [ "$who" = untyped ] || agent+=",\"agent_type\":\"$who\""
+    printf '{"session_id":"t","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"command":"%s","description":"a case"}%s}' \
+        "$(escape "$cwd")" "$tool" "$(escape "$cmd")" "$agent"
+}
+
+# Judges one input: its exit code, and for a refusal the words that name the reason.
+judge() {
+    local want="$1" words="$2" input="$3" shown="$4" got err
+    total=$((total + 1))
+    err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || { [ "$want" = 2 ] && [[ "$err" != *"$words"* ]]; }; then
+        echo "WRONG: wanted $want, got $got: $shown ($err)"
+        wrong=$((wrong + 1))
+    fi
+}
+
+# The agent as a refusal names it.
+named() { if [ "$1" = untyped ]; then printf 'agent with no agent_type'; else printf '%s' "${1,,}"; fi; }
+
+# A refusal's reason: git's state changed, git beside something else, a program named by a variable, git from
+# PowerShell.
+state() { printf "the %s never changes git's state" "$(named "$1")"; }
+alone="run git as a command of its own"
+variable="a program named by a variable"
+powershell="reads git only from the Bash tool"
+
+# One Bash command from one agent, with its cwd the worktree unless a case gives another: allowed (0), refused for
+# changing git's state (2), refused as git beside something else (alone), or refused as a program named by a
+# variable (variable).
+expect() {
+    local who="$1" want="$2" cmd="$3" cwd="${4:-$worktree}" words
+    case "$want" in
+        2) words="$(state "$who")" ;;
+        alone) want=2; words="$alone" ;;
+        variable) want=2; words="$variable" ;;
+    esac
+    judge "$want" "$words" "$(json "$cmd" Bash "$who" "$cwd")" "$who in ${cwd##*\\}: $cmd"
+}
+expect_ps() { judge "$2" "$powershell" "$(json "$3" PowerShell "$1" "$worktree")" "$1, PowerShell: $3"; }
+raw() { judge "$1" "Refused: the $2" "$3" "$3"; }
+
+# The main session, with neither agent_type nor agent_id, passes before any parsing: even input that isn't JSON, an
+# escape the hook can't read, and a command whose own text names both keys.
+raw 0 - 'not json at all'
+raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
+raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git add \q"}}'
+raw 0 - '{"tool_name":"PowerShell","tool_input":{"command":"git commit -m x"}}'
+raw 0 - '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"implementer\" \"agent_id\":\"a1\" && git commit -m x"}}'
+
+# Every agent, named or not, on a list or not: git that changes git's state is refused, and git status and a command
+# that spells no git pass.
+for who in $everyone; do
+    expect "$who" 2 'git add .'
+    expect "$who" 2 'git commit -m x'
+    expect "$who" 2 'git push'
+    expect "$who" 0 'git status'
+    expect "$who" 0 'dotnet test tests/Nagwag.Rules.Tests'
+done
+
+# git fetch origin main: for the code, boundary and plan reviewers only, the plan reviewer's only outside the project
+# folder, and only as the whole command.
+for who in $fetchers; do
+    expect "$who" 0 'git fetch origin main'
+    expect "$who" 2 'git fetch'
+    expect "$who" 2 'git fetch origin'
+    expect "$who" 2 'git fetch origin main --prune'
+    expect "$who" alone 'git fetch origin main && git log'
+    expect "$who" alone 'GIT_DIR=x git fetch origin main'
+    expect "$who" alone 'env GIT_DIR=x git fetch origin main'
+    expect "$who" alone 'timeout 60 git fetch origin main'
+    expect "$who" alone 'git fetch origin main > f'
+    expect "$who" alone 'MSYS_NO_PATHCONV=1 git fetch origin main'
+done
+for who in $everyone; do
+    [[ " $fetchers " == *" $who "* ]] || expect "$who" 2 'git fetch origin main'
+done
+expect plan-reviewer 2 'git fetch origin main' "$project"
+expect Code-Reviewer 0 'git fetch origin main'
+
+# The plan reviewer's git checkout --detach, a commit of 7 to 40 hex characters, only in a worktree and only as the
+# whole command. The project folder is caught however its path is spelt.
+hash=0123abc
+long=0123456789abcdef0123456789abcdef01234567
+expect plan-reviewer 0 "git checkout --detach $hash"
+expect plan-reviewer 0 "git checkout --detach $long"
+expect PLAN-REVIEWER 0 "git checkout --detach $hash"
+expect plan-reviewer 2 "git checkout --detach $hash" "$project"
+expect plan-reviewer 2 "git checkout --detach $hash" 'c:\Users\louis\RiderProjects\louis-agent-nagwag'
+expect plan-reviewer 2 "git checkout --detach $hash" 'C:/Users/louis/RiderProjects/louis-agent-nagwag'
+expect plan-reviewer 2 "git checkout --detach $hash" '/c/Users/louis/RiderProjects/louis-agent-nagwag'
+expect plan-reviewer 2 "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\'
+expect plan-reviewer 2 "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\.claude\..'
+expect plan-reviewer 2 "git checkout --detach $hash" 'relative\folder'
+expect plan-reviewer 2 'git checkout --detach zzzzzzz'
+expect plan-reviewer 2 'git checkout --detach 012345'
+expect plan-reviewer 2 "git checkout --detach ${long}8"
+expect plan-reviewer 2 'git checkout --detach HEAD'
+expect plan-reviewer 2 "git checkout $hash --detach"
+expect plan-reviewer 2 "git checkout --detach $hash -- f"
+expect plan-reviewer 2 "git checkout $hash"
+expect plan-reviewer alone "cd x && git checkout --detach $hash"
+expect plan-reviewer alone "pushd x; git checkout --detach $hash"
+expect plan-reviewer alone "env -C x git checkout --detach $hash"
+expect plan-reviewer alone "find x -execdir git checkout --detach $hash \\;"
+expect plan-reviewer alone "GIT_WORK_TREE=x git checkout --detach $hash"
+expect plan-reviewer alone "LANG=C git checkout --detach $hash"
+expect plan-reviewer 2 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag status'
+expect plan-reviewer 2 'git --no-pager -C x log'
+for who in $everyone; do
+    [ "$who" = plan-reviewer ] || expect "$who" 2 "git checkout --detach $hash"
+done
+
+# The plan reviewer's two, where the hook can't tell its folder: no project folder in the environment, or no cwd.
+CLAUDE_PROJECT_DIR='' expect plan-reviewer 2 "git checkout --detach $hash"
+unset CLAUDE_PROJECT_DIR
+expect plan-reviewer 2 'git fetch origin main'
+export CLAUDE_PROJECT_DIR='/c/Users/louis/RiderProjects/louis-agent-nagwag'
+expect plan-reviewer 2 "git checkout --detach $hash" "$project"
+expect plan-reviewer 0 "git checkout --detach $hash"
+export CLAUDE_PROJECT_DIR="$project"
+raw 2 plan-reviewer '{"tool_name":"Bash","tool_input":{"command":"git checkout --detach 0123abc"},"agent_id":"a1","agent_type":"plan-reviewer"}'
+
+# A command that spells git passes only as one plain git call, for every agent the hook judges.
+for who in $sample; do
+    expect "$who" alone "env bash -c 'git commit -m x'"
+    expect "$who" alone "timeout 60 sh -c 'git commit -m x'"
+    expect "$who" alone "echo x | xargs sh -c 'git commit -m x'"
+    expect "$who" alone "env -S 'git commit -m x'"
+    expect "$who" alone 'declare -x GIT_DIR=x; git log'
+    expect "$who" alone 'git log | head'
+    expect "$who" alone 'git status && git diff'
+    expect "$who" alone 'git diff > f'
+    expect "$who" alone 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=x git status'
+    expect "$who" alone 'env GIT_EXTERNAL_DIFF=x git diff'
+    expect "$who" alone 'export GIT_DIR=x; git log'
+    expect "$who" alone "HOME=$scratch git status"
+    expect "$who" alone "XDG_CONFIG_HOME=$scratch git log"
+    expect "$who" alone 'LC_ALL=a/b git log'
+    expect "$who" alone 'headless-git.exe commit -m x'
+    expect "$who" alone 'ls .github; git commit -m x'
+    expect "$who" variable 'a=g; b=it; $a$b status'
+    expect "$who" variable 'g=git; $g add y'
+    expect "$who" 0 'git log -n 5'
+    expect "$who" 0 '/usr/bin/git status'
+    expect "$who" 0 'MSYS_NO_PATHCONV=1 git log'
+    expect "$who" 0 'FOO=1 dotnet test'
+    expect "$who" 0 'dotnet test | tail'
+    expect "$who" 0 'bash .claude/hooks/test-agent-git-read-only.sh'
+    expect "$who" 0 'cat .gitignore'
+    expect "$who" 0 'ls .github/workflows'
+done
+
+# The same, in the forms the implementer's guard let through or refused for another reason before: git beside a cd, a
+# pipe, a second line, a substitution, a subshell or a heredoc, and a word that only holds g, i and t.
+expect implementer alone 'cd C:/Users/louis/RiderProjects/louis-agent-nagwag && git status --short 2>&1'
+expect implementer alone 'git log --oneline -5 | head'
+expect implementer alone $'git log -1\ngit status'
+expect implementer alone 'grep -rn "git add" docs'
+expect implementer alone 'ls .git && echo digit'
+expect implementer alone 'echo "$(git rev-parse HEAD)"'
+expect implementer alone 'echo `git status`'
+expect implementer alone '(git status)'
+expect implementer alone $'cat <<EOF\ngit add y\nEOF'
+expect implementer alone 'cd x && git add y'
+expect implementer alone 'git status; git add y'
+expect implementer alone 'echo "$(git add y)"'
+expect implementer alone 'bash -c "git add y"'
+expect implementer alone 'ls | xargs git add'
+expect implementer alone 'find . -name x -exec git add {} ;'
+expect implementer alone 'GIT_DIR=x git commit -m y'
+expect implementer variable '"$GIT" status'
+expect implementer variable 'bash -c "\$a\$b status"'
+expect implementer 2 "g''it add y"
+expect implementer 2 '"C:/Program Files/Git/cmd/git.exe" add y'
+expect implementer 2 'C:\\Program\ Files\\Git\\cmd\\git.EXE add y'
+expect implementer 0 '"C:/Program Files/Git/cmd/git.exe" status'
+expect implementer 0 'LC_ALL=C LANG=en_US.UTF-8 git status'
+expect implementer 0 'git diff --stat'
+expect implementer 0 'git -C x log -1'
+expect implementer 0 'cat .gitattributes && ls .githooks'
+expect implementer 0 'curl -s https://github.com/x https://raw.githubusercontent.com/y'
+expect implementer 0 'for f in a b; do bash "$f"; done'
+expect implementer 0 'echo "$HOME" > out.txt'
+expect Implementer 2 'git add .'
+
+# The rest of git's state-changing commands, and branch, tag, remote and config, which pass only when every word after
+# them is one of their reading forms, so a reading option first doesn't carry a writing one in after it.
+for cmd in 'git add --dry-run -- x' 'git stash' 'git stash push -m x' 'git stash pop' 'git reset --hard' \
+    'git switch main' 'git checkout -- f' 'git restore f' 'git clean -fd' 'git rm f' 'git mv a b' 'git merge main' \
+    'git pull' 'git rebase main' 'git apply x.patch' 'git update-index --assume-unchanged f' \
+    'git update-ref refs/heads/x HEAD' 'git worktree add ../x' 'git branch -d x' 'git -c user.name=x log' \
+    'git branch -v -D x' 'git branch -r -d origin/x' 'git branch -v newbranch' 'git branch -vv -m renamed' \
+    'git branch -v -f other HEAD~1' 'git branch -v -u origin/x' 'git branch -v --unset-upstream' \
+    'git branch -v --edit-description' 'git branch -v --del x' 'git branch -vD x' 'git remote -v remove origin' \
+    'git remote -v update' 'git remote -v add x url' 'git remote --verbose rename a b' 'git tag -l -d v1' \
+    'git config -l --unset x' 'git diff --ext-diff' 'git log --output=f'; do
+    expect implementer 2 "$cmd"
+done
+for cmd in 'git branch -v' 'git branch -vv' 'git branch -a' 'git branch -r' 'git branch --list "feat*"' \
+    'git branch --show-current' 'git branch --contains HEAD' 'git remote -v' 'git tag -l "v*"' \
+    'git config --get user.email' 'git config --list' 'git stash list' 'git worktree list'; do
+    expect implementer 0 "$cmd"
+done
+
+# git from PowerShell is refused for every agent, and a PowerShell command that spells no git passes.
+for who in implementer general-purpose untyped; do
+    expect_ps "$who" 0 'dotnet test x'
+    expect_ps "$who" 2 'git status'
+    expect_ps "$who" 2 '& "C:/Program Files/Git/cmd/git.exe" add y'
+done
+
+# A call this hook can't read is refused.
+raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash"'
+raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'
+raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"echo \"open && git add y"}}'
+raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"\u0067it add y"}}'
+raw 2 'agent with no agent_type' '{"agent_id":"a1","tool_name":"Bash"}'
+
+echo "$total cases, $wrong wrong"
+[ "$wrong" -eq 0 ]

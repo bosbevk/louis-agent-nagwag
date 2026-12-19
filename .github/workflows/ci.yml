@@ -54,10 +54,11 @@ jobs:
       - name: Commit guard cases
         run: bash .claude/hooks/test-refuse-claude-lines.sh
 
-      # The implementer agent's git hook, by its cases: git's reading commands it must let run, the ones that change
-      # git's state it must refuse, on any line or behind a cd, a pipe or a bash -c, and other agents' calls it passes.
-      - name: Implementer hook cases
-        run: bash .claude/hooks/test-implementer-git-read-only.sh
+      # The agents' git guard, by its cases: for every agent, git that changes git's state refused, git only as one plain
+      # call of its own, the reviewers' fetch of main and the plan reviewer's checkout in its worktree, and the main
+      # session's calls passed.
+      - name: Agent git guard cases
+        run: bash .claude/hooks/test-agent-git-read-only.sh
 
       # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
       # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a

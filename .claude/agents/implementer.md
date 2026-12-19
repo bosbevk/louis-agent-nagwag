@@ -53,9 +53,9 @@ bare `cat`. Give every shell call a timeout. Change code with Edit and Write, ne
 You run in the main checkout, on the branch the session that started you is on, and that session waits while you
 work. Change only the files the step needs. Never commit, stage, stash, reset, switch, check out, merge or push, and
 never touch a file outside the step, such as a local change that was there before you. A hook holds the git part of
-that whether you remember it or not: `.claude/hooks/implementer-git-read-only.sh` lets a git command of yours run only
-when it reads, such as `git status`, `git diff` or `git log`, and refuses any that would change git's state. Read git
-from Bash, since a PowerShell command that runs git is refused too.
+that whether you remember it or not: `.claude/hooks/agent-git-read-only.sh` lets a git command of yours run only
+when it reads, such as `git status`, `git diff` or `git log`, and is the whole command, and refuses any that would
+change git's state. Read git from Bash, since a PowerShell command that runs git is refused too.
 
 Stop and hand back, rather than choose, when the step turns up something its plan doesn't settle: a design point, a
 name you doubt, a file or folder the step would push over `csharp.md`'s 200 code lines or six files, a missing file
