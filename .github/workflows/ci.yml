@@ -48,9 +48,10 @@ jobs:
       - name: Implementer hook cases
         run: bash .claude/hooks/test-implementer-git-read-only.sh
 
-      # The investigator's model hook, by its cases: the two pairs a start of the investigator may give, its own Opus
-      # 5.5 at high and Sonnet at medium, every other model or effort it must refuse, and other agents' starts it passes.
-      - name: Investigator model hook cases
+      # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
+      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, every other model
+      # or effort it must refuse, and other agents' starts it passes.
+      - name: Model hook cases
         run: bash .claude/hooks/test-investigator-model-by-difficulty.sh
 
       # No file git tracks sits under a folder named bin or obj, in any case, and no tracked entry is itself named bin

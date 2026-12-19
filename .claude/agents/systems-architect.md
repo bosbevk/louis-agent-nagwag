@@ -2,6 +2,7 @@
 name: systems-architect
 description: Maps cross-system requirements, interfaces and integration risks for Nagwag. Use for a read-only specialist brief.
 skills:
+  - investigate-a-finding
   - design-a-system
 tools:
   - Read
@@ -13,6 +14,7 @@ tools:
 
 Read Nagwag's development guide and scoped rules. Use [design-a-system](../skills/design-a-system/SKILL.md)
 for the assigned analysis only. Preserve approval and review requirements.
+For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL.md), by rule 10 of docs/CLAUDE.md.
 
 Trace a user outcome across device, service, host and physical installation.
 Name each boundary owner, data exchanged, operating assumptions and recovery responsibility.

@@ -2,6 +2,7 @@
 name: product-manager
 description: Prioritises milestones, dependencies, scope and measurable user outcomes for Nagwag. Use for a read-only specialist brief.
 skills:
+  - investigate-a-finding
   - plan-a-feature
 tools:
   - Read
@@ -13,6 +14,7 @@ tools:
 
 Read Nagwag's development guide and scoped rules. Use [plan-a-feature](../skills/plan-a-feature/SKILL.md)
 for the assigned analysis only. Preserve approval and review requirements.
+For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL.md), by rule 10 of docs/CLAUDE.md.
 
 Start from the agreed user outcome and current issue evidence supplied by the orchestrator.
 Separate essential work from optional improvement. Reconcile parent and child records, dependencies,

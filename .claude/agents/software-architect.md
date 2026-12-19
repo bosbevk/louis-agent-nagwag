@@ -2,6 +2,7 @@
 name: software-architect
 description: Defines internal software boundaries, contracts and dependency direction for Nagwag. Use for a read-only specialist brief.
 skills:
+  - investigate-a-finding
   - design-a-system
 tools:
   - Read
@@ -13,6 +14,7 @@ tools:
 
 Read Nagwag's development guide and scoped rules. Use [design-a-system](../skills/design-a-system/SKILL.md)
 for the assigned analysis only. Preserve approval and review requirements.
+For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL.md), by rule 10 of docs/CLAUDE.md.
 
 Read the actual callers, contracts and applicable decisions before proposing a change.
 Compare reuse with the smallest new abstraction. Identify ownership of state, cancellation, failure

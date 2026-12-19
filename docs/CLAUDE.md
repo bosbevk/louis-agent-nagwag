@@ -38,11 +38,11 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
     written as asked, a part that doesn't fit), don't choose. First send each finding to the agent that owns its
     domain in `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own,
-    automatically, several side by side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you
-    should always send it for investigation first automatically"), on a model picked by its difficulty (Louis,
-    2026-12-13): Sonnet medium for wording, naming or a doc's claim; Opus high, passing no model, for a design
-    choice, a limit, a state, storage, concurrency, a boundary, hardware or a part; Fable only on his word; named
-    with why in the line that starts it. Then put each to Louis on its own, from its answer, with three options,
+    several side by side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send
+    it for investigation first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet
+    medium for wording, naming or a doc's claim; Opus high, both passed to an owner and none to the investigator,
+    for a design choice, a limit, a state, storage, concurrency, a boundary, hardware or a part; Fable only on his
+    word; named with why in the line that starts it. Then put each to Louis, from its answer, with three options,
     each with what it changes and what it costs, and the one you recommend and why. Wait for his pick.
     A mechanical call (a local variable's name, a test's wording) is not a finding.
 11. **Look up the pattern, then give three options.** A design choice is never "your call" and never the first

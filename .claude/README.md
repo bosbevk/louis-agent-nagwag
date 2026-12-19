@@ -33,11 +33,15 @@ rule that every commit is his, and that only one co-author line names Claude, ha
 tooling by [decision record 0001](../docs/adr/0001-three-standing-rules.md). The two in `hooks/` start from the
 framework's, and Nagwag's no longer match them byte for byte.
 
-Rule 10's table for the investigator's model has one too, `hooks/investigator-model-by-difficulty.sh`, run before
-every Agent call. It judges only a start of the `investigator`, its name written in any case, since Claude Code
-finds an agent that way, and lets two pairs through: no model and no effort, for its own Opus 5.5 at high, or
-Sonnet with medium effort. Anything else it refuses with the two pairs named, and
-Fable it always refuses, since that runs only on Louis's word and he starts it himself. Its cases are in
+Rule 10's choice of model for a finding has one too, `hooks/investigator-model-by-difficulty.sh`, run before every
+Agent call. It judges a start of the `investigator` and of each of the eleven domain owners in
+`skills/route-specialist-work/SKILL.md`'s table, such as `technical-writer` or `embedded-engineer`, their names
+written in any case, since Claude Code finds an agent that way. Every other agent's start passes untouched. The
+investigator gets two pairs: no model and no effort, for its own Opus 5.5 at high, or Sonnet with medium effort. An
+owner's file pins no model and no effort, so a start that gave neither would run on whatever the session runs on.
+That is why an owner's two pairs are both named on the call, Opus with high effort or Sonnet with medium, and a start
+with neither is refused. Anything else it refuses, naming the agent and its two pairs, and Fable it always refuses,
+since that runs only on Louis's word and he starts it himself. Its cases are in
 `hooks/test-investigator-model-by-difficulty.sh`, which the check on GitHub runs.
 
 The commit itself is judged by git's own hook, `.githooks/commit-msg`, since 5 December 2026 (Louis's pick, "Git's
