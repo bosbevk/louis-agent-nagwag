@@ -16,7 +16,7 @@ needed, and the ones that must never be missed are loaded always.
 | For a job | `skills/{name}/SKILL.md` | Its description is always in view. Its body loads when Claude judges the job matches, or when someone types `/name` |
 | For a reviewer | `agents/code-reviewer.md` and `agents/boundary-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads its review skill whole, and may use only Read, Grep, Glob, Bash, Write, WebFetch, WebSearch and Rider's eight read tools (`get_file_problems`, `lint_files`, `search_symbol`, `get_symbol_info`, `search_text`, `search_regex`, `findTests`, `get_project_problems`): no agent of its own, no other MCP tool and no edit tool | When a thread starts the agent for a review, in two turns: a check-in that uses no tool, whose model and effort Louis reads in `/tasks`, then on Opus 5.5 at high the review, sent to the same agent (`skills/review-the-code/check-in.md`); its skill is its procedure, and it reviews directly |
 | For a plan's review | `agents/plan-reviewer.md`, a subagent that pins Opus 5.5 at high, preloads `review-a-plan` whole, runs in a temporary Git worktree of its own, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with `disallowedTools` taking Write and Edit away. It checks out the code commit and reads the GitHub plan supplied in its brief, writes no file, and replies with the review file's text, which the session that started it saves in its scratchpad. Rider's tools answer for the main checkout, not its worktree | When a thread has saved a plan in GitHub Issues, as `review-a-plan`'s third stop says; its skill is its procedure, and it reviews directly |
-| For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, which holds when a session passes no model (a session passes Sonnet medium only for a finding about wording, naming or a doc's claim, as `docs/CLAUDE.md` rule 10 says), preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the current branch edits. A `PreToolUse` hook in `settings.json`, `hooks/investigator-read-only.sh`, which acts only on its calls, holds it to reading there: every Bash command it gives is judged before it runs, and one that could write outside its scratchpad, change git's state or GitHub, or run code is refused. It spends no money, and a probe that runs code is named in its report for the session to run | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
+| For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, which holds when a session passes no model (a session passes Sonnet medium only for a finding about wording, naming or a doc's claim, as `docs/CLAUDE.md` rule 10 says), preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the current branch edits. A `PreToolUse` hook in `settings.json`, `hooks/read-only-agents.sh`, which acts only on the calls of the agents it lists, the investigator among them, holds it to reading there: every Bash command it gives is judged before it runs, and one that could write outside its scratchpad, change git's state or GitHub, or run code is refused. It spends no money, and a probe that runs code is named in its report for the session to run | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
 | For a step's code | `agents/implementer.md`, a subagent that preloads `do-a-step` whole and names no model or effort of its own: the session that starts it passes both for every step, picked by the step's difficulty as `docs/CLAUDE.md` says, and the agent hands back unbuilt a brief that doesn't say them, since it would otherwise run on the session's own model. It may read, write and edit files, run Bash and PowerShell, read the web, and use Rider's eight read tools with its formatter, rename, safe delete, namespace move and build. It runs in the main checkout, for the same reason the investigator does, while that session waits; it is told never to commit, stage, switch or push, and a `PreToolUse` hook, `hooks/implementer-git-read-only.sh`, refuses any git command of its own that would change git's state; it is told to spend no money, to buy nothing, to touch no real device, to spawn no agent, and to stop and hand back a choice the plan doesn't settle | When a session hands it one step; its skill is its procedure, and its reply lists the files changed, the test failing and then passing, and what it stopped on, for the session to check before the step is shown |
 
 Two rules follow from the first three rows.
@@ -86,15 +86,22 @@ writes it itself. So the guard needs no exception and stays as strict as it is: 
 such as a Rider session saving a body copied with the footer in it, is refused, and the body is sent again without it.
 The exception is the platform's own line, never a permission to write one.
 
-`investigator-read-only.sh` guards another rule. It is named in `settings.json` before every Bash and PowerShell
-command, and a subagent's command fires it too, carrying the agent's name, so it judges only the investigator's
-commands and lets every other caller's pass at once. Taking Write and Edit
-away from an agent doesn't stop a shell command from writing, and the investigator works in the main checkout, so the
-hook holds it to reading. It splits a command the way the shell does, quotes and all, and lets it run only when every
-part is a program on its read list, used to read: files, git's history, GitHub's pages, and `curl` or `pdftotext`
-writing only into the session's scratchpad. Anything else is refused with code 2, a failure of the hook itself too,
-since Claude Code lets a call run when its hook fails any other way. `test-investigator-read-only.sh` holds its
-cases, the commands it must let run and the ones it must refuse.
+`read-only-agents.sh`, the read-only guard, guards another rule. It is named in `settings.json` before every Bash and
+PowerShell command, and a subagent's command fires it too, carrying the agent's name. It judges only the commands of
+the agents on its one list, the investigator, the product manager, both architects, the AI, test, embedded and field
+engineers, and the mechanical and electronics reviewers, matching each name in any case of its letters, and lets
+every other caller's pass at once. A call that carries no agent's name, the main session's, passes on the hook's first
+line after it reads its input, before any of its functions is defined, so a mistake further down can't refuse the
+session's own commands. Taking Write and Edit away from an agent doesn't stop a shell command from writing, and these
+agents work in the main checkout, so the hook holds them to reading, and each refusal names the agent it refused.
+
+It splits a command the way the shell does, quotes and all, and lets it run only when every part is a program on its
+read list, used to read: files, git's history, GitHub's pages, and `curl` or `pdftotext` writing only into the
+session's scratchpad. Anything else is refused with code 2, a failure of the hook itself too, since Claude Code lets a
+call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
+for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
+`test-read-only-agents.sh` holds its cases, the commands it must let run and the ones it must refuse, for each agent it
+judges.
 
 `implementer-git-read-only.sh` does the same job for the implementer, but for git alone. The implementer has to write
 files and run the tests, so most of what it does passes untouched, dotnet and all. What the hook stops is a git
@@ -102,7 +109,7 @@ command that changes git's state: an add, a commit, a stash, a reset, a switch o
 merge, a pull or a push, a new worktree or a deleted branch. Only the session that started the implementer stages and
 commits, while that session waits on it in the same checkout. The hook finds git wherever it sits in a command: as
 `git`, `git.exe` or a quoted full path, on any line, after a `cd` or a `&&`, inside a `$( )` or a `bash -c`. It lets
-git run only for a subcommand on the investigator hook's read list, such as `status`, `diff`, `log` or `show`, plus
+git run only for a subcommand on the read-only guard's read list, such as `status`, `diff`, `log` or `show`, plus
 `stash list`, `worktree list` and the reading forms of `branch`, `tag`, `remote` and `config`. After one of those
 four, every word is checked against its read forms, not only the first, so `git branch -v -D x` is refused although
 `-v` alone would list: `branch` may only list or show the current branch, with a name only as a pattern beside an

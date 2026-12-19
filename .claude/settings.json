@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/investigator-read-only.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/read-only-agents.sh",
             "onFailure": "block"
           }
         ]

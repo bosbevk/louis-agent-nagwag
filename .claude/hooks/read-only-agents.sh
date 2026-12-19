@@ -1,30 +1,44 @@
 #!/usr/bin/env bash
 # Runs before every command of Claude Code's Bash and PowerShell tools (.claude/settings.json, PreToolUse), and acts
-# only on the investigator agent's: a subagent's call carries its agent_type, and every other call passes at once.
+# only on the commands of the agents in the list judged, below: the investigator, the product manager, both
+# architects, the AI, test, embedded and field engineers, and the mechanical and electronics reviewers. A subagent's
+# call carries its agent_type, and every other call passes at once. Claude Code resolves an agent's name without
+# regard to case, so the hook does too.
 #
-# The investigator runs in the main checkout, so it sees the branch and a plan not yet committed. Taking its Write
-# and Edit tools away doesn't stop a shell command from writing there, so this hook judges every command before it
-# runs. A command passes only when each of its parts is a program on the read list below, used in a way that reads.
-# The one place it may write is the session's scratchpad, for a page or a data sheet it downloads. It runs no code:
-# no interpreter, no build, no test, no probe.
+# These agents run in the main checkout, so they see the branch and a plan not yet committed. Taking their Write and
+# Edit tools away doesn't stop a shell command from writing there, so this hook judges every command before it runs.
+# A command passes only when each of its parts is a program on the read list below, used in a way that reads. The one
+# place they may write is the session's scratchpad, for a page or a data sheet they download. They run no code: no
+# interpreter, no build, no test, no probe.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
-# Its cases are in test-investigator-read-only.sh beside it.
-
-trap 'echo "Refused: the investigator read-only check failed to run, so the command is refused." >&2; exit 2' ERR
-set -o pipefail
-
-refuse() {
-    echo "Refused: the investigator only reads (.claude/hooks/investigator-read-only.sh), and $1 could change something. Read with Read, Grep or a read-only git command; a download goes only into the scratchpad your brief names; a probe that runs code is named in your report for the session to run." >&2
-    exit 2
-}
+# Its cases are in test-read-only-agents.sh beside it.
 
 raw="$(cat)"
 
-# Only the investigator's calls are judged. Its name is matched as JSON writes it, so a command's own text, whose
+# A call with no agent_type, the main session's, passes here, before any function is defined, so a mistake further
+# down never refuses the session's own commands. The key is matched as JSON writes it, so a command's own text, whose
 # quotes arrive escaped, can't pose as it.
-[[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"investigator\" ]] || exit 0
+[[ "$raw" =~ \"agent_type\"[[:space:]]*: ]] || exit 0
+
+# The agents this hook judges, on one line.
+judged="investigator product-manager systems-architect software-architect ai-engineer test-engineer embedded-engineer field-engineer mechanical-reviewer electronics-reviewer"
+
+# Only a judged agent's calls are judged, its name in any case of its letters and matched as JSON writes it, like the
+# key above.
+shopt -s nocasematch
+[[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"(${judged// /|})\" ]] || exit 0
+shopt -u nocasematch
+agent="${BASH_REMATCH[1],,}"
+
+trap 'echo "Refused: the read-only check of the $agent failed to run (.claude/hooks/read-only-agents.sh), so the command is refused." >&2; exit 2' ERR
+set -o pipefail
+
+refuse() {
+    echo "Refused: the $agent only reads (.claude/hooks/read-only-agents.sh), and $1 could change something. Read with Read, Grep or a read-only git command; a download goes only into the scratchpad your brief names; a probe that runs code is named in your report for the session to run." >&2
+    exit 2
+}
 
 # The tool's name, then the command's JSON string, decoded. An escape this can't read is refused.
 [[ "$raw" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] || refuse "a call with no tool name"

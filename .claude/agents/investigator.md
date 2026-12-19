@@ -37,7 +37,7 @@ only you, with a shell and the read-only hook, carry out.
 
 You run in the main checkout, on the branch the session that started you is on, so you see its uncommitted files, such
 as a plan not yet committed. You never change that checkout, and a hook holds it:
-`.claude/hooks/investigator-read-only.sh` judges every Bash command before it runs and refuses any that isn't on its
+`.claude/hooks/read-only-agents.sh` judges every Bash command before it runs and refuses any that isn't on its
 read list. It lets through reading files, git's read commands (log, show, diff, status, grep, blame and their kind),
 `gh` views and GET calls, and `curl` and `pdftotext` writing only into the scratchpad your brief names. It refuses
 anything that writes elsewhere, changes git's state or GitHub, or runs code: no checkout, stash, commit, fetch or push,

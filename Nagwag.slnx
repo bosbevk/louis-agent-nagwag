@@ -21,12 +21,12 @@
   <Folder Name="/.claude/hooks/">
     <File Path=".claude/hooks/agent-model-by-difficulty.sh" />
     <File Path=".claude/hooks/implementer-git-read-only.sh" />
-    <File Path=".claude/hooks/investigator-read-only.sh" />
+    <File Path=".claude/hooks/read-only-agents.sh" />
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
     <File Path=".claude/hooks/test-agent-model-by-difficulty.sh" />
     <File Path=".claude/hooks/test-implementer-git-read-only.sh" />
-    <File Path=".claude/hooks/test-investigator-read-only.sh" />
+    <File Path=".claude/hooks/test-read-only-agents.sh" />
     <File Path=".claude/hooks/test-refuse-claude-lines.sh" />
   </Folder>
   <Folder Name="/.claude/rules/">

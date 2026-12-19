@@ -43,10 +43,11 @@ jobs:
           done
           exit "$failed"
 
-      # The investigator agent's read-only hook, by its cases: the commands it must let run and the ones it must
-      # refuse. It needs only bash, so it runs before the build and fails by name if the boundary weakens.
-      - name: Investigator hook cases
-        run: bash .claude/hooks/test-investigator-read-only.sh
+      # The read-only guard, by its cases: the commands it must let the agents it judges run, the ones it must refuse,
+      # and every other caller's it passes. It needs only bash, so it runs before the build and fails by name if the
+      # boundary weakens.
+      - name: Read-only guard cases
+        run: bash .claude/hooks/test-read-only-agents.sh
 
       # The commit guard's check that git's own hook is switched on: the paths that lead to .githooks, the plain one
       # and the absolute one a Claude Code worktree writes, and the ones that must refuse a commit.

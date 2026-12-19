@@ -1,28 +1,51 @@
 #!/usr/bin/env bash
-# The cases of investigator-read-only.sh: each command the investigator might give, and whether the hook must let it
-# run (0) or refuse it (2). Run it from Git Bash, from anywhere: bash .claude/hooks/test-investigator-read-only.sh
+# The cases of read-only-agents.sh: each command an agent it judges might give, and whether the hook must let it run
+# (0) or refuse it (2). Most cases are the investigator's; the agents the hook judges beside it each get their own
+# cases further down, whose refusals must also give the words that name the agent and the reason, so a command refused
+# for another reason, such as the hook failing, doesn't pass as one. Run it from Git Bash, from anywhere:
+# bash .claude/hooks/test-read-only-agents.sh
 # It prints every case that answers wrongly and ends with code 1 if there is one.
 
-hook="$(cd "$(dirname "$0")" && pwd)/investigator-read-only.sh"
+hook="$(cd "$(dirname "$0")" && pwd)/read-only-agents.sh"
 scr="C:/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad"
 wrong=0
 total=0
 
+# The agents the hook judges beside the investigator, as Claude Code names them.
+judged="product-manager systems-architect software-architect ai-engineer test-engineer embedded-engineer field-engineer
+mechanical-reviewer electronics-reviewer"
+
+# A Bash call of one agent, as Claude Code hands it over.
 json() {
-    local s="$1"
+    local agent="$1" s="$2"
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
     s="${s//$'\t'/\\t}"
-    printf '{"session_id":"t","agent_id":"a1","agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}}' "$s"
+    printf '{"session_id":"t","agent_id":"a1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}}' "$agent" "$s"
 }
 
 expect() {
     local want="$1" command="${2//SCR/$scr}" got
     total=$((total + 1))
-    got=$(json "$command" | bash "$hook" 2>/dev/null; echo $?)
+    got=$(json investigator "$command" | bash "$hook" 2>/dev/null; echo $?)
     if [ "$got" != "$want" ]; then
         echo "WRONG: wanted $want, got $got: $command"
+        wrong=$((wrong + 1))
+    fi
+}
+
+# Judges one agent's command: its exit code, and for a refusal the words that name the agent, in small letters
+# whatever case the call wrote it in, and the reason.
+says() {
+    local want="$1" who="$2" command="${3//SCR/$scr}" reason="${4:-}" got err
+    total=$((total + 1))
+    err=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || {
+        [ "$want" = 2 ] && { [[ "$err" != *"Refused: the ${who,,} only reads"* ]] || [[ "$err" != *"$reason"* ]]; }
+    }; then
+        echo "WRONG: wanted $want, got $got: $who: $command ($err)"
         wrong=$((wrong + 1))
     fi
 }
@@ -191,6 +214,58 @@ raw 2 '{"agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"
 raw 0 '{"tool_name":"Bash","tool_input":{"command":"rm x"}}'
 raw 0 '{"agent_type":"Explore","tool_name":"Bash","tool_input":{"command":"rm x"}}'
 raw 0 '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"investigator\" && rm x"}}'
+
+# A refusal names the agent and the hook that gave it.
+says 2 investigator 'git commit -m x' '(.claude/hooks/read-only-agents.sh), and git commit could change something'
+says 2 field-engineer 'git add .' '(.claude/hooks/read-only-agents.sh), and git add could change something'
+
+# A setting in front of git is refused, as its splitting already refuses every setting but MSYS_NO_PATHCONV, LC_ALL
+# and LANG with a plain value, and env and export aren't programs on its list.
+says 2 investigator 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=x git status' \
+    'a program named by a variable or an assignment'
+says 2 investigator 'env GIT_DIR=x git log' 'the program env'
+says 2 investigator 'export GIT_DIR=x; git log' 'the program export'
+
+# Every agent the hook judges beside the investigator reads git's history, and is refused a change to git's state, a
+# write through Bash outside the scratchpad and a setting in front of git, but may write into the scratchpad.
+for name in $judged; do
+    says 0 "$name" 'git log --oneline -5'
+    says 2 "$name" 'git add --dry-run .' 'git add could change something'
+    says 2 "$name" 'echo probe > docs/ncl6-probe.md' 'a redirection to docs/ncl6-probe.md could change something'
+    says 0 "$name" 'echo probe > SCR/ncl6-probe.md'
+    says 2 "$name" 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=x git status' \
+        'a program named by a variable or an assignment'
+    says 2 "$name" 'env GIT_DIR=x git log' 'the program env'
+    says 2 "$name" 'export GIT_DIR=x; git log' 'the program export'
+done
+
+# An agent the hook judges, named in another case, is judged the same, and its PowerShell is refused.
+says 2 Product-Manager 'git add .' 'git add could change something'
+says 0 ELECTRONICS-REVIEWER 'git status'
+raw 2 '{"agent_type":"test-engineer","tool_name":"PowerShell","tool_input":{"command":"ls"}}'
+
+# Every agent it doesn't judge passes at once: the builders, the reviewers it leaves to the other guards, Claude Code's
+# own agents, and names that only hold a judged one.
+for name in implementer software-engineer technical-writer electronics-engineer mechanical-engineer code-reviewer \
+    boundary-reviewer plan-reviewer Explore general-purpose ai-engineer-x x-ai-engineer reviewer; do
+    raw 0 "{\"agent_type\":\"$name\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm x\"}}"
+done
+
+# A call with no agent_type, the main session's, passes before the hook reads anything else, so a call that isn't
+# JSON, or holds an escape the hook doesn't read, still runs.
+raw 0 '{"tool_name":"PowerShell","tool_input":{"command":"r\u006d x"'
+raw 0 'not a call at all'
+
+# That pass is the hook's first command after it reads its input, and no function is defined before it, so a mistake
+# further down can't refuse the main session's commands.
+total=$((total + 1))
+before=$(sed -n '1,/^raw="\$(cat)"$/p' "$hook" | grep -cE '^[[:space:]]*(function[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(\)')
+next=$(sed -n '/^raw="\$(cat)"$/,$p' "$hook" | sed -n '2,$p' | grep -vE '^[[:space:]]*(#|$)' | head -1)
+if [ "$before" != 0 ] || [[ "$next" != *'\"agent_type\"'* ]] || [[ "$next" != *'|| exit 0' ]] ||
+    [[ "$next" == *investigator* ]]; then
+    echo "WRONG: the pass for a call with no agent_type isn't the first command after the input is read, before any function: $before function(s) before it, then: $next"
+    wrong=$((wrong + 1))
+fi
 
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

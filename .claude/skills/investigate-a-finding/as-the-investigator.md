@@ -4,7 +4,7 @@ What only the `investigator` agent (`.claude/agents/investigator.md`) does when 
 [`/investigate-a-finding`](SKILL.md) as a subagent, because only it has a shell and a hook that keeps it reading.
 A domain owner, with no shell, leaves these to the session, as the skill's *Run as a subagent* says.
 
-It runs in the main checkout, and a hook, `.claude/hooks/investigator-read-only.sh`, refuses every command of its
+It runs in the main checkout, and a hook, `.claude/hooks/read-only-agents.sh`, refuses every command of its
 that could change something there, so it reads, and downloads only into its scratchpad. A probe that runs code is
 named in its report, and the session that asked runs it.
 
