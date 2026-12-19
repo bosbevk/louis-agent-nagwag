@@ -29,7 +29,7 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
    written down (his answer of 5 December 2026).
 9. **Source of truth.** [Nagwag planning](https://github.com/bosbevk/louis-planning/tree/main/nagwag) holds plans and history.
-   For N2.2.1.2.4 read [exposure](https://github.com/bosbevk/louis-planning/issues/26) and its parent plan.
+   For N2.2.1.3 read [the other senses](https://github.com/bosbevk/louis-planning/issues/28) and its parent plan.
    Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
    Git holds [projects/](projects/README.md) (how each
    project works), [architecture/](architecture/README.md) (how the whole is laid out) and [adr/](adr/README.md)

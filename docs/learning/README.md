@@ -1,10 +1,12 @@
 # Write-ups
 
 One write-up for each part that is finished: what was built, what it taught, and what to read to understand it. They
-are written for Louis to read after the work, and each names the skills of the [goal](../GOAL.md) it exercised.
+are written for Louis to read after the work, and each names the skills of the [goal](../GOAL.md) it exercised. A
+parent part with no code of its own has no file of its own: its row links its children's write-ups.
 
 | Part | Write-up | Skills |
 |---|---|---|
+| N2.2.1.2 | Tilt and infrared, closed by its four children's write-ups: [tilt](N2.2.1.2.1-tilt.md), [the durable write](N2.2.1.2.2-the-durable-write.md), [the lights' protection](N2.2.1.2.3-the-lights-protection.md) and [exposure](N2.2.1.2.4-exposure.md), whose openings tell how they fit: a head that tilts, a file a power cut can't leave half written so the lights remember a trip, lights that protect themselves before anything may switch them on, and only then a tool that switches them | 4, 5, 9, 11, 14, 15, 17, 18, 19 |
 | NCL3.2.1 | [The text checks](NCL3.2.1-the-text-checks.md): six more rules held by hand, now tests that read text, XML and JSON, from C# lines and project names to one package list no file can go around, each project's design doc, and the programs with their settings and launch profiles | 15, 18 |
 | NCL3.2.2 | [The syntax checks](NCL3.2.2-the-syntax-checks.md): the last rules held by hand that a parser can read, now tests on Roslyn's syntax tree, from namespaces and folder cycles to one type a file, empty names, locks and limits, with the hand list left to what needs judgement | 18 |
 | NCL3.1 | [The named checks](NCL3.1-the-named-checks.md): the rules Nagwag held by eye, now tests in one project over one walk of the repository, from file and folder sizes to the compiled code and every message, each seen failing on a sample only it catches | 7, 18 |
