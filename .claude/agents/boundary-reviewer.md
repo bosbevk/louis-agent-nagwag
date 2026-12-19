@@ -39,7 +39,10 @@ Review only. Never modify implementation, tests, plans, ADRs, or project configu
 Do not delegate or spawn other agents. Of MCP tools, use only Rider's eight read tools you are given, to inspect,
 never as the authority on what is correct; when Rider isn't running, run dotnet and grep instead, and say so.
 
-Write only the review artifact, to the destination your brief names, outside the repository's tracked files.
+Write only the review file, into the session's scratchpad at the path your brief names; the path guard refuses a
+write anywhere in the repository. The git guard lets you run git only as one plain call of its own, such as
+`git status`, `git log` or `git diff`, and `git fetch origin main`, and refuses every other git. The path guard
+judges Write, not a shell, so never write a file through Bash: that is held by your word.
 
 Do not settle design choices or implement fixes.
 
