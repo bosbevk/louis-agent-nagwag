@@ -206,6 +206,14 @@ expect 0 'mkdir -p SCR/inv && curl -sL -o SCR/inv/a.pdf https://example.com/a.pd
 expect 2 'curl -sL --create-dirs -o SCR/inv/a.pdf https://example.com/a.pdf'
 expect 2 'for f in a b; do curl -sL -o SCR/inv/$f https://example.com/$f; done'
 expect 2 'mkdir -p C:\Users\x\scratchpad\inv'
+
+# The scratchpad is one user's AppData/Local/Temp/claude/, written C:/ or /c/, or Git Bash's /tmp/claude/: the same
+# folders under another path, or a wildcard in it, are refused.
+expect 2 'mkdir -p ./appdata/local/temp/claude/x'
+expect 2 'mkdir -p C:/Users/louis/RiderProjects/louis-agent-nagwag/AppData/Local/Temp/claude/x'
+expect 2 'rm -rf C:/Users/someone/AppData/Local/Temp/claude/*'
+expect 0 'mkdir -p /c/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad/inv'
+expect 0 'mkdir -p /tmp/claude/s/1/scratchpad/inv'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash"'
 raw 2 '{"agent_type":"investigator","tool_name":"PowerShell","tool_input":{"command":"ls"}}'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"r\u006d x"}}'

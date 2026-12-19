@@ -189,13 +189,16 @@ write software-engineer 2 "$unplaced" ""
 
 # Outside the repository, every agent with a row writes only in the session's scratchpad: a builder a throwaway file,
 # a reviewer its review file. Anywhere else is refused, the folder of another repository whose name starts the same
-# too, and Git Bash's /tmp/ can't be placed.
+# too, and so is a path that spells the scratchpad's folders anywhere but under one user's folder; Git Bash's /tmp/
+# can't be placed.
 for who in $builders; do
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/src/A.cs"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent-nagwag2/src/A.cs"
     write "$who" 0 "" "$scratch/notes.md"
     edit "$who" 0 "" "$scratch/notes.md"
     write "$who" 2 "$outside" "C:/Users/louis/Desktop/x.md"
+    write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
+    write "$who" 0 "" "$scratch/sub/dir/x.md"
 done
 for who in $reviewers; do
     write "$who" 0 "" "$scratch/review.md"
@@ -210,13 +213,16 @@ for who in $reviewers; do
     write "$who" 2 "$outside_scratch" "C:/Users/louis/RiderProjects/louis-agent/review.md"
     write "$who" 2 "$unplaced" "$scratch/../../../../../../../RiderProjects/x.md"
     write "$who" 2 "$unplaced" "C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/scratchpad/review.md"
+    write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
+    write "$who" 0 "" "$scratch/sub/dir/x.md"
 done
 for who in general-purpose investigator; do
     write "$who" 2 "$no_row" "$scratch/notes.md"
 done
 
 # Rider's four writing tools are judged like Write: reformat_file by each of its files, relative to Nagwag's root,
-# and the other three by their filePath, relative or whole. A rootFolder other than Nagwag's is refused.
+# and the other three by their filePath, relative or whole. A rootFolder other than Nagwag's, or Nagwag's without its
+# drive letter, is refused.
 rider() { expect "$1" "$2" "$3" "mcp__rider__$4" "$5"; }
 for tool in rename_refactoring safe_delete move_type_to_namespace; do
     rider software-engineer 0 "" "$tool" '{"filePath":"src/Nagwag.Storage/DurableWriter.cs","symbolName":"A","newName":"B"}'
@@ -231,6 +237,8 @@ for tool in rename_refactoring safe_delete move_type_to_namespace; do
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"src/A.cs\",\"rootFolder\":\"$(escape "$win")\"}"
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"src/A.cs\",\"rootFolder\":\"$repo/\"}"
     rider software-engineer 2 "$other_root" "$tool" '{"filePath":"src/A.cs","rootFolder":"C:/Users/louis/RiderProjects/louis-agent"}'
+    rider software-engineer 2 "$other_root" "$tool" '{"filePath":"src/A.cs","rootFolder":"/c/Users/louis/RiderProjects/louis-agent-nagwag"}'
+    rider software-engineer 2 "$other_root" "$tool" '{"filePath":"src/A.cs","rootFolder":"louis-agent-nagwag"}'
     rider software-engineer 2 "$unread" "$tool" '{"symbolName":"A","newName":"B"}'
     rider software-engineer 2 "$unread" "$tool" '{"filePath":7,"symbolName":"A"}'
     rider code-reviewer 2 "$(written_by software-engineer)" "$tool" '{"filePath":"src/A.cs","symbolName":"A"}'
@@ -246,6 +254,7 @@ rider mechanical-engineer 2 "$(written_by software-engineer)" reformat_file '{"f
 rider software-engineer 2 "$unplaced" reformat_file '{"files":["src/../../louis-agent/src/A.cs"]}'
 rider software-engineer 2 "$nobody" reformat_file '{"files":["src/A.cs","hardware/scripts/housing.py"]}'
 rider software-engineer 2 "$other_root" reformat_file '{"files":["src/A.cs"],"rootFolder":"C:/Users/louis/RiderProjects/louis-agent"}'
+rider software-engineer 2 "$other_root" reformat_file '{"files":["src/A.cs"],"rootFolder":"/c/Users/louis/RiderProjects/louis-agent-nagwag"}'
 rider software-engineer 2 "$unread" reformat_file '{"rootFolder":"C:/Users/louis/RiderProjects/louis-agent-nagwag"}'
 rider software-engineer 2 "$unread" reformat_file '{"files":"src/A.cs"}'
 rider software-engineer 2 "$unread" reformat_file '{"files":["src/A.cs" "tests/B.cs"]}'

@@ -118,12 +118,13 @@ done
 [ -z "$quote" ] || refuse "a command with an open quote"
 flush
 
+# Whether a path is in a session's scratchpad: under one user's AppData/Local/Temp/claude/, written C:/ or as Git
+# Bash's /c/, or under Git Bash's /tmp/claude/, the same folder. A .., a $, a ~ or a wildcard could reach past it.
 in_scratchpad() {
     local p="${1//\\//}"
     p="${p,,}"
-    case "$p" in *..* | *'$'* | *'~'*) return 1 ;; esac
-    case "$p" in */appdata/local/temp/claude/* | /tmp/claude/*) return 0 ;; esac
-    return 1
+    case "$p" in *..* | *'$'* | *'~'* | *'*'* | *'?'* | *'['*) return 1 ;; esac
+    [[ "$p" =~ ^(/[a-z]|[a-z]:)/users/[^/]+/appdata/local/temp/claude/[^/]+ ]] || [[ "$p" =~ ^/tmp/claude/[^/]+ ]]
 }
 
 check_git() {

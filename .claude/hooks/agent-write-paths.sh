@@ -19,7 +19,8 @@
 # ending in a dot or a space, a wildcard, a whole path's // start, or a path that isn't whole. Write, Edit and
 # NotebookEdit always carry a whole path. Rider's tools take one relative to the solution's root, Nagwag's, or a whole
 # one: reformat_file a list of them, files, and the other three one, filePath.
-# A rootFolder other than Nagwag's is refused, since it would place every relative path in another solution.
+# A rootFolder other than Nagwag's, or Nagwag's without its drive letter, is refused, since it would place every
+# relative path elsewhere.
 #
 # What it can't see: rename_refactoring, safe_delete and move_type_to_namespace change every file that uses the symbol,
 # not only the one they name, and this hook judges only the file named. A write through Bash or PowerShell gets past
@@ -157,13 +158,11 @@ spell() {
 spell "$CLAUDE_PROJECT_DIR"
 project="${spelled%/}"
 
-# Whether a path outside the repository is in a session's scratchpad, as the read-only guard reads it, less its
-# /tmp/claude, which a path with a drive letter never spells.
+# Whether a path outside the repository is in a session's scratchpad: under one user's AppData/Local/Temp/claude/,
+# the user one path part, as the read-only guard reads it, less its /tmp/claude, which a path with a drive letter
+# never spells. The path is already spelled, and its parts already checked for ., .. and wildcards.
 in_scratchpad() {
-    case "$1" in
-        /?/users/*/appdata/local/temp/claude/?*) return 0 ;;
-    esac
-    return 1
+    [[ "$1" =~ ^/[a-z]/users/[^/]+/appdata/local/temp/claude/[^/]+ ]]
 }
 
 # Who writes rel, a path inside the repository: the agents of the longest entry that holds it, into owners, empty
@@ -235,6 +234,7 @@ if [[ "$raw" =~ \"rootFolder\"[[:space:]]*: ]] && [ "$tool" != "${tool#mcp__ride
     rest="${raw#*\"rootFolder\"}"
     rest="${rest#*\"}"
     read_string
+    [[ "${value//\\//}" =~ ^[A-Za-z]:/ ]] || refuse "the root folder '$value' isn't Nagwag's, as it isn't written with its drive letter"
     spell "$value"
     root="$spelled"
     while [ ${#root} -gt 1 ] && [ "${root: -1}" = / ]; do root="${root%/}"; done
