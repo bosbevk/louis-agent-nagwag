@@ -17,15 +17,15 @@
 #
 # A command spells git when, with the exact names in not_git removed, its text in lower case still holds g, i and t
 # with only quotes or backslashes between them, or holds $'. So headless-git.exe commit, which runs git, spells it. A
-# command that spells no git, such as dotnet test, passes, unless one of its programs is named by a variable, such as
-# $a$b status, which could run git without spelling it; every command is read for that first.
+# command that spells no git, such as dotnet test, passes before it is read at all, even one whose program is named by
+# a variable, such as $a$b status: that is a name built while the command runs, one of the limits below.
 #
 # Two exceptions join git's reading forms, each only as the whole command with nothing in front. The reviewers in
 # fetchers may run exactly git fetch origin main, which moves only origin/main. The plan reviewer may run exactly
 # git checkout --detach and a commit of 7 to 40 hex characters. The plan reviewer's two pass only when the hook's cwd
-# isn't $CLAUDE_PROJECT_DIR, the two compared as Git Bash spells a path, since it works in a worktree of its own and
-# must never move the main checkout; its git -C is refused. A PowerShell command that names git is refused, since git
-# is read from Bash, where this hook can parse it.
+# is inside $CLAUDE_PROJECT_DIR/.claude/worktrees/<name>, where Claude Code makes its worktree, the two compared as Git
+# Bash spells a path, since it must never move the main checkout or any other; its git -C is refused. A PowerShell
+# command that names git is refused, since git is read from Bash, where this hook can parse it.
 #
 # It stops an honest slip, not a command built to hide git: a script file the agent wrote, a program that runs git
 # itself, a program's name built while the command runs, text decoded and piped into a shell, and a setting made in an
@@ -62,11 +62,6 @@ refuse() {
 
 refuse_alone() {
     echo "Refused: the $agent runs git only as one plain git call (.claude/hooks/agent-git-read-only.sh), and $1 isn't one: run git as a command of its own, with nothing after it and nothing in front but MSYS_NO_PATHCONV, LC_ALL or LANG, and anything else in a call of its own." >&2
-    exit 2
-}
-
-refuse_variable() {
-    echo "Refused: the $agent names its programs (.claude/hooks/agent-git-read-only.sh), and $1 is a program named by a variable, which could run git without spelling it. Name the program itself." >&2
     exit 2
 }
 
@@ -237,52 +232,6 @@ check_listing() {
     return 0
 }
 
-# One part of a command: past its settings and the shell's keywords, its program must not be named by a variable, and
-# a bash -c's or an eval's words are read again as commands of their own.
-check_program() {
-    local -a w=("$@")
-    local k
-    while [ ${#w[@]} -gt 0 ]; do
-        case "${w[0]}" in
-            if | then | else | elif | do | while | until | '!' | '{' | '}' | time) w=("${w[@]:1}") ;;
-            *) if [[ "${w[0]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then w=("${w[@]:1}"); else break; fi ;;
-        esac
-    done
-    [ ${#w[@]} -gt 0 ] || return 0
-    [[ "${w[0]}" != *'$'* ]] || refuse_variable "${w[0]}"
-    name_of "${w[0]}"
-    case "$name" in
-        bash | sh | zsh | dash)
-            for ((k = 1; k + 1 < ${#w[@]}; k++)); do
-                if [[ "${w[k]}" =~ ^-[a-z]*c[a-z]*$ ]]; then queue+=("${w[k + 1]}"); fi
-            done ;;
-        eval) queue+=("${w[*]:1}") ;;
-    esac
-    return 0
-}
-
-# Every program in the command, read for one named by a variable, whether or not the command spells git.
-queue=("$command")
-for ((q = 0; q < ${#queue[@]}; q++)); do
-    tokenize "${queue[q]}"
-    segment=()
-    for ((t = 0; t < ${#tokens[@]}; t++)); do
-        tok="${tokens[t]}"
-        if [ "${kinds[t]}" = w ]; then
-            # A lone digit before a redirection is the stream it redirects, not a word of the command.
-            if [[ "$tok" =~ ^[0-9]$ && "${kinds[t+1]:-}" = o && "${tokens[t+1]}" == *'>'* ]]; then continue; fi
-            segment+=("$tok")
-        elif [[ "$tok" == *'>'* || "$tok" == *'<'* ]]; then
-            # A redirection's target is a file, not a word of the command.
-            if [ "${kinds[t+1]:-}" = w ]; then t=$((t + 1)); fi
-        else
-            check_program "${segment[@]}"
-            segment=()
-        fi
-    done
-    check_program "${segment[@]}"
-done
-
 # A command that can't spell git, even split by quotes or backslashes, once the names that aren't git are gone, passes.
 text="${command,,}"
 for n in $not_git; do text="${text//"$n"/}"; done
@@ -313,10 +262,11 @@ git_bash_path() {
     path="${p,,}"
 }
 
-# Whether the hook's cwd is a folder other than $CLAUDE_PROJECT_DIR. A cwd or a project folder missing, a path that
-# isn't whole, or one with a . or .. part can't be told apart from the project folder, so it counts as that folder.
+# Whether the hook's cwd is inside a worktree of the agent's own, a folder in $CLAUDE_PROJECT_DIR/.claude/worktrees/,
+# where Claude Code makes it. A cwd or a project folder missing, a path that isn't whole, or one with a . or .. part
+# can't be placed, so it counts as outside.
 cwd_key='"cwd"[[:space:]]*:[[:space:]]*"(([^"\\]|\\[\\/])*)"'
-outside_project() {
+in_own_worktree() {
     [[ "$raw" =~ $cwd_key ]] || return 1
     local here="${BASH_REMATCH[1]}" project
     here="${here//\\\\//}"
@@ -326,7 +276,8 @@ outside_project() {
     git_bash_path "$CLAUDE_PROJECT_DIR"; project="$path"
     [[ "$here" == /* && "$project" == /* ]] || return 1
     case "$here/" in */./* | */../*) return 1 ;; esac
-    [ "$here" != "$project" ]
+    case "$here/" in "$project"/.claude/worktrees/?*/*) return 0 ;; esac
+    return 1
 }
 
 # The two exceptions, each only as the whole command.
@@ -340,12 +291,12 @@ if [ ${#args[@]} -eq 3 ] && [ "${args[0]}" = checkout ] && [ "${args[1]}" = --de
 fi
 if [ "$form" = fetch ] && [[ "$agent" =~ ^(${fetchers// /|})$ ]]; then
     [ $settings -eq 0 ] || refuse_alone "git fetch origin main with a setting in front of it"
-    [ "$agent" != plan-reviewer ] || outside_project || refuse "git fetch origin main in the main checkout"
+    [ "$agent" != plan-reviewer ] || in_own_worktree || refuse "git fetch origin main outside its own worktree"
     exit 0
 fi
 if [ "$form" = checkout ] && [ "$agent" = plan-reviewer ]; then
     [ $settings -eq 0 ] || refuse_alone "git checkout --detach with a setting in front of it"
-    outside_project || refuse "git checkout --detach in the main checkout"
+    in_own_worktree || refuse "git checkout --detach outside its own worktree"
     exit 0
 fi
 

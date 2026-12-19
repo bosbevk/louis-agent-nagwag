@@ -55,8 +55,8 @@ judge() {
 # A refusal's reason.
 written_by() { printf 'is written by the %s' "$1"; }
 nobody="is in no folder any agent may write"
-outside="is outside the repository"
-outside_scratch="is outside the session's scratchpad"
+outside="is outside the repository and the session's scratchpad"
+outside_scratch="$outside"
 unplaced="a path this check can't place"
 unread="names no path this check can read"
 no_row="it has no folder of its own"
@@ -150,14 +150,15 @@ edit mechanical-engineer 2 "$(written_by electronics-engineer)" "$repo/hardware/
 edit electronics-engineer 2 "$(written_by mechanical-engineer)" "$repo/hardware/eye/parts.md"
 edit code-reviewer 2 "$(written_by software-engineer)" "$repo/src/Nagwag.Storage/DurableWriter.cs"
 
-# A path spelt with back slashes, Git Bash's /c, or in another case is the same path.
+# A path spelt with back slashes or in another case is the same path. Git Bash's /c/ is refused, for its owner too,
+# as a name Claude Code's tools may resolve another way.
 win='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 write software-engineer 0 "" "$win\\src\\Nagwag.Storage\\DurableWriter.cs"
 write mechanical-engineer 2 "$(written_by software-engineer)" "$win\\src\\Nagwag.Storage\\DurableWriter.cs"
 write technical-writer 2 "$(written_by software-engineer)" "$win\\docs\\projects\\Nagwag.Storage.md"
 write technical-writer 0 "" "$win\\docs\\adr\\0020.md"
-write software-engineer 0 "" "/c/Users/louis/RiderProjects/louis-agent-nagwag/src/A.cs"
-write technical-writer 2 "$(written_by software-engineer)" "/c/Users/louis/RiderProjects/louis-agent-nagwag/docs/projects/x.md"
+write software-engineer 2 "$unplaced" "/c/Users/louis/RiderProjects/louis-agent-nagwag/src/A.cs"
+write technical-writer 2 "$unplaced" "/c/Users/louis/RiderProjects/louis-agent-nagwag/docs/projects/x.md"
 write software-engineer 0 "" "C:/USERS/LOUIS/RIDERPROJECTS/LOUIS-AGENT-NAGWAG/SRC/A.cs"
 write technical-writer 2 "$(written_by software-engineer)" "$repo/DOCS/Projects/x.md"
 write mechanical-engineer 2 "$(written_by electronics-engineer)" "$repo/hardware/Eye/Electronics/x.kicad_pcb"
@@ -181,21 +182,25 @@ write software-engineer 2 "$unplaced" "$repo/src/A.cs:hidden"
 write software-engineer 2 "$unplaced" "$repo/src/A*.cs"
 write software-engineer 2 "$unplaced" "src/A.cs"
 write software-engineer 2 "$unplaced" "C:src/A.cs"
+write technical-writer 2 "$unplaced" "C:docs/x.md"
 write software-engineer 2 "$unplaced" "\\\\?\\C:\\Users\\louis\\RiderProjects\\louis-agent-nagwag\\src\\A.cs"
 write software-engineer 2 "$unplaced" "//server/share/louis-agent-nagwag/src/A.cs"
 write software-engineer 2 "$unplaced" ""
 
-# A path outside the repository is refused for the builders, the folder of another repository whose name starts the
-# same too; the two reviewers write only in the session's scratchpad.
+# Outside the repository, every agent with a row writes only in the session's scratchpad: a builder a throwaway file,
+# a reviewer its review file. Anywhere else is refused, the folder of another repository whose name starts the same
+# too, and Git Bash's /tmp/ can't be placed.
 for who in $builders; do
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/src/A.cs"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent-nagwag2/src/A.cs"
-    write "$who" 2 "$outside" "$scratch/notes.md"
+    write "$who" 0 "" "$scratch/notes.md"
+    edit "$who" 0 "" "$scratch/notes.md"
+    write "$who" 2 "$outside" "C:/Users/louis/Desktop/x.md"
 done
 for who in $reviewers; do
     write "$who" 0 "" "$scratch/review.md"
     write "$who" 0 "" "C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad\\review.md"
-    write "$who" 0 "" "/tmp/claude/s/1/scratchpad/review.md"
+    write "$who" 2 "$unplaced" "/tmp/claude/s/1/scratchpad/review.md"
     edit "$who" 0 "" "$scratch/review.md"
     write "$who" 2 "$nobody" "$repo/ncl6-probe.tmp"
     write "$who" 2 "$nobody" "$repo/appdata/local/temp/claude/review.md"
@@ -221,6 +226,7 @@ for tool in rename_refactoring safe_delete move_type_to_namespace; do
     rider software-engineer 2 "$(written_by technical-writer)" "$tool" '{"filePath":"docs/adr/0020.md","symbolName":"A"}'
     rider mechanical-engineer 2 "$(written_by software-engineer)" "$tool" '{"filePath":"src/A.cs","symbolName":"A"}'
     rider software-engineer 2 "$unplaced" "$tool" '{"filePath":"../louis-agent/src/A.cs","symbolName":"A"}'
+    rider software-engineer 2 "$unplaced" "$tool" '{"filePath":"/c/Users/louis/RiderProjects/louis-agent-nagwag/src/A.cs"}'
     rider software-engineer 2 "$outside" "$tool" '{"filePath":"C:/Users/louis/RiderProjects/louis-agent/src/A.cs","symbolName":"A"}'
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"src/A.cs\",\"rootFolder\":\"$(escape "$win")\"}"
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"src/A.cs\",\"rootFolder\":\"$repo/\"}"
@@ -246,11 +252,11 @@ rider software-engineer 2 "$unread" reformat_file '{"files":["src/A.cs" "tests/B
 rider software-engineer 2 "$unread" reformat_file '{"files":["src/A.cs",'
 rider general-purpose 2 "$no_row" reformat_file '{"files":["src/A.cs"]}'
 
-# NotebookEdit, which settings.json's matcher also sends here, is judged by its notebook_path.
+# NotebookEdit, which settings.json's anchored matcher names beside Write and Edit, is judged by its notebook_path.
 expect technical-writer 0 "" NotebookEdit "{\"notebook_path\":\"$repo/docs/x.ipynb\",\"new_source\":\"x\"}"
 expect software-engineer 2 "$(written_by technical-writer)" NotebookEdit "{\"notebook_path\":\"$repo/docs/x.ipynb\",\"new_source\":\"x\"}"
 
-# A tool that writes no file, which the matcher's Write also catches, passes.
+# A tool that writes no file, which the anchored matcher never sends, passes should one ever arrive.
 for who in software-engineer general-purpose code-reviewer; do
     expect "$who" 0 "" TodoWrite '{"todos":[{"content":"x","status":"pending"}]}'
 done

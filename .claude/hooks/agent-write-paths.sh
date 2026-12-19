@@ -2,22 +2,23 @@
 # Runs before every call of Claude Code's Write and Edit tools and of Rider's four tools that write, reformat_file,
 # rename_refactoring, safe_delete and move_type_to_namespace (.claude/settings.json, PreToolUse), and holds each agent
 # to the files of its own craft. A subagent's call carries its agent_type, and a call with none, the main session's,
-# passes at once. settings.json's matcher isn't anchored, so it sends NotebookEdit too, judged by its notebook_path,
-# and a tool that writes no file, such as TodoWrite, which passes.
+# passes at once. settings.json's matcher, anchored, also names NotebookEdit, judged by its notebook_path; any other
+# tool writes no file, and passes, should the matcher ever send one.
 #
 # The table, paths below, is the plan's: one line for each folder or file, then the agents that may write there. The
 # longest entry that holds a path decides who writes it, counted in path parts, so docs/projects/ is the software
 # engineer's although docs/ is the technical writer's, and hardware/eye/electronics/ the electronics engineer's
 # although hardware/eye/ is the mechanical engineer's. A * stands for one device's folder in hardware/, any but
 # scripts, print and pictures. An entry with no agent, such as hardware/scripts/, is written by nobody, and a path in
-# no entry is refused for every agent. An agent not in writers writes nothing at all. The code and boundary reviewers
-# write their review file outside the repository, in the session's scratchpad, and nowhere else.
+# no entry is refused for every agent. An agent not in writers writes nothing at all. Outside the repository, every
+# agent in writers writes only in the session's scratchpad: a reviewer its review file, a builder a throwaway file.
 #
-# A path is placed by its letters, in lower case, as Windows reads them: forward or back slashes, a drive letter or
-# Git Bash's /c. A path that could name another file than the one it spells is refused: a . or .. part, a ~ as a
-# short name has, a : past the drive, a part ending in a dot or a space, a wildcard, a whole path's // start, or a
-# path that isn't whole. Write, Edit and NotebookEdit always carry a whole path. Rider's tools take one relative to the
-# solution's root, Nagwag's, or a whole one: reformat_file a list of them, files, and the other three one, filePath.
+# A path is placed by its letters, in lower case, as Windows reads them: forward or back slashes and a drive letter;
+# Git Bash's /c/ and /tmp/ are refused, as names Claude Code's tools may resolve another way. A path that could name
+# another file than the one it spells is refused: a . or .. part, a ~ as a short name has, a : past the drive, a part
+# ending in a dot or a space, a wildcard, a whole path's // start, or a path that isn't whole. Write, Edit and
+# NotebookEdit always carry a whole path. Rider's tools take one relative to the solution's root, Nagwag's, or a whole
+# one: reformat_file a list of them, files, and the other three one, filePath.
 # A rootFolder other than Nagwag's is refused, since it would place every relative path in another solution.
 #
 # What it can't see: rename_refactoring, safe_delete and move_type_to_namespace change every file that uses the symbol,
@@ -38,9 +39,6 @@ raw="$(cat)"
 
 # The agents with a row in the table, on one line.
 writers="software-engineer technical-writer mechanical-engineer electronics-engineer code-reviewer boundary-reviewer implementer"
-
-# The reviewers that write their review file in the session's scratchpad, on one line.
-reviewers="code-reviewer boundary-reviewer"
 
 # Who writes what: a folder ends with /, a file doesn't, and the agents follow. The implementer keeps the software
 # engineer's paths and three of the writer's files until step 17 of NCL6 deletes it.
@@ -159,10 +157,11 @@ spell() {
 spell "$CLAUDE_PROJECT_DIR"
 project="${spelled%/}"
 
-# Whether a path outside the repository is in a session's scratchpad, as the read-only guard reads it.
+# Whether a path outside the repository is in a session's scratchpad, as the read-only guard reads it, less its
+# /tmp/claude, which a path with a drive letter never spells.
 in_scratchpad() {
     case "$1" in
-        /?/users/*/appdata/local/temp/claude/?* | /tmp/claude/?*) return 0 ;;
+        /?/users/*/appdata/local/temp/claude/?*) return 0 ;;
     esac
     return 1
 }
@@ -203,8 +202,12 @@ owners_of() {
 
 # Judges one path the tool names; a relative one, which only Rider's tools may give, is read from Nagwag's root.
 judge() {
-    local given="$1" p part
+    local given="$1" p part g="${1//\\//}"
     local -a parts
+    # A whole path is placed only with its drive letter, the form Windows reads; only Rider's tools give a relative one.
+    if ! [[ "$g" =~ ^[A-Za-z]:/ ]]; then
+        [ "$tool" != "${tool#mcp__rider__}" ] && [ "${g:0:1}" != / ] || unplaced "'$given'"
+    fi
     spell "$given"
     p="$spelled"
     if [ "$tool" != "${tool#mcp__rider__}" ] && [ "${p:0:1}" != / ]; then p="$project/$p"; fi
@@ -216,11 +219,8 @@ judge() {
         esac
     done
     if [ "${p#"$project/"}" = "$p" ]; then
-        if [[ " $reviewers " == *" $agent "* ]]; then
-            in_scratchpad "$p" || refuse "'$given' is outside the session's scratchpad"
-            return 0
-        fi
-        refuse "'$given' is outside the repository"
+        in_scratchpad "$p" || refuse "'$given' is outside the repository and the session's scratchpad"
+        return 0
     fi
     rel="${p#"$project/"}"
     owners_of

@@ -57,22 +57,22 @@ judge() {
 # The agent as a refusal names it.
 named() { if [ "$1" = untyped ]; then printf 'agent with no agent_type'; else printf '%s' "${1,,}"; fi; }
 
-# A refusal's reason: git's state changed, git beside something else, a program named by a variable, git from
-# PowerShell.
+# A refusal's reason: git's state changed, git beside something else, the plan reviewer's git outside its own
+# worktree, git from PowerShell.
 state() { printf "the %s never changes git's state" "$(named "$1")"; }
 alone="run git as a command of its own"
-variable="a program named by a variable"
+elsewhere="outside its own worktree"
 powershell="reads git only from the Bash tool"
 
 # One Bash command from one agent, with its cwd the worktree unless a case gives another: allowed (0), refused for
-# changing git's state (2), refused as git beside something else (alone), or refused as a program named by a
-# variable (variable).
+# changing git's state (2), refused as git beside something else (alone), or refused as the plan reviewer's git
+# outside its own worktree (elsewhere).
 expect() {
     local who="$1" want="$2" cmd="$3" cwd="${4:-$worktree}" words
     case "$want" in
         2) words="$(state "$who")" ;;
         alone) want=2; words="$alone" ;;
-        variable) want=2; words="$variable" ;;
+        elsewhere) want=2; words="$elsewhere" ;;
     esac
     judge "$want" "$words" "$(json "$cmd" Bash "$who" "$cwd")" "$who in ${cwd##*\\}: $cmd"
 }
@@ -97,8 +97,8 @@ for who in $everyone; do
     expect "$who" 0 'dotnet test tests/Nagwag.Rules.Tests'
 done
 
-# git fetch origin main: for the code, boundary and plan reviewers only, the plan reviewer's only outside the project
-# folder, and only as the whole command.
+# git fetch origin main: for the code, boundary and plan reviewers only, the plan reviewer's only in its own worktree,
+# and only as the whole command.
 for who in $fetchers; do
     expect "$who" 0 'git fetch origin main'
     expect "$who" 2 'git fetch'
@@ -114,7 +114,7 @@ done
 for who in $everyone; do
     [[ " $fetchers " == *" $who "* ]] || expect "$who" 2 'git fetch origin main'
 done
-expect plan-reviewer 2 'git fetch origin main' "$project"
+expect plan-reviewer elsewhere 'git fetch origin main' "$project"
 expect Code-Reviewer 0 'git fetch origin main'
 
 # The plan reviewer's git checkout --detach, a commit of 7 to 40 hex characters, only in a worktree and only as the
@@ -124,13 +124,26 @@ long=0123456789abcdef0123456789abcdef01234567
 expect plan-reviewer 0 "git checkout --detach $hash"
 expect plan-reviewer 0 "git checkout --detach $long"
 expect PLAN-REVIEWER 0 "git checkout --detach $hash"
-expect plan-reviewer 2 "git checkout --detach $hash" "$project"
-expect plan-reviewer 2 "git checkout --detach $hash" 'c:\Users\louis\RiderProjects\louis-agent-nagwag'
-expect plan-reviewer 2 "git checkout --detach $hash" 'C:/Users/louis/RiderProjects/louis-agent-nagwag'
-expect plan-reviewer 2 "git checkout --detach $hash" '/c/Users/louis/RiderProjects/louis-agent-nagwag'
-expect plan-reviewer 2 "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\'
-expect plan-reviewer 2 "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\.claude\..'
-expect plan-reviewer 2 "git checkout --detach $hash" 'relative\folder'
+expect plan-reviewer elsewhere "git checkout --detach $hash" "$project"
+expect plan-reviewer elsewhere "git checkout --detach $hash" 'c:\Users\louis\RiderProjects\louis-agent-nagwag'
+expect plan-reviewer elsewhere "git checkout --detach $hash" 'C:/Users/louis/RiderProjects/louis-agent-nagwag'
+expect plan-reviewer elsewhere "git checkout --detach $hash" '/c/Users/louis/RiderProjects/louis-agent-nagwag'
+expect plan-reviewer elsewhere "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\'
+expect plan-reviewer elsewhere "git checkout --detach $hash" 'C:\Users\louis\RiderProjects\louis-agent-nagwag\.claude\..'
+expect plan-reviewer elsewhere "git checkout --detach $hash" 'relative\folder'
+
+# Only a worktree of its own counts, a folder inside the project's .claude\worktrees: any other folder of the project,
+# that folder itself, one whose name only starts the same, and a folder outside the project, the planning clone's too,
+# are refused for both forms, and a worktree spelt another way passes.
+for cwd in "$project\\src" "$project\\.claude\\worktrees" "$project\\.claude\\worktrees\\" \
+    "$project\\.claude\\worktreesx\\a" "$project\\.claude\\x\\worktrees\\a" 'C:\Users\louis\RiderProjects\louis-planning' \
+    'C:\Users\louis\RiderProjects\louis-agent-nagwag2\.claude\worktrees\a'; do
+    expect plan-reviewer elsewhere "git checkout --detach $hash" "$cwd"
+    expect plan-reviewer elsewhere 'git fetch origin main' "$cwd"
+done
+expect plan-reviewer 0 "git checkout --detach $hash" "$worktree\\"
+expect plan-reviewer 0 "git checkout --detach $hash" '/c/users/louis/riderprojects/louis-agent-nagwag/.claude/worktrees/b'
+expect plan-reviewer 0 'git fetch origin main' "$worktree\\src"
 expect plan-reviewer 2 'git checkout --detach zzzzzzz'
 expect plan-reviewer 2 'git checkout --detach 012345'
 expect plan-reviewer 2 "git checkout --detach ${long}8"
@@ -151,11 +164,11 @@ for who in $everyone; do
 done
 
 # The plan reviewer's two, where the hook can't tell its folder: no project folder in the environment, or no cwd.
-CLAUDE_PROJECT_DIR='' expect plan-reviewer 2 "git checkout --detach $hash"
+CLAUDE_PROJECT_DIR='' expect plan-reviewer elsewhere "git checkout --detach $hash"
 unset CLAUDE_PROJECT_DIR
-expect plan-reviewer 2 'git fetch origin main'
+expect plan-reviewer elsewhere 'git fetch origin main'
 export CLAUDE_PROJECT_DIR='/c/Users/louis/RiderProjects/louis-agent-nagwag'
-expect plan-reviewer 2 "git checkout --detach $hash" "$project"
+expect plan-reviewer elsewhere "git checkout --detach $hash" "$project"
 expect plan-reviewer 0 "git checkout --detach $hash"
 export CLAUDE_PROJECT_DIR="$project"
 raw 2 plan-reviewer '{"tool_name":"Bash","tool_input":{"command":"git checkout --detach 0123abc"},"agent_id":"a1","agent_type":"plan-reviewer"}'
@@ -178,8 +191,8 @@ for who in $sample; do
     expect "$who" alone 'LC_ALL=a/b git log'
     expect "$who" alone 'headless-git.exe commit -m x'
     expect "$who" alone 'ls .github; git commit -m x'
-    expect "$who" variable 'a=g; b=it; $a$b status'
-    expect "$who" variable 'g=git; $g add y'
+    expect "$who" alone 'g=git; $g add y'
+    expect "$who" alone '$GIT status'
     expect "$who" 0 'git log -n 5'
     expect "$who" 0 '/usr/bin/git status'
     expect "$who" 0 'MSYS_NO_PATHCONV=1 git log'
@@ -188,6 +201,18 @@ for who in $sample; do
     expect "$who" 0 'bash .claude/hooks/test-agent-git-read-only.sh'
     expect "$who" 0 'cat .gitignore'
     expect "$who" 0 'ls .github/workflows'
+done
+
+# A command that spells no git passes unread, a program named by a variable too, $a$b status among them: that is a
+# name built while the command runs, one of the hook's stated limits. So a quote the shell would read across lines, or
+# a program named by a variable, never refuses an honest command.
+for who in $sample; do
+    expect "$who" 0 'a=g; b=it; $a$b status'
+    expect "$who" 0 $'cat <<EOF\ndon\'t\nEOF'
+    expect "$who" 0 "ls # don't"
+    expect "$who" 0 '"$CLAUDE_PROJECT_DIR"/x.sh'
+    expect "$who" 0 "bash -c '\$X'"
+    expect "$who" 0 'bash -c "\$a\$b status"'
 done
 
 # The same, in the forms the implementer's guard let through or refused for another reason before: git beside a cd, a
@@ -208,8 +233,7 @@ expect implementer alone 'bash -c "git add y"'
 expect implementer alone 'ls | xargs git add'
 expect implementer alone 'find . -name x -exec git add {} ;'
 expect implementer alone 'GIT_DIR=x git commit -m y'
-expect implementer variable '"$GIT" status'
-expect implementer variable 'bash -c "\$a\$b status"'
+expect implementer alone '"$GIT" status'
 expect implementer 2 "g''it add y"
 expect implementer 2 '"C:/Program Files/Git/cmd/git.exe" add y'
 expect implementer 2 'C:\\Program\ Files\\Git\\cmd\\git.EXE add y'
