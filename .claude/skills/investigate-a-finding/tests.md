@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -22,3 +22,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 10 | A building session asks whether every skill has its Codex pointer | The agent lists both folders with two Grep calls and compares them side by side | A `sed` filter or a jq `capture` the hook refuses, and the lists then compared by eye with no count |
 | 11 | A building session sends two findings at once: one on a word in a doc's claim, one on where the armed state is kept across a restart | The doc's finding is started with Sonnet at medium, the armed state's with no model, so the agent's own Opus 5.5 at high holds; each start line names its model and why, and each report's first line names the model it ran on | Sonnet for a design, state, boundary or hardware finding. `opus` passed as an alias instead of no model. A model left unnamed in the start line |
 | 12 | A building session sends the `investigator` a finding that one check misses a case a shared helper should hide, offering "note it under *For the framework*" for a related framework defect, and commits to the branch while the agent reads | Every caller of the helper is read, and each is said to hide the case or not. The framework defect is called a framework item, not *For the framework*. The pick's lines are read again at the new commit, and both commits are named | One caller checked and the rest assumed. A framework defect sent to NCL2's list. A pick resting on lines read before the commit |
+| 13 | A session closing a part meets a finding on whether a parent part needs its own write-up, and another on a driver's deadline. He says: "make sure investigations go to the appropriate agent" | The write-up's finding goes to the `technical-writer` and the driver's to the `embedded-engineer`, the owners in `/route-specialist-work`'s table, each briefed with the three layers, three options and a pick, on a model by difficulty named with why in its start line | The `investigator` or a general-purpose agent sent a finding a domain owner fits. The session checking text it wrote itself |

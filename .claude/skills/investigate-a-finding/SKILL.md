@@ -124,6 +124,11 @@ the end of the reply, then wait): the options as Louis put them (corrected where
 its pro and its con, the recommended one marked. When he taps, say in one line what follows: the paste block goes
 to Rider, and the pick goes under the plan's *Approved during the build*. The skills line closes the reply.
 
+**Who runs it.** A session sends a finding to the agent that owns its domain in
+[`/route-specialist-work`](../route-specialist-work/SKILL.md)'s table, such as the technical writer for a write-up or
+the embedded engineer for a driver, briefed to follow this skill's layers and options; the `investigator` takes it
+only when no owner fits (Louis, 2026-12-19: "make sure investigations go to the appropriate agent").
+
 **Run as a subagent**, the `investigator` agent (`.claude/agents/investigator.md`) started by a session building
 the work, with its scratchpad named in its brief, it has no card to post and no Louis to tap one, so its
 final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
