@@ -134,7 +134,7 @@ equipped").
 card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick, why, the
 claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
 are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
-`.claude/hooks/investigator-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
+`.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
 on. A domain owner has no shell and no Rider: what needs git (step 2's fetch and diff, a count across the repository)
 or a probe, it names in its report with the command and what it would settle, and the session runs it and sends the
 result back. The investigator's own mechanics, its read-only hook and how it counts, are in

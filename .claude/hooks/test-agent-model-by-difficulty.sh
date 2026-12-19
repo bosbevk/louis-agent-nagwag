@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# The cases of investigator-model-by-difficulty.sh: each start of an agent through the Agent tool, and whether the hook
-# must let it run (0) or refuse it (2). A refusal must also give the hook's own words, the agent it names, the two
-# pairs that agent may start on, the word on Fable and the reason it names, so a start refused for another reason, such
-# as the hook failing, doesn't pass as one. Run it from Git Bash, from anywhere:
-# bash .claude/hooks/test-investigator-model-by-difficulty.sh
+# The cases of agent-model-by-difficulty.sh: each start of an agent through the Agent tool, and whether the hook must
+# let it run (0) or refuse it (2). A refusal must also give the hook's own words, the agent it names, the pairs that
+# agent may start on, the word on Fable and the reason it names, so a start refused for another reason, such as the
+# hook failing, doesn't pass as one. Run it from Git Bash, from anywhere:
+# bash .claude/hooks/test-agent-model-by-difficulty.sh
 # It prints every case that answers wrongly and ends with code 1 if there is one.
 
-hook="$(cd "$(dirname "$0")" && pwd)/investigator-model-by-difficulty.sh"
+hook="$(cd "$(dirname "$0")" && pwd)/agent-model-by-difficulty.sh"
 wrong=0
 total=0
 
 pairs_words='Give it no model and no effort, for its own Opus 5.5 at high, or model "sonnet" with effort "medium".'
 owner_pairs_words='Give it model "opus" with effort "high", or model "sonnet" with effort "medium", since its own file pins neither.'
+reviewer_pairs_words='Give it no model and no effort, for its own Opus 5.5 at high.'
 fable_words="Fable runs only on Louis's word, and Louis starts it himself."
 
-# The domain owners of route-specialist-work's table, whose own files pin no model and no effort.
+# The domain owners of route-specialist-work's table, the four builders among them, whose own files pin no model and
+# no effort.
 owners="product-manager systems-architect software-architect software-engineer ai-engineer test-engineer
 technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer"
+
+# The five reviewers, whose own files pin Opus 5.5 at high.
+reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
 
 # A start as Claude Code hands it over: the session's own effort at the top, then the Agent tool's input. A field
 # given as - is left out.
@@ -28,14 +33,16 @@ start() {
     printf '{"session_id":"t","cwd":"C:/x","permission_mode":"default","hook_event_name":"PreToolUse","effort":{"level":"high"},"tool_name":"Agent","tool_input":{%s"description":"a case","prompt":"Investigate the finding."},"tool_use_id":"toolu_1"}' "$fields"
 }
 
-# Judges one input: its exit code, and for a refusal the words that name the agent, its pairs, Fable and the reason.
+# Judges one input: its exit code, and for a refusal the words that name the agent, how many pairs it has and which,
+# Fable and the reason.
 judge() {
-    local want="$1" reason="$2" input="$3" shown="$4" who="$5" pairs="$6" got err
+    local want="$1" reason="$2" input="$3" shown="$4" who="$5" pairs="$6" count="${7:-one of two pairs}" got err
     total=$((total + 1))
     err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
     got=$?
     if [ "$got" != "$want" ] || {
-        [ "$want" = 2 ] && { [[ "$err" != *"Refused: the $who starts on one of two pairs only"* ]] ||
+        [ "$want" = 2 ] && { [[ "$err" != *"Refused: the $who starts on $count only"* ]] ||
+            [[ "$err" != *"(.claude/hooks/agent-model-by-difficulty.sh)"* ]] ||
             [[ "$err" != *"$pairs"* ]] || [[ "$err" != *"$fable_words"* ]] || [[ "$err" != *"$reason"* ]]; }
     }; then
         echo "WRONG: wanted $want, got $got: $shown ($err)"
@@ -51,6 +58,12 @@ owner() {
     judge "$1" "${5:-}" "$(start "$2" "$3" "$4")" "subagent $2, model $3, effort $4" "${2,,}" "$owner_pairs_words"
 }
 owner_raw() { judge "$1" "${4:-}" "$3" "$3" "$2" "$owner_pairs_words"; }
+
+# The same for a reviewer, whose refusal names its one pair.
+reviewer() {
+    judge "$1" "${5:-}" "$(start "$2" "$3" "$4")" "subagent $2, model $3, effort $4" "${2,,}" "$reviewer_pairs_words" \
+        "one pair"
+}
 
 # The two pairs the investigator starts on: its own Opus 5.5 at high, and Sonnet at medium.
 expect 0 investigator - -
@@ -170,18 +183,59 @@ raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"hai
 raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"investigator","prompt":"Not \"subagent_type\":\"embedded-engineer\" here."}}'
 raw 0 '{"agent_type":"technical-writer","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus"}}'
 
-# Every other agent starts untouched: another agent on any model, the default agent, an agent whose prompt only names
-# the investigator, and a call made from inside the investigator.
+# A reviewer starts only with no model and no effort, so its own file's Opus 5.5 at high holds: every reviewer, and
+# refused on any model or effort passed, its own pinned pair and Fable too.
+for name in $reviewers; do
+    reviewer 0 "$name" - -
+    reviewer 2 "$name" opus high 'this start gives model "opus" and effort "high"'
+    reviewer 2 "$name" sonnet medium 'this start gives model "sonnet" and effort "medium"'
+    reviewer 2 "$name" claude-opus-5-5 high 'this start gives model "claude-opus-5-5" and effort "high"'
+    reviewer 2 "$name" opus - 'this start gives model "opus" and no effort'
+    reviewer 2 "$name" - high 'this start gives no model and effort "high"'
+    reviewer 2 "$name" fable - 'this start gives model "fable" and no effort'
+    reviewer 2 "$name" fable high 'this start gives model "fable" and effort "high"'
+done
+
+# A reviewer named in another case is judged the same, and so is a field of its start given twice or not as a name.
+reviewer 0 Code-Reviewer - -
+reviewer 2 PLAN-REVIEWER opus high 'this start gives model "opus" and effort "high"'
+reviewer 2 Electronics-Reviewer sonnet medium 'this start gives model "sonnet" and effort "medium"'
+judge 2 'this start gives the model twice and no effort' \
+    '{"tool_name":"Agent","tool_input":{"subagent_type":"boundary-reviewer","model":"opus","model":"opus"}}' \
+    'boundary-reviewer, the model twice' boundary-reviewer "$reviewer_pairs_words" "one pair"
+judge 2 'this start gives no model and an effort that isn'"'"'t a name' \
+    '{"tool_name":"Agent","tool_input":{"subagent_type":"mechanical-reviewer","effort":null}}' \
+    'mechanical-reviewer, an effort of null' mechanical-reviewer "$reviewer_pairs_words" "one pair"
+
+# Haiku is refused for every agent this hook judges, with its effort or without.
+expect 2 investigator haiku medium 'this start gives model "haiku" and effort "medium"'
+for name in $owners; do
+    owner 2 "$name" haiku low 'this start gives model "haiku" and effort "low"'
+    owner 2 "$name" haiku - 'this start gives model "haiku" and no effort'
+done
+for name in $reviewers; do
+    reviewer 2 "$name" haiku low 'this start gives model "haiku" and effort "low"'
+    reviewer 2 "$name" haiku - 'this start gives model "haiku" and no effort'
+done
+
+# Every other agent starts untouched: another agent on any model, the default agent, a name that only starts like a
+# judged one, an agent whose prompt only names the investigator, and a call made from inside the investigator.
 expect 0 Explore opus high
-expect 0 implementer sonnet medium
-expect 0 code-reviewer fable -
 expect 0 general-purpose haiku low
 expect 0 - opus -
-expect 0 implementer - -
 expect 0 software-engineering - -
 expect 0 ai-engineer-x haiku low
+expect 0 code-reviewer-x fable -
+expect 0 reviewer opus high
 raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus","prompt":"Ask \"subagent_type\":\"investigator\" later."}}'
 raw 0 '{"agent_type":"investigator","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus"}}'
+raw 0 '{"agent_type":"code-reviewer","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"haiku"}}'
+
+# An agent it doesn't judge passes before its start is read as JSON, so a start that isn't JSON, or holds a byte JSON
+# never carries, still runs.
+raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus"'
+raw 0 $'{"tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","prompt":"a\x01b"}}'
+raw 0 'not a start at all'
 
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

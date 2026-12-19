@@ -33,8 +33,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # Every hook of Claude Code's is read by bash without running it, so one that no longer parses fails here, by its
+      # name, before any hook's cases run.
+      - name: Hook syntax
+        run: |
+          failed=0
+          for hook in .claude/hooks/*.sh; do
+            bash -n "$hook" || { echo "::error file=$hook::bash can't parse $hook"; failed=1; }
+          done
+          exit "$failed"
+
       # The investigator agent's read-only hook, by its cases: the commands it must let run and the ones it must
-      # refuse. It needs only bash, so it runs first and fails by name if the boundary weakens.
+      # refuse. It needs only bash, so it runs before the build and fails by name if the boundary weakens.
       - name: Investigator hook cases
         run: bash .claude/hooks/test-investigator-read-only.sh
 
@@ -49,10 +59,11 @@ jobs:
         run: bash .claude/hooks/test-implementer-git-read-only.sh
 
       # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
-      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, every other model
-      # or effort it must refuse, and other agents' starts it passes.
+      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a
+      # reviewer's start may give, no model and no effort, every other model or effort it must refuse, Haiku too, and
+      # other agents' starts it passes.
       - name: Model hook cases
-        run: bash .claude/hooks/test-investigator-model-by-difficulty.sh
+        run: bash .claude/hooks/test-agent-model-by-difficulty.sh
 
       # No file git tracks sits under a folder named bin or obj, in any case, and no tracked entry is itself named bin
       # or obj, as a link to a folder elsewhere would be. MSBuild imports a project's obj/<project>.csproj.*.props and

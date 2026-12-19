@@ -33,16 +33,19 @@ rule that every commit is his, and that only one co-author line names Claude, ha
 tooling by [decision record 0001](../docs/adr/0001-three-standing-rules.md). The two in `hooks/` start from the
 framework's, and Nagwag's no longer match them byte for byte.
 
-Rule 10's choice of model for a finding has one too, `hooks/investigator-model-by-difficulty.sh`, run before every
-Agent call. It judges a start of the `investigator` and of each of the eleven domain owners in
-`skills/route-specialist-work/SKILL.md`'s table, such as `technical-writer` or `embedded-engineer`, their names
-written in any case, since Claude Code finds an agent that way. Every other agent's start passes untouched. The
+The choice of model for an agent's start has one too, `hooks/agent-model-by-difficulty.sh`, run before every Agent
+call. It judges the agents named in its one list, `judged`: the `investigator`, each of the eleven domain owners in
+`skills/route-specialist-work/SKILL.md`'s table, such as `technical-writer` or `embedded-engineer`, and the five
+reviewers, `code-reviewer`, `boundary-reviewer`, `plan-reviewer`, `mechanical-reviewer` and `electronics-reviewer`,
+the last two named there before their agent files exist. Their names may be written in any case, since Claude Code
+finds an agent that way. Every other agent's start passes untouched, before the hook reads the start as JSON. The
 investigator gets two pairs: no model and no effort, for its own Opus 5.5 at high, or Sonnet with medium effort. An
 owner's file pins no model and no effort, so a start that gave neither would run on whatever the session runs on.
 That is why an owner's two pairs are both named on the call, Opus with high effort or Sonnet with medium, and a start
-with neither is refused. Anything else it refuses, naming the agent and its two pairs, and Fable it always refuses,
-since that runs only on Louis's word and he starts it himself. Its cases are in
-`hooks/test-investigator-model-by-difficulty.sh`, which the check on GitHub runs.
+with neither is refused. A reviewer's file pins Opus 5.5 at high, and a model or effort passed on the call would beat
+that pin, so a reviewer gets one pair: no model and no effort. Anything else it refuses, naming the agent and its
+pairs. Haiku it refuses for every agent it judges, and Fable too, since that runs only on Louis's word and he starts
+it himself. Its cases are in `hooks/test-agent-model-by-difficulty.sh`, which the check on GitHub runs.
 
 The commit itself is judged by git's own hook, `.githooks/commit-msg`, since 5 December 2026 (Louis's pick, "Git's
 own hooks + a small guard"). Three boundary reviews kept finding new ways to spell an author or a message in a
@@ -114,6 +117,16 @@ for the lines the rule forbids. Claude Code's guard does not run for Rider's own
 Neither can see a pull request's body read from a file. If the guard fails to run, Claude Code blocks the call
 (`"onFailure": "block"`). The scripts are Bash, so on Windows they need Git Bash. So `docs/CLAUDE.md` holds the rule,
 and stays the real stop.
+
+Every guard in `hooks/` refuses the call when it fails, so a broken one could refuse the main session's own calls.
+There is a way back. Louis edits `settings.json` in Rider and takes out that guard's entry, and Claude Code's file
+watcher picks the edit up in the running session, with no restart. Or he sets `"disableAllHooks": true` in
+`.claude/settings.local.json`, which outranks the project's `settings.json`, or for one session starts
+`claude --settings '{"disableAllHooks": true}'`, which outranks both files. Either switch turns off every hook of
+Claude Code's, the commit guard too, so it comes out again as soon as the guard is fixed. `refuse-claude-lines.sh`
+judges every caller, the main session as well, so a switch is its only way back. Git's own `commit-msg` hook isn't
+one of Claude Code's, and keeps running. To catch a broken script before it reaches a session, the check on GitHub
+reads every `hooks/*.sh` with `bash -n`, which parses a script without running it, before it runs any hook's cases.
 
 ## Beside the framework
 
