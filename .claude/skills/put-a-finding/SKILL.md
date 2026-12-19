@@ -13,10 +13,11 @@ A design choice is never Claude's call. Four stops come first.
 3. **Never add a package before asking.** Louis: "when choosing a package ask me first as a rule give me three
    options pros and cons". That holds for a test project's package too. Never `dotnet add package` first and ask
    later. The rule itself is a hard stop in [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops).
-4. **The investigator researches it first, automatically.** Louis, 2026-12-12: "when you start a feature, plan a
+4. **Its domain's owner researches it first, automatically.** Louis, 2026-12-12: "when you start a feature, plan a
    feature or do anything and you get an finding you should always send it for investigation first
-   automatically". A finding put without research is a guess. The repo may already hold the thing you were about to
-   build, and then the first option is to use it.
+   automatically", and 2026-12-19: "make sure investigations go to the appropriate agent". A finding put without
+   research is a guess. The repo may already hold the thing you were about to build, and then the first option is
+   to use it.
 
 ## Is it a finding?
 
@@ -39,13 +40,14 @@ recommends.
 
 The order matters. The research comes before anything is said, so the recommendation rests on it.
 
-1. **Send it to the investigator.** Before a word to Louis, start the `investigator` agent
-   (`.claude/agents/investigator.md`) on the finding, without asking: one agent for each finding, or for findings
+1. **Send it to its domain's owner.** Before a word to Louis, start the agent that owns the finding's domain in
+   [`/route-specialist-work`](../route-specialist-work/SKILL.md)'s table, or the `investigator`
+   (`.claude/agents/investigator.md`) when none fits, without asking: one agent for each finding, or for findings
    that share one cause, all started side by side. Its brief holds the finding, the options you see with your
    pick, the files and plan it rests on, what you have already checked, and its scratchpad, as
    [`/investigate-a-finding`](../investigate-a-finding/SKILL.md) says under *Run as a subagent*. Say in one line
    that they are running. When each reports, check the claims its pick rests on, then go on from step 2 with its
-   answer: its options, corrected where it found a claim false, and its pick. What the investigator researches is
+   answer: its options, corrected where it found a claim false, and its pick. What the agent researches is
    what this step asked before it, and you check the same:
    - Read the code for what is there already, and how the repo solved the nearest problem.
    - Read Nagwag's own decision records in [docs/adr/](../../../docs/adr/README.md) first, then the framework's

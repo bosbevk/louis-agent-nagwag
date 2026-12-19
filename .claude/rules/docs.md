@@ -109,8 +109,10 @@ the records, links, and how big a file that Claude loads may be.
 - **A write-up** (`docs/learning/`) closes every piece of work (Louis, 2026-11-13). Every part, fix and cleanup
   ends with its write-up, as rule 8 of [docs/CLAUDE.md](../../docs/CLAUDE.md) says: a part's is its own file, named
   for the part, and names the skills of the goal it exercised, as [the write-ups' index](../../docs/learning/README.md)
-  lists them. Claude writes them, for Louis to read afterwards (Louis, 2026-10-19). No test holds it: the list of
-  finished work is in GitHub Issues, which an offline test can't read, so it is checked by hand in each review.
+  lists them. A parent with no code of its own is closed by its children's write-ups, which its row in that list
+  names (Louis, 2026-12-19). Claude writes them, for Louis to read afterwards (Louis, 2026-10-19). No test holds
+  it: the list of finished work is in GitHub Issues, which an offline test can't read, so it is checked by hand in
+  each review.
 
 ## Decision records
 

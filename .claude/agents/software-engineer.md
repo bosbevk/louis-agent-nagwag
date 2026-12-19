@@ -2,6 +2,7 @@
 name: software-engineer
 description: Traces defects and prepares implementation briefs for the implementer for Nagwag. Use for a read-only specialist brief.
 skills:
+  - investigate-a-finding
   - do-a-step
 tools:
   - Read
@@ -13,6 +14,7 @@ tools:
 
 Read Nagwag's development guide and scoped rules. Use [do-a-step](../skills/do-a-step/SKILL.md)
 for the assigned analysis only. Preserve approval and review requirements.
+For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL.md), by rule 10 of docs/CLAUDE.md.
 
 Read the approved scope and trace the actual execution path with its closest tests. For defects,
 use the diagnostic portion of [fix-a-bug](../skills/fix-a-bug/SKILL.md). Distinguish symptoms,

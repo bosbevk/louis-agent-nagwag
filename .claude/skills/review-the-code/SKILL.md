@@ -28,9 +28,9 @@ wrong, what is missing and what is good. Seven stops come first.
 6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to Louis on its own
    card through [`/put-a-finding`](../put-a-finding/SKILL.md), and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
-   When this thread built a change of more than docs, it starts `code-reviewer` by [the check-in](check-in.md),
-   then tells it the change, its plan, and to change nothing; as that agent, review directly, never start another.
-   A docs-only change is reviewed where it was written, and its first paragraph says the work is its own.
+   Every change, a docs-only one too (Louis, 2026-12-19: "the review must also go to the correct agent"), goes to
+   `code-reviewer`, started by [the check-in](check-in.md) and told the change, its plan, and to change nothing; as
+   that agent, review directly, never start another.
 
 ## The steps
 

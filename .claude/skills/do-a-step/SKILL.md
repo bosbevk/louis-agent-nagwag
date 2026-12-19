@@ -144,10 +144,11 @@ finding briefed as a fix has its path and its claim checked first with a Grep, s
 both be wrong (PR #43's outside review, whose `LightsSwitch` was in the drivers and whose missing test existed). The
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
-finding to the investigator before it reaches Louis. What an investigator's answer lists under *Found on the way*
-goes to the investigator as a finding of its own, before any card (N2.2.1.2.4's step 3, 2026-12-12, where one
-finding led on to seven more). Entries that only touch the step's own tests, its bench or a test fake, and change no
-behaviour of the code, are gathered into one investigation per round, each still its own finding with its own pick.
+finding to its domain's owner, the investigator when none fits (rule 10), before it reaches Louis. What an answer
+lists under *Found on the way* goes out the same way as a finding of its own, before any card (N2.2.1.2.4's step 3,
+2026-12-12, where one finding led on to seven more). Entries that only touch the step's own tests, its bench or a
+test fake, and change no behaviour of the code, are gathered into one investigation per round, each still its own
+finding with its own pick.
 
 ## Then
 

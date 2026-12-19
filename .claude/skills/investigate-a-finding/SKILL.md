@@ -124,24 +124,21 @@ the end of the reply, then wait): the options as Louis put them (corrected where
 its pro and its con, the recommended one marked. When he taps, say in one line what follows: the paste block goes
 to Rider, and the pick goes under the plan's *Approved during the build*. The skills line closes the reply.
 
-**Run as a subagent**, the `investigator` agent (`.claude/agents/investigator.md`) started by a session building
-the work, with its scratchpad named in its brief, it has no card to post and no Louis to tap one, so its
-final report is the whole answer, in the same order: the pick, why, the claims checked, the three options each with
-its pro and its con, the paste block, the sources. Its model is picked by the finding's difficulty, as rule 10 of
-[docs/CLAUDE.md](../../../docs/CLAUDE.md) says: no model passed keeps its own Opus 5.5 at high, and Sonnet medium is
-passed only for wording, naming or a doc's claim; its first line names the model it runs on. It runs in the main
-checkout, and a hook,
-`.claude/hooks/investigator-read-only.sh`, refuses every command of its that could change something there, so it
-reads, and downloads only into its scratchpad. A probe that runs code is named in its report, and the session that
-asked runs it. A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a
-folder's size counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does.
-Top-level types in a file are counted with one Grep for declarations that start at column 0.
-Lines over a length leaving out web addresses are one `git grep -nE '^.{121,}$' | grep -vE 'https?://'`, and a
-count of zero is proved by matching its complement's count, as 132 templates less 83 records gave the 49 found.
-Two lists are compared by two Grep calls set side by side, never `sed` as a filter or a jq regex, which the
-hook refuses.
-Where the hook refuses a fetch or even a tool's `--version`, it compares against the tool by reading the tool's own
-source at its pinned version, and names that version.
+**Who runs it.** A session sends a finding to the agent that owns its domain in
+[`/route-specialist-work`](../route-specialist-work/SKILL.md)'s table, such as the technical writer for a write-up or
+the embedded engineer for a driver, which preloads this skill; the `investigator` takes it only when no owner fits
+(Louis, 2026-12-19: "make sure investigations go to the appropriate agent", and "go with the specialist fully
+equipped").
+
+**Run as a subagent**, by a domain owner or the `investigator`, started by a session building the work, it has no
+card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick, why, the
+claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
+are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
+`.claude/hooks/investigator-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
+on. A domain owner has no shell and no Rider: what needs git (step 2's fetch and diff, a count across the repository)
+or a probe, it names in its report with the command and what it would settle, and the session runs it and sends the
+result back. The investigator's own mechanics, its read-only hook and how it counts, are in
+[as-the-investigator.md](as-the-investigator.md), which its agent file loads.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
 card itself and waits. In
