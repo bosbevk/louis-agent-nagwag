@@ -9,6 +9,8 @@
 hook="$(cd "$(dirname "$0")" && pwd)/read-only-agents.sh"
 scr="C:/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad"
 wrong=0
+# The project folder, as Claude Code names it to every hook, which git -C is held to.
+export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 total=0
 
 # The agents the hook judges beside the investigator, as Claude Code names them.
@@ -73,7 +75,6 @@ expect 0 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md 2>/dev/null 
 expect 0 'find src -name "*.cs" | wc -l'
 expect 0 'MSYS_NO_PATHCONV=1 git show origin/main:README.md'
 expect 0 'cd src && ls'
-expect 0 'dotnet --list-sdks'
 expect 0 'git status --short 2>&1'
 expect 0 'grep -n x a > /dev/null'
 expect 0 'pdftotext -layout SCR/inv/a.pdf SCR/inv/a.txt'
@@ -112,6 +113,7 @@ expect 2 'python -c "open(1)"'
 expect 2 'node -e 1'
 expect 2 'dotnet build'
 expect 2 'dotnet test'
+expect 2 'dotnet --list-sdks'
 expect 2 'bash -c "rm x"'
 expect 2 'xargs rm'
 expect 2 'find . -delete'
@@ -266,6 +268,77 @@ for name in investigator $judged; do
     says 0 "$name" 'cat a'
     says 0 "$name" 'printf x > SCR/x/cat && cat SCR/x/cat'
 done
+
+# git -C points git at one folder only: the project, a folder inside it, or the planning clone beside it, compared as
+# Git Bash spells a path. A repository built in the scratchpad can run a program of its own through its config as soon
+# as git status reads it, so a scratchpad, another folder, a second -C, a ~, a $, a wildcard or a . or .. part is
+# refused for every agent the hook judges. --git-dir, --work-tree and GIT_DIR= were refused already, and stay so.
+# dotnet isn't on the list at all, since a global.json in the folder it starts from can make even dotnet --info run an
+# SDK from the scratchpad.
+outside() { echo "git pointed at $1, a folder that isn't the project or the planning clone"; }
+unplaced() { echo "git pointed at $1, a path with a ~, a \$, a wildcard or a part of dots"; }
+for name in investigator $judged; do
+    says 2 "$name" 'git -C SCR/r status' "$(outside SCR/r)"
+    says 2 "$name" 'git -C SCR/r log -p' "$(outside SCR/r)"
+    says 2 "$name" 'git -C SCR/r show HEAD' "$(outside SCR/r)"
+    says 2 "$name" 'git -C /tmp/claude/s/1/r status' "$(outside /tmp/claude/s/1/r)"
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/other status' "$(outside C:/Users/louis/RiderProjects/other)"
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag-other status' \
+        "$(outside C:/Users/louis/RiderProjects/louis-agent-nagwag-other)"
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-planning/nagwag log' \
+        "$(outside C:/Users/louis/RiderProjects/louis-planning/nagwag)"
+    says 2 "$name" 'git -C //c/Users/louis/RiderProjects/louis-agent-nagwag status' \
+        "$(outside //c/Users/louis/RiderProjects/louis-agent-nagwag)"
+    says 2 "$name" 'git -C src log' "$(outside src)"
+    says 2 "$name" 'git -C ~/AppData/Local/Temp/claude/s/1/r status' "$(unplaced '~/AppData/Local/Temp/claude/s/1/r')"
+    says 2 "$name" 'git -C ../../../AppData/Local/Temp/claude/s/1/r status' \
+        "$(unplaced ../../../AppData/Local/Temp/claude/s/1/r)"
+    says 2 "$name" 'git -C C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/r status' \
+        "$(unplaced 'C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/r')"
+    says 2 "$name" 'git -C ./x status' "$(unplaced ./x)"
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/.. status' \
+        "$(unplaced C:/Users/louis/RiderProjects/louis-agent-nagwag/..)"
+    says 2 "$name" "git -C 'C:/Users/louis/RiderProjects/louis-agent-nagwag/.. ' status" \
+        "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/.. ')"
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/* status' \
+        "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/*')"
+    says 2 "$name" 'git -C $HOME/r status' "$(unplaced '$HOME/r')"
+    says 2 "$name" 'git -C C:/Users/louis -C AppData/Local/Temp/claude/s/1/r status' \
+        'git pointed at more than one folder with -C'
+    says 2 "$name" 'git -C' 'git -C with no folder after it'
+    says 2 "$name" 'git --git-dir=SCR/r/.git status' "git's option --git-dir=SCR/r/.git"
+    says 2 "$name" 'git --git-dir SCR/r/.git status' "git's option --git-dir"
+    says 2 "$name" 'git --work-tree=SCR/r status' "git's option --work-tree=SCR/r"
+    says 2 "$name" 'GIT_DIR=SCR/r/.git git status' 'a program named by a variable or an assignment'
+    says 2 "$name" 'GIT_WORK_TREE=SCR/r git status' 'a program named by a variable or an assignment'
+    says 0 "$name" 'git log'
+    says 0 "$name" 'git -C "C:/Users/louis/RiderProjects/louis-agent-nagwag" diff HEAD --stat'
+    says 0 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/ status'
+    says 0 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/src log'
+    says 0 "$name" 'git --no-pager -C /c/users/louis/riderprojects/louis-agent-nagwag/src log'
+    says 0 "$name" 'git -C C:/Users/louis/RiderProjects/louis-planning show abc1234:nagwag/docs/x.md'
+    says 0 "$name" 'git -C /c/users/louis/riderprojects/louis-planning show abc1234:nagwag/docs/x.md'
+    says 0 "$name" "git -C 'C:\\Users\\louis\\RiderProjects\\louis-planning' show abc1234:nagwag/docs/x.md"
+    says 0 "$name" "git -C 'C:\\Users\\louis\\RiderProjects\\louis-agent-nagwag\\src' log"
+    says 2 "$name" 'dotnet --list-sdks' 'the program dotnet could'
+    says 2 "$name" 'dotnet --version' 'the program dotnet could'
+    says 2 "$name" 'cd SCR/x && dotnet --info' 'the program dotnet could'
+done
+
+# With no project folder named, no folder can be placed, so every -C is refused, the project's own too, and the same
+# with it spelled as Git Bash spells it.
+saved_project="$CLAUDE_PROJECT_DIR"
+unset CLAUDE_PROJECT_DIR
+says 2 investigator 'git -C "C:/Users/louis/RiderProjects/louis-agent-nagwag" diff HEAD --stat' \
+    'git pointed at C:/Users/louis/RiderProjects/louis-agent-nagwag with no project folder named'
+says 0 investigator 'git log'
+export CLAUDE_PROJECT_DIR=''
+says 2 field-engineer 'git -C C:/Users/louis/RiderProjects/louis-planning show abc1234:x' \
+    'git pointed at C:/Users/louis/RiderProjects/louis-planning with no project folder named'
+export CLAUDE_PROJECT_DIR='/c/Users/louis/RiderProjects/louis-agent-nagwag'
+says 0 investigator 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/src log'
+says 0 investigator 'git -C C:/Users/louis/RiderProjects/louis-planning show abc1234:x'
+export CLAUDE_PROJECT_DIR="$saved_project"
 
 # The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
 # every output into the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window

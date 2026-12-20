@@ -16,7 +16,10 @@
 # schematic it reads is a copy in the scratchpad, put there with git show. Every program is named by its name alone,
 # never a path, so a file written into the scratchpad can't run under the name of one on the list. The hook reads only
 # a command's words, though, so a program found on the PATH that runs a file the agent wrote into the scratchpad still
-# gets past it.
+# gets past it. git may name one folder with -C, and only the project, a folder inside it, or the planning clone beside
+# it, louis-planning, compared as Git Bash spells a path, since a repository built in the scratchpad runs a program of
+# its own, through its core.fsmonitor, as soon as git status reads it; a word check still can't see a link inside those
+# folders that leads elsewhere, nor a git subcommand that reaches another repository through its own argument.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -135,6 +138,49 @@ in_scratchpad() {
     p="${p,,}"
     case "$p" in *..* | *'$'* | *'~'* | *'*'* | *'?'* | *'['*) return 1 ;; esac
     [[ "$p" =~ ^(/[a-z]|[a-z]:)/users/[^/]+/appdata/local/temp/claude/[^/]+ ]] || [[ "$p" =~ ^/tmp/claude/[^/]+ ]]
+}
+
+# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, and no slash at the end. Two
+# slashes in a row stay, so a UNC path, \\host\share, never matches a folder on a drive.
+git_bash_path() {
+    local p="${1//\\//}"
+    if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
+    while [ ${#p} -gt 1 ] && [ "${p: -1}" = / ]; do p="${p%/}"; done
+    path="${p,,}"
+}
+
+# A part of a path made only of dots and spaces, such as . or .., or .. with a space after it, which Windows trims, so
+# a word check can't tell where it leads.
+dot_part='/[. ]*\.[. ]*/'
+
+# git's -C, at most once, and only into the project, a folder inside it, or the planning clone beside it. A path with
+# a ~, a $, a wildcard or a part of dots could lead past them, so it is refused before it is compared, and with no
+# project folder named none can be placed. It walks git's options as check_git does, which judges the rest.
+check_git_folder() {
+    local -a a=("$@")
+    local k=0 folder="" folders=0 slashed unplaced project planning
+    while [ $k -lt ${#a[@]} ] && [[ "${a[k]}" == -* ]]; do
+        if [ "${a[k]}" != -C ]; then k=$((k + 1)); continue; fi
+        [ $((k + 1)) -lt ${#a[@]} ] || refuse "git -C with no folder after it"
+        folder="${a[k + 1]}"
+        folders=$((folders + 1))
+        k=$((k + 2))
+    done
+    [ $folders -gt 0 ] || return 0
+    [ $folders -eq 1 ] || refuse "git pointed at more than one folder with -C"
+    slashed="/${folder//\\//}/"
+    unplaced="git pointed at $folder, a path with a ~, a \$, a wildcard or a part of dots"
+    case "$slashed" in *'~'* | *'$'* | *'*'* | *'?'* | *'['*) refuse "$unplaced" ;; esac
+    [[ ! "$slashed" =~ $dot_part ]] || refuse "$unplaced"
+    [ -n "${CLAUDE_PROJECT_DIR:-}" ] ||
+        refuse "git pointed at $folder with no project folder named, since Claude Code set no CLAUDE_PROJECT_DIR"
+    git_bash_path "$CLAUDE_PROJECT_DIR"
+    project="$path"
+    [[ "$project" == /?*/?* ]] || refuse "git pointed at $folder beside a project folder that isn't a whole path"
+    planning="${project%/*}/louis-planning"
+    git_bash_path "$folder"
+    [ "$path" = "$project" ] || [[ "$path" == "$project"/* ]] || [ "$path" = "$planning" ] ||
+        refuse "git pointed at $folder, a folder that isn't the project or the planning clone"
 }
 
 check_git() {
@@ -376,7 +422,9 @@ check_segment() {
                     refuse "find that deletes, writes or runs a command" ;;
                 esac
             done ;;
-        git) check_git "${a[@]}" ;;
+        git)
+            check_git_folder "${a[@]}"
+            check_git "${a[@]}" ;;
         curl) check_curl "${a[@]}" ;;
         pdftotext)
             # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or the scratchpad.
@@ -403,9 +451,6 @@ check_segment() {
         kicad-cli)
             is_cad_reviewer || refuse "the program $p"
             check_kicad "${a[@]}" ;;
-        dotnet)
-            case "${a[0]:-}" in --info | --version | --list-sdks | --list-runtimes) return 0 ;; esac
-            refuse "dotnet ${a[0]:-}" ;;
         *) refuse "the program $p" ;;
     esac
     return 0
