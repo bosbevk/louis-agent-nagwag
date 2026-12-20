@@ -142,7 +142,7 @@ on. A domain owner's Bash runs under guards that let no agent of its kind fetch:
 `.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
 `.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. To save a draft into your own folder, write it as one command,
 `cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
-other heredoc, or a write another way, is refused. What its guard refuses
+other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
 (step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
 it and sends the result back. The investigator's
 own mechanics, its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which

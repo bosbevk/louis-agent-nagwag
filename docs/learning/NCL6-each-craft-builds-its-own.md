@@ -118,9 +118,9 @@ would read the line, it refuses. In the git guard a heredoc into any other file 
 One door had to stay shut. In `cat > a$'\'<<'EOF'`, bash reads `$'\'` as a string holding a quote, so the `<<'EOF'`
 sits inside that string, no heredoc starts, and the next line runs as a command. A reader that only looked for
 `<<'EOF'` would have set that line aside as data. The review probed this on a crafted call and found it refused, but
-only because the git guard counts a `$'` as spelling git. So both guards now refuse a command line that holds a `$'`
-quote, by name, and the read-only guard also refuses any `$` outside single quotes there. The door no longer rests on
-that one rule. The idea is the one this section began with: a guard
+only because the git guard counts a `$'` as spelling git. So the read-only guard now refuses a command line that holds
+a `$'` quote by name, besides any `$` outside single quotes. The git guard never sets such a body aside, so it reads the
+whole command, and the `$'` still makes that command spell git. The idea is the one this section began with: a guard
 has to judge a command the way its interpreter will read it, never a simpler way.
 
 ## What a word check cannot see
