@@ -198,8 +198,9 @@ tokenize() {
 # A program's name as it runs: its last path part, in lower case, without .exe.
 name_of() { name="${1//\\//}"; name="${name##*/}"; name="${name,,}"; name="${name%.exe}"; }
 
-# git's options and subcommands that only read: a copy of read-only-agents.sh's check_git, check_listing and
-# check_ls_remote, their message aside, kept identical so both hooks let the same git commands through.
+# git's options and subcommands that only read: a copy of read-only-agents.sh's check_git, check_git_option,
+# check_listing and check_ls_remote, their message aside, kept the same lines, which test-agent-git-read-only.sh holds,
+# so both hooks let the same git commands through. The read-only guard alone also holds git -C to the project's folders.
 check_git() {
     local -a a=("$@")
     local k=0 sub
@@ -214,11 +215,7 @@ check_git() {
     sub="${a[k]}"
     local -a o=("${a[@]:k+1}")
     local x
-    for x in "${o[@]}"; do
-        case "$x" in
-            --output* | -O | --open-files-in-pager* | --ext-diff) refuse "git $sub writing out or running a tool" ;;
-        esac
-    done
+    for x in "${o[@]}"; do check_git_option "$sub" "$x"; done
     [ "$sub" != ls-remote ] || check_ls_remote "${o[@]}"
     case "$sub" in
         log | show | diff | status | grep | ls-files | ls-tree | ls-remote | rev-parse | rev-list | blame | cat-file | \
@@ -234,6 +231,34 @@ check_git() {
             return 0 ;;
     esac
     refuse "git $sub"
+}
+
+# One word after git's subcommand, refused when it could write a file or run a program in any spelling git's option
+# parser takes: --output, --open-files-in-pager or --ext-diff by its whole name, by a longer name that starts with it,
+# or by any shorter start of it, since git takes a long option by a unique start of its name; -O on its own; and, in a
+# cluster of git grep's letters, -O, which runs its value through a shell, or a letter git grep's docs don't list. A
+# grep letter that takes a value ends the cluster, the rest of the word being that value.
+check_git_option() {
+    local sub="$1" x="$2" name d j
+    [ "$x" != -O ] || refuse "git $sub writing out or running a tool, with $x"
+    if [[ "$x" == --?* ]]; then
+        name="${x#--}"
+        name="${name%%=*}"
+        for d in output open-files-in-pager ext-diff; do
+            if [[ "$d" == "$name"* || "$name" == "$d"* ]]; then refuse "git $sub writing out or running a tool, with $x"; fi
+        done
+        return 0
+    fi
+    if [ "$sub" != grep ] || [[ "$x" != -[!-]* ]]; then return 0; fi
+    for ((j = 1; j < ${#x}; j++)); do
+        case "${x:j:1}" in
+            [aiIrwvhHEGPFnlLzocpWq0-9]) ;;
+            [ABCefm]) return 0 ;;
+            O) refuse "git $sub writing out or running a tool, with $x" ;;
+            *) refuse "git $sub's option -${x:j:1} in $x, which this check doesn't list" ;;
+        esac
+    done
+    return 0
 }
 
 # git branch or git tag only when it lists: every word one of its listing options, the commit or object after

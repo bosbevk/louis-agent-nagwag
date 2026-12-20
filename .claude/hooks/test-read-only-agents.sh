@@ -71,7 +71,7 @@ expect 0 'sed -n 1,40p docs/adr/0004-a-devices-limits-live-in-the-device.md'
 expect 0 'curl -sL --max-time 30 -o SCR/inv/a.pdf https://www.ti.com/lit/ds/symlink/tps3430.pdf && pdftotext -layout SCR/inv/a.pdf - | grep -n watchdog'
 expect 0 'mkdir -p SCR/inv'
 expect 0 'rm -rf SCR/inv'
-expect 0 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md 2>/dev/null | wc -l'
+expect 0 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md'
 expect 0 'find src -name "*.cs" | wc -l'
 expect 0 'MSYS_NO_PATHCONV=1 git show origin/main:README.md'
 expect 0 'cd src && ls'
@@ -368,6 +368,139 @@ for name in investigator $judged; do
     says 0 "$name" 'git ls-remote SCR/r'
 done
 
+# git grep's -O names a program git runs through a shell, and git takes it in every spelling its option parser reads:
+# attached (-Osh), in a cluster after letters that take no value (-iOsh, -3Osh), and by its long name or any shorter
+# start of it (--open-files-in=, --op=). So each is refused, and so are --output and --ext-diff shortened the same way,
+# and a letter in a grep cluster that git grep's docs don't list. A letter after one that takes a value is that value.
+tool() { echo "git $1 writing out or running a tool, with $2"; }
+for name in investigator product-manager electronics-reviewer; do
+    says 2 "$name" 'git grep -Ox a' "$(tool grep -Ox)"
+    says 2 "$name" "git grep -O'sh -c x' -e a" "$(tool grep '-Osh -c x')"
+    says 2 "$name" 'git grep -iOx a' "$(tool grep -iOx)"
+    says 2 "$name" 'git grep -inOsh a' "$(tool grep -inOsh)"
+    says 2 "$name" 'git grep -3Ox a' "$(tool grep -3Ox)"
+    says 2 "$name" 'git grep --open-files-in-pager=x a' "$(tool grep --open-files-in-pager=x)"
+    says 2 "$name" 'git grep --open-files-in=x a' "$(tool grep --open-files-in=x)"
+    says 2 "$name" 'git grep --op=x a' "$(tool grep --op=x)"
+    says 2 "$name" 'git grep --o x a' "$(tool grep --o)"
+    says 2 "$name" 'git diff --ext HEAD' "$(tool diff --ext)"
+    says 2 "$name" 'git show --ext-d HEAD' "$(tool show --ext-d)"
+    says 2 "$name" 'git log --outp=x' "$(tool log --outp=x)"
+    says 2 "$name" 'git grep -iy a' "git grep's option -y in -iy, which this check doesn't list"
+    says 0 "$name" 'git grep -n x'
+    says 0 "$name" "git grep -nE '^.{121,}\$'"
+    says 0 "$name" 'git grep -i -o -e x'
+    says 0 "$name" 'git grep -eOops'
+    says 0 "$name" 'git grep -A3 -B2 -C1 -m5 -3 -W x'
+    says 0 "$name" 'git grep --or -e a -e b --only-matching'
+    says 0 "$name" "git grep x -- '*.sh'"
+    says 0 "$name" 'git diff --exit-code --no-ext-diff HEAD'
+done
+
+# sort, file and date read their options as getopt does, which takes letters in a cluster (-uo FILE) with a value
+# attached (-oFILE), and a long option by any unique start of its name (--ou=FILE). So each takes only the options its
+# --help on this machine names as reading, each long one by its whole name: sort without -o, -T or
+# --compress-program, file without -C, -z, -Z, -p or -S, and date without -s, nor a word that would set the clock.
+# ripgrep 16 takes no shortened name, so its long options that run a program are refused by name, and its letters are
+# read as a cluster, -z among them.
+listed() { echo "$1's option $2, which this check doesn't list"; }
+says 2 investigator 'sort -uo docs/x a' "$(listed sort '-o in -uo')"
+says 2 investigator 'sort -odocs/x a' "$(listed sort '-o in -odocs/x')"
+says 2 investigator 'sort --ou=docs/x a' "$(listed sort --ou=docs/x)"
+says 2 investigator 'sort --output docs/x a' "$(listed sort --output)"
+says 2 investigator 'sort -S 1 --compress=sh a' "$(listed sort --compress=sh)"
+says 2 investigator 'sort --compress-program sh a' "$(listed sort --compress-program)"
+says 2 investigator 'sort -uT x a' "$(listed sort '-T in -uT')"
+says 2 investigator 'sort --temp=x a' "$(listed sort --temp=x)"
+says 0 investigator 'sort -u a'
+says 0 investigator 'sort -rn -k2,2 a'
+says 0 investigator 'sort -nk 2 -t , a b'
+says 0 investigator 'sort --key=2 --field-separator , --check=quiet -S 1M -- a'
+says 2 investigator 'rg --hostname-bin=x --hyperlink-format=default a .' 'rg --hostname-bin=x, which runs another program'
+says 2 investigator 'rg --hostname-bin x a .' 'rg --hostname-bin, which runs another program'
+says 2 investigator 'rg --pre-glob "*.pdf" x' 'rg --pre-glob, which runs another program'
+says 2 investigator 'rg --search-zip x' 'rg --search-zip, which runs another program'
+says 2 investigator 'rg -iz x' "$(listed rg '-z in -iz')"
+says 2 investigator 'rg -nz x' "$(listed rg '-z in -nz')"
+says 0 investigator 'rg -i x'
+says 0 investigator 'rg -n -A3 -tcs x src'
+says 0 investigator 'rg -gz x .'
+says 0 investigator 'rg -. --hyperlink-format=default --no-search-zip x -- -z'
+says 2 investigator 'file -bC -m SCR/m' "$(listed file '-C in -bC')"
+says 2 investigator 'file --comp -m SCR/m' "$(listed file --comp)"
+says 2 investigator 'file -z a.gz' "$(listed file '-z in -z')"
+says 2 investigator 'file -p a' "$(listed file '-p in -p')"
+says 0 investigator 'file -b a'
+says 0 investigator 'file -bi --mime-type -m SCR/m a'
+says 2 investigator 'date -us 2020-01-01' "$(listed date '-s in -us')"
+says 2 investigator 'date --se=2020-01-01' "$(listed date --se=2020-01-01)"
+says 2 investigator 'date 010100002020' 'date given 010100002020, which would set the clock'
+says 2 investigator 'date -u -- 010100002020' 'date given 010100002020, which would set the clock'
+says 0 investigator 'date -u +%Y'
+says 0 investigator 'date -d yesterday +%F'
+says 0 investigator 'date -ud @0 -Iseconds'
+says 0 investigator 'date --iso-8601=seconds --utc'
+
+# uniq and xxd write their second file, and the shell turns a wildcard or a brace into several, so a word with *, ?, [
+# or { is refused, as it is in a scratchpad path. A brace there turns into words the check never read, .. among them,
+# so rm, mkdir, a redirection and curl's -o are refused one too.
+expand() { echo "$1 given $2, a wildcard or a brace the shell could turn into its output file"; }
+says 2 investigator 'uniq docs/adr/000*.md' "$(expand uniq 'docs/adr/000*.md')"
+says 2 investigator 'xxd hardware/eye/drawings/*.png' "$(expand xxd 'hardware/eye/drawings/*.png')"
+says 2 investigator 'uniq docs/x{,y}' "$(expand uniq 'docs/x{,y}')"
+says 2 investigator 'uniq -c docs/x?' "$(expand uniq 'docs/x?')"
+says 2 investigator 'xxd docs/x[ab]' "$(expand xxd 'docs/x[ab]')"
+says 0 investigator 'uniq -c docs/x'
+says 0 investigator 'xxd hardware/eye/drawings/a.png | head'
+says 2 investigator 'rm -rf SCR/{.,q}{.,q}/x' 'rm outside the scratchpad'
+says 2 investigator 'mkdir -p SCR/{a,b}' 'mkdir outside the scratchpad'
+says 2 investigator 'echo x > SCR/{a,b}' 'a redirection to SCR/{a,b}'
+says 2 investigator 'curl -o SCR/x} https://example.com' 'curl writing outside the scratchpad'
+says 0 investigator 'rm -rf SCR/a'
+says 0 investigator 'mkdir -p SCR/a && echo x > SCR/a/b'
+
+# git after a cd reads a folder git -C's check never placed, a repository built in the scratchpad among them, so it is
+# refused, while git before a cd, and a cd with no git after it, still run.
+for name in investigator mechanical-reviewer; do
+    says 2 "$name" 'cd SCR/r && git status' 'git run after a cd'
+    says 2 "$name" 'cd src; git log' 'git run after a cd'
+    says 2 "$name" 'ls && cd .. && ls && git -C C:/Users/louis/RiderProjects/louis-agent-nagwag log' 'git run after a cd'
+    says 0 "$name" 'git log && cd src && ls'
+    says 0 "$name" 'cd src && ls'
+done
+
+# The commands the agent and skill files prescribe pass both guards, read-only then git, as Claude Code runs both on
+# every call, so a command one allows and the other refuses can't pass a case again. A git command beside anything
+# else is the git guard's to refuse.
+git_hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
+both() {
+    local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command="${6//SCR/$scr}" err_ro err_git got_ro got_git
+    total=$((total + 1))
+    err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
+    got_ro=$?
+    err_git=$(json "$who" "$command" | bash "$git_hook" 2>&1 >/dev/null)
+    got_git=$?
+    if [ "$got_ro" != "$want_ro" ] || [ "$got_git" != "$want_git" ] || [[ "$err_ro" != *"$why_ro"* ]] ||
+        [[ "$err_git" != *"$why_git"* ]]; then
+        echo "WRONG: wanted $want_ro then $want_git, got $got_ro then $got_git: $who: $command ($err_ro $err_git)"
+        wrong=$((wrong + 1))
+    fi
+}
+alone="isn't one: run git as a command of its own"
+for name in mechanical-reviewer electronics-reviewer; do
+    both 0 '' 0 '' "$name" 'cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
+    both 0 '' 0 '' "$name" 'mkdir -p SCR/cad/src && cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch && kicad-cli sch erc -o SCR/cad/erc.rpt SCR/cad/src/eye.kicad_sch'
+    both 0 '' 2 "a command with > in it $alone" "$name" \
+        'git show HEAD:hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
+done
+both 0 '' 0 '' investigator 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md'
+both 0 '' 2 "a command with > in it $alone" investigator \
+    'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md 2>/dev/null | wc -l'
+both 0 '' 0 '' investigator "git grep -nE '^.{121,}\$'"
+both 0 '' 2 "a command with | in it $alone" investigator "git grep -nE '^.{121,}\$' | grep -vE 'https?://'"
+both 2 'git run after a cd' 2 "a command with && in it $alone" investigator 'cd SCR/r && git status'
+both 2 "$(tool grep -iOx)" 2 "$(tool grep -iOx)" product-manager 'git grep -iOx a'
+
 # The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
 # every output into the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window
 # instead, so that form is refused, and so are its options that write elsewhere or run a program, and an option this
@@ -398,13 +531,13 @@ done
 # They may also run kicad-cli, by its name and never its path, for sch erc and its sch export formats, with every
 # output named by -o or --output as a path in the scratchpad: with none the report lands in the folder the command
 # runs from, and its - is a file of that name there, not stdout. The schematic it reads is a copy in the scratchpad
-# too, since kicad-cli writes the project's .kicad_prl beside it whatever -o says; git show puts the copy there. Its
-# other commands, and an option this hook doesn't know, are refused.
+# too, since kicad-cli writes the project's .kicad_prl beside it whatever -o says; cat copies it there from the
+# checked-out commit. Its other commands, and an option this hook doesn't know, are refused.
 sch="SCR/cad/src/eye.kicad_sch"
 for name in mechanical-reviewer electronics-reviewer; do
     says 0 "$name" 'mkdir -p SCR/cad/src'
-    says 0 "$name" 'git show HEAD:hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
-    says 0 "$name" "mkdir -p SCR/cad/src && git show HEAD:hardware/eye/electronics/eye.kicad_sch > $sch && kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
+    says 0 "$name" 'cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
+    says 0 "$name" "mkdir -p SCR/cad/src && cat hardware/eye/electronics/eye.kicad_sch > $sch && kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
     says 2 "$name" 'kicad-cli sch erc -o SCR/cad/erc.rpt hardware/eye/electronics/eye.kicad_sch' \
         'kicad-cli reading a schematic outside the scratchpad'
     says 2 "$name" 'kicad-cli sch export pdf -o SCR/cad/eye.pdf SCR/../../eye.kicad_sch' \

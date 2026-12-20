@@ -13,13 +13,17 @@
 # PATH by their names: openscad, to render a part, with every output into the scratchpad or to stdout, and kicad-cli's
 # sch erc and sch export, with every output into the scratchpad; neither with an option that writes elsewhere or runs
 # a program. kicad-cli also writes the project's .kicad_prl beside the schematic it reads, whatever -o says, so the
-# schematic it reads is a copy in the scratchpad, put there with git show. Every program is named by its name alone,
-# never a path, so a file written into the scratchpad can't run under the name of one on the list. The hook reads only
-# a command's words, though, so a program found on the PATH that runs a file the agent wrote into the scratchpad still
-# gets past it. git may name one folder with -C, and only the project, a folder inside it, or the planning clone beside
-# it, louis-planning, compared as Git Bash spells a path, since a repository built in the scratchpad runs a program of
-# its own, through its core.fsmonitor, as soon as git status reads it; a word check still can't see a link inside those
-# folders that leads elsewhere, nor a git subcommand that reaches another repository through its own argument.
+# schematic it reads is a copy in the scratchpad, copied there with cat from the checked-out commit. Every program is
+# named by its name alone, never a path, so a file written into the scratchpad can't run under the name of one on the
+# list. The hook reads only a command's words, though, so a program found on the PATH that runs a file the agent wrote
+# into the scratchpad still gets past it. A program reads its options in more spellings than a word check sees: getopt
+# takes letters in a cluster, a value attached and a long name by any unique start of it, so sort, file and date take
+# only the options their own --help names as reading, each long one whole, and a cluster's letters are read one by one,
+# rg's and git grep's too. git may name one folder with -C, and only the project, a folder inside it, or the planning
+# clone beside it, louis-planning, compared as Git Bash spells a path, and git never runs after a cd, which would point
+# it at a folder that check never placed, since a repository built in the scratchpad runs a program of its own, through
+# its core.fsmonitor, as soon as git status reads it; a word check still can't see a link inside those folders that
+# leads elsewhere, nor a git subcommand that reaches another repository through its own argument.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -132,11 +136,12 @@ done
 flush
 
 # Whether a path is in a session's scratchpad: under one user's AppData/Local/Temp/claude/, written C:/ or as Git
-# Bash's /c/, or under Git Bash's /tmp/claude/, the same folder. A .., a $, a ~ or a wildcard could reach past it.
+# Bash's /c/, or under Git Bash's /tmp/claude/, the same folder. A .., a $, a ~ or a wildcard could reach past it, and
+# so could a brace, which the shell turns into words this check never read, .. among them.
 in_scratchpad() {
     local p="${1//\\//}"
     p="${p,,}"
-    case "$p" in *..* | *'$'* | *'~'* | *'*'* | *'?'* | *'['*) return 1 ;; esac
+    case "$p" in *..* | *'$'* | *'~'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 1 ;; esac
     [[ "$p" =~ ^(/[a-z]|[a-z]:)/users/[^/]+/appdata/local/temp/claude/[^/]+ ]] || [[ "$p" =~ ^/tmp/claude/[^/]+ ]]
 }
 
@@ -197,9 +202,7 @@ check_git() {
     sub="${a[k]}"
     local -a o=("${a[@]:k+1}")
     local x
-    for x in "${o[@]}"; do
-        case "$x" in --output* | -O | --open-files-in-pager* | --ext-diff) refuse "git $sub writing out or running a tool" ;; esac
-    done
+    for x in "${o[@]}"; do check_git_option "$sub" "$x"; done
     [ "$sub" != ls-remote ] || check_ls_remote "${o[@]}"
     case "$sub" in
         log | show | diff | status | grep | ls-files | ls-tree | ls-remote | rev-parse | rev-list | blame | cat-file | \
@@ -215,6 +218,34 @@ check_git() {
             return 0 ;;
     esac
     refuse "git $sub"
+}
+
+# One word after git's subcommand, refused when it could write a file or run a program in any spelling git's option
+# parser takes: --output, --open-files-in-pager or --ext-diff by its whole name, by a longer name that starts with it,
+# or by any shorter start of it, since git takes a long option by a unique start of its name; -O on its own; and, in a
+# cluster of git grep's letters, -O, which runs its value through a shell, or a letter git grep's docs don't list. A
+# grep letter that takes a value ends the cluster, the rest of the word being that value.
+check_git_option() {
+    local sub="$1" x="$2" name d j
+    [ "$x" != -O ] || refuse "git $sub writing out or running a tool, with $x"
+    if [[ "$x" == --?* ]]; then
+        name="${x#--}"
+        name="${name%%=*}"
+        for d in output open-files-in-pager ext-diff; do
+            if [[ "$d" == "$name"* || "$name" == "$d"* ]]; then refuse "git $sub writing out or running a tool, with $x"; fi
+        done
+        return 0
+    fi
+    if [ "$sub" != grep ] || [[ "$x" != -[!-]* ]]; then return 0; fi
+    for ((j = 1; j < ${#x}; j++)); do
+        case "${x:j:1}" in
+            [aiIrwvhHEGPFnlLzocpWq0-9]) ;;
+            [ABCefm]) return 0 ;;
+            O) refuse "git $sub writing out or running a tool, with $x" ;;
+            *) refuse "git $sub's option -${x:j:1} in $x, which this check doesn't list" ;;
+        esac
+    done
+    return 0
 }
 
 # git branch or git tag only when it lists: every word one of its listing options, the commit or object after
@@ -330,6 +361,54 @@ check_awk() {
     if [[ "$program" =~ \>|\||system|getline|@|close|fflush ]]; then refuse "awk writing, piping or running a command"; fi
 }
 
+# A word of short options read as getopt reads it: each letter one that takes no value, until a letter that takes one,
+# whose value is the rest of the word or, with nothing left, the next word, or an attached one, whose value is only the
+# rest. Any other letter is refused, so a cluster can't carry an option this check doesn't name. It sets takes_next
+# when the value is the next word.
+check_cluster() {
+    local p="$1" x="$2" flags="$3" valued="$4" attached="$5" j c
+    takes_next=false
+    for ((j = 1; j < ${#x}; j++)); do
+        c="${x:j:1}"
+        if [ -n "$flags" ] && [[ "$flags" == *"$c"* ]]; then continue; fi
+        if [ -n "$attached" ] && [[ "$attached" == *"$c"* ]]; then return 0; fi
+        if [ -z "$valued" ] || [[ "$valued" != *"$c"* ]]; then refuse "$p's option -$c in $x, which this check doesn't list"; fi
+        if [ $((j + 1)) -eq ${#x} ]; then takes_next=true; fi
+        return 0
+    done
+    return 0
+}
+
+# A program's words read as getopt reads them, given only the options its --help on this machine names as reading: its
+# letters with no value, with a value and with an attached value, then its long names, each whole, a name ending = taking
+# a value after = or as the next word, and one ending =? only after =. getopt also takes a long name by any unique start
+# of it, so a shortened name is refused with any it doesn't list. Every other word, and every word after --, is an
+# operand, kept in operands.
+check_options() {
+    local p="$1" flags="$2" valued="$3" attached="$4" longs=" $5 " k x name
+    local -a w=("${@:6}")
+    operands=()
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        x="${w[k]}"
+        case "$x" in
+            --) operands+=("${w[@]:k+1}"); return 0 ;;
+            --?*)
+                name="${x#--}"
+                name="${name%%=*}"
+                if [[ "$longs" == *" $name= "* ]]; then
+                    if [[ "$x" != *=* ]]; then k=$((k + 1)); fi
+                elif [[ "$longs" != *" $name "* && "$longs" != *" $name=? "* ]]; then
+                    refuse "$p's option $x, which this check doesn't list"
+                fi ;;
+            -?*)
+                check_cluster "$p" "$x" "$flags" "$valued" "$attached"
+                if $takes_next; then k=$((k + 1)); fi ;;
+            *) operands+=("$x") ;;
+        esac
+    done
+    return 0
+}
+
 # Whether the agent is one of the two craft reviewers.
 is_cad_reviewer() {
     [[ " $cad_reviewers " == *" $agent "* ]]
@@ -419,20 +498,43 @@ check_segment() {
         # Programs with no option that writes a file or runs another program.
         cat | head | tail | grep | egrep | fgrep | ls | wc | cut | tr | nl | column | diff | cmp | comm | stat | \
             basename | dirname | realpath | pwd | echo | printf | true | false | test | '[' | which | type | fold | \
-            sha256sum | md5sum | od | strings | cd | jq) return 0 ;;
+            sha256sum | md5sum | od | strings | jq) return 0 ;;
+        # A cd points a git after it at a folder git -C's check never placed.
+        cd) moved=true ;;
+        # Without -o, -T and --compress-program, which write a file or run a program.
         sort)
-            for x in "${a[@]}"; do
-                case "$x" in -o* | --output* | --compress-program* | -T* | --temporary-directory*) refuse "sort $x" ;; esac
-            done ;;
-        uniq | xxd) [ ${#files[@]} -le 1 ] || refuse "$p given an output file" ;;
+            check_options sort bdfgiMhnRrVcCmsuz ktS "" "ignore-leading-blanks dictionary-order ignore-case \
+general-numeric-sort ignore-nonprinting month-sort human-numeric-sort numeric-sort random-sort random-source= reverse \
+sort= version-sort batch-size= check=? debug files0-from= key= merge stable buffer-size= field-separator= parallel= \
+unique zero-terminated help version" "${a[@]}" ;;
+        uniq | xxd)
+            for x in "${files[@]}"; do
+                case "$x" in
+                    *'*'* | *'?'* | *'['* | *'{'*) refuse "$p given $x, a wildcard or a brace the shell could turn into its output file" ;;
+                esac
+            done
+            [ ${#files[@]} -le 1 ] || refuse "$p given an output file" ;;
+        # ripgrep 16 takes no shortened long name, so these are refused by name; its letters are read as a cluster.
         rg)
             for x in "${a[@]}"; do
-                case "$x" in --pre* | -z | --search-zip) refuse "rg $x, which runs another program" ;; esac
+                case "$x" in
+                    --) break ;;
+                    --pre* | --search-zip* | --hostname-bin*) refuse "rg $x, which runs another program" ;;
+                    --*) ;;
+                    -?*) check_cluster rg "$x" sFivxUPSawL.ubnNopqHIclhV0 efEmjgGdtTABCMr "" ;;
+                esac
             done ;;
+        # Without -C, which writes a compiled magic file, -z and -Z, which can run a decompressor, -p, which sets a
+        # file's times, and -S.
         file)
-            for x in "${a[@]}"; do case "$x" in -C | --compile) refuse "file $x" ;; esac; done ;;
+            check_options file bcdhiklLnNrsv0 efFmP "" "help version magic-file= brief checking-printout exclude= \
+exclude-quiet= files-from= separator= mime apple extension mime-type mime-encoding keep-going list dereference \
+no-dereference no-buffer no-pad print0 parameter= raw special-files debug" "${a[@]}" ;;
+        # Without -s, and with every other word a format, since one that isn't would set the clock.
         date)
-            for x in "${a[@]}"; do case "$x" in -s* | --set*) refuse "date $x" ;; esac; done ;;
+            check_options date Ru dfr I "date= debug file= iso-8601=? rfc-email rfc-3339= reference= utc universal help \
+version" "${a[@]}"
+            for x in "${operands[@]}"; do [[ "$x" == +* ]] || refuse "date given $x, which would set the clock"; done ;;
         sed) check_sed "${a[@]}" ;;
         awk) check_awk "${a[@]}" ;;
         find)
@@ -442,6 +544,7 @@ check_segment() {
                 esac
             done ;;
         git)
+            ! $moved || refuse "git run after a cd, in a folder git -C's check never placed"
             check_git_folder "${a[@]}"
             check_git "${a[@]}" ;;
         curl) check_curl "${a[@]}" ;;
@@ -476,6 +579,7 @@ check_segment() {
 }
 
 segment=()
+moved=false
 for ((t = 0; t < ${#tokens[@]}; t++)); do
     tok="${tokens[t]}"
     if [ "${kinds[t]}" = w ]; then

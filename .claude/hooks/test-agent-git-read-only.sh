@@ -297,6 +297,48 @@ for who in $sample; do
     says 0 "$who" "git ls-remote $scratch/r"
 done
 
+# git grep's -O names a program git runs through a shell, and git takes it in every spelling its option parser reads:
+# attached (-Osh), in a cluster after letters that take no value (-iOsh, -3Osh), and by its long name or any shorter
+# start of it (--open-files-in=, --op=). So each is refused, and so are --output and --ext-diff shortened the same way,
+# and a letter in a grep cluster that git grep's docs don't list. A letter after one that takes a value is that value.
+tool() { echo "git $1 writing out or running a tool, with $2"; }
+for who in software-engineer code-reviewer; do
+    says 2 "$who" 'git grep -Ox a' "$(tool grep -Ox)"
+    says 2 "$who" "git grep -O'git commit -am x' -e a" "$(tool grep '-Ogit commit -am x')"
+    says 2 "$who" 'git grep -iOx a' "$(tool grep -iOx)"
+    says 2 "$who" 'git grep -inOsh a' "$(tool grep -inOsh)"
+    says 2 "$who" 'git grep -3Ox a' "$(tool grep -3Ox)"
+    says 2 "$who" 'git grep --open-files-in-pager=x a' "$(tool grep --open-files-in-pager=x)"
+    says 2 "$who" 'git grep --open-files-in=x a' "$(tool grep --open-files-in=x)"
+    says 2 "$who" 'git grep --op=x a' "$(tool grep --op=x)"
+    says 2 "$who" 'git grep --o x a' "$(tool grep --o)"
+    says 2 "$who" 'git diff --ext HEAD' "$(tool diff --ext)"
+    says 2 "$who" 'git show --ext-d HEAD' "$(tool show --ext-d)"
+    says 2 "$who" 'git log --outp=x' "$(tool log --outp=x)"
+    says 2 "$who" 'git grep -iy a' "git grep's option -y in -iy, which this check doesn't list"
+    says 0 "$who" 'git grep -n x'
+    says 0 "$who" "git grep -nE '^.{121,}\$'"
+    says 0 "$who" 'git grep -i -o -e x'
+    says 0 "$who" 'git grep -eOops'
+    says 0 "$who" 'git grep -A3 -B2 -C1 -m5 -3 -W x'
+    says 0 "$who" 'git grep --or -e a -e b --only-matching'
+    says 0 "$who" "git grep x -- '*.sh'"
+    says 0 "$who" 'git diff --exit-code --no-ext-diff HEAD'
+done
+
+# Both guards let the same git through: check_git and the functions it calls are the same lines in each, their message
+# aside, which each guard's refuse holds, so a door closed in one is closed in the other.
+read_only_hook="$(dirname "$hook")/read-only-agents.sh"
+for f in check_git check_git_option check_listing check_ls_remote; do
+    total=$((total + 1))
+    mine=$(sed -n "/^$f() {\$/,/^}\$/p" "$hook")
+    theirs=$(sed -n "/^$f() {\$/,/^}\$/p" "$read_only_hook")
+    if [ -z "$mine" ] || [ "$mine" != "$theirs" ]; then
+        echo "WRONG: $f isn't the same lines in agent-git-read-only.sh and read-only-agents.sh"
+        wrong=$((wrong + 1))
+    fi
+done
+
 # git from PowerShell is refused for every agent, and a PowerShell command that spells no git passes.
 for who in software-engineer technical-writer general-purpose untyped; do
     expect_ps "$who" 0 'dotnet test x'
