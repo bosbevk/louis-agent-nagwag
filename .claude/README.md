@@ -117,6 +117,11 @@ and `curl` or `pdftotext` writing only into the agent's own folder of the sessio
 `<scratchpad>/agents/<agent-type>/`. Anything else is refused with code 2, a failure of the hook itself too, since
 Claude Code lets a call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
 for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
+One heredoc is let through, because it is the way an agent writes a file into its own folder: one whose delimiter is a
+single plain word quoted whole (`<<'EOF'`, `<<"EOF"` or `<<\EOF`), fed to `cat` or `tee` alone with one `>` or `>>`
+into the agent's own scratchpad folder, with nothing after its closing line but the line break. Bash expands nothing
+in such a body, so the guard never judges it and only reads the command line. Every other heredoc is refused: an
+unquoted delimiter, `<<-`, a second heredoc, anything after the closing line, or no closing line at all.
 `test-read-only-agents.sh` holds its cases, the commands it must let run and the ones it must refuse, for each agent it
 judges.
 
@@ -127,7 +132,10 @@ has to write files and run the tests, so most of what it does passes untouched, 
 is git changing git's state, and `gh`, which reaches GitHub with Louis's whole token and which it refuses in every
 form. A command that spells git passes only as one plain git call of its own: the whole command is git, with nothing
 in front of it but `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` set to a plain value, and no `;`, `&&`, `|`, redirection,
-`$( )` or wrapper such as `env` or `bash -c`. Its subcommand must be one on the read-only guard's read list, such as
+`$( )` or wrapper such as `env` or `bash -c`. The one heredoc the read-only guard lets through, a quoted plain-word
+delimiter fed to `cat` or `tee` alone with one `>` or `>>`, is read differently here: this guard reads only its command
+line for `git` and `gh`, never the body, so a file that talks about git or GitHub can be written. Every other heredoc
+is read whole, as before. A git call's subcommand must be one on the read-only guard's read list, such as
 `status`, `diff`, `log` or `show`, plus `stash list`, `worktree list` and the reading forms of `branch`, `tag`,
 `remote` and `config`. After `branch` or `tag` every word is checked against its listing forms, so
 `git branch -v -D x` is refused although `-v` alone would list. `remote` takes `-v` and nothing after it, `config` may

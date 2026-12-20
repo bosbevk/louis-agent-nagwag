@@ -15,6 +15,13 @@
 # heredoc. This is an allow-list, like the read-only guard's list of programs, so a new wrapper or a new way to set a
 # variable needs no rule of its own. Each such refusal says to run git as a command of its own.
 #
+# One heredoc is read otherwise. A Bash heredoc whose delimiter is one plain word quoted whole, as <<'EOF', <<"EOF" or
+# <<\EOF, fed to cat or tee alone with one > or >> and nothing after its closing line, is data bash never expands or
+# runs, so only its command line is read for git and gh, and a body that quotes git, GitHub or gh passes. Any other
+# heredoc is read whole, as every command is. read_heredoc and check_heredoc_feed decide it, the same lines as the
+# read-only guard's. Where the file goes is not this hook's to judge: the read-only guard holds its agents to their own
+# folder.
+#
 # A plain git call's words are judged only as bash will hand them to git. A $ outside single quotes, an unquoted brace,
 # wildcard or parenthesis, an unquoted # or ~ that starts a word, a carriage return, or a backslash before a line break
 # or at the end makes bash pass git another word than the one read, git grep's -O hidden in a brace among them, so the
@@ -124,28 +131,6 @@ while :; do
     i=$((i + 1))
 done
 
-# Between two letters of a name, what a shell drops: a quote, a backslash or a backtick. The names that aren't git
-# go first.
-between="[\"'\`\\\\]*"
-text="${command,,}"
-for n in $not_git; do text="${text//"$n"/}"; done
-
-# gh, by its name, gh.exe or a full path, as a word of its own, or a GH_ setting: refused from either shell.
-gh_named="(^|[^a-z0-9_.-])g${between}h(_|(\\.exe)?([^a-z0-9_.-]|\$))"
-if [[ "$text" =~ $gh_named ]]; then
-    echo "Refused: the $agent never runs gh (.claude/hooks/agent-git-read-only.sh): gh signs in with Louis's whole GitHub token, which no agent holds. The session that started you runs anything that needs GitHub, a restore from the framework's feed too: hand back with the command." >&2
-    exit 2
-fi
-
-if [ "$tool" = PowerShell ]; then
-    ps_gitish="g${between}i${between}t"
-    if [[ "$text" =~ $ps_gitish ]]; then
-        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command spells git, or GitHub. Run git from Bash, as a command of its own; the session that started you stages and commits, and runs anything that needs GitHub." >&2
-        exit 2
-    fi
-    exit 0
-fi
-
 # One character of a command, judged as bash reads it before the program sees the word: given the quote it stands in
 # (none, ' or "), whether its word has begun, and the character after it, it names in unsafe what would make bash hand
 # over another word than the one this check reads, and leaves unsafe empty otherwise. A carriage return, which bash
@@ -243,6 +228,129 @@ tokenize() {
 
 # A program's name as it runs: its last path part, in lower case, without .exe.
 name_of() { name="${1//\\//}"; name="${name##*/}"; name="${name,,}"; name="${name%.exe}"; }
+
+# A heredoc read as bash reads it. Its command line is the first line, whose << stands outside any quote and before any
+# # that starts a word, where bash's comment begins; its delimiter is one plain word quoted whole, as 'EOF', "EOF" or
+# \EOF, so bash expands nothing in its body; and its body is every line after, up to the line that is exactly the
+# delimiter, which ends the command but for one line break. It puts the command line, with the heredoc taken out, in
+# here_line, left empty when the first line holds no <<, and names in here_fault what this check doesn't read: a
+# delimiter not quoted, whose body bash expands, <<-, a second heredoc or a here-string beside it, a delimiter beyond a
+# plain word, a command line bash carries on to the next line or one with a comment after the heredoc, no closing line,
+# or a line after it. The body is never judged, since bash hands it over as written. read-only-agents.sh holds the same
+# lines.
+read_heredoc() {
+    local s="$1" first rest after word body k=0 c quote="" at=-1 count=0 carried=false commented=false
+    local quoted_word="^('([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\"|\\\\([A-Za-z_][A-Za-z0-9_]*))(.*)\$"
+    local apart='^[[:blank:];|&<>]'
+    here_line=""
+    here_fault=""
+    first="${s%%$'\n'*}"
+    while [ $k -lt ${#first} ]; do
+        c="${first:k:1}"
+        if [ "$quote" = "'" ]; then
+            [ "$c" != "'" ] || quote=""
+        elif [ "$c" = '\' ]; then
+            [ $((k + 1)) -lt ${#first} ] || carried=true
+            k=$((k + 1))
+        elif [ "$quote" = '"' ]; then
+            [ "$c" != '"' ] || quote=""
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            quote="$c"
+        elif [ "$c" = '#' ] && [[ $k -eq 0 || "${first:k-1:1}" == [[:blank:]\;\|\&\<\>\(\)] ]]; then
+            commented=true
+            break
+        elif [ "${first:k:3}" = '<<<' ]; then
+            count=$((count + 1))
+            k=$((k + 2))
+        elif [ "${first:k:2}" = '<<' ]; then
+            count=$((count + 1))
+            at=$k
+            k=$((k + 1))
+        fi
+        k=$((k + 1))
+    done
+    [ $at -ge 0 ] || return 0
+    if [ $count -gt 1 ]; then
+        here_fault="more than one heredoc, or a here-string beside one"
+        return 0
+    fi
+    if [ -n "$quote" ] || $carried; then
+        here_fault="a heredoc's command line that bash carries on to the next line, through an open quote or a backslash at its end"
+        return 0
+    fi
+    if $commented; then
+        here_fault="a heredoc's command line with a comment after it"
+        return 0
+    fi
+    rest="${first:at+2}"
+    if [ "${rest:0:1}" = - ]; then
+        here_fault="a heredoc with <<-, whose tabs this check doesn't strip"
+        return 0
+    fi
+    [[ "$rest" =~ ^[[:blank:]]*(.*)$ ]]
+    rest="${BASH_REMATCH[1]}"
+    if [[ "$rest" =~ ^[A-Za-z0-9_] ]]; then
+        here_fault="a heredoc whose delimiter isn't quoted, so bash expands its body (quote it whole, as <<'EOF')"
+        return 0
+    fi
+    word=""
+    after=""
+    if [[ "$rest" =~ $quoted_word ]]; then
+        word="${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+        after="${BASH_REMATCH[5]}"
+    fi
+    if [ -z "$word" ] || { [ -n "$after" ] && ! [[ "$after" =~ $apart ]]; }; then
+        here_fault="a heredoc whose delimiter is more than one plain word, quoted whole as <<'EOF'"
+        return 0
+    fi
+    # The lines after the command line, each behind its line break, with one line break at the end let go.
+    body=""
+    [ "$first" = "$s" ] || body=$'\n'"${s#*$'\n'}"
+    body="${body%$'\n'}"
+    if [[ "$body"$'\n' != *$'\n'"$word"$'\n'* ]]; then
+        here_fault="a heredoc with no closing line $word"
+        return 0
+    fi
+    if [[ "$body" != *$'\n'"$word" ]] || [[ "${body%$'\n'"$word"}"$'\n' == *$'\n'"$word"$'\n'* ]]; then
+        here_fault="a line after the heredoc's closing $word"
+        return 0
+    fi
+    here_line="${first:0:at} $after"
+}
+
+# A heredoc's command line, split into tokens and kinds once read_heredoc has taken the heredoc out: only cat or tee,
+# by its name alone with no option or other word, and one > or >> with its file, which it puts in here_target.
+# Anything else it names in here_fault. read-only-agents.sh holds the same lines.
+check_heredoc_feed() {
+    local k words=""
+    here_target=""
+    here_fault=""
+    for ((k = 0; k < ${#tokens[@]}; k++)); do
+        if [ "${kinds[k]}" = w ]; then
+            words+="${words:+ }${tokens[k]}"
+            continue
+        fi
+        case "${tokens[k]}" in
+            '>' | '>>') ;;
+            *) here_fault="a heredoc's command line with ${tokens[k]} in it"; return 0 ;;
+        esac
+        if [ -n "$here_target" ]; then
+            here_fault="a heredoc's command line with more than one > or >>"
+            return 0
+        fi
+        k=$((k + 1))
+        here_target="${tokens[k]:-}"
+        if [ "${kinds[k]:-}" != w ] || [ -z "$here_target" ]; then
+            here_fault="a heredoc's command line with ${tokens[k - 1]} and no file after it"
+            return 0
+        fi
+    done
+    case "$words" in
+        cat | tee) ;;
+        *) here_fault="a heredoc fed to ${words:-nothing}, where only cat or tee alone, with no option, may take it"; return 0 ;;
+    esac
+    [ -n "$here_target" ] || here_fault="a heredoc fed to $words with no > or >> into a file"
+}
 
 # git's options and subcommands that only read: a copy of read-only-agents.sh's check_git, check_git_option,
 # check_listing and check_ls_remote, their message aside, kept the same lines, which test-agent-git-read-only.sh holds,
@@ -346,13 +454,48 @@ check_ls_remote() {
     done
 }
 
+# A Bash heredoc whose delimiter is quoted, fed to cat or tee alone with one > or >>, is data bash hands over as written
+# and never runs, so only its command line is read for git and gh from here on. Any other heredoc is read whole, as
+# every command is.
+scanned="$command"
+if [ "$tool" = Bash ]; then
+    read_heredoc "$command"
+    if [ -n "$here_line" ] && [ -z "$here_fault" ]; then
+        tokenize "$here_line"
+        check_heredoc_feed
+        [ -n "$here_fault" ] || scanned="$here_line"
+    fi
+fi
+
+# Between two letters of a name, what a shell drops: a quote, a backslash or a backtick. The names that aren't git
+# go first.
+between="[\"'\`\\\\]*"
+text="${scanned,,}"
+for n in $not_git; do text="${text//"$n"/}"; done
+
+# gh, by its name, gh.exe or a full path, as a word of its own, or a GH_ setting: refused from either shell.
+gh_named="(^|[^a-z0-9_.-])g${between}h(_|(\\.exe)?([^a-z0-9_.-]|\$))"
+if [[ "$text" =~ $gh_named ]]; then
+    echo "Refused: the $agent never runs gh (.claude/hooks/agent-git-read-only.sh): gh signs in with Louis's whole GitHub token, which no agent holds. The session that started you runs anything that needs GitHub, a restore from the framework's feed too: hand back with the command." >&2
+    exit 2
+fi
+
+if [ "$tool" = PowerShell ]; then
+    ps_gitish="g${between}i${between}t"
+    if [[ "$text" =~ $ps_gitish ]]; then
+        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command spells git, or GitHub. Run git from Bash, as a command of its own; the session that started you stages and commits, and runs anything that needs GitHub." >&2
+        exit 2
+    fi
+    exit 0
+fi
+
 # A command that can't spell git, even split by quotes, backslashes or backticks, once the names that aren't git are
 # gone, passes.
 gitish="g${between}i${between}t"
 if ! [[ "$text" =~ $gitish ]] && [[ "$text" != *"\$'"* ]]; then exit 0; fi
 
 # It spells git, so it must be one plain git call: words only, with nothing in front of git but the three settings.
-tokenize "$command"
+tokenize "$scanned"
 for ((t = 0; t < ${#tokens[@]}; t++)); do
     [ "${kinds[t]}" = w ] || refuse_alone "a command with ${tokens[t]} in it"
 done

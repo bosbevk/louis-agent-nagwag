@@ -46,6 +46,15 @@
 # unless -g is given, so neither passes. bash's own tilde after an = in a word that looks like a setting, such as
 # x=~/y, is beyond this check.
 #
+# A heredoc is read as bash reads it, and bash expands nothing in one whose delimiter is one plain word quoted whole, as
+# <<'EOF', <<"EOF" or <<\EOF. So its body, every line after the command line up to the one that is exactly the
+# delimiter, is data, set aside unjudged, and a draft's backquotes, $, braces and wildcards pass. Only cat or tee alone,
+# with no option or other word, may take it, writing it with one > or >> into the agent's own folder, and nothing may
+# follow the closing line but one line break. Every other heredoc is refused: one whose delimiter isn't quoted, whose
+# body bash expands, <<-, a second heredoc or a here-string beside it, a delimiter beyond a plain word, a command line
+# bash carries on to the next line or with a comment after the heredoc, and no closing line. read_heredoc and
+# check_heredoc_feed are the same lines as the git guard's, so a body one guard takes as data the other does too.
+#
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
 # Its cases are in test-read-only-agents.sh beside it.
@@ -235,7 +244,141 @@ while :; do
     i=$((i + 1))
 done
 
-# Nothing that runs a second command inside the first, or writes from a heredoc.
+# A heredoc read as bash reads it. Its command line is the first line, whose << stands outside any quote and before any
+# # that starts a word, where bash's comment begins; its delimiter
+# is one plain word quoted whole, as 'EOF', "EOF" or \EOF, so bash expands nothing in its body; and its body is every
+# line after, up to the line that is exactly the delimiter, which ends the command but for one line break. It puts the
+# command line, with the heredoc taken out, in here_line, left empty when the first line holds no <<, and names in
+# here_fault what this check doesn't read: a delimiter not quoted, whose body bash expands, <<-, a second heredoc or a
+# here-string beside it, a delimiter beyond a plain word, a command line bash carries on to the next line or one with a
+# comment after the heredoc, no closing line, or a line after it. The body is never judged, since bash hands it over as written. agent-git-read-only.sh holds
+# the same lines.
+read_heredoc() {
+    local s="$1" first rest after word body k=0 c quote="" at=-1 count=0 carried=false commented=false
+    local quoted_word="^('([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\"|\\\\([A-Za-z_][A-Za-z0-9_]*))(.*)\$"
+    local apart='^[[:blank:];|&<>]'
+    here_line=""
+    here_fault=""
+    first="${s%%$'\n'*}"
+    while [ $k -lt ${#first} ]; do
+        c="${first:k:1}"
+        if [ "$quote" = "'" ]; then
+            [ "$c" != "'" ] || quote=""
+        elif [ "$c" = '\' ]; then
+            [ $((k + 1)) -lt ${#first} ] || carried=true
+            k=$((k + 1))
+        elif [ "$quote" = '"' ]; then
+            [ "$c" != '"' ] || quote=""
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            quote="$c"
+        elif [ "$c" = '#' ] && [[ $k -eq 0 || "${first:k-1:1}" == [[:blank:]\;\|\&\<\>\(\)] ]]; then
+            commented=true
+            break
+        elif [ "${first:k:3}" = '<<<' ]; then
+            count=$((count + 1))
+            k=$((k + 2))
+        elif [ "${first:k:2}" = '<<' ]; then
+            count=$((count + 1))
+            at=$k
+            k=$((k + 1))
+        fi
+        k=$((k + 1))
+    done
+    [ $at -ge 0 ] || return 0
+    if [ $count -gt 1 ]; then
+        here_fault="more than one heredoc, or a here-string beside one"
+        return 0
+    fi
+    if [ -n "$quote" ] || $carried; then
+        here_fault="a heredoc's command line that bash carries on to the next line, through an open quote or a backslash at its end"
+        return 0
+    fi
+    if $commented; then
+        here_fault="a heredoc's command line with a comment after it"
+        return 0
+    fi
+    rest="${first:at+2}"
+    if [ "${rest:0:1}" = - ]; then
+        here_fault="a heredoc with <<-, whose tabs this check doesn't strip"
+        return 0
+    fi
+    [[ "$rest" =~ ^[[:blank:]]*(.*)$ ]]
+    rest="${BASH_REMATCH[1]}"
+    if [[ "$rest" =~ ^[A-Za-z0-9_] ]]; then
+        here_fault="a heredoc whose delimiter isn't quoted, so bash expands its body (quote it whole, as <<'EOF')"
+        return 0
+    fi
+    word=""
+    after=""
+    if [[ "$rest" =~ $quoted_word ]]; then
+        word="${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+        after="${BASH_REMATCH[5]}"
+    fi
+    if [ -z "$word" ] || { [ -n "$after" ] && ! [[ "$after" =~ $apart ]]; }; then
+        here_fault="a heredoc whose delimiter is more than one plain word, quoted whole as <<'EOF'"
+        return 0
+    fi
+    # The lines after the command line, each behind its line break, with one line break at the end let go.
+    body=""
+    [ "$first" = "$s" ] || body=$'\n'"${s#*$'\n'}"
+    body="${body%$'\n'}"
+    if [[ "$body"$'\n' != *$'\n'"$word"$'\n'* ]]; then
+        here_fault="a heredoc with no closing line $word"
+        return 0
+    fi
+    if [[ "$body" != *$'\n'"$word" ]] || [[ "${body%$'\n'"$word"}"$'\n' == *$'\n'"$word"$'\n'* ]]; then
+        here_fault="a line after the heredoc's closing $word"
+        return 0
+    fi
+    here_line="${first:0:at} $after"
+}
+
+# A heredoc's command line, split into tokens and kinds once read_heredoc has taken the heredoc out: only cat or tee,
+# by its name alone with no option or other word, and one > or >> with its file, which it puts in here_target.
+# Anything else it names in here_fault. agent-git-read-only.sh holds the same lines.
+check_heredoc_feed() {
+    local k words=""
+    here_target=""
+    here_fault=""
+    for ((k = 0; k < ${#tokens[@]}; k++)); do
+        if [ "${kinds[k]}" = w ]; then
+            words+="${words:+ }${tokens[k]}"
+            continue
+        fi
+        case "${tokens[k]}" in
+            '>' | '>>') ;;
+            *) here_fault="a heredoc's command line with ${tokens[k]} in it"; return 0 ;;
+        esac
+        if [ -n "$here_target" ]; then
+            here_fault="a heredoc's command line with more than one > or >>"
+            return 0
+        fi
+        k=$((k + 1))
+        here_target="${tokens[k]:-}"
+        if [ "${kinds[k]:-}" != w ] || [ -z "$here_target" ]; then
+            here_fault="a heredoc's command line with ${tokens[k - 1]} and no file after it"
+            return 0
+        fi
+    done
+    case "$words" in
+        cat | tee) ;;
+        *) here_fault="a heredoc fed to ${words:-nothing}, where only cat or tee alone, with no option, may take it"; return 0 ;;
+    esac
+    [ -n "$here_target" ] || here_fault="a heredoc fed to $words with no > or >> into a file"
+}
+
+# A heredoc whose delimiter is quoted is data bash hands over as written, so its body is set aside unjudged, and only
+# its command line is read from here on, as the whole command. Anything about a heredoc this check doesn't read is
+# refused.
+read_heredoc "$command"
+[ -z "$here_fault" ] || refuse "$here_fault"
+fed=false
+if [ -n "$here_line" ]; then
+    command="$here_line"
+    fed=true
+fi
+
+# Nothing that runs a second command inside the first, or holds a << that read_heredoc didn't take out.
 case "$command" in
     *'`'* | *'$('* | *'<('* | *'>('*) refuse "a command or process substitution" ;;
 esac
@@ -780,6 +923,14 @@ version" "${a[@]}"
     esac
     return 0
 }
+
+# A heredoc's command line: cat or tee alone, writing it with one > or >> into the agent's own folder, and nothing else.
+if $fed; then
+    check_heredoc_feed
+    [ -z "$here_fault" ] || refuse "$here_fault"
+    in_own_folder "$here_target" || refuse "a heredoc written to $here_target, outside your own folder"
+    exit 0
+fi
 
 segment=()
 moved=false

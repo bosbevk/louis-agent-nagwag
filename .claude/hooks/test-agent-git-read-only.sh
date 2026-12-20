@@ -248,6 +248,31 @@ expect software-engineer 0 '"C:/Program Files/Git/cmd/git.exe" status'
 expect software-engineer 0 'LC_ALL=C LANG=en_US.UTF-8 git status'
 expect software-engineer 0 'git diff --stat'
 expect software-engineer 0 'git -C x log -1'
+
+# A heredoc whose delimiter is quoted whole, fed to cat or tee alone with one > or >>, is data bash never runs, so only
+# its command line is read for git and gh, and a body that names them passes. Any other heredoc is read whole, as
+# before: an unquoted one, one fed to a shell or a pipe, one whose command line bash carries on to the next line, one
+# with no closing line or a line after it, so git or gh in it is refused, and so is a command line that spells either.
+note=$'Run `git add .` and git commit, on GitHub, with gh pr create and GH_TOKEN, a digit\n$(git push)\n'
+said=$'Run git add . on GitHub, a digit\n'
+for who in $sample; do
+    expect "$who" 0 "cat > $scratch/agents/x/N7.md <<'EOF'"$'\n'"${note}EOF"
+    expect "$who" 0 "tee >> $scratch/agents/x/N7.md <<\"EOF\""$'\n'"${note}EOF"$'\n'
+    expect "$who" 0 "cat <<\\EOF > docs/N7.md"$'\n'"${note}EOF"
+    expect "$who" alone "cat > $scratch/N7.md <<EOF"$'\n'"${said}EOF"
+    expect "$who" alone "bash <<'EOF'"$'\n'"${said}EOF"
+    expect "$who" alone "cat <<'EOF' | bash"$'\n'"${said}EOF"
+    expect "$who" alone "cat -n > x <<'EOF'"$'\n'"${said}EOF"
+    expect "$who" alone "cat > x <<'EOF'"$'\n'"hi"$'\n'"EOF"$'\n'"git add ."
+    expect "$who" alone "cat > x <<'EOF' \\"$'\n'"; git add ."$'\n'"EOF"
+    expect "$who" alone "cat > x <<'EOF' 'a"$'\n'"'; git add ."$'\n'"EOF"
+    expect "$who" alone "cat > x <<'EOF'"$'\n'"${said}"
+    expect "$who" alone "cat >#<<'EOF'"$'\n'"${said}EOF"
+    expect "$who" 2 "cat > x <<'EOF' # don't"$'\n'"${said}EOF"
+    expect "$who" alone "cat > .git/config <<'EOF'"$'\n'"[core]"$'\n'"EOF"
+    expect_gh "$who" Bash "cat > x <<EOF"$'\n'"the session runs gh pr create"$'\n'"EOF"
+    expect_gh "$who" Bash "gh api x > y <<'EOF'"$'\n'"hi"$'\n'"EOF"
+done
 expect software-engineer 0 'cat .gitattributes && ls .githooks'
 expect software-engineer 0 'curl -s https://github.com/x https://raw.githubusercontent.com/y'
 expect software-engineer 0 'for f in a b; do bash "$f"; done'
@@ -387,9 +412,10 @@ for who in mechanical-reviewer electronics-reviewer; do
 done
 
 # Both guards let the same git through: check_git and the functions it calls are the same lines in each, their message
-# aside, which each guard's refuse holds, so a door closed in one is closed in the other.
+# aside, which each guard's refuse holds, so a door closed in one is closed in the other. They read a word, and a
+# heredoc, by the same lines too, so a heredoc body one guard takes as data is data to the other.
 read_only_hook="$(dirname "$hook")/read-only-agents.sh"
-for f in check_shell_char check_git check_git_option check_listing check_ls_remote; do
+for f in check_shell_char read_heredoc check_heredoc_feed check_git check_git_option check_listing check_ls_remote; do
     total=$((total + 1))
     mine=$(sed -n "/^$f() {\$/,/^}\$/p" "$hook")
     theirs=$(sed -n "/^$f() {\$/,/^}\$/p" "$read_only_hook")

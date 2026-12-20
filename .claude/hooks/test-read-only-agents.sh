@@ -785,6 +785,56 @@ for name in investigator $judged; do
     says 0 "$name" 'cat <<< a'
 done
 
+# A heredoc whose delimiter is quoted whole, as <<'EOF', <<"EOF" or <<\EOF, is data bash never expands, so its body is
+# never judged, and cat or tee alone may write it with one > or >> into the agent's own folder. Anything else about a
+# heredoc is refused, each for its own reason: an unquoted delimiter, whose body bash expands, <<-, a second heredoc or
+# a here-string, a delimiter beyond a plain word, a command line bash carries on to the next line, no closing line, a
+# line after it, another program, word or operator, and a file outside the agent's own folder.
+note=$'# N7 draft\nRun `git add .`, $(rm x), ${HOME}, {a,b}, *stars*, ? and [x], ~/y, \'quoted\' "words" \\\nEOFX\n  EOF\nEOF \nthe session runs gh pr create on GitHub, a digit\n'
+unquoted_heredoc="a heredoc whose delimiter isn't quoted, so bash expands its body"
+plain_word='a heredoc whose delimiter is more than one plain word'
+carried="a heredoc's command line that bash carries on to the next line"
+for name in investigator $judged; do
+    says 0 "$name" "cat > OWN/N7-draft.md <<'EOF'"$'\n'"${note}EOF"
+    says 0 "$name" "cat >> OWN/N7-draft.md <<\"EOF\""$'\n'"${note}EOF"$'\n'
+    says 0 "$name" "tee > OWN/N7-draft.md <<\\EOF"$'\n'"${note}EOF"
+    says 0 "$name" "cat <<'N7_PLAN' >OWN/plans/N7-draft.md"$'\n'"${note}N7_PLAN"
+    says 2 "$name" "cat > docs/plans/N7-draft.md <<'EOF'"$'\n'"${note}EOF" \
+        'a heredoc written to docs/plans/N7-draft.md, outside your own folder'
+    says 2 "$name" "cat > SCR/agents/someone-else/N7.md <<'EOF'"$'\n'"${note}EOF" \
+        'a heredoc written to SCR/agents/someone-else/N7.md, outside your own folder'
+    says 2 "$name" "cat > OWN/N7.md <<EOF"$'\n'"${note}EOF" "$unquoted_heredoc"
+    says 2 "$name" "cat > OWN/N7.md <<-'EOF'"$'\n'"${note}EOF" 'a heredoc with <<-'
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'; bash x"$'\n'"${note}EOF" "a heredoc's command line with ; in it"
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'"$'\n'"${note}EOF"$'\nbash OWN/N7.md' "a line after the heredoc's closing EOF"
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'"$'\n'"${note}" 'a heredoc with no closing line EOF'
+    says 2 "$name" "cat -n > OWN/N7.md <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to cat -n,'
+    says 2 "$name" "sh > OWN/N7.md <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to sh,'
+    says 2 "$name" "<<'EOF' bash"$'\n'"${note}EOF" 'a heredoc fed to bash,'
+done
+for name in investigator product-manager; do
+    says 2 "$name" "cat <<'EOF' | bash"$'\n'"${note}EOF" "a heredoc's command line with | in it"
+    says 2 "$name" "cat > OWN/a 2>&1 <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with >& in it"
+    says 2 "$name" "cat >| OWN/a <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with >| in it"
+    says 2 "$name" "cat > OWN/a > OWN/b <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with more than one > or >>"
+    says 2 "$name" "cat <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to cat with no > or >> into a file'
+    says 2 "$name" "LC_ALL=C cat > OWN/a <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to LC_ALL=C cat,'
+    says 2 "$name" "tee OWN/b > OWN/a <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to tee OWN/b,'
+    says 2 "$name" "cat > OWN/a <<'EOF' <<'END'"$'\n'"${note}EOF"$'\nEND' 'more than one heredoc, or a here-string beside one'
+    says 2 "$name" "cat <<< a > OWN/a <<'EOF'"$'\n'"${note}EOF" 'more than one heredoc, or a here-string beside one'
+    says 2 "$name" "cat > OWN/a <<'E OF'"$'\n'"${note}E OF" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF'x"$'\n'"${note}EOFx" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<''"$'\n'"${note}" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF'"$'\r\n'"${note}EOF" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF' \\"$'\n'"; bash x"$'\n'"EOF" "$carried"
+    says 2 "$name" "cat > OWN/a <<'EOF' 'a"$'\n'"'; bash x"$'\n'"EOF" "$carried"
+    says 2 "$name" "cat > OWN/a <<'EOF' # don't"$'\n'"${note}EOF" "a heredoc's command line with a comment after it"
+    says 2 "$name" "cat >#<<'EOF'"$'\nhi\nEOF' 'and a heredoc could change something'
+    says 2 "$name" "cat > OWN/a\$X <<'EOF'"$'\n'"${note}EOF" "$dollar"
+    says 2 "$name" "cat > \"OWN/a<<'EOF' \""$'\nhi\nEOF' 'and a heredoc could change something'
+    says 0 "$name" "cat > OWN/a <<'EOF'"$'\nhi\nEOF'
+done
+
 # rg reads every word as an option or a value, a -- too, since -e -- takes -- as its pattern and reads on, so every
 # word is judged, whatever stands before it.
 says 2 investigator 'rg -e -- --hostname-bin=pwd --hyperlink-format=default x .' \
