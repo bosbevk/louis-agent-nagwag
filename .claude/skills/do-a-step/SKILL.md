@@ -12,7 +12,7 @@ A step is one commit with its test, small enough for Louis to review in about te
    failing output. The step is shown with it, and it is told there and in the pull request, never in a comment in
    the test: no "written first", no "failed on the red run" ([the framework's ADR 0050][f0050]).
 3. **A choice the plan doesn't settle stops the step.** Put it to Louis with
-   [`/put-a-finding`](../put-a-finding/SKILL.md); run as the implementer, hand it back to the session that started
+   [`/put-a-finding`](../put-a-finding/SKILL.md); run as a builder, hand it back to the session that started
    you, which puts it. Nothing that depends on the choice is built first.
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
@@ -46,7 +46,10 @@ Capture this in the step's existing record without adding a reporting task.
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
-  first. A missing one stops the step before any file changes, and is said with what would unblock it.
+  first. A missing one stops the step before any file changes, and is said with what would unblock it. The
+  framework's feed is one: its token is the session's alone. A builder runs `dotnet` plainly, from the packages
+  already on the machine, and a restore error that names the feed, such as a 401, stops the step until the session
+  has run the restore with the feed's sign-in.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.
@@ -130,8 +133,10 @@ suite".
 
 ## Who builds it
 
-The step's code is built by the `implementer` agent (`.claude/agents/implementer.md`), never by the session that
-talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *A step's code is the implementer's*). The session reads
+The step's code is built by the software engineer (`.claude/agents/software-engineer.md`), never by the session that
+talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *The main session orchestrates*). A hook or a CI file is
+its work too; a doc, skill, rule or agent file goes to the technical writer, and a file under `hardware/` to the
+mechanical or electronics engineer. The session reads
 the step as *Read before you write* says, then starts the agent with the model and the effort the plan's *Which
 model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. The
 model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent

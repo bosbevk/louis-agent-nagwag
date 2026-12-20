@@ -1,4 +1,4 @@
 name = "technical-writer"
-description = "Drafts and verifies technical explanations, guides and learning material for Nagwag. Use for a read-only specialist brief."
-sandbox_mode = "read-only"
+description = "Builds Nagwag's docs, skills, rules and agent files, each written by write-the-docs and checked by check-a-doc, draws their pictures, drafts its part of a plan, and investigates writing findings; hands the change back uncommitted for the session that started it to check."
+sandbox_mode = "workspace-write"
 developer_instructions = "Read .claude/agents/technical-writer.md in the Nagwag checkout and follow its role, boundaries and referenced skills. Resolve links from their source directories. Report unavailable requirements to the orchestrator."

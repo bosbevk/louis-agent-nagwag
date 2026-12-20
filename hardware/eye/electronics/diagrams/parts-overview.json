@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "The Eye's electrical parts at a glance",
+  "caption": "What Louis already has, the electronics and audio still to buy, and the notes on what is not priced or not verified.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Electrical parts list", "look": "highlight", "text": "Reference: parts, prices, shops and stock, nothing ordered." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Already his", "text": "Pi, camera, sensors, LED kits, resistors, supply." },
+        { "id": "c1", "icon": "tag", "title": "Still to buy", "text": "Stars, driver, buck converter, plug pack, audio." },
+        { "id": "c2", "icon": "info", "title": "Not priced or verified", "text": "Delivery, wire, adapter polarity." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

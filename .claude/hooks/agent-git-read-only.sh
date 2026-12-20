@@ -1,0 +1,428 @@
+#!/usr/bin/env bash
+# Runs before every command of Claude Code's Bash and PowerShell tools (.claude/settings.json, PreToolUse), and judges
+# every subagent's: a call that carries an agent_type, whatever agent it names, on a list or not, and a call that
+# carries an agent_id with no agent_type, as a fork's might. The main session's call carries neither, and passes at
+# once. Claude can't start a fork at all, since settings.json's permissions deny Agent(fork).
+#
+# Only the session that started an agent stages and commits. The agents' own words already say so; this hook holds it
+# whether they read them or not. It judges only git, and gh, which reaches GitHub with Louis's token. A command that
+# spells git passes only as one plain git call of its own: the whole command is git, by its name or its full path, with
+# nothing in front but MSYS_NO_PATHCONV, LC_ALL or LANG set to a plain value, the read-only guard's three, and git's
+# subcommand one that reads, from the list check_git holds below, a copy of the read-only guard's
+# (read-only-agents.sh). Nothing else may be in the command: no other setting, since a GIT_CONFIG_ setting can make
+# even git status run a program, and HOME or XDG_CONFIG_HOME can point git at a config file the agent wrote; no wrapper
+# such as env, timeout, xargs or bash -c; no ;, &&, ||, |, & or second line; no redirection; no $( ), backquote, ( ) or
+# heredoc. This is an allow-list, like the read-only guard's list of programs, so a new wrapper or a new way to set a
+# variable needs no rule of its own. Each such refusal says to run git as a command of its own.
+#
+# A plain git call's words are judged only as bash will hand them to git. A $ outside single quotes, an unquoted brace,
+# wildcard or parenthesis, an unquoted # or ~ that starts a word, a carriage return, or a backslash before a line break
+# or at the end makes bash pass git another word than the one read, git grep's -O hidden in a brace among them, so the
+# call is refused, after the checks above, so a command that is no plain git call is told that first; quoted in single
+# quotes each is passed as written. Inside double quotes a backslash is dropped only before ", \ or $, as bash drops
+# it. check_shell_char judges each character, the same lines as the read-only guard's.
+#
+# A command spells git when, with the exact names in not_git removed, its text in lower case still holds g, i and t
+# with only quotes, backslashes or backticks between them, or holds $'. So headless-git.exe commit, which runs git,
+# spells it, and so does a command that names GitHub or GITHUB_PACKAGES_, the feed's two settings, which is never a
+# plain git call. A command that spells no git and names no gh, such as dotnet test, passes before it is read at all,
+# even one whose program is named by a variable, such as $a$b status: that is a name built while the command runs, one
+# of the limits below.
+#
+# Two exceptions join git's reading forms, each only as the whole command with nothing in front. The reviewers in
+# fetchers may run exactly git fetch origin main, which moves only origin/main. The plan reviewer may run exactly
+# git checkout --detach and a commit of 7 to 40 hex characters. The plan reviewer's two pass only when the hook's cwd
+# is inside $CLAUDE_PROJECT_DIR/.claude/worktrees/<name>, where Claude Code makes its worktree, the two compared as Git
+# Bash spells a path, since it must never move the main checkout or any other; its git -C is refused. A PowerShell
+# command that spells git, read the same way, is refused, since git is read from Bash, where this hook can parse it; so
+# is one that names GitHub, git-credential-manager or headless-git.exe.
+#
+# gh is refused for every agent this hook judges, from Bash or PowerShell, in every form, a reading one too: it signs
+# in with Louis's whole GitHub token, which no agent holds, so the session runs anything that needs GitHub, a restore
+# from the framework's feed among it. A command names gh when its text in lower case holds gh as a word of its own, by
+# its name, as gh.exe or at the end of a path, with only quotes, backslashes or backticks between the two letters, or a
+# word that starts gh_, such as GH_TOKEN, which gh reads before its stored token.
+#
+# It stops an honest slip, not a command built to hide git: a script file the agent wrote, a program that runs git
+# itself, a program's name built while the command runs or found by a wildcard (g?.exe, gi?.exe), a token a program
+# reads from the machine's credential store, text decoded and piped into a shell, and a setting made in an earlier call
+# all get past it. A main session started with --agent carries an agent_type too, so its git is judged.
+#
+# Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
+# other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
+# Its cases are in test-agent-git-read-only.sh beside it.
+
+raw="$(cat)"
+
+# A call with neither agent_type nor agent_id, the main session's, passes here, before any function is defined, so a
+# mistake further down never refuses the session's own commands. Each key is matched as JSON writes it, so a command's
+# own text, whose quotes arrive escaped, can't pose as it.
+[[ "$raw" =~ \"agent_(type|id)\"[[:space:]]*: ]] || exit 0
+
+# The reviewers that may fetch main, on one line.
+fetchers="code-reviewer boundary-reviewer plan-reviewer"
+
+# The exact names that hold g, i and t but aren't git, removed before a command is read for git.
+not_git=".gitignore .gitattributes .githooks .github github.com githubusercontent.com agent-git-read-only.sh"
+
+# The agent, in lower case, since Claude Code resolves an agent's name without regard to case.
+agent="agent with no agent_type"
+if [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then agent="${BASH_REMATCH[1],,}"; fi
+
+trap 'echo "Refused: the git check of the $agent failed to run (.claude/hooks/agent-git-read-only.sh), so the command is refused." >&2; exit 2' ERR
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
+
+refuse() {
+    echo "Refused: the $agent never changes git's state (.claude/hooks/agent-git-read-only.sh), and $1 would or could. The session that started you stages and commits. Read git with a read-only command such as git status, git diff or git log." >&2
+    exit 2
+}
+
+refuse_alone() {
+    echo "Refused: the $agent runs git only as one plain git call (.claude/hooks/agent-git-read-only.sh), and $1 isn't one: run git as a command of its own, with nothing after it and nothing in front but MSYS_NO_PATHCONV, LC_ALL or LANG, and anything else in a call of its own." >&2
+    exit 2
+}
+
+# The tool's name, then the command's JSON string, decoded. An escape this can't read is refused.
+[[ "$raw" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] || refuse "a call with no tool name"
+tool="${BASH_REMATCH[1]}"
+case "$tool" in Bash | PowerShell) ;; *) refuse "the tool $tool" ;; esac
+[[ "$raw" =~ \"command\"[[:space:]]*:[[:space:]]*\" ]] || refuse "a call with no command"
+rest="${raw#*\"command\"}"
+rest="${rest#*\"}"
+command=""
+i=0
+while :; do
+    c="${rest:i:1}"
+    [ -n "$c" ] || refuse "a command that doesn't end"
+    if [ "$c" = '"' ]; then break; fi
+    if [ "$c" = '\' ]; then
+        i=$((i + 1))
+        case "${rest:i:1}" in
+            '"') command+='"' ;;
+            '\') command+='\' ;;
+            '/') command+='/' ;;
+            n) command+=$'\n' ;;
+            t) command+=$'\t' ;;
+            r) command+=$'\r' ;;
+            b | f) command+=' ' ;;
+            u)
+                # A letter below 128 is decoded, so g is still a g; anything above can't spell git.
+                hex="${rest:i+1:4}"
+                [[ "$hex" =~ ^[0-9a-fA-F]{4}$ ]] || refuse "a command with an escape this check doesn't read"
+                if [[ "$hex" =~ ^00[1-7] ]]; then
+                    printf -v ch '%b' "\\x${hex:2:2}"; command+="$ch"
+                else
+                    command+='?'
+                fi
+                i=$((i + 4)) ;;
+            *) refuse "a command with an escape this check doesn't read" ;;
+        esac
+    else
+        command+="$c"
+    fi
+    i=$((i + 1))
+done
+
+# Between two letters of a name, what a shell drops: a quote, a backslash or a backtick. The names that aren't git
+# go first.
+between="[\"'\`\\\\]*"
+text="${command,,}"
+for n in $not_git; do text="${text//"$n"/}"; done
+
+# gh, by its name, gh.exe or a full path, as a word of its own, or a GH_ setting: refused from either shell.
+gh_named="(^|[^a-z0-9_.-])g${between}h(_|(\\.exe)?([^a-z0-9_.-]|\$))"
+if [[ "$text" =~ $gh_named ]]; then
+    echo "Refused: the $agent never runs gh (.claude/hooks/agent-git-read-only.sh): gh signs in with Louis's whole GitHub token, which no agent holds. The session that started you runs anything that needs GitHub, a restore from the framework's feed too: hand back with the command." >&2
+    exit 2
+fi
+
+if [ "$tool" = PowerShell ]; then
+    ps_gitish="g${between}i${between}t"
+    if [[ "$text" =~ $ps_gitish ]]; then
+        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command spells git, or GitHub. Run git from Bash, as a command of its own; the session that started you stages and commits, and runs anything that needs GitHub." >&2
+        exit 2
+    fi
+    exit 0
+fi
+
+# One character of a command, judged as bash reads it before the program sees the word: given the quote it stands in
+# (none, ' or "), whether its word has begun, and the character after it, it names in unsafe what would make bash hand
+# over another word than the one this check reads, and leaves unsafe empty otherwise. A carriage return, which bash
+# keeps inside a word, is named anywhere. Outside single quotes, so are a backslash before a line break or at the end,
+# which bash joins with what follows, and a $, which bash expands. Outside any quote, so are a brace, a wildcard and a
+# parenthesis, which bash expands, and a # or a ~ that starts a word, which bash reads as a comment or a home folder.
+# A character a backslash keeps literal is never handed to it. read-only-agents.sh holds the same lines.
+check_shell_char() {
+    local c="$1" quote="$2" begun="$3" after="$4"
+    unsafe=""
+    if [ "$c" = $'\r' ]; then
+        unsafe="a carriage return, which bash keeps inside a word"
+        return 0
+    fi
+    [ "$quote" != "'" ] || return 0
+    if [ "$c" = '\' ]; then
+        case "$after" in
+            '' | $'\n' | $'\r') unsafe="a backslash before a line break or at the end, which bash joins with what follows" ;;
+        esac
+        return 0
+    fi
+    if [ "$c" = '$' ]; then
+        unsafe="a \$ outside single quotes, which bash expands before the program sees it (quote it in single quotes)"
+        return 0
+    fi
+    [ -z "$quote" ] || return 0
+    case "$c" in
+        '{' | '}' | '*' | '?' | '[' | '(' | ')')
+            unsafe="an unquoted $c, which bash expands before the program sees it (quote it in single quotes)" ;;
+        '#' | '~')
+            [ "$begun" = true ] ||
+                unsafe="an unquoted $c at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)" ;;
+    esac
+    return 0
+}
+
+# Split a command into words and operators, the way the shell does: quotes keep their contents together, and a
+# $( ), a backquote or a ( ) starts a command of its own, so it ends the one before as a ; does.
+cut() { flush; tokens+=(";"); kinds+=(o); }
+flush() { if $have; then tokens+=("$word"); kinds+=(w); fi; word=""; have=false; }
+tokenize() {
+    local s="$1" n=${#1} k=0 quote="" stack="" c op
+    tokens=(); kinds=(); word=""; have=false; expansion=""
+    while [ $k -lt $n ]; do
+        c="${s:k:1}"
+        check_shell_char "$c" "$quote" "$have" "${s:k+1:1}"
+        [ -n "$expansion" ] || expansion="$unsafe"
+        if [ "$quote" = "'" ]; then
+            if [ "$c" = "'" ]; then quote=""; else word+="$c"; fi
+        elif [ "$quote" = '"' ]; then
+            if [ "$c" = '"' ]; then
+                quote=""
+            elif [ "$c" = '\' ] && [[ "${s:k+1:1}" == [\"\\\$] ]]; then
+                k=$((k + 1)); word+="${s:k:1}"
+            elif [ "$c" = '`' ]; then
+                cut; stack+="B"; quote=""
+            elif [ "$c" = '$' ] && [ "${s:k+1:1}" = '(' ]; then
+                k=$((k + 1)); cut; stack+="P"; quote=""
+            else
+                word+="$c"
+            fi
+        else
+            case "$c" in
+                "'" | '"') quote="$c"; have=true ;;
+                '\') k=$((k + 1)); word+="${s:k:1}"; have=true ;;
+                ' ' | $'\t' | $'\r') flush ;;
+                $'\n') cut ;;
+                '(') cut; stack+="u" ;;
+                ')')
+                    cut
+                    if [ "${stack: -1}" = P ]; then quote='"'; fi
+                    stack="${stack%?}" ;;
+                '`')
+                    cut
+                    case "${stack: -1}" in
+                        B) stack="${stack%?}"; quote='"' ;;
+                        b) stack="${stack%?}" ;;
+                        *) stack+="b" ;;
+                    esac ;;
+                ';' | '|' | '&' | '<' | '>')
+                    flush
+                    op="$c"
+                    while [ $((k + 1)) -lt $n ] && [[ "${s:k+1:1}" == [\;\|\&\<\>] ]]; do
+                        k=$((k + 1)); op+="${s:k:1}"
+                    done
+                    tokens+=("$op"); kinds+=(o) ;;
+                *) word+="$c"; have=true ;;
+            esac
+        fi
+        k=$((k + 1))
+    done
+    [ -z "$quote" ] && [ -z "$stack" ] || refuse "a command this check can't read to its end"
+    flush
+}
+
+# A program's name as it runs: its last path part, in lower case, without .exe.
+name_of() { name="${1//\\//}"; name="${name##*/}"; name="${name,,}"; name="${name%.exe}"; }
+
+# git's options and subcommands that only read: a copy of read-only-agents.sh's check_git, check_git_option,
+# check_listing and check_ls_remote, their message aside, kept the same lines, which test-agent-git-read-only.sh holds,
+# so both hooks let the same git commands through. The read-only guard alone also holds git -C to the project's folders.
+check_git() {
+    local -a a=("$@")
+    local k=0 sub
+    while [ $k -lt ${#a[@]} ] && [[ "${a[k]}" == -* ]]; do
+        case "${a[k]}" in
+            -C) k=$((k + 2)) ;;
+            --no-pager | -P) k=$((k + 1)) ;;
+            *) refuse "git's option ${a[k]}" ;;
+        esac
+    done
+    [ $k -lt ${#a[@]} ] || refuse "git with no subcommand"
+    sub="${a[k]}"
+    local -a o=("${a[@]:k+1}")
+    local x
+    for x in "${o[@]}"; do check_git_option "$sub" "$x"; done
+    [ "$sub" != ls-remote ] || check_ls_remote "${o[@]}"
+    case "$sub" in
+        log | show | diff | status | grep | ls-files | ls-tree | ls-remote | rev-parse | rev-list | blame | cat-file | \
+            merge-base | describe | shortlog | for-each-ref | name-rev | show-ref | whatchanged) return 0 ;;
+    esac
+    local first="${o[0]:-}"
+    case "$sub:$first" in
+        worktree:list | stash:list) return 0 ;;
+        branch:?* | tag:*) check_listing "$sub" "${o[@]}"; return 0 ;;
+        remote:-v | remote:--verbose) [ ${#o[@]} -eq 1 ] || refuse "git remote $first given more after it"; return 0 ;;
+        config:--get | config:--get-all | config:--get-regexp | config:--list | config:-l)
+            for x in "${o[@]:1}"; do [[ "$x" != -* ]] || refuse "git config $first with the option $x"; done
+            return 0 ;;
+    esac
+    refuse "git $sub"
+}
+
+# One word after git's subcommand, refused when it could write a file or run a program in any spelling git's option
+# parser takes: --output, --open-files-in-pager or --ext-diff by its whole name, by a longer name that starts with it,
+# or by any shorter start of it, since git takes a long option by a unique start of its name; -O on its own; and, in a
+# cluster of git grep's letters, -O, which runs its value through a shell, or a letter git grep's docs don't list. A
+# grep letter that takes a value ends the cluster, the rest of the word being that value.
+check_git_option() {
+    local sub="$1" x="$2" name d j
+    [ "$x" != -O ] || refuse "git $sub writing out or running a tool, with $x"
+    if [[ "$x" == --?* ]]; then
+        name="${x#--}"
+        name="${name%%=*}"
+        for d in output open-files-in-pager ext-diff; do
+            if [[ "$d" == "$name"* || "$name" == "$d"* ]]; then refuse "git $sub writing out or running a tool, with $x"; fi
+        done
+        return 0
+    fi
+    if [ "$sub" != grep ] || [[ "$x" != -[!-]* ]]; then return 0; fi
+    for ((j = 1; j < ${#x}; j++)); do
+        case "${x:j:1}" in
+            [aiIrwvhHEGPFnlLzocpWq0-9]) ;;
+            [ABCefm]) return 0 ;;
+            O) refuse "git $sub writing out or running a tool, with $x" ;;
+            *) refuse "git $sub's option -${x:j:1} in $x, which this check doesn't list" ;;
+        esac
+    done
+    return 0
+}
+
+# git branch or git tag only when it lists: every word one of its listing options, the commit or object after
+# --contains, --merged or --points-at, and a name only as a pattern beside an option that makes git list.
+check_listing() {
+    local sub="$1" k lists=false named=false
+    local -a w=("${@:2}")
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        case "$sub:${w[k]}" in
+            branch:-v | branch:-vv | branch:-a | branch:-r | branch:--show-current) ;;
+            branch:--list | branch:-l | tag:--list | tag:-l) lists=true ;;
+            branch:--contains | branch:--merged | tag:--contains | tag:--points-at)
+                lists=true
+                k=$((k + 1))
+                [[ "${w[k]:-}" != -* ]] || refuse "git $sub ${w[k - 1]} given ${w[k]}" ;;
+            branch:-* | tag:-*) refuse "git $sub's option ${w[k]}" ;;
+            *) named=true ;;
+        esac
+    done
+    if $named && ! $lists; then refuse "git $sub given a name with no option that lists"; fi
+    return 0
+}
+
+# git ls-remote only with its reading options, each as its docs write it, the server option's value after -o. Its
+# --upload-pack names the program git runs to list the refs, and git takes its hidden alias --exec, and any shorter
+# spelling of either, as the same, so each is refused with every option this doesn't list.
+check_ls_remote() {
+    local -a w=("$@")
+    local k x
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        x="${w[k]}"
+        case "$x" in
+            --u* | --exe*) refuse "git ls-remote $x, which names a program for it to run" ;;
+            -b | --branches | -t | --tags | -h | --heads | --refs | -q | --quiet | --exit-code | --get-url | --symref | \
+                --sort=* | --server-option=*) ;;
+            -o) k=$((k + 1)) ;;
+            -*) refuse "git ls-remote's option $x" ;;
+        esac
+    done
+}
+
+# A command that can't spell git, even split by quotes, backslashes or backticks, once the names that aren't git are
+# gone, passes.
+gitish="g${between}i${between}t"
+if ! [[ "$text" =~ $gitish ]] && [[ "$text" != *"\$'"* ]]; then exit 0; fi
+
+# It spells git, so it must be one plain git call: words only, with nothing in front of git but the three settings.
+tokenize "$command"
+for ((t = 0; t < ${#tokens[@]}; t++)); do
+    [ "${kinds[t]}" = w ] || refuse_alone "a command with ${tokens[t]} in it"
+done
+settings=0
+while [ $settings -lt ${#tokens[@]} ] && [[ "${tokens[settings]}" =~ ^(MSYS_NO_PATHCONV|LC_ALL|LANG)=[A-Za-z0-9_.-]*$ ]]; do
+    settings=$((settings + 1))
+done
+[ $settings -lt ${#tokens[@]} ] || refuse_alone "a command of settings alone"
+name_of "${tokens[settings]}"
+[ "$name" = git ] || refuse_alone "a command that starts with ${tokens[settings]}"
+# A plain git call whose words bash would hand git otherwise than this check reads them is refused here, after the
+# checks above, so a command that is no plain git call is still told so first.
+[ -z "$expansion" ] || refuse "$expansion"
+args=("${tokens[@]:settings+1}")
+
+# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, one slash between parts and
+# none at the end.
+git_bash_path() {
+    local p="${1//\\//}"
+    while [[ "$p" == *//* ]]; do p="${p//\/\//\/}"; done
+    if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
+    while [ ${#p} -gt 1 ] && [ "${p: -1}" = / ]; do p="${p%/}"; done
+    path="${p,,}"
+}
+
+# Whether the hook's cwd is inside a worktree of the agent's own, a folder in $CLAUDE_PROJECT_DIR/.claude/worktrees/,
+# where Claude Code makes it. A cwd or a project folder missing, a path that isn't whole, or one with a . or .. part
+# can't be placed, so it counts as outside.
+cwd_key='"cwd"[[:space:]]*:[[:space:]]*"(([^"\\]|\\[\\/])*)"'
+in_own_worktree() {
+    [[ "$raw" =~ $cwd_key ]] || return 1
+    local here="${BASH_REMATCH[1]}" project
+    here="${here//\\\\//}"
+    here="${here//\\\///}"
+    [ -n "$here" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] || return 1
+    git_bash_path "$here"; here="$path"
+    git_bash_path "$CLAUDE_PROJECT_DIR"; project="$path"
+    [[ "$here" == /* && "$project" == /* ]] || return 1
+    case "$here/" in */./* | */../*) return 1 ;; esac
+    case "$here/" in "$project"/.claude/worktrees/?*/*) return 0 ;; esac
+    return 1
+}
+
+# The two exceptions, each only as the whole command.
+form=""
+if [ ${#args[@]} -eq 3 ] && [ "${args[0]}" = fetch ] && [ "${args[1]}" = origin ] && [ "${args[2]}" = main ]; then
+    form=fetch
+fi
+if [ ${#args[@]} -eq 3 ] && [ "${args[0]}" = checkout ] && [ "${args[1]}" = --detach ] &&
+    [[ "${args[2]}" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+    form=checkout
+fi
+if [ "$form" = fetch ] && [[ "$agent" =~ ^(${fetchers// /|})$ ]]; then
+    [ $settings -eq 0 ] || refuse_alone "git fetch origin main with a setting in front of it"
+    [ "$agent" != plan-reviewer ] || in_own_worktree || refuse "git fetch origin main outside its own worktree"
+    exit 0
+fi
+if [ "$form" = checkout ] && [ "$agent" = plan-reviewer ]; then
+    [ $settings -eq 0 ] || refuse_alone "git checkout --detach with a setting in front of it"
+    in_own_worktree || refuse "git checkout --detach outside its own worktree"
+    exit 0
+fi
+
+# The plan reviewer reads git only where it stands, in its worktree.
+if [ "$agent" = plan-reviewer ]; then
+    for x in "${args[@]}"; do
+        [[ "$x" == -* ]] || break
+        [ "$x" != -C ] || refuse "git -C, which reads or moves another folder"
+    done
+fi
+
+check_git "${args[@]}"
+exit 0

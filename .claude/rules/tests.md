@@ -75,6 +75,10 @@ that brings a test for one takes it off the list in the same commit.
 - The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
   namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
   a Nagwag namespace.
+- An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
+  kind (`.claude/README.md`).
+- Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
+  a doc, skill, rule or agent file by the technical writer.
 
 ## Golden files, and the rule tests
 

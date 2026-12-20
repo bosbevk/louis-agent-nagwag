@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "0020 at a glance",
+  "caption": "Each craft builds its own files, another craft reviews them read-only, no agent commits or pushes, and the orchestrator never writes the work.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "users",
+            "title": "Each craft builds its own files",
+            "look": "highlight",
+            "text": "Accepted, 19 December 2026."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "c0",
+            "icon": "folder",
+            "title": "A builder, its own files",
+            "text": "The builder of what a file describes writes it."
+          },
+          {
+            "id": "c1",
+            "icon": "search",
+            "title": "Another craft reviews",
+            "text": "Never the builder, and read-only."
+          },
+          {
+            "id": "c2",
+            "icon": "shield",
+            "title": "A guard holds the paths",
+            "text": "Only the software engineer changes one, with a boundary review."
+          },
+          {
+            "id": "c3",
+            "icon": "book",
+            "title": "The orchestrator keeps the record",
+            "text": "It never writes the work, and no agent commits or pushes."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "c0" },
+      { "from": "top", "to": "c1" },
+      { "from": "top", "to": "c2" },
+      { "from": "top", "to": "c3" }
+    ]
+  }
+}

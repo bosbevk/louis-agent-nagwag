@@ -1,5 +1,9 @@
 # Nagwag Eye engineering drawings
 
+![The Eye drawings at a glance: the camera section, the six sheets and the 940 nm carrier drawing](../diagrams/drawings-overview.svg)
+
+This is a reference: the dimensioned drawings of the Eye casing, with their tolerances and checks. The casing, its print plans and its fit checks are in [the casing doc](../ir-ring-kit-and-assembly.md).
+
 ## Camera section
 
 Use the [v0.5.1 section](camera-section.svg) for all camera dimensions. It supersedes the
@@ -139,3 +143,6 @@ the camera. The 20.4 mm base fits a 20.6 mm pocket with two ribs per side. Only 
 seat rises above the face. A centred 5 mm lens leaves 6 mm radial clearance at the 17 mm opening. The section shows the nominal 0.4 mm gap to the disc for an 8.6 mm LED.
 The package and leads are schematic. Follow the [sample checks](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo)
 before printing the set.
+
+---
+[Docs index](../../../docs/README.md) · Related: [the casing doc](../ir-ring-kit-and-assembly.md), [mechanical parts](../parts.md)

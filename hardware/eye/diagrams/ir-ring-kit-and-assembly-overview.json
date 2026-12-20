@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "The casing doc at a glance",
+  "caption": "Housing and star parts, the 940 nm carriers, the casing's versions, print plans and fit checks.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The Eye casing", "look": "highlight", "text": "Reference: geometry, print plans and fit checks." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Housing parts", "text": "Exploded view, the dome and the disc." },
+        { "id": "c1", "icon": "chip", "title": "Carriers and versions", "text": "Six print-and-fit steps and the versions to 0.4.7." },
+        { "id": "c2", "icon": "home", "title": "Print plans and checks", "text": "Four plates, camera checks, what is not verified." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

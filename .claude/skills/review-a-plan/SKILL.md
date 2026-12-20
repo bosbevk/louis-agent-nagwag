@@ -13,15 +13,18 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 2. **Nothing from memory.** A name of code is opened in the code, a fact about a tool in its own docs on the web
    that day, a part in its maker's data sheet, a pick in Louis's words. What could not be checked is said plainly,
    with what would check it.
-3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. When
-   the plan is this thread's own, start the [plan reviewer](../../agents/plan-reviewer.md) with the full
+3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. The
+   main session never writes a plan ([`/plan-a-feature`](../plan-a-feature/SKILL.md), *Who writes which part*), but
+   it saves the owners' drafts and files the plan, so it starts the reviewer, never reviews alone. When
+   the plan is this thread's own or was filed by it, start the [plan reviewer](../../agents/plan-reviewer.md) with the full
    planning file, URL, commit, pictures (beside the plan in the planning repository's `nagwag/docs/diagrams/`,
    checked from Nagwag with `-- --docs ../louis-planning/nagwag/docs --check`) and exact code commit. A plan
-   committed in the local `C:/Users/louis/RiderProjects/louis-planning` clone but not pushed has no URL yet: the
-   brief names that clone's path and the planning commit's full hash instead, and says it is unpushed, so the reviewer reads the plan and its
-   pictures with `git -C <clone> show <hash>:<path>`, never GitHub, and names that hash in the review (N2.2.1.2.4's
-   plan, 2026-12-12). The reviewer reads them in a worktree of its own and replies with the review file's text for
-   the thread to save. Its brief tells it to keep the words commit, merge, pull and rebase out of its Bash commands'
+   committed in the local `C:/Users/louis/RiderProjects/louis-planning` clone but not pushed has no URL yet: save its
+   plan and pictures from that commit into a folder of this session's scratchpad outside `agents/`, and the brief names the folder, the
+   full hash and that it is unpushed. The reviewer reads that copy, never GitHub and never through `git -C`, which the
+   git guard refuses it, and names the hash (N2.2.1.2.4's plan, 2026-12-12). It works in a worktree of its own and
+   replies with the review file's text for the thread to save. It starts through [the check-in](../review-the-code/check-in.md)
+   like the code reviewer, and the review brief goes only once Louis has read its pair in `/tasks`. Its brief tells it to keep the words commit, merge, pull and rebase out of its Bash commands'
    descriptions: the commit guard,
    `.claude/hooks/refuse-claude-lines.sh`, reads the whole call, so a read-only git command with one of those words
    in its description is judged as that verb, and refused while git's hook isn't on. It also tells it to run git
@@ -124,7 +127,7 @@ plan's author would rather not hear.
 
 It is never in the repo. In a project thread it goes beside the plan in the project's files,
 `/mnt/project-files/plans/{id}/{id}-review-{date}.md`. In Rider, which has no project files, it goes in the
-session's scratchpad: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
+session's scratchpad, outside `agents/`: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
 going to Louis on its own. It talks, as every doc here does, and opens with one paragraph:
 what was read, at which commit, which names were checked in the code, and whether it reviews its own thread's plan.
 
@@ -148,7 +151,8 @@ record a later thread reads.
 ## Handing it over
 
 Post *A* and the review file's path with a few lines: how many findings are out of step, how many gaps, and the
-one gap that matters most. The mechanical fixes of *A* can be made in the plan on Louis's word, as one change. Each gap in *B*
+one gap that matters most. The mechanical fixes of *A* are made on Louis's word, as one change, by the agent that owns each part of the plan
+(`/plan-a-feature`, *Who writes which part*), never by the main session. Each gap in *B*
 then goes to him on its own through `/put-a-finding`, the one that changes the most first. A plan already approved
 takes each pick under *Approved during the build*, with the date and his words.
 

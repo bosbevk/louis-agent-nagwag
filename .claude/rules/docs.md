@@ -85,6 +85,13 @@ the records, links, and how big a file that Claude loads may be.
   project's design in `docs/projects/`, the whole's layout in `docs/architecture/`, plans in the private planning repo, fixes in GitHub Issues, and a lesson in `docs/learning/`.
 - **A doc lives with what it is about.** Nagwag's docs are in `docs/`, in the folders above, and the framework's
   stay in louis-agent. Nagwag's decision records are numbered from 0001, and `docs/adr/README.md` lists every one.
+- **A doc in `hardware/**` follows this file too.** A device's how-to lives in its `hardware/<device>/guides/`, and a
+  doc there is one kind, opens with its overview picture and talks like any other. A picture's source is our JSON,
+  in a `diagrams/` folder beside the doc, drawn with
+  `dotnet run --project src/Nagwag.DocDiagrams -- --docs hardware` and checked with `--check` after it, and for a
+  circuit KiCad's schematic, checked by `kicad-cli sch erc`. A picture that has no source today is redrawn from one
+  only when its doc is next touched. Each file in `hardware/` has one writer, the longest folder that holds it
+  ([`/draw-a-diagram`][draw]).
 - **A project's docs move with its code** (Louis, 2026-11-13): a step that changes a project checks that project's
   design doc and how-to, and changes what the step made untrue. A picture that no longer shows the code is changed
   in its JSON and redrawn with the diagram tool, never by hand.
@@ -99,7 +106,8 @@ the records, links, and how big a file that Claude loads may be.
   change Louis approves during the build goes under *Approved during the build*. It holds at most about ten
   steps (Louis, 2026-10-28). Bigger work is a parent with dotted children (`N4.1`), each with its own plan,
   branch, PR, done-when and write-up, so `main` moves every few days. Mark the plan Done after its lasting parts are in a decision record, a project doc or a write-up. It is written
-  with `/plan-a-feature`, and its sections are: *Context* (with *What was looked up* and *Not confirmed*),
+  with `/plan-a-feature`: the main session never writes it, the product manager drafts it and each part another
+  agent owns goes to that owner (*Who writes which part*). Its sections are: *Context* (with *What was looked up* and *Not confirmed*),
   *Design*, *Steps* (with *Which model does which work*), *Verification* with its done-when, *Concepts*, *Waiting
   for you*, *Your answers*, *Approved during the build* and *Sources*.
 - **A fix doc** on the private GitHub issue says what and why. It has *Symptom* (the exact error), *Cause* (proved), *Fix*,

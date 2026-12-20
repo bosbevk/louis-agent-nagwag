@@ -48,7 +48,7 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
    (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
    `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
-   in the session's scratchpad and is removed before the answer; if it can't be removed, the answer names its path.
+   in the session's scratchpad, outside `agents/`, and is removed before the answer; if it can't be removed, the answer names its path.
    Run as a subagent, none of this is run: the investigator's hook refuses it, so its report names the probe, what
    it would prove and its command, and the session that asked runs it. When the work is uncommitted or the brief
    says its files are being edited, every line the pick rests on is read again just before the report, and any
@@ -134,11 +134,14 @@ equipped").
 card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick, why, the
 claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
 are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
-`.claude/hooks/investigator-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
-on. A domain owner has no shell and no Rider: what needs git (step 2's fetch and diff, a count across the repository)
-or a probe, it names in its report with the command and what it would settle, and the session runs it and sends the
-result back. The investigator's own mechanics, its read-only hook and how it counts, are in
-[as-the-investigator.md](as-the-investigator.md), which its agent file loads.
+`.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
+on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
+`.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
+`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. What its guard refuses
+(step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
+it and sends the result back. The investigator's
+own mechanics, its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which
+its agent file loads.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
 card itself and waits. In

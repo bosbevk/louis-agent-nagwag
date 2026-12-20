@@ -1,24 +1,51 @@
 ---
 name: plan-a-feature
-description: Writes, changes or finishes a plan for a part, a fix or a cleanup in Nagwag's repository. Use before the first step of a part, a cleanup or a fix of more than one step, when Louis asks for a plan, when a plan grows past ten steps, or when he approves a change during the build. Holds the research first, Nagwag's own questions (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), where the plan goes, its sections and pictures, and its task in GitHub Issues.
+description: Writes, changes or finishes a plan for a part, a fix or a cleanup in Nagwag's repository. Use before the first step of a part, a cleanup or a fix of more than one step, when Louis asks for a plan, when a plan grows past ten steps, or when he approves a change during the build. Holds the research first, Nagwag's own questions (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), where the plan goes, its sections and pictures, and its task in GitHub Issues. The main session never writes a plan: the product manager drafts it and each part another agent owns goes to that owner.
 ---
 
 # Plan a feature
 
-Nothing is built before its plan is approved. Five stops come first.
+Nothing is built before its plan is approved. Six stops come first.
 
-1. **Research before you write it.** A plan written from memory is a guess. The part below says what to look
+1. **The main session never writes a plan.** It orchestrates (Louis, 2026-12-19: "planning must go to the correct
+   agent", "you do not plan", "certain parts of planning must go to other agents"). The product manager drafts it,
+   and each part another agent owns goes to that owner (*Who writes which part*). The main session never writes
+   the work. It saves each owner's draft word for word, records Louis's picks in his words with the date, and
+   shows the plan to Louis.
+2. **Research before you write it.** A plan written from memory is a guess. The part below says what to look
    up. Nothing in a plan is assumed.
-2. **No step before Louis approves the plan.** Show it to him as one page, with its pictures drawn in place, and
+3. **No step before Louis approves the plan.** Show it to him as one page, with its pictures drawn in place, and
    wait for his word.
-3. **An approved plan is not rewritten.** A change he approves during the build is added under *Approved during the
+4. **An approved plan is not rewritten.** A change he approves during the build is added under *Approved during the
    build*, with the date and his words. Everything else the build learns goes in the commit.
-4. **At most about ten steps.** Bigger work is a parent with dotted children (`N4.1`, `N4.2`). Each child has its
+5. **At most about ten steps.** Bigger work is a parent with dotted children (`N4.1`, `N4.2`). Each child has its
    own plan, branch, pull request to `main`, done-when and write-up. A parent's plan is written when the parent
    starts, and a child's when the child starts. Where the draft doesn't already group its steps, where to cut is a
    finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
-5. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
+6. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
    signatures, never from memory.
+
+## Who writes which part
+
+Louis, 2026-12-19, of this skill: "yes but plan a feature must have this", and "send the design parts to the
+architects". The product manager leaves a named stub for every part below that another agent owns.
+
+| Part of the plan | Written by |
+|---|---|
+| Scope, steps, the cut into children and their order, *Context*, *Waiting for you*, *Your answers*, *Sources* | product-manager, which preloads this skill |
+| *Design*, its pictures, *Which model does which work* | software-architect; systems-architect where the design crosses software, hardware and docs |
+| *Verification*, the **Done when**, and which test proves each step | test-engineer, which preloads `/plan-verification` |
+| What a hardware builder may and may not do, and a hardware part's bench proof | mechanical-engineer for printed parts, electronics-engineer for circuits |
+| *Concepts*, and how the plan reads | technical-writer |
+
+Each design choice a part raises goes to Louis on its own with `/put-a-finding`, after its owner has researched it
+(rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md)). The model table follows rule 3 of that file and its model
+line under "The main session orchestrates".
+
+The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an
+effort, and the model hook refuses a domain owner without both. The product manager fits the parts to Louis's
+picks. The main session saves each draft word for word in the planning repository and records his picks in his
+words with the date, and Louis reviews the plan before step 1.
 
 ## Research before you write it
 
@@ -27,7 +54,7 @@ and existing test that can settle it. Mark work embedded, parallel with confirme
 part. Keep the agreed demo scope. For hardware use /buy-the-hardware, /design-a-printed-part or
 /review-the-electronics where relevant. Budget extra runs explicitly.
 
-Do this first, and write the plan from what you found.
+Do this first, and write the plan from what you found. Each writer does it for its own part.
 
 - **What is there already.** Read the code the work will touch, and how the repo solved the nearest problem. The
   repo may hold the thing the plan was about to build, and then the plan uses it.
@@ -72,7 +99,7 @@ will confirm it.
 Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
 Reuse the issue. Check reserved numbers in parent plans before taking the next N, NFX or NCL number.
 Label new issues nagwag and the work kind. Add them to Project 1. A one-step fix needs only its issue.
-Save other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
+The main session saves other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
 [`/ship-it`](../ship-it/SKILL.md).
@@ -117,7 +144,7 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 8. **Approved during the build.** Empty at first.
 9. **Sources.** Every page and file read, with the day it was read.
 
-A design choice the plan would have to make is put to Louis before the plan is written, with `/put-a-finding`.
+A design choice the plan would have to make is put to Louis before the plan is written, with `/put-a-finding`, after its owner has researched it.
 
 ## The records that go with it
 

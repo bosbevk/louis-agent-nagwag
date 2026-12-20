@@ -19,12 +19,16 @@
     <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/.claude/hooks/">
-    <File Path=".claude/hooks/implementer-git-read-only.sh" />
-    <File Path=".claude/hooks/investigator-read-only.sh" />
+    <File Path=".claude/hooks/agent-git-read-only.sh" />
+    <File Path=".claude/hooks/agent-model-by-difficulty.sh" />
+    <File Path=".claude/hooks/agent-write-paths.sh" />
+    <File Path=".claude/hooks/read-only-agents.sh" />
     <File Path=".claude/hooks/refuse-claude-lines.sh" />
     <File Path=".claude/hooks/set-the-author.sh" />
-    <File Path=".claude/hooks/test-implementer-git-read-only.sh" />
-    <File Path=".claude/hooks/test-investigator-read-only.sh" />
+    <File Path=".claude/hooks/test-agent-git-read-only.sh" />
+    <File Path=".claude/hooks/test-agent-model-by-difficulty.sh" />
+    <File Path=".claude/hooks/test-agent-write-paths.sh" />
+    <File Path=".claude/hooks/test-read-only-agents.sh" />
     <File Path=".claude/hooks/test-refuse-claude-lines.sh" />
   </Folder>
   <Folder Name="/.claude/rules/">
@@ -53,9 +57,10 @@
     <File Path=".claude/agents/field-engineer.md" />
     <File Path=".claude/agents/boundary-reviewer.md" />
     <File Path=".claude/agents/code-reviewer.md" />
-    <File Path=".claude/agents/implementer.md" />
     <File Path=".claude/agents/investigator.md" />
     <File Path=".claude/agents/plan-reviewer.md" />
+    <File Path=".claude/agents/mechanical-reviewer.md" />
+    <File Path=".claude/agents/electronics-reviewer.md" />
   </Folder>
   <Folder Name="/.claude/skills/check-a-doc/">
     <File Path=".claude/skills/check-a-doc/SKILL.md" />
@@ -194,6 +199,7 @@
     <File Path="docs/adr/0017-the-camera-keeps-its-own-operating-state.md" />
     <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/0019-one-package-list-its-sources-mapped.md" />
+    <File Path="docs/adr/0020-each-craft-builds-its-own-files.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
@@ -235,6 +241,7 @@
     <File Path="docs/learning/NCL3.1-the-named-checks.md" />
     <File Path="docs/learning/NCL3.2.1-the-text-checks.md" />
     <File Path="docs/learning/NCL3.2.2-the-syntax-checks.md" />
+    <File Path="docs/learning/NCL6-each-craft-builds-its-own.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
   </Folder>
   <Folder Name="/docs/plans/">

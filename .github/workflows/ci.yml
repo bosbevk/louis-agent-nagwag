@@ -33,26 +33,45 @@ jobs:
         with:
           persist-credentials: false
 
-      # The investigator agent's read-only hook, by its cases: the commands it must let run and the ones it must
-      # refuse. It needs only bash, so it runs first and fails by name if the boundary weakens.
-      - name: Investigator hook cases
-        run: bash .claude/hooks/test-investigator-read-only.sh
+      # Every hook of Claude Code's is read by bash without running it, so one that no longer parses fails here, by its
+      # name, before any hook's cases run.
+      - name: Hook syntax
+        run: |
+          failed=0
+          for hook in .claude/hooks/*.sh; do
+            bash -n "$hook" || { echo "::error file=$hook::bash can't parse $hook"; failed=1; }
+          done
+          exit "$failed"
+
+      # The read-only guard, by its cases: the commands it must let the agents it judges run, each writing only into
+      # its own folder of the session's scratchpad, the ones it must refuse, and every other caller's it passes. It needs
+      # only bash, so it runs before the build and fails by name if the boundary weakens.
+      - name: Read-only guard cases
+        run: bash .claude/hooks/test-read-only-agents.sh
 
       # The commit guard's check that git's own hook is switched on: the paths that lead to .githooks, the plain one
       # and the absolute one a Claude Code worktree writes, and the ones that must refuse a commit.
       - name: Commit guard cases
         run: bash .claude/hooks/test-refuse-claude-lines.sh
 
-      # The implementer agent's git hook, by its cases: git's reading commands it must let run, the ones that change
-      # git's state it must refuse, on any line or behind a cd, a pipe or a bash -c, and other agents' calls it passes.
-      - name: Implementer hook cases
-        run: bash .claude/hooks/test-implementer-git-read-only.sh
+      # The agents' git guard, by its cases: for every agent, git that changes git's state refused, git only as one plain
+      # call of its own, the reviewers' fetch of main and the plan reviewer's checkout in its worktree, and the main
+      # session's calls passed.
+      - name: Agent git guard cases
+        run: bash .claude/hooks/test-agent-git-read-only.sh
+
+      # The path guard, by its cases: each builder's writes allowed inside its own folders and refused outside them, the
+      # longest folder deciding who writes a path, each writer held outside the repository to its own folder of the
+      # session's scratchpad, Rider's four writing tools judged like Write, and the main session's calls passed.
+      - name: Path guard cases
+        run: bash .claude/hooks/test-agent-write-paths.sh
 
       # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
-      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, every other model
-      # or effort it must refuse, and other agents' starts it passes.
+      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a
+      # reviewer's start may give, no model and no effort, every other model or effort it must refuse, Haiku too, and
+      # other agents' starts it passes.
       - name: Model hook cases
-        run: bash .claude/hooks/test-investigator-model-by-difficulty.sh
+        run: bash .claude/hooks/test-agent-model-by-difficulty.sh
 
       # No file git tracks sits under a folder named bin or obj, in any case, and no tracked entry is itself named bin
       # or obj, as a link to a folder elsewhere would be. MSBuild imports a project's obj/<project>.csproj.*.props and

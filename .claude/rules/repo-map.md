@@ -128,20 +128,25 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
-hardware/                      # pictures/ (concepts, the measured layout); print/ and scripts/, the
-                               # first housing's files and the old Python, kept only as a record
+hardware/                      # a folder for each device, eye/ today: its .scad sources, cut/ and
+                               # drawings/ and pictures/, guides/ (its how-tos), electronics/ (its
+                               # wiring guide, pictures and review); and pictures/ (concepts, the
+                               # measured layout); print/ and scripts/, the first housing's files and
+                               # the old Python, kept only as a record, written by nobody
 film/                          # the product film's script, its pages and the scripts that record and cut it
-.claude/                       # rules/ (this map), skills/, agents/ (the code, boundary and plan
-                               # reviewers, the investigator, and the implementer
-                               # that builds each step's code), hooks/ (the commit guard,
-                               # the investigator's read-only hook and its model hook, the
-                               # implementer's git hook, each with its cases) and
-                               # settings.json, README.md
+.claude/                       # rules/ (this map), skills/, agents/ (the craft builders: software
+                               # engineer, technical writer, mechanical and electronics
+                               # engineers; the craft reviewers, mechanical and electronics,
+                               # beside the code, boundary and plan reviewers; the investigator;
+                               # the read-only specialists, product manager, two architects, AI,
+                               # test, embedded and field engineers), hooks/ (the commit guard,
+                               # the model hook, the read-only guard, the git guard and the path
+                               # guard, each with its cases) and settings.json, README.md
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the investigator's two hooks', the commit guard's
-                               # and the implementer hook's cases, no file tracked under bin/ or obj/,
+.github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
+                               # the commit guard, the git guard and the path guard, no file tracked under bin/ or obj/,
                                # restore, build, the unit tests and the
                                # service's integration tests, on each pull request and on main
 ```

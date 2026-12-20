@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs before every start of an agent through Claude Code's Agent tool (.claude/settings.json, PreToolUse), and acts
-# only on a start of an agent that a finding goes to: the investigator, or one of the eleven domain owners of
-# route-specialist-work's table. The Agent tool's input names the agent in subagent_type, and every other start passes
-# at once, untouched.
+# only on a start of an agent named in the list judged, below: the investigator, the eleven domain owners of
+# route-specialist-work's table, the four builders among them, and the five reviewers. The Agent tool's input names
+# the agent in subagent_type, and every other start passes at once, untouched, before the start is read as JSON.
 # Claude Code resolves the agent's name without regard to case, so the hook does too.
 #
 # The investigator's own file sets Opus 5.5 at high, and a session may start it on Sonnet at medium for an easier
@@ -11,12 +11,15 @@
 #
 # A domain owner's file pins no model and no effort, so a start that gives neither runs on whatever the session runs
 # on, and a model named only in the brief's words doesn't change that. Rule 10 has the session pass both on every
-# start, Opus at high for a hard finding and Sonnet at medium for an easier one. So for an owner exactly two pairs
-# pass: model "opus" with effort "high", or model "sonnet" with effort "medium"; a start with neither is refused.
+# start, Opus at high for hard work and Sonnet at medium for easier work. So for an owner exactly two pairs pass:
+# model "opus" with effort "high", or model "sonnet" with effort "medium"; a start with neither is refused.
 #
-# For either kind, any other model, alias or full name, any other effort, a model without its effort or an effort
-# without a model is refused. Fable runs only on Louis's word, and he starts it himself, so no session's start of it
-# passes here. The hook only refuses; it never rewrites the start into one of the pairs.
+# A reviewer's own file pins Opus 5.5 at high, and a model or an effort passed on the start would beat that pin. So
+# for a reviewer one pair passes: no model and no effort.
+#
+# For every kind, any other model, alias or full name, Haiku too, any other effort, a model without its effort or an
+# effort without a model is refused. Fable runs only on Louis's word, and he starts it himself, so no session's start
+# of it passes here. The hook only refuses; it never rewrites the start into one of the pairs.
 #
 # Only the Agent tool's own fields count. Claude Code also hands over the session's effort, at the top of its input as
 # an object, and a prompt can quote any pair, so the input is walked as JSON and a field is read only one level inside
@@ -26,25 +29,31 @@
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the start run. So every path out of this script that isn't a clear pass ends with code 2.
-# Its cases are in test-investigator-model-by-difficulty.sh beside it.
+# Its cases are in test-agent-model-by-difficulty.sh beside it.
 
 trap 'refuse "this check failed to run"' ERR
-set -o pipefail
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
 LC_ALL=C
 
 # The agent being judged, in small letters, once its name is found.
 agent=""
 
-# Refuses the start, naming the agent and the two pairs it may start on, or both kinds' pairs while its name isn't yet
-# known.
+# Refuses the start, naming the agent and the pairs it may start on, or every kind's pairs while its name isn't yet
+# known. A judged agent whose name ends in -reviewer is a reviewer.
 refuse() {
-    local pairs
+    local count="one of two pairs" pairs
     case "$agent" in
         investigator) pairs="Give it no model and no effort, for its own Opus 5.5 at high, or model \"sonnet\" with effort \"medium\"." ;;
-        '') pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", and a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\"." ;;
+        *-reviewer)
+            count="one pair"
+            pairs="Give it no model and no effort, for its own Opus 5.5 at high." ;;
+        '')
+            count="its own pairs"
+            pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", and a reviewer no model and no effort." ;;
         *) pairs="Give it model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", since its own file pins neither." ;;
     esac
-    echo "Refused: the ${agent:-agent this check judges} starts on one of two pairs only (.claude/hooks/investigator-model-by-difficulty.sh), and $1. $pairs Fable runs only on Louis's word, and Louis starts it himself." >&2
+    echo "Refused: the ${agent:-agent this check judges} starts on $count only (.claude/hooks/agent-model-by-difficulty.sh), and $1. $pairs Fable runs only on Louis's word, and Louis starts it himself." >&2
     exit 2
 }
 
@@ -52,20 +61,22 @@ unreadable() { refuse "this check can't read the start"; }
 
 raw="$(cat)"
 
+# The agents this hook judges, on one line.
+judged="investigator product-manager systems-architect software-architect software-engineer ai-engineer test-engineer technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
+
 # The judged agents' names, each in any case of its letters, for one regular expression.
-judged=""
-for name in investigator product-manager systems-architect software-architect software-engineer ai-engineer \
-    test-engineer technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer; do
+judged_pattern=""
+for name in $judged; do
     pattern=""
     for ((i = 0; i < ${#name}; i++)); do
         c="${name:i:1}"
         if [[ "$c" == [a-z] ]]; then pattern+="[${c^^}$c]"; else pattern+="$c"; fi
     done
-    judged+="${judged:+|}$pattern"
+    judged_pattern+="${judged_pattern:+|}$pattern"
 done
 
 # Only a start of a judged agent is judged.
-[[ "$raw" =~ \"subagent_type\"[[:space:]]*:[[:space:]]*\"($judged)\" ]] || exit 0
+[[ "$raw" =~ \"subagent_type\"[[:space:]]*:[[:space:]]*\"($judged_pattern)\" ]] || exit 0
 agent="${BASH_REMATCH[1],,}"
 
 # What the walk finds: how many times the Agent tool's input gives each field, and the last value it gave, as JSON
@@ -162,7 +173,7 @@ while [ -n "$rest" ]; do
     esac
 done
 [ -z "$stack" ] && [ "$expect" = comma_or_end ] && [ "$inputs" -eq 1 ] || unreadable
-[ "$sub_count" -eq 1 ] && [ "$sub_kind" = name ] && [[ "$sub" =~ ^($judged)$ ]] || unreadable
+[ "$sub_count" -eq 1 ] && [ "$sub_kind" = name ] && [[ "$sub" =~ ^($judged_pattern)$ ]] || unreadable
 agent="${sub,,}"
 
 # Says whether the start gives exactly this model and this effort, each once and as a name.
@@ -171,11 +182,16 @@ gives() {
         [ "$effort_count" -eq 1 ] && [ "$effort_kind" = name ] && [ "$effort" = "$2" ]
 }
 
-# The two pairs: Sonnet at medium for either kind, and then the investigator's own with neither, or Opus at high for
-# an owner.
-if gives sonnet medium; then exit 0; fi
-if [ "$agent" = investigator ] && [ "$model_count" -eq 0 ] && [ "$effort_count" -eq 0 ]; then exit 0; fi
-if [ "$agent" != investigator ] && gives opus high; then exit 0; fi
+# Says whether the start gives no model and no effort, so the agent's own file decides both.
+gives_neither() { [ "$model_count" -eq 0 ] && [ "$effort_count" -eq 0 ]; }
+
+# The pairs, by kind: a reviewer only with neither, the investigator with neither or Sonnet at medium, and an owner
+# Opus at high or Sonnet at medium.
+case "$agent" in
+    *-reviewer) if gives_neither; then exit 0; fi ;;
+    investigator) if gives_neither || gives sonnet medium; then exit 0; fi ;;
+    *) if gives opus high || gives sonnet medium; then exit 0; fi ;;
+esac
 
 # Says what the start gave for one field: none, twice, something that isn't a name, or the name.
 given() {

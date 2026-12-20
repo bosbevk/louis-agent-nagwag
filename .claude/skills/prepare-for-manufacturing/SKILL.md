@@ -36,5 +36,5 @@ For the Eye, pair the casing revision with the matching parts list. If the secon
 
 - [NASA product implementation](https://www.nasa.gov/reference/5-1-product-implementation/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, mechanical parts](../../../hardware/eye/parts.md)
 - [NASA implementation](https://www.nasa.gov/reference/5-1-product-implementation/) and [transition](https://www.nasa.gov/reference/5-5-product-transition/)

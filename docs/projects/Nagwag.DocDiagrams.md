@@ -38,6 +38,10 @@ from where the tool runs, and its pictures are named from the folder's parent, s
 Nagwag's own do. `--docs` with no folder after it, and a folder that doesn't exist, are each refused with their own
 text, naming the folder, and the run exits 1 before it draws anything. `--check` works the same with a given folder.
 
+On a Windows machine, Smart App Control can block the tool when it runs from its own build folder (it logs Code
+Integrity events 3033 and 3077). The copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/`
+does run, so the docs are drawn and checked with that copy. If a rebuild is blocked again, it goes back to Louis.
+
 ### 2. Drawing one
 
 For each JSON, `DiagramSync.Sync` reads it with the framework's `DiagramReader` and draws it in the docs' frame,

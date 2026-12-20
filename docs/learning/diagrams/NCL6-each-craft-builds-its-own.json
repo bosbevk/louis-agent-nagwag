@@ -1,0 +1,65 @@
+{
+  "kind": "cards",
+  "title": "NCL6 at a glance",
+  "caption": "Each craft builds its own files and another craft reviews them: four builders, five reviewers, four guards in settings.json that hold the lines, and a rule test that keeps every list of agents true to the files.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "users",
+            "title": "Each craft builds its own files",
+            "look": "highlight",
+            "text": "Decision record 0020: a builder writes only its craft's files, another craft reviews them read-only, and no agent commits or pushes."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "builders",
+            "icon": "user",
+            "title": "Four builders, five reviewers",
+            "text": "Software engineer, technical writer, mechanical and electronics engineers; two craft reviewers join the code, boundary and plan reviewers."
+          },
+          {
+            "id": "guards",
+            "icon": "shield",
+            "title": "Four guards",
+            "text": "A model hook, a read-only guard, a git guard and a path guard, all in settings.json, each refusing on any failure."
+          },
+          {
+            "id": "split",
+            "icon": "folder",
+            "title": "One writer to a file",
+            "text": "The two mixed hardware docs are split by the longest folder, and the implementer is retired."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "roster",
+            "icon": "checks",
+            "title": "AgentRosterTests",
+            "text": "Every list of agents is read against the files in .claude/agents/, so a name that drifts fails a test."
+          },
+          {
+            "id": "open",
+            "icon": "info",
+            "title": "What stays open",
+            "text": "A word check holds against honest slips, not a command built to hide git; the review before a merge is the backstop."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "builders" },
+      { "from": "top", "to": "guards" },
+      { "from": "top", "to": "split" },
+      { "from": "guards", "to": "roster" },
+      { "from": "guards", "to": "open" }
+    ]
+  }
+}

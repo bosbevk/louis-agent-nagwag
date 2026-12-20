@@ -71,7 +71,7 @@ Software steps need no hardware form.
 5. **Show the step** before committing (Louis, 2026-10-28): the files it changes, the commit message (what changed and
    why) and the explanation (what it means, why this design, the test failing before the code and passing after),
    and wait for Louis's ok. He reviews the step while it can still change; a commit is harder to reshape than a diff.
-   Each thing an agent of the step found and left unchanged, an implementer's note or a docs agent's "found but not
+   Each thing an agent of the step found and left unchanged, a builder's note or a docs agent's "found but not
    changed", is settled before the step is shown: a choice goes out as a finding by rule 10, and anything else is
    named in the step's report with why it waits (N2.2.1.2.4's step 10, 2026-12-13, where two such items reached Louis
    only in the report's last lines).
@@ -83,7 +83,7 @@ Software steps need no hardware form.
   tests a step reaches.
 - **A failed test is named the first time it fails.** Never filter a test run down to its summary line: keep every
   `Failed <name>` line with it, as `grep -E "Passed!|Failed!|^\s+Failed "`. A run in the background writes a results
-  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad>`, so a failure that
+  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad, outside `agents/`>`, so a failure that
   doesn't come back still has its name and message. A test that fails once and then passes is named and run again on
   its own, and the step isn't offered for commit until it is understood (N2.2.1.2.4's step 8b, where a summary line
   said one service test failed under load and no run said which).

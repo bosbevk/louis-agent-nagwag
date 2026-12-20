@@ -17,10 +17,10 @@ wrong, what is missing and what is good. Seven stops come first.
    pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
    first line names the model and the effort it ran on.
 3. **The reviewer never fixes.** Louis, 2026-11-29: "the code reviewer must not make the fixes he must just
-   report the fixes and the implementer agent must fix it". The review reads, runs and reports, with the fix for
-   each finding written out, and the thread that built the work makes the fixes.
+   report the fixes". The review reads, runs and reports, with the fix for each finding written out, and the
+   thread that built the work, its craft's builder, makes the fixes.
 4. **Every standard, and say which.** Louis, 2026-10-24: "we must always review from our ADR and Standards".
-   Nagwag's design rules and decision records 0001 to 0015 first, then the framework's ADRs they name. Each that
+   Nagwag's design rules and every decision record in `docs/adr/` first, then the framework's ADRs they name. Each that
    applies is named in the review with pass, finding or does not apply. "Looks good" is not a review.
 5. **Nothing from memory.** A rule is read in its record or its rules file that day, a name of code is opened in
    the code, and a fact about a package, a board or a platform is read in its own docs. What could not be checked
@@ -135,8 +135,8 @@ says "the style guide is the absolute authority".
 
 ## The review file
 
-In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the
-repository. In Rider it goes where Louis says; ask him if he hasn't. It talks, as every doc here does.
+In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the repository.
+In Rider it goes where Louis says; ask him if he hasn't. As a subagent it writes it in `<scratchpad>/agents/code-reviewer/`, at the path the brief names. It talks, as every doc here does.
 
 Its first line is the model and the effort. Then one paragraph: what was reviewed, at which commit, against which
 base, and whether the work is this thread's own. Then *What it does* in a few plain lines, *Checked* with a line per

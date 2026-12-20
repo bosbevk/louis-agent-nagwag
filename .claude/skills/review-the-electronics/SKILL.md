@@ -14,11 +14,11 @@ Review a circuit or a board revision. Record the result in the existing part wri
 
 1. Read the exact revision’s maker data sheets, errata and reference drawings online. Record document revisions.
 2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units.
-3. Run the applicable electrical rules check when source files exist. Explain each exception and name the physical measurement still needed.
+3. Run the electrical rules check with `kicad-cli sch erc` when source files exist, its `--output` a file in the reviewer's own scratchpad folder, `<scratchpad>/agents/electronics-reviewer/`. `kicad-cli` writes beside its input, so first check that `git rev-parse HEAD` is the reviewed commit and `git status --porcelain -- <project folder>` is empty, copy each file of the project, from `git ls-files -- <project folder>`, with its own `cat <path> > <own folder>/<path>`, keeping the layout (the root and child sheets, the `.kicad_pro` with the same base name, any project `sym-lib-table` and `.kicad_sym`), run it on the copy, check the same again with `cmp` for each file after, and name that commit in the review. The guard refuses an input outside that folder. Explain each exception and name the physical measurement still needed.
 
 ## Keep the review independent
 
-Use a fresh electronics engineer for a circuit drafted with /design-a-circuit. If assigned your own design, return it to the orchestrator for reassignment. For each finding cite the drawing location, maker limit, observed discrepancy and evidence needed to close it.
+The electronics reviewer reviews a circuit drafted with /design-a-circuit. If assigned your own design, return it to the orchestrator for reassignment. For each finding cite the drawing location, maker limit, observed discrepancy and evidence needed to close it.
 
 ## Checks
 
@@ -36,5 +36,5 @@ The Eye list names a Pi Zero 2 WH and a camera cable. Check both connector drawi
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [KiCad schematic checks](https://docs.kicad.org/9.0/en/eeschema/eeschema.html) and [maker drawings](https://pip.raspberrypi.com/)

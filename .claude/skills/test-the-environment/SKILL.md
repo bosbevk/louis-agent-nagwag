@@ -36,5 +36,5 @@ For the Eye lid, record the material and fit before and after an agreed exposure
 
 - [NASA product verification](https://www.nasa.gov/reference/5-3-product-verification/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, mechanical parts](../../../hardware/eye/parts.md)
 - [Prusa material guidance](https://help.prusa3d.com/article/petg_2059) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)

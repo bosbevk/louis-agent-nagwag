@@ -19,7 +19,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
 
 ## Compare equivalent runs
 
-Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the implementer a reproducible input and expected observation through the orchestrator.
+Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the builder (the software engineer for a driver, the electronics or mechanical engineer for the hardware) a reproducible input and expected observation through the orchestrator.
 
 ## Checks
 
@@ -37,5 +37,5 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)

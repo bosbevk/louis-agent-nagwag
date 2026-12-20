@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "Assemble the Eye at a glance",
+  "caption": "The bench bonds the optics on the bare face first, then fits the stars, camera and sensors, dry-routes the harness and closes the body with the face and the lid.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Assemble the Eye", "look": "highlight", "text": "How-to: the casing, in the order the bench follows." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Optics first", "text": "Rim, lens ring and window bonded on the bare face." },
+        { "id": "c1", "icon": "chip", "title": "Stars, camera, sensors", "text": "Stars under the clamp bars, camera, PIR, radar, thermal plug." },
+        { "id": "c2", "icon": "home", "title": "Body and lid", "text": "Face on four M3 x 16, lid on four M3 x 12." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

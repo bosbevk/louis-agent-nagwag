@@ -35,11 +35,24 @@ a kind you have not written in this session.
    picture under `docs/` whose SVG differs from its JSON, names each one it writes, and names a JSON it can't
    read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
-   which draws the folder it is given; `--check` works after it the same way.
+   which draws the folder it is given; `--check` works after it the same way. Windows' Smart App Control can block
+   the tool in its own build folder (Code Integrity events 3033 and 3077). Run the copy built into
+   `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
+   arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
    touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
+
+## A picture in `hardware/`
+
+A doc in `hardware/**` follows [the docs rules](../../rules/docs.md), so its pictures come from a source too. A
+doc picture, such as a guide's overview or its steps, is our JSON in a `diagrams/` folder beside the doc, drawn from
+the repository with `dotnet run --project src/Nagwag.DocDiagrams -- --docs hardware`, which draws every `diagrams/`
+folder under `hardware/`, and checked with the same arguments and `--check`. A circuit's picture is its KiCad
+schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or a measured drawing stays what it
+is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
+sweep.
 
 ## The names an icon and a tone take
 

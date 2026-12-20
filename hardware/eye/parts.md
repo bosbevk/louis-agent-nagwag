@@ -1,58 +1,19 @@
-# The Nagwag Eye prototype: every part, screws and glue included
+# The Nagwag Eye prototype: the casing's mechanical parts, screws and glue
 
-The build in one sentence: the Eye's printed casing (version 0.4.3) holds the camera, four 850 nm LED
-stars behind a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the Pi with
-its audio on the lid. This list is everything that goes into or onto the casing: what Louis already
-has, and what is still to buy, with each price read on the shop's own page on the date beside it.
-Nothing here is ordered; Louis buys.
+![The mechanical parts list at a glance: the printer and filament, cooling, screws, glue and the cut acrylic](diagrams/parts-overview.svg)
 
-**Hold the 850 nm power parts.** This is a mechanical inventory. Keep the stars, LDD and integrated
-assembly unpowered pending the [electrical review](ir-ring-kit-and-assembly.md#electrical-review-before-integration).
+This is a reference: the parts that go into or onto the Eye's printed casing (version 0.4.3), which holds the
+camera, four 850 nm LED stars behind a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the
+Pi with its audio on the lid. It lists the casing's mechanical parts: the printer and filament Louis already has,
+the passive cooling, the screws, the glue and the cut acrylic, with each price read on the shop's own page on the
+date beside it. Nothing here is ordered; Louis buys.
 
-## Already his (PiShop order and Takealot, 2026-12-14)
+**Hold the 850 nm power parts.** The electrical parts (the Pi, camera, sensors, stars, driver, supply and audio)
+and the hold on the 850 nm power parts are in [the electrical parts list](electronics/parts.md).
 
-- Pi Zero 2 WH with the acrylic kit and 64 GB card
-- Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable
-- HC-SR501 PIR, LD2410C radar
-- Two 940 nm 5 mm LED kits. Use four verified emitters, one per holder. Keep the receivers and spare emitters aside.
-- Two 330 Ω ±5%, 0.5 W resistors for the lights. Two 1 kΩ resistors for the later, verified sensor outputs.
-- The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink.
+## Already his (the printer and filament)
+
 - Flashforge Adventurer 5M Pro, 1 kg black ASA, 1 kg black PETG
-
-## Electronics still to buy (prices read 2026-12-14)
-
-RS shows prices excluding VAT with the including price beside; PiShop says "Inc VAT"; Communica's
-feed shows no VAT words, so those are taken as excluding and multiplied by 1.15.
-
-| Part and why | Shop | Qty | Price inc VAT | Stock words then | Link |
-|---|---|---|---|---|---|
-| OSLON Black 1 PowerStar 850 nm star, 20x20 board (the ring) | RS 188-0393 | 4 | R171.59 each, R686.36 | "In Stock", 109 | https://za.rs-online.com/web/p/ir-leds/1880393 |
-| Mean Well LDD-300L driver, 300 mA, PWM dim pin | RS 149-581 | 1 | R97.13 | "In Stock", 89 | https://za.rs-online.com/web/p/led-drivers/0149581 |
-| 5 V 2.5 A buck converter, 6.5-27 V in (Pi from the 12 V) | PiShop | 1 | R153.51 | 9 in stock | https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input |
-| 12 V 2.55 A plug pack, 5.5x2.1 plug (candidate for the unpowered 850 nm design review) | Communica | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
-| Inline DC socket 2.1 mm with lead | Communica | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
-
-## Audio still to buy (prices read 2026-12-16)
-
-His order screenshot (2026-12-16) shows none of the audio made it into the PiShop order, so the four
-audio parts move here from "already his".
-
-| Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
-|---|---|---|---|---|---|
-| ReSpeaker 2-Mics Pi pHAT (the two microphones, stacks on the Pi Zero) | PiShop | 1 | R357.90 | "5 In Stock" | https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0 |
-| 8 ohm 5 W speaker set, 100 x 45 x 21 | PiShop | 1 | R79.90 | "7 In Stock" | https://www.pishop.co.za/store/8%CF%89-5w-speaker |
-| JST-PH 2-pin jumper cable, 200 mm (speaker into the pHAT's JST socket) | PiShop | 1 | R10.90 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=JST |
-| 2-pin plug-in screw terminal blocks, 5.08 mm (pack of 5; the two quick-connects) | PiShop | 1 pack | R11.39 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=terminal+block |
-
-**Audio still to buy: about R460 including VAT.** Not verified: the speaker's page says it suits a
-"4PIN speaker header" on Waveshare boards and does not name its connector, and the pHAT's socket is
-JST-PH; the JST lead covers that only if the speaker's wires can be joined to it with the terminal
-blocks, which is our judgement, not a page's. RS also lists the pHAT (174-3272, R274.76 inc VAT) but
-on back order to late January 2027, named so nobody waits on it.
-
-**Electronics still to buy: about R1,111 including VAT**, delivery not included (PiShop shows it in
-the cart; RS and Communica not read). The thermal camera (Waveshare MLX90640, R1,499.90 at PiShop,
-read 2026-12-14) comes next month on his word and is not in the total.
 
 ## Cooling (passive, Louis's pick 2026-12-16; prices read 2026-12-16)
 
@@ -60,7 +21,6 @@ read 2026-12-14) comes next month on his word and is not in the total.
 |---|---|---|---|---|---|
 | Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
 | Aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
-| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (the air near the stars, supplementary measurement only) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
 Two honest notes. First, the heatsink: measure from the TOP OF THE PROCESSOR PACKAGE to the lowest
 thing under the stacked ReSpeaker pHAT before buying it. The 8.5 mm header gap is a reading, not a
@@ -74,8 +34,10 @@ a 2 mm plate stops 0.2 mm short of them (proved in the model's interference run,
 the store only has 20 x 3 bar, file or grind the four small plates down. ILS makes a finned
 heatsink for exactly our PowerStar (RS 780-5893, R292.64 inc VAT each, "In Stock" 27) but it is
 50 dia x 20 tall and cannot fit inside the face's pockets, so it is named here only so nobody
-orders it. A powered design needs a verified metal heatsink, thermal interface material, case
-temperature monitoring and protective controls. These are still unspecified and unpriced.
+orders it. What a powered design needs (a verified metal heatsink, thermal interface material and protective
+controls) is in [the electrical review](electronics/wiring-and-electrical-review.md#electrical-review-before-integration).
+For the electronics engineer: the thermal assumptions here (the heatsink room and the 2 mm plates) are the
+casing's, and neither is a substitute for the case-temperature check in that review.
 
 ## Screws (24 with clamp bars, 18 without)
 
@@ -131,9 +93,13 @@ perspex with no minimum order, WhatsApp 062 177 8936, info@cksigns.co.za, https:
 cuts acrylic, 079 244 5812, quotes@swartlandcnc.co.za; else Stixo Cape Town (Perspex distributor,
 capetown@stixo.co.za). Not priced: the sheet and the cutting, quote first.
 
+
 ## Not priced or not verified
 
-- Delivery for RS and Communica; the acrylic sheet and its cutting; the hardware-store screws.
-- Prices dated 2026-12-14 are two days old; read the page again before ordering.
-- Hookup wire past the stars' own 200 mm leads, and foam for the radar: oddments, not priced.
-- Check the specified positive centre on the actual plug pack with a meter before wiring.
+- The acrylic sheet and its cutting; the hardware-store screws.
+- Foam for the radar: an oddment, not priced.
+
+The electrical items not priced or not verified (delivery, hookup wire, the adapter's polarity) are in [the electrical parts list](electronics/parts.md#not-priced-or-not-verified).
+
+---
+[Docs index](../../docs/README.md) · Related: [electrical parts](electronics/parts.md), [the casing and its checks](ir-ring-kit-and-assembly.md), [the guides](guides/README.md)

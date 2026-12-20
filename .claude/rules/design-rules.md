@@ -83,7 +83,8 @@ join this list when Louis picks what the app and the wall display show.
 ## Nagwag's own decisions
 
 - All our code is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend
-  twin built first: [record 0001][n0001].
+  twin built first; OpenSCAD `.scad` files are CAD source for printed parts, written by the mechanical engineer and
+  never run by our software, and every tool that draws the docs stays C#: [record 0001][n0001].
 - Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
 - Our devices run one C# device service, and another maker's device sits behind a C# gateway of ours:
   [record 0003][n0003].
@@ -120,6 +121,8 @@ join this list when Louis picks what the app and the wall display show.
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
   `LouisAgent.*` comes only from the framework's feed and the rest only from nuget.org: [record 0019][n0019].
+- Each craft builds its own files, another craft reviews them read-only, no agent commits or pushes, a guard holds
+  each builder to its paths, and the orchestrator never writes the work: [record 0020][n0020].
 
 [f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
 [f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
@@ -179,3 +182,4 @@ join this list when Louis picks what the app and the wall display show.
 [n0017]: ../../docs/adr/0017-the-camera-keeps-its-own-operating-state.md
 [n0018]: ../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
 [n0019]: ../../docs/adr/0019-one-package-list-its-sources-mapped.md
+[n0020]: ../../docs/adr/0020-each-craft-builds-its-own-files.md
