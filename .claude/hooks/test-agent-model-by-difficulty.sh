@@ -237,5 +237,23 @@ raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opu
 raw 0 $'{"tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","prompt":"a\x01b"}}'
 raw 0 'not a start at all'
 
+# A command that fails inside one of the hook's functions stops it with the hook's own refusal, since its trap reaches
+# into every function. Here bash starts with return switched off, through a BASH_ENV file, so a function's return
+# fails: without the trap reaching in, the function ran on past it and passed the start, or refused it in words of its
+# own. A start of an agent it doesn't judge still passes, before any function runs.
+broken="$(mktemp)"
+trap 'rm -f "$broken"' EXIT
+printf 'enable -n return\n' > "$broken"
+export BASH_ENV="$broken"
+reviewer 2 code-reviewer - - 'and this check failed to run'
+reviewer 2 code-reviewer haiku - 'and this check failed to run'
+owner 2 product-manager opus high 'and this check failed to run'
+expect 2 investigator - - 'and this check failed to run'
+expect 0 Explore haiku low
+unset BASH_ENV
+reviewer 0 code-reviewer - -
+owner 0 product-manager opus high
+expect 0 investigator - -
+
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

@@ -21,9 +21,19 @@
 # none of which pass through git on this machine, when its text names Claude.
 #
 # Claude Code hands the call over as JSON on standard input. A refusal ends with code 2, and its message goes back to
-# Claude to act on. settings.json sets "onFailure": "block", so if this script fails to run the call is blocked.
-# What it can't see: a body read from a file (--body-file, --input, $(cat …)). docs/CLAUDE.md holds the rule for that,
-# and for a cloud thread, where no hook of either kind runs.
+# Claude to act on. settings.json sets "onFailure": "block", so if this script fails to run the call is blocked. A
+# tool it uses that fails while it runs, grep or sed among them, refuses the call too, since a command it could no
+# longer read would otherwise pass. What it can't see: a body read from a file (--body-file, --input, $(cat …)).
+# docs/CLAUDE.md holds the rule for that, and for a cloud thread, where no hook of either kind runs.
+
+# Stops the guard when one of its own tools fails, so a command it could no longer read is refused, not passed.
+failed() {
+    echo "Refused: the commit guard failed to run (.claude/hooks/refuse-claude-lines.sh)${1:+, as $1}, so the command is refused." >&2
+    exit 2
+}
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+trap failed ERR
+set -E
 
 raw="$(cat)"
 # The JSON's own escapes for a line break and a tab become real ones, so a command on its second line is seen.
@@ -52,8 +62,17 @@ leads_to_our_hooks() {
     [ -n "$1" ] && [ "$(one_spelling "$1")" = "$(one_spelling "$repo/.githooks")" ]
 }
 
-has() { printf '%s' "$input" | grep -Eq -- "$1"; }
-has_i() { printf '%s' "$input" | grep -Eiq -- "$1"; }
+# Whether a text matches, by grep's answer: 0 a match, 1 none, and anything else grep failing, which stops the guard,
+# since every grep here runs as a condition, where the trap doesn't reach.
+matches() {
+    local text="$1" status=0
+    shift
+    printf '%s' "$text" | grep "$@" || status=$?
+    [ "$status" -le 1 ] || failed "grep answered $status"
+    return "$status"
+}
+has() { matches "$input" -Eq -- "$1"; }
+has_i() { matches "$input" -Eiq -- "$1"; }
 
 unset GIT_DIR GIT_WORK_TREE
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -91,12 +110,18 @@ fi
 # co-author line that names Claude or Anthropic other than the one allowed.
 names_claude=false
 has_i 'claude-session[[:space:]]*[:=]|generated[[:space:]]+(with|by)[[:space:]]+\[?[[:space:]]*claude|claude\.ai/code/session' && names_claude=true
+# The co-author lines are read into a value first, so grep or sed failing stops the guard, as it can't from inside a
+# process substitution.
+status=0
+coauthors="$(printf '%s' "$input" | grep -oiE 'co-authored-by[[:space:]]*[:=].*')" || status=$?
+[ "$status" -le 1 ] || failed "grep answered $status"
+coauthors="$(printf '%s' "$coauthors" | sed -E 's/^([Cc][Oo]-[Aa][Uu][Tt][Hh][Oo][Rr][Ee][Dd]-[Bb][Yy])[[:space:]]*[:=][[:space:]]*/\1: /')"
 while IFS= read -r line; do
     line="$(printf '%s' "$line" | sed -E "s/([[:space:]]|\\\\|\"|${sq}|[]),}])+\$//")"
-    if printf '%s' "$line" | grep -qiE 'claude|anthropic' && [ "$line" != "Co-Authored-By: Claude <noreply@anthropic.com>" ]; then
+    if matches "$line" -qiE 'claude|anthropic' && [ "$line" != "Co-Authored-By: Claude <noreply@anthropic.com>" ]; then
         names_claude=true
     fi
-done < <(printf '%s' "$input" | grep -oiE 'co-authored-by[[:space:]]*[:=].*' | sed -E 's/^([Cc][Oo]-[Aa][Uu][Tt][Hh][Oo][Rr][Ee][Dd]-[Bb][Yy])[[:space:]]*[:=][[:space:]]*/\1: /')
+done <<< "$coauthors"
 $names_claude || exit 0
 
 put_in_a_file="To write about these lines, as a doc or this hook does, put the text in a file and pass the file."

@@ -54,6 +54,44 @@ if command -v cygpath > /dev/null 2>&1; then
     expect 2 "$(cygpath -w "$scratch/other")\\.githooks"
 fi
 
+# The guard's own tools failing stops it with its own refusal, rather than passing a command it could no longer read:
+# grep or sed answering 2, as a broken one would, planted first on the PATH. With the real ones each command passes,
+# or is refused for its own reason.
+git -C "$repo" config --local core.hooksPath .githooks
+mkdir -p "$scratch/broken-grep" "$scratch/broken-sed"
+printf '#!/bin/sh\nexit 2\n' > "$scratch/broken-grep/grep"
+printf '#!/bin/sh\nexit 2\n' > "$scratch/broken-sed/sed"
+chmod +x "$scratch/broken-grep/grep" "$scratch/broken-sed/sed"
+guarded() {
+    local want="$1" words="$2" tools="$3" command="$4" path="$PATH" got err
+    [ -z "$tools" ] || path="$scratch/$tools:$PATH"
+    total=$((total + 1))
+    err=$(printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$command" |
+        PATH="$path" bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || [[ "$err" != *"$words"* ]]; then
+        echo "WRONG: wanted $want, got $got: ${tools:-the real tools}: $command ($err)"
+        wrong=$((wrong + 1))
+    fi
+}
+failed="Refused: the commit guard failed to run (.claude/hooks/refuse-claude-lines.sh)"
+guarded 2 "$failed" broken-grep 'git commit --no-verify -m x'
+guarded 2 "$failed" broken-grep 'git commit -m x'
+guarded 2 "$failed" broken-grep 'ls'
+guarded 2 "$failed" broken-sed 'git commit --no-verify -m x'
+guarded 2 "$failed" broken-sed 'ls'
+guarded 2 "skips git's own hook" '' 'git commit --no-verify -m x'
+guarded 0 '' '' 'git commit -m x'
+guarded 0 '' '' 'ls'
+
+# A pull request's body that names Claude is refused, but for the one co-author line allowed, with the real tools.
+body="a pull request's body, its merge message, or a commit made on GitHub has a line that names Claude"
+guarded 2 "$body" '' "gh pr create --body 'Co-Authored-By: Claude Bot <x@example.com>'"
+guarded 2 "$body" '' "gh pr create --body 'Generated with Claude Code'"
+guarded 2 "$failed" broken-grep "gh pr create --body 'Co-Authored-By: Claude <noreply@anthropic.com>'"
+guarded 0 '' '' "gh pr create --body 'Co-Authored-By: Claude <noreply@anthropic.com>'"
+guarded 0 '' '' "gh pr create --body 'Fixes the guard.'"
+
 # A commit-msg hook that is gone refuses whatever the path says.
 git -C "$repo" config --local core.hooksPath .githooks
 rm "$repo/.githooks/commit-msg"

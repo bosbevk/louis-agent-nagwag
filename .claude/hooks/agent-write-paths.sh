@@ -84,7 +84,8 @@ agent="agent with an unreadable agent_type"
 if [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then agent="${BASH_REMATCH[1],,}"; fi
 
 trap 'echo "Refused: the path check of the $agent failed to run (.claude/hooks/agent-write-paths.sh), so the write is refused." >&2; exit 2' ERR
-set -o pipefail
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
 
 refuse() {
     echo "Refused: the $agent writes only in its own folders (.claude/hooks/agent-write-paths.sh), and $1. A file of another craft goes back to the session that started you, which hands it to that craft's builder." >&2

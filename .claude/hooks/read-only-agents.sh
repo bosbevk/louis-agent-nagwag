@@ -50,7 +50,8 @@ agent="${BASH_REMATCH[1],,}"
 cad_reviewers="mechanical-reviewer electronics-reviewer"
 
 trap 'echo "Refused: the read-only check of the $agent failed to run (.claude/hooks/read-only-agents.sh), so the command is refused." >&2; exit 2' ERR
-set -o pipefail
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
 
 refuse() {
     echo "Refused: the $agent only reads (.claude/hooks/read-only-agents.sh), and $1 could change something. Read with Read, Grep or a read-only git command; a download goes only into the scratchpad your brief names; a probe that runs code is named in your report for the session to run." >&2
@@ -550,6 +551,13 @@ version" "${a[@]}"
         curl) check_curl "${a[@]}" ;;
         pdftotext)
             # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or the scratchpad.
+            # A brace that turns into no word at all would move which word is the output, so no word may hold one, nor
+            # a wildcard.
+            for x in "${a[@]}"; do
+                case "$x" in
+                    *'*'* | *'?'* | *'['* | *'{'*) refuse "$p given $x, a wildcard or a brace the shell could turn into its output file" ;;
+                esac
+            done
             files=()
             for ((k = 0; k < ${#a[@]}; k++)); do
                 case "${a[k]}" in

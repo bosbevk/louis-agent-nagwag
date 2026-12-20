@@ -313,5 +313,29 @@ if [ "$got" != 2 ] || [[ "$err" != *"no project folder"* ]]; then
     wrong=$((wrong + 1))
 fi
 
+# A command that fails inside one of the hook's functions stops it with the hook's own refusal, since its trap reaches
+# into every function. Here bash starts with return switched off, through a BASH_ENV file, so a function's return
+# fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
+# The main session's call still passes, before any function runs.
+broken="$(mktemp)"
+trap 'rm -f "$broken"' EXIT
+printf 'enable -n return\n' > "$broken"
+for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/review.md"; do
+    who="${case%% *}"
+    file="${case#* }"
+    [[ "$file" == C:/* ]] || file="$repo/$file"
+    total=$((total + 1))
+    err=$(json Write "$(file_input "$file")" "$who" | BASH_ENV="$broken" bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != 2 ] || [[ "$err" != *"Refused: the path check of the $who failed to run"* ]]; then
+        echo "WRONG: wanted 2 from the trap, got $got, with return switched off: $who writes $file ($err)"
+        wrong=$((wrong + 1))
+    fi
+    write "$who" 0 "" "$file"
+done
+total=$((total + 1))
+got=$(printf '%s' "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$repo/src/A.cs\"}}" | BASH_ENV="$broken" bash "$hook" 2>/dev/null; echo $?)
+[ "$got" = 0 ] || { echo "WRONG: wanted 0, got $got: the main session, with return switched off"; wrong=$((wrong + 1)); }
+
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

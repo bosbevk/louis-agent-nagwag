@@ -63,7 +63,8 @@ agent="agent with no agent_type"
 if [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then agent="${BASH_REMATCH[1],,}"; fi
 
 trap 'echo "Refused: the git check of the $agent failed to run (.claude/hooks/agent-git-read-only.sh), so the command is refused." >&2; exit 2' ERR
-set -o pipefail
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
 
 refuse() {
     echo "Refused: the $agent never changes git's state (.claude/hooks/agent-git-read-only.sh), and $1 would or could. The session that started you stages and commits. Read git with a read-only command such as git status, git diff or git log." >&2

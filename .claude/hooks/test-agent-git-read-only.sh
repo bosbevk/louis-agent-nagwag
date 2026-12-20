@@ -394,5 +394,24 @@ raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","t
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"\u0067it add y"}}'
 raw 2 'agent with no agent_type' '{"agent_id":"a1","tool_name":"Bash"}'
 
+# A command that fails inside one of the hook's functions stops it with the hook's own refusal, since its trap reaches
+# into every function. Here bash starts with return switched off, through a BASH_ENV file, so a function's return
+# fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
+# The main session's call still passes, before any function runs.
+broken="$(mktemp)"
+trap 'rm -f "$broken"' EXIT
+printf 'enable -n return\n' > "$broken"
+for cmd in 'git log' 'git status --short' 'git grep -n x'; do
+    for who in software-engineer code-reviewer; do
+        export BASH_ENV="$broken"
+        says 2 "$who" "$cmd" "Refused: the git check of the $who failed to run"
+        unset BASH_ENV
+        says 0 "$who" "$cmd"
+    done
+done
+export BASH_ENV="$broken"
+raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
+unset BASH_ENV
+
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

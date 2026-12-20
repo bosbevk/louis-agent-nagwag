@@ -32,7 +32,8 @@
 # Its cases are in test-agent-model-by-difficulty.sh beside it.
 
 trap 'refuse "this check failed to run"' ERR
-set -o pipefail
+# -E carries the trap into every function, so a command that fails inside one refuses the call too.
+set -Eo pipefail
 LC_ALL=C
 
 # The agent being judged, in small letters, once its name is found.

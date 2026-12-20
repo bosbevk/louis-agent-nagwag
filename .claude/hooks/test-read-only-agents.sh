@@ -452,6 +452,17 @@ says 2 investigator 'uniq -c docs/x?' "$(expand uniq 'docs/x?')"
 says 2 investigator 'xxd docs/x[ab]' "$(expand xxd 'docs/x[ab]')"
 says 0 investigator 'uniq -c docs/x'
 says 0 investigator 'xxd hardware/eye/drawings/a.png | head'
+
+# pdftotext writes its second file, or a file beside its first when it has one, and stops at a third. A wildcard only
+# adds words, but a brace such as {,} turns into none at all, so the word after an option the check took as its value
+# becomes the value, and the file the check read as the output becomes the input. So every word with *, ?, [ or {
+# is refused, as for uniq and xxd.
+says 2 investigator 'pdftotext -f {,} docs/a.pdf -' "$(expand pdftotext '{,}')"
+says 2 investigator 'pdftotext -layout {,} docs/a.pdf SCR/a.txt' "$(expand pdftotext '{,}')"
+says 2 investigator 'pdftotext docs/*.pdf -' "$(expand pdftotext 'docs/*.pdf')"
+says 2 investigator 'pdftotext -enc UTF-? docs/a.pdf -' "$(expand pdftotext 'UTF-?')"
+says 0 investigator 'pdftotext -f 1 -l 2 -enc UTF-8 docs/a.pdf -'
+says 0 investigator 'pdftotext -layout docs/a.pdf SCR/a.txt'
 says 2 investigator 'rm -rf SCR/{.,q}{.,q}/x' 'rm outside the scratchpad'
 says 2 investigator 'mkdir -p SCR/{a,b}' 'mkdir outside the scratchpad'
 says 2 investigator 'echo x > SCR/{a,b}' 'a redirection to SCR/{a,b}'
@@ -593,6 +604,27 @@ done
 # JSON, or holds an escape the hook doesn't read, still runs.
 raw 0 '{"tool_name":"PowerShell","tool_input":{"command":"r\u006d x"'
 raw 0 'not a call at all'
+
+# A command that fails inside one of the hook's functions stops it with the hook's own refusal, since its trap reaches
+# into every function. Here bash starts with return switched off, through a BASH_ENV file, so a function's return
+# fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
+# The main session's call still passes, before any function runs.
+broken="$(mktemp)"
+trap 'rm -f "$broken"' EXIT
+printf 'enable -n return\n' > "$broken"
+for c in 'git log' 'cat a' 'date +%F'; do
+    total=$((total + 1))
+    err=$(json investigator "$c" | BASH_ENV="$broken" bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != 2 ] || [[ "$err" != *"Refused: the read-only check of the investigator failed to run"* ]]; then
+        echo "WRONG: wanted 2 from the trap, got $got, with return switched off: $c ($err)"
+        wrong=$((wrong + 1))
+    fi
+    says 0 investigator "$c"
+done
+total=$((total + 1))
+got=$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"rm x"}}' | BASH_ENV="$broken" bash "$hook" 2>/dev/null; echo $?)
+[ "$got" = 0 ] || { echo "WRONG: wanted 0, got $got: the main session, with return switched off"; wrong=$((wrong + 1)); }
 
 # That pass is the hook's first command after it reads its input, and no function is defined before it, so a mistake
 # further down can't refuse the main session's commands.
