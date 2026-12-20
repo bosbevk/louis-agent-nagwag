@@ -6,8 +6,15 @@
 # every case that answers wrongly, and ends with code 1 if there is one.
 
 here="$(cd "$(dirname "$0")" && pwd)"
+
+# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
+# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
+# "command not found" among them fails the suite.
+errors="$(mktemp)"
+exec 3>&2 2>"$errors"
+
 scratch="$(mktemp -d)"
-trap 'rm -rf "$scratch"' EXIT
+trap 'rm -rf "$scratch"; rm -f "$errors"' EXIT
 repo="$scratch/repo"
 mkdir -p "$repo/.claude/hooks" "$repo/.githooks" "$scratch/other/.githooks"
 cp "$here/refuse-claude-lines.sh" "$repo/.claude/hooks/"
@@ -31,6 +38,21 @@ expect() {
     got=$(printf '%s' "$commit" | bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>/dev/null; echo $?)
     if [ "$got" != "$want" ]; then
         echo "WRONG: wanted $want, got $got: '$path'"
+        wrong=$((wrong + 1))
+    fi
+}
+
+# Runs the guard on one command, with the tools a folder of the scratch holds planted first on the PATH when one is
+# named, and judges its exit code and the words of its refusal.
+guarded() {
+    local want="$1" words="$2" tools="$3" command="$4" path="$PATH" got err
+    [ -z "$tools" ] || path="$scratch/$tools:$PATH"
+    total=$((total + 1))
+    err=$(printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$command" |
+        PATH="$path" bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || [[ "$err" != *"$words"* ]]; then
+        echo "WRONG: wanted $want, got $got: ${tools:-the real tools}: $command ($err)"
         wrong=$((wrong + 1))
     fi
 }
@@ -62,18 +84,6 @@ mkdir -p "$scratch/broken-grep" "$scratch/broken-sed"
 printf '#!/bin/sh\nexit 2\n' > "$scratch/broken-grep/grep"
 printf '#!/bin/sh\nexit 2\n' > "$scratch/broken-sed/sed"
 chmod +x "$scratch/broken-grep/grep" "$scratch/broken-sed/sed"
-guarded() {
-    local want="$1" words="$2" tools="$3" command="$4" path="$PATH" got err
-    [ -z "$tools" ] || path="$scratch/$tools:$PATH"
-    total=$((total + 1))
-    err=$(printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$command" |
-        PATH="$path" bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>&1 >/dev/null)
-    got=$?
-    if [ "$got" != "$want" ] || [[ "$err" != *"$words"* ]]; then
-        echo "WRONG: wanted $want, got $got: ${tools:-the real tools}: $command ($err)"
-        wrong=$((wrong + 1))
-    fi
-}
 failed="Refused: the commit guard failed to run (.claude/hooks/refuse-claude-lines.sh)"
 guarded 2 "$failed" broken-grep 'git commit --no-verify -m x'
 guarded 2 "$failed" broken-grep 'git commit -m x'
@@ -99,5 +109,12 @@ total=$((total + 1))
 got=$(printf '%s' "$commit" | bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>/dev/null; echo $?)
 [ "$got" = "2" ] || { echo "WRONG: wanted 2, got $got: commit-msg gone"; wrong=$((wrong + 1)); }
 
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
+exec 2>&3 3>&-
+cat "$errors" >&2
+if grep -q 'command not found' "$errors"; then
+    echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
+    wrong=$((wrong + 1))
+fi
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

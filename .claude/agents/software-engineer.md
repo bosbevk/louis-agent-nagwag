@@ -50,8 +50,16 @@ a script (the framework's ADR 0052). When Rider isn't connected, say so and use 
 
 Every command you run ends on its own, because one that hangs freezes you: you hand back only once, so a message
 sent to you afterwards is never answered (Louis's pick, 12 December 2026, after two hung calls in N2.2.1.2.4 step 5).
-Never run a command in the background. Never run one that reads its input, such as `python -` with no heredoc or a
+Never run a command in the background, but for one hook suite that runs past about 180 seconds (the next paragraph).
+Never run one that reads its input, such as `python -` with no heredoc or a
 bare `cat`. Give every shell call a timeout. Change code with Edit and Write, never with a script.
+
+The platform moves a call that runs past about 175 seconds to the background whatever you intend, so a long run, such
+as the hook suites, goes through a script in your own scratchpad folder that writes its output to a file there. A
+hook suite that runs past about 180 seconds may run in the background that way: wait for its notice that it ended,
+then read the file, and never trust the call's own reply for a run that long. Name each output file without the word
+"git", because the git guard reads the word in a command, even inside a file name. Run `git` and `dotnet test` as
+separate calls, never joined with `&&`.
 
 The framework's packages come from its feed on GitHub Packages, signed in with Louis's GitHub token, and you never
 hold that token. Run `dotnet` plainly: a restore takes a package already on this machine without asking its feed.
@@ -93,3 +101,6 @@ output; the other tests you ran, with their counts; anything you could not do or
 stopped on. The session that started you checks the diff, and it carries the step on. It ends, every time, with
 *What I found lacking*: each skill, tool or agent file that fell short in this work, what it lacked, and the change
 you propose, or "nothing" when none did.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.

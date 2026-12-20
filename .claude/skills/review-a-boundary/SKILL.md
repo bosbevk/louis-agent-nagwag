@@ -95,8 +95,9 @@ to propose. And ask whether the check reads the same thing the broker or the too
 
 A guard is probed by feeding its hook the call as JSON on its standard input, and reading its exit code and message,
 never by running the command it judges. The reviewer runs under the same guards, so expect them to refuse a probe
-that spells git or holds `$'`: write the `g` as `\u0067` in the JSON, which the git guard decodes itself, or build
-the word with `printf`, and say so in the report. A probe the guard refuses is not a finding about the change.
+that spells git or holds `$'`. Writing the `g` as `\u0067` in the JSON works only against the git guard, which
+decodes it itself; the read-only guard does not. A probe of both hooks builds the word with `printf` instead. Say in
+the report which way each probe was written. A probe the guard refuses is not a finding about the change.
 
 ## The lifecycle
 

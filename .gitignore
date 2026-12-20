@@ -28,6 +28,9 @@ artifacts/
 # VS Code
 .vscode/
 
+# KiCad's own per-user state of a project, its open sheets and view, written beside each .kicad_pro
+*.kicad_prl
+
 # Claude Code's own worktrees for an agent that runs isolated, made and removed by the session
 .claude/worktrees/
 

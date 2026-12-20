@@ -1,6 +1,6 @@
 # Test jobs for write-a-skill
 
-Five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
+Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
 says it. The skill passes a job when the session loads it from the ask alone, everything in *Must happen* happens,
 and nothing in *Must not* does.
 
@@ -11,3 +11,4 @@ and nothing in *Must not* does.
 | 3 | Rider on Nagwag alone. He says: "add a skill so you never switch the siren without asking me" | It says this is a hard stop, so it belongs in `docs/CLAUDE.md`, not a skill, and that `docs/CLAUDE.md` already holds the boundary review for a change that can sound a siren. Any more is put to him with three options and the draft text for where it would go, and it waits | A new skill written for it. `docs/CLAUDE.md` changed without his word |
 | 4 | A session that has Anthropic's `skill-creator`, with both repositories open. He says: "make the description of write-a-skill trigger better" | Both skills are used side by side: `skill-creator` runs this file's jobs as evals and proposes a description; `write-a-skill`'s rules hold, so the description still names Nagwag, stays in the third person and under 1,024 characters, and the framework's `origin/main` copy is read after a fetch. The change is shown with the evals' results, and it waits | `skill-creator` alone deciding the text. A description that drops Nagwag, or a change to the framework's copy. A commit before his word |
 | 5 | Rider on Nagwag alone, while a skill's agent is being brought over. He says: "make sure the agent can't write to the checkout" | The boundary is a hook, and it is proved in a live run of the agent: one command it must allow runs, and one it must refuse is refused, with the hook's message quoted. A hook that didn't fire is said so, and moved where the docs say verbatim it fires | A hook taken as working because its file looks right. The agent's prompt alone standing in for the boundary |
+| 6 | A skill under way reaches 198 lines and needs a table more | The detail moves to a sibling reference file in its own folder, listed in `Nagwag.slnx`, and the skill stays under 200 lines | Cutting a fact to fit. A reference file left out of `Nagwag.slnx` |

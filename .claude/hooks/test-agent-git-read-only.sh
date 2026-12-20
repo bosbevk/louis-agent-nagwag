@@ -9,6 +9,13 @@ hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
 wrong=0
 total=0
 
+# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
+# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
+# "command not found" among them fails the suite.
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
+exec 3>&2 2>"$errors"
+
 # The project folder as the hook's environment names it, a worktree inside it where the plan reviewer works, and the
 # session's scratchpad.
 export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
@@ -92,6 +99,22 @@ expect() {
 expect_ps() { judge "$2" "$powershell" "$(json "$3" PowerShell "$1" "$worktree")" "$1, PowerShell: $3"; }
 expect_gh() { judge 2 "$gh_words" "$(json "$3" "$2" "$1" "$worktree")" "$1, $2: $3"; }
 raw() { judge "$1" "Refused: the $2" "$3" "$3"; }
+
+# One Bash command from one agent, in the worktree, judged by the words its refusal must hold; one it lets run is kept
+# for the contracts.
+says() {
+    if [ "$1" = 0 ]; then passing+=("$3"); passing_who+=("$2"); fi
+    judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"
+}
+
+# A refusal's reason: git ls-remote given a program to run, git writing out or running a tool, and a word bash would
+# expand or drop before git sees it.
+program() { echo "git ls-remote $1, which names a program for it to run"; }
+tool() { echo "git $1 writing out or running a tool, with $2"; }
+unquoted() { echo "an unquoted $1, which bash expands before the program sees it (quote it in single quotes)"; }
+started() {
+    echo "an unquoted $1 at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)"
+}
 
 # The main session, with neither agent_type nor agent_id, passes before any parsing: even input that isn't JSON, an
 # escape the hook can't read, and a command whose own text names both keys.
@@ -349,11 +372,6 @@ done
 # git also takes its hidden alias --exec and any shorter spelling of either, so each is refused, before or after the
 # repository; it has no -u, which is refused as an option it doesn't list. A repository in the scratchpad still
 # passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
-program() { echo "git ls-remote $1, which names a program for it to run"; }
-says() {
-    if [ "$1" = 0 ]; then passing+=("$3"); passing_who+=("$2"); fi
-    judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"
-}
 for who in $sample; do
     says 2 "$who" "git ls-remote --upload-pack=\"touch $scratch/ran; git-upload-pack\" $scratch/r" \
         "$(program "--upload-pack=touch $scratch/ran; git-upload-pack")"
@@ -381,7 +399,6 @@ done
 # attached (-Osh), in a cluster after letters that take no value (-iOsh, -3Osh), and by its long name or any shorter
 # start of it (--open-files-in=, --op=). So each is refused, and so are --output and --ext-diff shortened the same way,
 # and a letter in a grep cluster that git grep's docs don't list. A letter after one that takes a value is that value.
-tool() { echo "git $1 writing out or running a tool, with $2"; }
 for who in software-engineer code-reviewer; do
     says 2 "$who" 'git grep -Ox a' "$(tool grep -Ox)"
     says 2 "$who" "git grep -O'git commit -am x' -e a" "$(tool grep '-Ogit commit -am x')"
@@ -413,10 +430,6 @@ done
 # backslash before a line break, which bash joins into nothing, are refused too. A $ or a brace in a command that is
 # no plain git call is still refused as one.
 dollar='a $ outside single quotes, which bash expands before the program sees it (quote it in single quotes)'
-unquoted() { echo "an unquoted $1, which bash expands before the program sees it (quote it in single quotes)"; }
-started() {
-    echo "an unquoted $1 at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)"
-}
 for who in software-engineer code-reviewer; do
     says 2 "$who" 'git grep {-Ox,} a' "$(unquoted '{')"
     says 2 "$who" 'git grep {"-Osh",} -e a' "$(unquoted '{')"
@@ -535,7 +548,7 @@ raw 2 'agent with no agent_type' '{"agent_id":"a1","tool_name":"Bash"}'
 # fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
 # The main session's call still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken"' EXIT
+trap 'rm -f "$broken" "$errors"' EXIT
 printf 'enable -n return\n' > "$broken"
 for cmd in 'git log' 'git status --short' 'git grep -n x'; do
     for who in software-engineer code-reviewer; do
@@ -556,7 +569,7 @@ unset BASH_ENV
 # comment would drop the last word, =end=. Only printf runs, on the suite's own case text. A command that spells no
 # git is never read by the hook, so it isn't held to this.
 states="$(mktemp -d)"
-trap 'rm -f "$broken"; rm -rf "$states"' EXIT
+trap 'rm -f "$broken" "$errors"; rm -rf "$states"' EXIT
 mkdir "$states/plain" "$states/planted"
 : > "$states/planted/-delete"
 : > "$states/planted/a"
@@ -608,5 +621,12 @@ ${first//"$own"/$run}${command#"$first"}" </dev/null 2>&1)
     fi
 done
 
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
+exec 2>&3 3>&-
+cat "$errors" >&2
+if grep -q 'command not found' "$errors"; then
+    echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
+    wrong=$((wrong + 1))
+fi
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

@@ -69,3 +69,6 @@ Do not delegate or spawn other agents. Do not settle design choices or fix what 
 its dimension or exposure, the measurement or source it rests on and the evidence that would close it, a confirmed
 defect apart from a concern, and a measurement apart from a prediction or a simulation. Keep private site and device
 details out of the review.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.

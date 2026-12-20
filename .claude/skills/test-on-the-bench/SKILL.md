@@ -21,6 +21,17 @@ Compare a real device with its pretend twin. Record the result in the existing p
 
 Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the builder (the software engineer for a driver, the electronics or mechanical engineer for the hardware) a reproducible input and expected observation through the orchestrator.
 
+## Each input line
+
+For every line a board reads, such as a button, a sensor output or a switch, write this down before the run and fill it
+in from the bench:
+
+- What an open wire reads under each pull: the pull-up, the pull-down and none.
+- Which way that reading fails against [decision record 0006][n0006]: a line that reads quiet when its wire is cut
+  can keep the house asleep, which the sensors may never do.
+- The longest the line can sit high and the longest it can sit low in normal use, and what the code does at each.
+- How it behaves at power-up, before the code has set the pin.
+
 ## Checks
 
 If uncertainty crosses the limit, mark inconclusive. Explain every twin mismatch or leave a linked investigation. Keep adverse results.
@@ -39,3 +50,5 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 
 - [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
+
+[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md

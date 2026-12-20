@@ -10,6 +10,13 @@ hook="$(cd "$(dirname "$0")" && pwd)/agent-write-paths.sh"
 wrong=0
 total=0
 
+# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
+# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
+# "command not found" among them fails the suite.
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
+exec 3>&2 2>"$errors"
+
 # The project folder as the hook's environment names it, the same folder as a path in a call spells it, and the
 # session's scratchpad, as a path spells it and as Claude Code names it at the top of every call, scratchpad_dir.
 export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
@@ -17,12 +24,14 @@ repo='C:/Users/louis/RiderProjects/louis-agent-nagwag'
 scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
 scratch_json='C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad'
 
-# The agents: the four builders, the two reviewers that write a review file, and agents with no row in the table,
-# the retired implementer among them.
+# The agents: the four builders, the two reviewers that write a review file, the five planners that write a draft or a
+# report, and agents with no folder of their own, the retired implementer among them.
 builders="software-engineer technical-writer mechanical-engineer electronics-engineer"
 reviewers="code-reviewer boundary-reviewer"
+planners="product-manager systems-architect software-architect ai-engineer test-engineer"
 others="general-purpose Explore investigator plan-reviewer implementer"
-everyone="$builders $reviewers $others"
+writers="$builders $reviewers $planners"
+everyone="$writers $others"
 
 escape() {
     local s="$1"
@@ -74,6 +83,7 @@ expect() {
 }
 write() { expect "$1" "$2" "$3" Write "$(file_input "$4")"; }
 edit() { expect "$1" "$2" "$3" Edit "$(file_input "$4")"; }
+rider() { expect "$1" "$2" "$3" "mcp__rider__$4" "$5"; }
 
 # Every path in the repository, with the agents that may write it; none for a path nobody may write. The longest
 # folder decides, so docs/projects/ is the software engineer's although docs/ is the technical writer's, and
@@ -136,7 +146,7 @@ docsx/A.md|
 while IFS='|' read -r path owners; do
     [ -n "$path" ] || continue
     for who in $everyone; do
-        if [[ " $builders $reviewers " != *" $who "* ]]; then
+        if [[ " $writers " != *" $who "* ]]; then
             write "$who" 2 "$no_row" "$repo/$path"
         elif [[ " $owners " == *" $who "* ]]; then
             write "$who" 0 "" "$repo/$path"
@@ -201,13 +211,13 @@ write software-engineer 2 "$unplaced" "\\\\?\\C:\\Users\\louis\\RiderProjects\\l
 write software-engineer 2 "$unplaced" "//server/share/louis-agent-nagwag/src/A.cs"
 write software-engineer 2 "$unplaced" ""
 
-# Outside the repository, every agent with a row writes only strictly below its own folder of the session's
+# Outside the repository, every agent that writes does so only strictly below its own folder of the session's
 # scratchpad, <scratchpad>/agents/<agent>/, named by Claude Code's scratchpad_dir: a builder a throwaway file, a
-# reviewer its review file. Anywhere else is refused: the scratchpad's other files and folders, another writer's
-# folder, a folder whose name only starts the same, another session's, Claude Code's own task files, the folder of
-# another repository whose name starts the same, and a path that spells the scratchpad's folders anywhere but there;
-# Git Bash's /tmp/ can't be placed.
-for who in $builders $reviewers; do
+# reviewer its review file, a planner its draft or report. Anywhere else is refused: the scratchpad's other files and
+# folders, another writer's folder, a folder whose name only starts the same, another session's, Claude Code's own task
+# files, the folder of another repository whose name starts the same, and a path that spells the scratchpad's folders
+# anywhere but there; Git Bash's /tmp/ can't be placed.
+for who in $writers; do
     own="$scratch/agents/$who"
     write "$who" 0 "" "$own/notes.md"
     edit "$who" 0 "" "$own/notes.md"
@@ -224,7 +234,7 @@ for who in $builders $reviewers; do
     write "$who" 2 "$outside" "C:/Users/louis/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output"
     write "$who" 2 "$unplaced" "/tmp/claude/s/1/scratchpad/agents/$who/x.md"
     write "$who" 2 "$unplaced" "$own/../code-reviewer/x.md"
-    for other in $builders $reviewers; do
+    for other in $writers; do
         [ "$other" = "$who" ] || write "$who" 2 "$outside" "$scratch/agents/$other/x.md"
     done
 done
@@ -247,6 +257,39 @@ for who in $reviewers; do
     write "$who" 2 "$unplaced" "C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/scratchpad/agents/$who/review.md"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
     write "$who" 0 "" "$scratch/agents/$who/sub/dir/x.md"
+done
+
+# The five planners write and edit a draft or a report in their own folder of the scratchpad, and nothing else: not
+# another agent's folder, the scratchpad itself, a path through .., a file in the repository, the guards in
+# .claude/hooks/, .claude/settings.json, git's own hooks in .githooks/, nor the planning clone beside the repository.
+for who in $planners; do
+    own="$scratch/agents/$who"
+    for tool in write edit; do
+        "$tool" "$who" 0 "" "$own/plan-draft.md"
+        "$tool" "$who" 0 "" "$own/drafts/plan-a-feature.md"
+        "$tool" "$who" 0 "" "C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad\\agents\\$who\\report.md"
+        "$tool" "$who" 2 "$outside" "$scratch/agents/software-engineer/x.md"
+        "$tool" "$who" 2 "$outside" "$scratch/agents/investigator/x.md"
+        "$tool" "$who" 2 "$outside" "$scratch/agents/code-reviewer/review.md"
+        "$tool" "$who" 2 "$(own_named "$who")" "$scratch/plan-draft.md"
+        "$tool" "$who" 2 "$outside" "$scratch/agents"
+        "$tool" "$who" 2 "$outside" "$own"
+        "$tool" "$who" 2 "$unplaced" "$own/../software-engineer/x.md"
+        "$tool" "$who" 2 "$unplaced" "$own/../../plan-draft.md"
+        "$tool" "$who" 2 "$unplaced" "$repo/docs/plans/../../.claude/hooks/agent-write-paths.sh"
+        "$tool" "$who" 2 "$(written_by technical-writer)" "$repo/docs/plans/nagwag-plan.md"
+        "$tool" "$who" 2 "$(written_by technical-writer)" "$repo/.claude/agents/$who.md"
+        "$tool" "$who" 2 "$(written_by software-engineer)" "$repo/src/Nagwag.Storage/DurableWriter.cs"
+        "$tool" "$who" 2 "$(written_by software-engineer)" "$repo/.claude/hooks/agent-write-paths.sh"
+        "$tool" "$who" 2 "$(written_by software-engineer)" "$repo/.claude/hooks/read-only-agents.sh"
+        "$tool" "$who" 2 "$(written_by software-engineer)" "$repo/.claude/settings.json"
+        "$tool" "$who" 2 "$(written_by software-engineer)" "$repo/.githooks/commit-msg"
+        "$tool" "$who" 2 "$nobody" "$repo/.claude/settings.local.json"
+        "$tool" "$who" 2 "$nobody" "$repo/plan-draft.md"
+        "$tool" "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-planning/nagwag/docs/plan.md"
+    done
+    rider "$who" 2 "$(written_by software-engineer)" reformat_file '{"files":["src/A.cs"]}'
+    rider "$who" 2 "$(written_by technical-writer)" safe_delete '{"filePath":"docs/plans/nagwag-plan.md","symbolName":"A"}'
 done
 for who in general-purpose investigator implementer; do
     write "$who" 2 "$no_row" "$scratch/notes.md"
@@ -276,7 +319,7 @@ for given in \
     ',"scratchpad_dir":null' \
     ",\"scratchpad_dir\":[\"$scratch_json\"]" \
     ",\"x\":{\"scratchpad_dir\":\"$scratch_json\"}"; do
-    for who in software-engineer code-reviewer; do
+    for who in software-engineer code-reviewer product-manager; do
         top="$given" write "$who" 2 "$none" "$scratch/agents/$who/notes.md"
     done
     top="$given" write software-engineer 0 "" "$repo/src/A.cs"
@@ -293,7 +336,6 @@ judge 2 "$(own_named software-engineer)" "{\"agent_type\":\"software-engineer\",
 # Rider's four writing tools are judged like Write: reformat_file by each of its files, relative to Nagwag's root,
 # and the other three by their filePath, relative or whole. A rootFolder other than Nagwag's, or Nagwag's without its
 # drive letter, is refused.
-rider() { expect "$1" "$2" "$3" "mcp__rider__$4" "$5"; }
 for tool in rename_refactoring safe_delete move_type_to_namespace; do
     rider software-engineer 0 "" "$tool" '{"filePath":"src/Nagwag.Storage/DurableWriter.cs","symbolName":"A","newName":"B"}'
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"$repo/src/A.cs\",\"symbolName\":\"A\"}"
@@ -379,9 +421,10 @@ fi
 # fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
 # The main session's call still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken"' EXIT
+trap 'rm -f "$broken" "$errors"' EXIT
 printf 'enable -n return\n' > "$broken"
-for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/agents/code-reviewer/review.md"; do
+for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/agents/code-reviewer/review.md" \
+    "product-manager $scratch/agents/product-manager/plan-draft.md"; do
     who="${case%% *}"
     file="${case#* }"
     [[ "$file" == C:/* ]] || file="$repo/$file"
@@ -398,5 +441,12 @@ total=$((total + 1))
 got=$(printf '%s' "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$repo/src/A.cs\"}}" | BASH_ENV="$broken" bash "$hook" 2>/dev/null; echo $?)
 [ "$got" = 0 ] || { echo "WRONG: wanted 0, got $got: the main session, with return switched off"; wrong=$((wrong + 1)); }
 
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
+exec 2>&3 3>&-
+cat "$errors" >&2
+if grep -q 'command not found' "$errors"; then
+    echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
+    wrong=$((wrong + 1))
+fi
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

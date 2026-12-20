@@ -71,7 +71,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    changed copy of the code in your own scratchpad folder, made to fail, then remove the copy: a third way, beside a
    stub and a reproduction.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
-   everything green.
+   everything green. After adding cases to a shell suite, such as a hook's, check that its case count rose by the
+   number added.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,

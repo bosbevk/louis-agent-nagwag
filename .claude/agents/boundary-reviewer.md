@@ -49,3 +49,6 @@ judges Write, not a shell, so never write a file through Bash: that is held by y
 Do not settle design choices or implement fixes.
 
 Report confirmed boundary failures with evidence across the affected layers.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.

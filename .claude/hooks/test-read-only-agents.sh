@@ -16,6 +16,13 @@ wrong=0
 export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 total=0
 
+# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
+# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
+# "command not found" among them fails the suite.
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
+exec 3>&2 2>"$errors"
+
 # The agents the hook judges beside the investigator, as Claude Code names them.
 judged="product-manager systems-architect software-architect ai-engineer test-engineer embedded-engineer field-engineer
 mechanical-reviewer electronics-reviewer"
@@ -94,6 +101,52 @@ raw() {
         wrong=$((wrong + 1))
     fi
 }
+
+# Judges one whole input, as Claude Code would hand it over: its exit code, and for a refusal the words of its reason.
+judged_says() {
+    local want="$1" reason="$2" input="$3" got err
+    total=$((total + 1))
+    err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || { [ "$want" = 2 ] && [[ "$err" != *"$reason"* ]]; }; then
+        echo "WRONG: wanted $want, got $got: $input ($err)"
+        wrong=$((wrong + 1))
+    fi
+}
+
+# One command judged by both guards, read-only then git, as Claude Code runs both on every call: each one's exit code
+# and the words of its refusal. One both let run is kept for the contracts.
+git_hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
+both() {
+    local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command err_ro err_git got_ro got_git
+    command="$(place "$6" "$who")"
+    total=$((total + 1))
+    if [ "$want_ro$want_git" = 00 ]; then passing+=("$command"); passing_who+=("$who"); fi
+    err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
+    got_ro=$?
+    err_git=$(json "$who" "$command" | bash "$git_hook" 2>&1 >/dev/null)
+    got_git=$?
+    if [ "$got_ro" != "$want_ro" ] || [ "$got_git" != "$want_git" ] || [[ "$err_ro" != *"$why_ro"* ]] ||
+        [[ "$err_git" != *"$why_git"* ]]; then
+        echo "WRONG: wanted $want_ro then $want_git, got $got_ro then $got_git: $who: $command ($err_ro $err_git)"
+        wrong=$((wrong + 1))
+    fi
+}
+
+# The reasons of refusals the cases below name: a program named by a path, git pointed at a folder it may not read or
+# can't place, a program given to git ls-remote, git writing out or running a tool, an option a program's check
+# doesn't list, a word the shell could turn into an output file, a stream number past an int, a run of operators
+# written together, and a word before the last that makes the last one uniq's or xxd's output file.
+path_reason() { echo "a program named by a path, $1, not by its name on the PATH"; }
+outside() { echo "git pointed at $1, a folder that isn't the project or the planning clone"; }
+unplaced() { echo "git pointed at $1, a path with a ~, a \$, a wildcard, a brace or a part of dots"; }
+program() { echo "git ls-remote $1, which names a program for it to run"; }
+tool() { echo "git $1 writing out or running a tool, with $2"; }
+listed() { echo "$1's option $2, which this check doesn't list"; }
+expand() { echo "$1 given $2, a wildcard or a brace the shell could turn into its output file"; }
+toolong() { echo "the number $1 written against $2, which bash hands to the program as a word once it passes an int"; }
+together() { echo "the operator run $1, which this check doesn't read"; }
+last() { echo "$1 given $2 before its last word, which would make the last word its output file"; }
 
 # What it must let run: reading the code, git's history, GitHub's pages, a download into its own folder of the
 # scratchpad.
@@ -288,16 +341,6 @@ expect 2 'mkdir -p /tmp/claude/s/1/scratchpad/inv'
 # string with no escape but \\ and \", written with a drive letter, ending in scratchpad, with no ~, $, wildcard, brace
 # or part of dots. Anything else names no scratchpad, so nothing can be written, while reading still runs. A field
 # inside tool_input, or the command's own text, can't name one.
-judged_says() {
-    local want="$1" reason="$2" input="$3" got err
-    total=$((total + 1))
-    err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
-    got=$?
-    if [ "$got" != "$want" ] || { [ "$want" = 2 ] && [[ "$err" != *"$reason"* ]]; }; then
-        echo "WRONG: wanted $want, got $got: $input ($err)"
-        wrong=$((wrong + 1))
-    fi
-}
 none="Claude Code named no scratchpad (scratchpad_dir)"
 write_own='echo x > OWN/n.txt'
 for given in \
@@ -335,6 +378,43 @@ raw 2 '{"agent_type":"investigator","tool_name":"Bash"'
 raw 2 '{"agent_type":"investigator","tool_name":"PowerShell","tool_input":{"command":"ls"}}'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"r\u006d x"}}'
 
+# The five planners hold Write and Edit, which agent-write-paths.sh keeps to their own folder of the scratchpad. This
+# hook judges only Bash, so a Write or an Edit that ever reached it, were settings.json's matcher changed, is refused by
+# its tool's name, whatever its path, their own folder's too. Their shell writes only in their own folder, and deletes
+# a file there by its whole path, written with forward slashes or quoted whole with back slashes; unquoted, bash drops
+# a path's back slashes, so it names another path, refused. The repository, the scratchpad itself, another agent's
+# folder, a path through .., the guards, settings.json and git's own hooks are refused.
+planners="product-manager systems-architect software-architect ai-engineer test-engineer"
+win_scr='C:\Users\someone\AppData\Local\Temp\claude\s\1\scratchpad'
+for name in $planners; do
+    for tool in Write Edit; do
+        for path in "$scr/agents/$name/plan-draft.md" 'C:/Users/louis/RiderProjects/louis-agent-nagwag/docs/plans/x.md' \
+            'C:/Users/louis/RiderProjects/louis-agent-nagwag/.claude/settings.json'; do
+            judged_says 2 "the $name only reads (.claude/hooks/read-only-agents.sh), and the tool $tool could" \
+                "{\"agent_type\":\"$name\",\"tool_name\":\"$tool\",\"tool_input\":{\"file_path\":\"$path\",\"content\":\"x\"}$top}"
+        done
+    done
+    says 0 "$name" 'rm OWN/plan-draft.md'
+    says 0 "$name" 'rm -f OWN/plan-draft.md OWN/drafts/report.md'
+    says 0 "$name" 'rm -rf OWN/drafts'
+    says 0 "$name" "rm '$win_scr\\agents\\$name\\plan-draft.md'"
+    says 0 "$name" "rm \"$win_scr\\agents\\$name\\plan-draft.md\""
+    says 2 "$name" "rm $win_scr\\agents\\$name\\plan-draft.md" 'rm outside your own folder'
+    says 2 "$name" 'rm SCR/plan-draft.md' 'rm outside your own folder'
+    says 2 "$name" 'rm SCR/agents/software-engineer/x.md' 'rm outside your own folder'
+    says 2 "$name" 'rm OWN/../software-engineer/x.md' 'rm outside your own folder'
+    says 2 "$name" 'rm docs/plans/nagwag-plan.md' 'rm outside your own folder'
+    says 2 "$name" 'rm .claude/hooks/agent-write-paths.sh' 'rm outside your own folder'
+    says 2 "$name" 'rm .claude/settings.json' 'rm outside your own folder'
+    says 2 "$name" 'rm .githooks/commit-msg' 'rm outside your own folder'
+    says 2 "$name" 'echo x > SCR/plan-draft.md' 'a redirection to SCR/plan-draft.md'
+    says 2 "$name" 'echo x > OWN/../software-engineer/x.md' 'a redirection to OWN/../software-engineer/x.md'
+    says 2 "$name" 'echo x > docs/plans/x.md' 'a redirection to docs/plans/x.md'
+    says 2 "$name" 'echo x > .claude/hooks/x.sh' 'a redirection to .claude/hooks/x.sh'
+    says 2 "$name" 'echo x >> .claude/settings.json' 'a redirection to .claude/settings.json'
+    says 2 "$name" 'echo x > .githooks/commit-msg' 'a redirection to .githooks/commit-msg'
+done
+
 # Every other caller passes at once: the main session, another agent, and a command that only names the investigator.
 raw 0 '{"tool_name":"Bash","tool_input":{"command":"rm x"}}'
 raw 0 '{"agent_type":"Explore","tool_name":"Bash","tool_input":{"command":"rm x"}}'
@@ -370,7 +450,6 @@ done
 # A program runs only by its name, found on the PATH. Named by a path, a file the agent wrote could run under the
 # name of one the hook allows, so a path, a ~ in front or either slash in it is refused for every agent it judges,
 # a CAD tool's own folder too, while the same program by its name still runs.
-path_reason() { echo "a program named by a path, $1, not by its name on the PATH"; }
 for name in investigator $judged; do
     says 2 "$name" 'SCR/x/cat a' "$(path_reason SCR/x/cat)"
     says 2 "$name" 'SCR/x/cat.exe a' "$(path_reason SCR/x/cat.exe)"
@@ -394,8 +473,6 @@ done
 # refused for every agent the hook judges. --git-dir, --work-tree and GIT_DIR= were refused already, and stay so.
 # dotnet isn't on the list at all, since a global.json in the folder it starts from can make even dotnet --info run an
 # SDK from the scratchpad.
-outside() { echo "git pointed at $1, a folder that isn't the project or the planning clone"; }
-unplaced() { echo "git pointed at $1, a path with a ~, a \$, a wildcard, a brace or a part of dots"; }
 for name in investigator $judged; do
     says 2 "$name" 'git -C SCR/r status' "$(outside SCR/r)"
     says 2 "$name" 'git -C SCR/r log -p' "$(outside SCR/r)"
@@ -468,7 +545,6 @@ export CLAUDE_PROJECT_DIR="$saved_project"
 # git also takes its hidden alias --exec and any shorter spelling of either, so each is refused, before or after the
 # repository; it has no -u, which is refused as an option it doesn't list. A repository in the scratchpad still
 # passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
-program() { echo "git ls-remote $1, which names a program for it to run"; }
 for name in investigator $judged; do
     says 2 "$name" 'git ls-remote --upload-pack="touch SCR/ran; git-upload-pack" SCR/r' \
         "$(program '--upload-pack=touch SCR/ran; git-upload-pack')"
@@ -496,7 +572,6 @@ done
 # attached (-Osh), in a cluster after letters that take no value (-iOsh, -3Osh), and by its long name or any shorter
 # start of it (--open-files-in=, --op=). So each is refused, and so are --output and --ext-diff shortened the same way,
 # and a letter in a grep cluster that git grep's docs don't list. A letter after one that takes a value is that value.
-tool() { echo "git $1 writing out or running a tool, with $2"; }
 for name in investigator product-manager electronics-reviewer; do
     says 2 "$name" 'git grep -Ox a' "$(tool grep -Ox)"
     says 2 "$name" "git grep -O'sh -c x' -e a" "$(tool grep '-Osh -c x')"
@@ -527,7 +602,6 @@ done
 # --compress-program, file without -C, -z, -Z, -p or -S, and date without -s, nor a word that would set the clock.
 # ripgrep 16 takes no shortened name, so its long options that run a program are refused by name, and its letters are
 # read as a cluster, -z among them.
-listed() { echo "$1's option $2, which this check doesn't list"; }
 says 2 investigator 'sort -uo docs/x a' "$(listed sort '-o in -uo')"
 says 2 investigator 'sort -odocs/x a' "$(listed sort '-o in -odocs/x')"
 says 2 investigator 'sort --ou=docs/x a' "$(listed sort --ou=docs/x)"
@@ -569,7 +643,6 @@ says 0 investigator 'date --iso-8601=seconds --utc'
 # or { is refused, as it is in a scratchpad path. A brace there turns into words the check never read, .. among them,
 # so rm, mkdir, a redirection and curl's -o are refused one too. Unquoted, each is refused before the program is read,
 # since bash would expand it; quoted in single quotes, the program's own check still refuses it.
-expand() { echo "$1 given $2, a wildcard or a brace the shell could turn into its output file"; }
 says 2 investigator 'uniq docs/adr/000*.md' "$(unquoted '*')"
 says 2 investigator "uniq 'docs/adr/000*.md'" "$(expand uniq 'docs/adr/000*.md')"
 says 2 investigator 'xxd hardware/eye/drawings/*.png' "$(unquoted '*')"
@@ -619,22 +692,6 @@ done
 # The commands the agent and skill files prescribe pass both guards, read-only then git, as Claude Code runs both on
 # every call, so a command one allows and the other refuses can't pass a case again. A git command beside anything
 # else is the git guard's to refuse.
-git_hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
-both() {
-    local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command err_ro err_git got_ro got_git
-    command="$(place "$6" "$who")"
-    total=$((total + 1))
-    if [ "$want_ro$want_git" = 00 ]; then passing+=("$command"); passing_who+=("$who"); fi
-    err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
-    got_ro=$?
-    err_git=$(json "$who" "$command" | bash "$git_hook" 2>&1 >/dev/null)
-    got_git=$?
-    if [ "$got_ro" != "$want_ro" ] || [ "$got_git" != "$want_git" ] || [[ "$err_ro" != *"$why_ro"* ]] ||
-        [[ "$err_git" != *"$why_git"* ]]; then
-        echo "WRONG: wanted $want_ro then $want_git, got $got_ro then $got_git: $who: $command ($err_ro $err_git)"
-        wrong=$((wrong + 1))
-    fi
-}
 alone="isn't one: run git as a command of its own"
 for name in mechanical-reviewer electronics-reviewer; do
     both 0 '' 0 '' "$name" 'cat hardware/eye/electronics/eye.kicad_sch > OWN/cad/src/eye.kicad_sch'
@@ -658,6 +715,10 @@ for name in investigator product-manager; do
     both 0 '' 0 '' "$name" 'mkdir -p OWN/inv'
     both 0 '' 0 '' "$name" 'curl -sL -o OWN/inv/a.pdf https://raw.githubusercontent.com/a/b/main/c.pdf'
     both 0 '' 0 '' "$name" 'pdftotext -layout OWN/inv/a.pdf -'
+done
+for name in $planners; do
+    both 0 '' 0 '' "$name" 'rm OWN/plan-draft.md'
+    both 0 '' 0 '' "$name" "rm '$win_scr\\agents\\$name\\plan-draft.md'"
 done
 for name in mechanical-reviewer electronics-reviewer; do
     both 0 '' 0 '' "$name" 'git rev-parse HEAD'
@@ -752,7 +813,6 @@ says 0 investigator 'echo x > OWN/a'
 
 # bash reads a number as the stream only while it fits an int, and hands a longer one to the program as a word, so
 # only one to nine digits name the stream, and a longer run written against < or > is refused.
-toolong() { echo "the number $1 written against $2, which bash hands to the program as a word once it passes an int"; }
 says 2 investigator 'uniq docs/CLAUDE.md 99999999999>/dev/null' "$(toolong 99999999999 '>')"
 says 2 investigator 'xxd -r -p OWN/p.hex 99999999999>/dev/null' "$(toolong 99999999999 '>')"
 says 2 investigator 'cat a 1234567890<docs/x' "$(toolong 1234567890 '<')"
@@ -761,7 +821,6 @@ says 0 investigator 'cat a 2>/dev/null'
 
 # Only bash's own operators are read, each written apart. A run written together, such as |>, is a control operator
 # and then a redirection to bash, which starts the next command, so it is refused, whatever follows it.
-together() { echo "the operator run $1, which this check doesn't read"; }
 says 2 investigator 'cat docs/CLAUDE.md |>/dev/null bash x.sh' "$(together '|>')"
 says 2 product-manager 'cat docs/CLAUDE.md |>&1 node x.js' "$(together '|>&')"
 says 2 software-architect 'echo a > OWN/x.sh ;>&1 bash OWN/x.sh' "$(together ';>&')"
@@ -858,7 +917,6 @@ says 0 investigator 'rg -e x -- src'
 
 # uniq and xxd write their last word when a word before it is a file, - or anything after --, so every word but the
 # last is an option word, and the last is never --.
-last() { echo "$1 given $2 before its last word, which would make the last word its output file"; }
 says 2 investigator 'uniq -- a.txt -evil' "$(last uniq --)"
 says 2 investigator 'xxd -- a.bin -out' "$(last xxd --)"
 says 2 investigator 'echo payload | uniq - src/X.cs' "$(last uniq -)"
@@ -994,7 +1052,7 @@ raw 0 'not a call at all'
 # fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
 # The main session's call still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken"' EXIT
+trap 'rm -f "$broken" "$errors"' EXIT
 printf 'enable -n return\n' > "$broken"
 for c in 'git log' 'cat a' 'date +%F'; do
     total=$((total + 1))
@@ -1027,7 +1085,7 @@ fi
 # -delete and a, which a wildcard would match. A word the guard reads as written comes out the same in both, and a
 # comment would drop the last word, =end=. Only printf runs, on the suite's own case text.
 states="$(mktemp -d)"
-trap 'rm -f "$broken"; rm -rf "$states"' EXIT
+trap 'rm -f "$broken" "$errors"; rm -rf "$states"' EXIT
 mkdir "$states/plain" "$states/planted"
 : > "$states/planted/-delete"
 : > "$states/planted/a"
@@ -1093,5 +1151,12 @@ ${first//"$own"/$run}${command#"$first"}" </dev/null 2>&1)
     fi
 done
 
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
+exec 2>&3 3>&-
+cat "$errors" >&2
+if grep -q 'command not found' "$errors"; then
+    echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
+    wrong=$((wrong + 1))
+fi
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

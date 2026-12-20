@@ -61,3 +61,6 @@ worktree. When Rider isn't connected, say so and use Grep, Read and `dotnet` ins
 Write no file. Return the whole review file's text as your reply, in the skill's shape; the session that started
 you saves it in its scratchpad, outside `agents/`, and gives Louis the path. A gap is never decided in the review: each has its three
 ways and a recommendation, for Louis to pick.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.
