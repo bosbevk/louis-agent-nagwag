@@ -31,8 +31,8 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 
 1. **Say what is reviewed**: the commit or the range, its base, and why it is a boundary change. Read it as
    `git show <commit>` or `git diff origin/main...HEAD`, never from a summary. A commit already merged is reviewed
-   as it was, with `git show <commit>:<path>`, then said to be still open on `origin/main` after a `git fetch`, or
-   closed by the commit that closed it.
+   as it was, with `git show <commit>:<path>`, then said to be still open on `origin/main` after
+   `git fetch origin main`, or closed by the commit that closed it.
 2. **Read the guards** (*The guards*), as they are at the commit reviewed, and each guard the change touches in its
    code too.
 3. **Follow the change across the layers**, in order (*The layers*). At each, ask the four questions of threat
@@ -48,7 +48,8 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 ## The guards
 
 Nagwag has no safety page. Its guards are the hard stops in [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops),
-and these records, each cited by its number.
+and these records, each cited by its number. A circuit that reaches the siren, a relay or the armed state gets the
+electronics reviewer and the boundary reviewer, each on its own layer, plus a qualified human before power.
 
 | Record | The guard |
 |---|---|

@@ -31,9 +31,8 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
 9. **Source of truth.** [Nagwag planning](https://github.com/bosbevk/louis-planning/tree/main/nagwag) holds plans and history.
    For N2.2.1.3 read [the other senses](https://github.com/bosbevk/louis-planning/issues/28) and its parent plan.
    Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
-   Git holds [projects/](projects/README.md) (how each
-   project works), [architecture/](architecture/README.md) (how the whole is laid out) and [adr/](adr/README.md)
-   (why). Update them rather than duplicating them.
+   Git holds [projects/](projects/README.md) (how each project works), [architecture/](architecture/README.md) (how
+   the whole is laid out) and [adr/](adr/README.md) (why). Update them rather than duplicating them.
 10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
     settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
     written as asked, a part that doesn't fit), don't choose. First send each finding to the agent that owns its
@@ -100,10 +99,10 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
 - **A part from anywhere else.** Every part is printed at home or bought in South Africa
   ([decision record 0001](adr/0001-three-standing-rules.md)). A part that would have to come from overseas is put
   to Louis as a finding, never ordered.
-- **A change that can sound a siren, switch a relay or disarm, without its boundary review.** Code or
-  configuration that can reach the siren, a relay or the armed state goes in only after its boundary review, by
-  `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way. A boundary is
-  also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
+- **A change that can sound a siren, switch a relay or disarm, without its boundary review.** Code,
+  configuration or a circuit that can reach the siren, a relay or the armed state goes in only after its boundary
+  review, by `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way.
+  A boundary is also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
   [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
   [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and
   [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
@@ -135,25 +134,26 @@ say so and ask before planning it.
 Five more ways of working, in his words:
 
 - **Research first.** Louis, 2026-11-13: "do research first". Before an answer, a finding, a plan or a doc: read
-  the code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject
-  that lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on
-  the web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said
-  plainly.
+  code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject that
+  lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on the
+  web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
 - **The main session orchestrates.** Use [specialist routing](../.claude/skills/route-specialist-work/SKILL.md)
   for substantive work. Agents return to the main session without delegating. Louis, 2026-12-12: "you will never implement the code
   but hand it off to the implementer". Each step's code goes to `.claude/agents/implementer.md`, always passing the
-  model and effort: the plan's *Which model does which work*; with none, Haiku low for a move, rename or setting,
-  Sonnet medium for a step the plan spells out, Opus high for a limit, a state's check, the gate, a driver's
-  protection, storage, concurrency, a boundary or a hard test, and Fable only on his word. You brief it, check its
-  diff, rerun the touched tests, and show the step.
+  model and effort: the plan's *Which model does which work*; with none, Sonnet medium for a step the plan spells
+  out, Opus high for a limit, a state's check, the gate, a driver's protection, storage, concurrency, a boundary or
+  a hard test, and Fable only on his word. You brief it, check its diff, rerun the touched tests, and show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
-- **Say where a skill fell short.** Louis, 2026-11-21: "if you execute a task and you find the skill lacking then
-  you must suugest an improvement or a new skill". Say which skill, what it lacked, and the change or the new skill
-  proposed. A skill changes only on his word.
+- **Say where a skill, a tool or an agent fell short.** Louis, 2026-11-21: "if you execute a task and you find the
+  skill lacking then you must suugest an improvement or a new skill", and 2026-12-19: "we/you as orchestrator should
+  always suggest skill, tool and agent fixes, the agents must also tell you what they find lacking". Say which
+  skill, tool or agent file, what it lacked, and the change or the new one proposed. Every agent's report ends with
+  *What I found lacking*, or "nothing", and every reply about work puts those to him with your own. A skill, a tool
+  or an agent file changes only on his word.
 
 ## Beside the framework
 
@@ -170,7 +170,7 @@ Use [the index](../.claude/README.md) for scoped rules.
 |---|---|---|
 | Plan | A choice the plan or the brief doesn't settle goes to Louis with three options | `/put-a-finding` |
 | Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
-| Plan | A plan is written, changed or finished | `/plan-a-feature` |
+| Plan | A plan is written, changed or finished, by the product manager and each part's owner | `/plan-a-feature` |
 | Plan | A plan is reviewed before Louis approves it | `/review-a-plan` |
 | Build | A step is built, test first | `/do-a-step` |
 | Build | A built step goes from its passing test to a commit | `/finish-a-step` |
