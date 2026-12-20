@@ -36,5 +36,6 @@ For the seven home nights, a missing log leaves a gap. Report six documented nig
 
 - [NASA product validation](https://www.nasa.gov/reference/5-4-product-validation/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, mechanical parts](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NASA product validation](https://www.nasa.gov/reference/5-4-product-validation/) and [transition](https://www.nasa.gov/reference/5-5-product-transition/)

@@ -37,5 +37,5 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)

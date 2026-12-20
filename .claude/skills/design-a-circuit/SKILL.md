@@ -43,7 +43,7 @@ for the cable revision. Do not approve the drawing from the parts list.
 
 ## References
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [Raspberry Pi camera hardware](https://www.raspberrypi.com/documentation/accessories/camera.html)
 - [KiCad schematic editor](https://docs.kicad.org/9.0/en/eeschema/eeschema.html)
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)

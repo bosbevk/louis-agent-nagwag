@@ -36,6 +36,6 @@ The Eye list records an owned Camera Module 3 NoIR Wide. Check the supplied cabl
 
 - [NASA product implementation](https://www.nasa.gov/reference/5-1-product-implementation/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [Camera documentation](https://www.raspberrypi.com/documentation/accessories/camera.html)
 - [Framework procedure](https://github.com/bosbevk/louis-agent/blob/ae3e061856582de9211034d491d4c7bbdcd4f626/.claude/skills/buy-the-hardware/SKILL.md)

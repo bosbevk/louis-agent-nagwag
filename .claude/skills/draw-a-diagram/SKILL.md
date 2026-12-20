@@ -44,6 +44,16 @@ a kind you have not written in this session.
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
    touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
 
+## A picture in `hardware/`
+
+A doc in `hardware/**` follows [the docs rules](../../rules/docs.md), so its pictures come from a source too. A
+doc picture, such as a guide's overview or its steps, is our JSON in a `diagrams/` folder beside the doc, drawn from
+the repository with `dotnet run --project src/Nagwag.DocDiagrams -- --docs hardware`, which draws every `diagrams/`
+folder under `hardware/`, and checked with the same arguments and `--check`. A circuit's picture is its KiCad
+schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or a measured drawing stays what it
+is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
+sweep.
+
 ## The names an icon and a tone take
 
 The tool reads `icon` and `tone` as enums, so a name it doesn't hold stops the picture from being drawn ("can't be

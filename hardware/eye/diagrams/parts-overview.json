@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "The mechanical parts list at a glance",
+  "caption": "The casing's printer, passive cooling, screws, glue and cut acrylic; the electrical parts are in their own list.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Mechanical parts", "look": "highlight", "text": "Reference: what goes into or onto the casing." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Printer and cooling", "text": "Flashforge, ASA and PETG, heatsink and plates." },
+        { "id": "c1", "icon": "chip", "title": "Screws and glue", "text": "Six screw sizes and four glued joints." },
+        { "id": "c2", "icon": "home", "title": "Cut acrylic", "text": "The disc and the window, from the DXF files." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

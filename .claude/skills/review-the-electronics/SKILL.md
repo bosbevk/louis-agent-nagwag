@@ -36,5 +36,5 @@ The Eye list names a Pi Zero 2 WH and a camera cable. Check both connector drawi
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [KiCad schematic checks](https://docs.kicad.org/9.0/en/eeschema/eeschema.html) and [maker drawings](https://pip.raspberrypi.com/)

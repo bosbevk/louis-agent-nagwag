@@ -36,6 +36,6 @@ For the Eye lid, isolate a short section of the mating edge. Compare its measure
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
-- [Eye build](../../../hardware/eye/parts.md)
+- [Eye build, mechanical parts](../../../hardware/eye/parts.md)
 - [Maker drawings](https://pip.raspberrypi.com/) and [Prusa material guidance](https://help.prusa3d.com/article/petg_2059)
 - [Framework procedure](https://github.com/bosbevk/louis-agent/blob/ae3e061856582de9211034d491d4c7bbdcd4f626/.claude/skills/design-a-printed-part/SKILL.md)

@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "Connect the bench camera at a glance",
+  "caption": "A Pi Zero 2 WH with its card, a camera on its ribbon and a dedicated supply give a first picture on the bench, before any case is printed.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Connect the bench camera", "look": "highlight", "text": "How-to: first picture, no case, lights unplugged." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "chip", "title": "The Pi and its card", "text": "Pi Zero 2 WH with Raspberry Pi OS on microSD." },
+        { "id": "c1", "icon": "box", "title": "Camera and ribbon", "text": "Camera Module 3 NoIR Wide, 200 mm ribbon." },
+        { "id": "c2", "icon": "clock", "title": "Supply and check", "text": "5 V, 2.5 A into PWR IN, then rpicam-still." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}
