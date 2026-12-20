@@ -114,7 +114,7 @@ with its numbers.
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. For a pull request, its check on GitHub, `ci.yml`: whether it passed on the last push, and why not if it failed.
+4. A pull request's `ci.yml` check comes in your brief, from the session's `gh pr checks`; mark it "from the session".
 
 A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
