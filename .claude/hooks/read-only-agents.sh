@@ -29,6 +29,20 @@
 # its core.fsmonitor, as soon as git status reads it; a word check still can't see a link inside those folders that
 # leads elsewhere, nor a git subcommand that reaches another repository through its own argument.
 #
+# A word is judged only as bash will hand it to the program, since a check of a word bash then changes judges another
+# word than the one that runs. So a $ outside single quotes, an unquoted brace, wildcard or parenthesis, and an
+# unquoted # or ~ that starts a word, each of which bash expands or drops first, are refused, and so are a carriage
+# return and a backslash before a line break or at the end; quoted in single quotes each is passed as written. Inside
+# double quotes a backslash is dropped only before ", \ or $, as bash drops it, so a\..\x keeps its backslashes and its
+# parts of dots; outside any quote it keeps the next character and is dropped. Unquoted digits written straight
+# against < or > name the stream the redirection takes, never a word. check_shell_char judges each character, the same
+# lines as the git guard's. A program that reads a word otherwise than its place suggests is read as it reads it:
+# uniq and xxd write their last word when anything but an option stands before it, so only options may; rg reads a --
+# given as an option's value and reads on, so every word of it is judged; bash's printf sets a variable with -v, so it
+# takes no option; and curl fills a # in a file's name from the address and turns a { or [ in an address into several
+# unless -g is given, so neither passes. bash's own tilde after an = in a word that looks like a setting, such as
+# x=~/y, is beyond this check.
+#
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
 # Its cases are in test-read-only-agents.sh beside it.
@@ -225,41 +239,84 @@ esac
 heredoc="${command//<<</}"
 [[ "$heredoc" != *'<<'* ]] || refuse "a heredoc"
 
-# Split the command into words and operators, the way the shell does: quotes keep their contents together.
+# One character of a command, judged as bash reads it before the program sees the word: given the quote it stands in
+# (none, ' or "), whether its word has begun, and the character after it, it names in unsafe what would make bash hand
+# over another word than the one this check reads, and leaves unsafe empty otherwise. A carriage return, which bash
+# keeps inside a word, is named anywhere. Outside single quotes, so are a backslash before a line break or at the end,
+# which bash joins with what follows, and a $, which bash expands. Outside any quote, so are a brace, a wildcard and a
+# parenthesis, which bash expands, and a # or a ~ that starts a word, which bash reads as a comment or a home folder.
+# A character a backslash keeps literal is never handed to it. agent-git-read-only.sh holds the same lines.
+check_shell_char() {
+    local c="$1" quote="$2" begun="$3" after="$4"
+    unsafe=""
+    if [ "$c" = $'\r' ]; then
+        unsafe="a carriage return, which bash keeps inside a word"
+        return 0
+    fi
+    [ "$quote" != "'" ] || return 0
+    if [ "$c" = '\' ]; then
+        case "$after" in
+            '' | $'\n' | $'\r') unsafe="a backslash before a line break or at the end, which bash joins with what follows" ;;
+        esac
+        return 0
+    fi
+    if [ "$c" = '$' ]; then
+        unsafe="a \$ outside single quotes, which bash expands before the program sees it (quote it in single quotes)"
+        return 0
+    fi
+    [ -z "$quote" ] || return 0
+    case "$c" in
+        '{' | '}' | '*' | '?' | '[' | '(' | ')')
+            unsafe="an unquoted $c, which bash expands before the program sees it (quote it in single quotes)" ;;
+        '#' | '~')
+            [ "$begun" = true ] ||
+                unsafe="an unquoted $c at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)" ;;
+    esac
+    return 0
+}
+
+# Split the command into words and operators, the way the shell does: quotes keep their contents together, a
+# backslash inside double quotes is dropped only before ", \ or $, and each character is judged by check_shell_char
+# first. Unquoted digits written straight against < or > are the stream the redirection names, so they are no word.
 tokens=()
 kinds=()
 word=""
 have=false
+digits=true
 quote=""
 n=${#command}
 i=0
-flush() { if $have; then tokens+=("$word"); kinds+=(w); fi; word=""; have=false; }
+flush() { if $have; then tokens+=("$word"); kinds+=(w); fi; word=""; have=false; digits=true; }
 while [ $i -lt $n ]; do
     c="${command:i:1}"
+    check_shell_char "$c" "$quote" "$have" "${command:i+1:1}"
+    [ -z "$unsafe" ] || refuse "$unsafe"
     if [ "$quote" = "'" ]; then
         if [ "$c" = "'" ]; then quote=""; else word+="$c"; fi
     elif [ "$quote" = '"' ]; then
         if [ "$c" = '"' ]; then
             quote=""
-        elif [ "$c" = '\' ] && [ $((i + 1)) -lt $n ]; then
+        elif [ "$c" = '\' ] && [[ "${command:i+1:1}" == [\"\\\$] ]]; then
             i=$((i + 1)); word+="${command:i:1}"
         else
             word+="$c"
         fi
     else
         case "$c" in
-            "'" | '"') quote="$c"; have=true ;;
-            '\') i=$((i + 1)); word+="${command:i:1}"; have=true ;;
-            ' ' | $'\t' | $'\r') flush ;;
+            "'" | '"') quote="$c"; have=true; digits=false ;;
+            '\') i=$((i + 1)); word+="${command:i:1}"; have=true; digits=false ;;
+            ' ' | $'\t') flush ;;
             $'\n') flush; tokens+=(";"); kinds+=(o) ;;
+            [0-9]) word+="$c"; have=true ;;
             ';' | '|' | '&' | '<' | '>')
+                if $have && $digits && [[ "$c" == [\<\>] ]]; then word=""; have=false; fi
                 flush
                 op="$c"
                 while [ $((i + 1)) -lt $n ] && [[ "${command:i+1:1}" == [\;\|\&\<\>] ]]; do
                     i=$((i + 1)); op+="${command:i:1}"
                 done
                 tokens+=("$op"); kinds+=(o) ;;
-            *) word+="$c"; have=true ;;
+            *) word+="$c"; have=true; digits=false ;;
         esac
     fi
     i=$((i + 1))
@@ -268,8 +325,8 @@ done
 flush
 
 # git's -C, at most once, and only into the project, a folder inside it, or the planning clone beside it. A path with
-# a ~, a $, a wildcard or a part of dots could lead past them, so it is refused before it is compared, and with no
-# project folder named none can be placed. It walks git's options as check_git does, which judges the rest.
+# a ~, a $, a wildcard, a brace or a part of dots could lead past them, so it is refused before it is compared, and
+# with no project folder named none can be placed. It walks git's options as check_git does, which judges the rest.
 check_git_folder() {
     local -a a=("$@")
     local k=0 folder="" folders=0 slashed unplaced project planning
@@ -283,8 +340,8 @@ check_git_folder() {
     [ $folders -gt 0 ] || return 0
     [ $folders -eq 1 ] || refuse "git pointed at more than one folder with -C"
     slashed="/${folder//\\//}/"
-    unplaced="git pointed at $folder, a path with a ~, a \$, a wildcard or a part of dots"
-    case "$slashed" in *'~'* | *'$'* | *'*'* | *'?'* | *'['*) refuse "$unplaced" ;; esac
+    unplaced="git pointed at $folder, a path with a ~, a \$, a wildcard, a brace or a part of dots"
+    case "$slashed" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) refuse "$unplaced" ;; esac
     [[ ! "$slashed" =~ $dot_part ]] || refuse "$unplaced"
     [ -n "${CLAUDE_PROJECT_DIR:-}" ] ||
         refuse "git pointed at $folder with no project folder named, since Claude Code set no CLAUDE_PROJECT_DIR"
@@ -398,23 +455,33 @@ check_ls_remote() {
 
 check_curl() {
     # Only a plain download: these options and nothing else, each address an http or https one, and a file written
-    # only into the agent's own folder. Any other option, such as --json, --libcurl or --write-out, is refused.
-    local -a a=("$@")
-    local k x
+    # only into the agent's own folder. Any other option, such as --json, --libcurl or --write-out, is refused. curl
+    # fills a # in a file's name from the address, so a name holds none, and it turns a { or [ in an address into
+    # several addresses, so an address holds neither unless -g or --globoff, as a word of its own, turns that off.
+    local -a a=("$@") addresses=()
+    local k x globbed=true
     for ((k = 0; k < ${#a[@]}; k++)); do
         x="${a[k]}"
         case "$x" in
             --silent | --show-error | --location | --fail | --fail-with-body | --head | --compressed) ;;
+            -g | --globoff) globbed=false ;;
             -m | --max-time | --connect-timeout | --max-filesize | --retry | --max-redirs)
                 k=$((k + 1)); [[ "${a[k]:-}" =~ ^[0-9]+$ ]] || refuse "curl $x without a number" ;;
             -A | --user-agent) k=$((k + 1)) ;;
             -o | --output)
                 k=$((k + 1))
+                [[ "${a[k]:-}" != *'#'* ]] || refuse "curl writing to ${a[k]}, a name whose # curl fills in from the address"
                 [ "${a[k]:-}" = "-" ] || in_own_folder "${a[k]:-}" || refuse "curl writing outside your own folder" ;;
             -[sSLfI]*) [[ "$x" =~ ^-[sSLfI]+$ ]] || refuse "curl's option $x" ;;
             -*) refuse "curl's option $x" ;;
-            *) [[ "$x" =~ ^https?:// ]] || refuse "curl given $x, which isn't an http or https address" ;;
+            *)
+                [[ "$x" =~ ^https?:// ]] || refuse "curl given $x, which isn't an http or https address"
+                addresses+=("$x") ;;
         esac
+    done
+    $globbed || return 0
+    for x in "${addresses[@]}"; do
+        [[ "$x" != *[\{\[]* ]] || refuse "curl given $x, whose { or [ curl turns into several addresses without -g"
     done
 }
 
@@ -606,7 +673,7 @@ check_segment() {
     case "$p" in
         # Programs with no option that writes a file or runs another program.
         cat | head | tail | grep | egrep | fgrep | ls | wc | cut | tr | nl | column | diff | cmp | comm | stat | \
-            basename | dirname | realpath | pwd | echo | printf | true | false | test | '[' | which | type | fold | \
+            basename | dirname | realpath | pwd | echo | true | false | test | '[' | which | type | fold | \
             sha256sum | md5sum | od | strings | jq) return 0 ;;
         # A cd points a git after it at a folder git -C's check never placed.
         cd) moved=true ;;
@@ -616,18 +683,29 @@ check_segment() {
 general-numeric-sort ignore-nonprinting month-sort human-numeric-sort numeric-sort random-sort random-source= reverse \
 sort= version-sort batch-size= check=? debug files0-from= key= merge stable buffer-size= field-separator= parallel= \
 unique zero-terminated help version" "${a[@]}" ;;
+        # Each writes its last word when a word before it is a file, - or anything after --, so every word but the
+        # last is an option word, and the last is never --.
         uniq | xxd)
             for x in "${files[@]}"; do
                 case "$x" in
                     *'*'* | *'?'* | *'['* | *'{'*) refuse "$p given $x, a wildcard or a brace the shell could turn into its output file" ;;
                 esac
             done
-            [ ${#files[@]} -le 1 ] || refuse "$p given an output file" ;;
+            for ((k = 0; k + 1 < ${#a[@]}; k++)); do
+                [[ "${a[k]}" == -?* && "${a[k]}" != -- ]] ||
+                    refuse "$p given ${a[k]} before its last word, which would make the last word its output file"
+            done
+            [ ${#a[@]} -eq 0 ] || [ "${a[${#a[@]} - 1]}" != -- ] || refuse "$p given -- as its last word" ;;
+        # bash's printf sets a variable with -v, PATH or HOME among them, which would steer a later program, so it takes
+        # no option but --.
+        printf)
+            [[ "${a[0]:-}" != -* || "${a[0]}" = -- ]] ||
+                refuse "printf's option ${a[0]}, which could set a variable a later program reads" ;;
         # ripgrep 16 takes no shortened long name, so these are refused by name; its letters are read as a cluster.
+        # It reads a -- given as an option's value as that value and reads on, so every word is judged.
         rg)
             for x in "${a[@]}"; do
                 case "$x" in
-                    --) break ;;
                     --pre* | --search-zip* | --hostname-bin*) refuse "rg $x, which runs another program" ;;
                     --*) ;;
                     -?*) check_cluster rg "$x" sFivxUPSawL.ubnNopqHIclhV0 efEmjgGdtTABCMr "" ;;
@@ -700,10 +778,6 @@ moved=false
 for ((t = 0; t < ${#tokens[@]}; t++)); do
     tok="${tokens[t]}"
     if [ "${kinds[t]}" = w ]; then
-        # A lone digit before a redirection is the stream it redirects, not a word of the command.
-        if [[ "$tok" =~ ^[0-9]$ && "${kinds[t+1]:-}" = o && "${tokens[t+1]}" == *'>'* ]]; then
-            continue
-        fi
         segment+=("$tok")
         continue
     fi

@@ -15,6 +15,13 @@
 # heredoc. This is an allow-list, like the read-only guard's list of programs, so a new wrapper or a new way to set a
 # variable needs no rule of its own. Each such refusal says to run git as a command of its own.
 #
+# A plain git call's words are judged only as bash will hand them to git. A $ outside single quotes, an unquoted brace,
+# wildcard or parenthesis, an unquoted # or ~ that starts a word, a carriage return, or a backslash before a line break
+# or at the end makes bash pass git another word than the one read, git grep's -O hidden in a brace among them, so the
+# call is refused, after the checks above, so a command that is no plain git call is told that first; quoted in single
+# quotes each is passed as written. Inside double quotes a backslash is dropped only before ", \ or $, as bash drops
+# it. check_shell_char judges each character, the same lines as the read-only guard's.
+#
 # A command spells git when, with the exact names in not_git removed, its text in lower case still holds g, i and t
 # with only quotes, backslashes or backticks between them, or holds $'. So headless-git.exe commit, which runs git,
 # spells it, and so does a command that names GitHub or GITHUB_PACKAGES_, the feed's two settings, which is never a
@@ -139,21 +146,59 @@ if [ "$tool" = PowerShell ]; then
     exit 0
 fi
 
+# One character of a command, judged as bash reads it before the program sees the word: given the quote it stands in
+# (none, ' or "), whether its word has begun, and the character after it, it names in unsafe what would make bash hand
+# over another word than the one this check reads, and leaves unsafe empty otherwise. A carriage return, which bash
+# keeps inside a word, is named anywhere. Outside single quotes, so are a backslash before a line break or at the end,
+# which bash joins with what follows, and a $, which bash expands. Outside any quote, so are a brace, a wildcard and a
+# parenthesis, which bash expands, and a # or a ~ that starts a word, which bash reads as a comment or a home folder.
+# A character a backslash keeps literal is never handed to it. read-only-agents.sh holds the same lines.
+check_shell_char() {
+    local c="$1" quote="$2" begun="$3" after="$4"
+    unsafe=""
+    if [ "$c" = $'\r' ]; then
+        unsafe="a carriage return, which bash keeps inside a word"
+        return 0
+    fi
+    [ "$quote" != "'" ] || return 0
+    if [ "$c" = '\' ]; then
+        case "$after" in
+            '' | $'\n' | $'\r') unsafe="a backslash before a line break or at the end, which bash joins with what follows" ;;
+        esac
+        return 0
+    fi
+    if [ "$c" = '$' ]; then
+        unsafe="a \$ outside single quotes, which bash expands before the program sees it (quote it in single quotes)"
+        return 0
+    fi
+    [ -z "$quote" ] || return 0
+    case "$c" in
+        '{' | '}' | '*' | '?' | '[' | '(' | ')')
+            unsafe="an unquoted $c, which bash expands before the program sees it (quote it in single quotes)" ;;
+        '#' | '~')
+            [ "$begun" = true ] ||
+                unsafe="an unquoted $c at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)" ;;
+    esac
+    return 0
+}
+
 # Split a command into words and operators, the way the shell does: quotes keep their contents together, and a
 # $( ), a backquote or a ( ) starts a command of its own, so it ends the one before as a ; does.
 cut() { flush; tokens+=(";"); kinds+=(o); }
 flush() { if $have; then tokens+=("$word"); kinds+=(w); fi; word=""; have=false; }
 tokenize() {
     local s="$1" n=${#1} k=0 quote="" stack="" c op
-    tokens=(); kinds=(); word=""; have=false
+    tokens=(); kinds=(); word=""; have=false; expansion=""
     while [ $k -lt $n ]; do
         c="${s:k:1}"
+        check_shell_char "$c" "$quote" "$have" "${s:k+1:1}"
+        [ -n "$expansion" ] || expansion="$unsafe"
         if [ "$quote" = "'" ]; then
             if [ "$c" = "'" ]; then quote=""; else word+="$c"; fi
         elif [ "$quote" = '"' ]; then
             if [ "$c" = '"' ]; then
                 quote=""
-            elif [ "$c" = '\' ] && [ $((k + 1)) -lt $n ]; then
+            elif [ "$c" = '\' ] && [[ "${s:k+1:1}" == [\"\\\$] ]]; then
                 k=$((k + 1)); word+="${s:k:1}"
             elif [ "$c" = '`' ]; then
                 cut; stack+="B"; quote=""
@@ -318,6 +363,9 @@ done
 [ $settings -lt ${#tokens[@]} ] || refuse_alone "a command of settings alone"
 name_of "${tokens[settings]}"
 [ "$name" = git ] || refuse_alone "a command that starts with ${tokens[settings]}"
+# A plain git call whose words bash would hand git otherwise than this check reads them is refused here, after the
+# checks above, so a command that is no plain git call is still told so first.
+[ -z "$expansion" ] || refuse "$expansion"
 args=("${tokens[@]:settings+1}")
 
 # A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, one slash between parts and

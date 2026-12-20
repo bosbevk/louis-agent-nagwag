@@ -26,9 +26,13 @@ json() {
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
     s="${s//$'\t'/\\t}"
     printf '{"session_id":"t","agent_id":"a1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}%s}' "$agent" "$s" "$top"
 }
+
+# Every command a case lets run, kept for the contract at the end, which hands it to bash.
+passing=()
 
 # The call's fields after tool_input: Claude Code's scratchpad_dir, unless a case gives others, as top=... json.
 top=",\"scratchpad_dir\":\"$scr_json\""
@@ -40,10 +44,20 @@ place() {
     printf '%s' "${s//SCR/$scr}"
 }
 
+# The reasons a word is refused when bash would hand the program another word than the one the guard reads.
+dollar='a $ outside single quotes, which bash expands before the program sees it (quote it in single quotes)'
+unquoted() { echo "an unquoted $1, which bash expands before the program sees it (quote it in single quotes)"; }
+started() {
+    echo "an unquoted $1 at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)"
+}
+carriage='a carriage return, which bash keeps inside a word'
+joined='a backslash before a line break or at the end, which bash joins with what follows'
+
 expect() {
     local want="$1" command got
     command="$(place "$2" investigator)"
     total=$((total + 1))
+    [ "$want" != 0 ] || passing+=("$command")
     got=$(json investigator "$command" | bash "$hook" 2>/dev/null; echo $?)
     if [ "$got" != "$want" ]; then
         echo "WRONG: wanted $want, got $got: $command"
@@ -58,6 +72,7 @@ says() {
     command="$(place "$3" "$who")"
     reason="$(place "${4:-}" "$who")"
     total=$((total + 1))
+    [ "$want" != 0 ] || passing+=("$command")
     err=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got=$?
     if [ "$got" != "$want" ] || {
@@ -256,8 +271,10 @@ for name in investigator $judged; do
     says 2 "$name" 'echo x > C:/Users/someone/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output' \
         'a redirection to C:/Users/someone/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output'
     says 2 "$name" "echo x > /tmp/claude/s/1/scratchpad/agents/$name/x" "a redirection to /tmp/claude/s/1/scratchpad/agents/$name/x"
-    says 2 "$name" 'rm -rf OWN/{.,q}{.,q}/x' 'rm outside your own folder'
-    says 2 "$name" 'mkdir -p OWN/{a,b}' 'mkdir outside your own folder'
+    says 2 "$name" 'rm -rf OWN/{.,q}{.,q}/x' "$(unquoted '{')"
+    says 2 "$name" "rm -rf 'OWN/{.,q}{.,q}/x'" 'rm outside your own folder'
+    says 2 "$name" 'mkdir -p OWN/{a,b}' "$(unquoted '{')"
+    says 2 "$name" "mkdir -p 'OWN/{a,b}'" 'mkdir outside your own folder'
     says 2 "$name" 'rm -rf OWN/../code-reviewer' 'rm outside your own folder'
 done
 expect 2 'mkdir -p ./appdata/local/temp/claude/x'
@@ -356,8 +373,10 @@ for name in investigator $judged; do
     says 2 "$name" 'SCR/x/cat a' "$(path_reason SCR/x/cat)"
     says 2 "$name" 'SCR/x/cat.exe a' "$(path_reason SCR/x/cat.exe)"
     says 2 "$name" './cat a' "$(path_reason ./cat)"
-    says 2 "$name" '~/x/cat a' "$(path_reason '~/x/cat')"
-    says 2 "$name" '~cat a' "$(path_reason '~cat')"
+    says 2 "$name" '~/x/cat a' "$(started '~')"
+    says 2 "$name" "'~/x/cat' a" "$(path_reason '~/x/cat')"
+    says 2 "$name" '~cat a' "$(started '~')"
+    says 2 "$name" "'~cat' a" "$(path_reason '~cat')"
     says 2 "$name" '../x/cat a' "$(path_reason ../x/cat)"
     says 2 "$name" 'C:\\x\\cat a' "$(path_reason 'C:\x\cat')"
     says 2 "$name" 'printf x > OWN/x/cat && OWN/x/cat' "$(path_reason OWN/x/cat)"
@@ -374,7 +393,7 @@ done
 # dotnet isn't on the list at all, since a global.json in the folder it starts from can make even dotnet --info run an
 # SDK from the scratchpad.
 outside() { echo "git pointed at $1, a folder that isn't the project or the planning clone"; }
-unplaced() { echo "git pointed at $1, a path with a ~, a \$, a wildcard or a part of dots"; }
+unplaced() { echo "git pointed at $1, a path with a ~, a \$, a wildcard, a brace or a part of dots"; }
 for name in investigator $judged; do
     says 2 "$name" 'git -C SCR/r status' "$(outside SCR/r)"
     says 2 "$name" 'git -C SCR/r log -p' "$(outside SCR/r)"
@@ -388,7 +407,8 @@ for name in investigator $judged; do
     says 2 "$name" 'git -C //c/Users/louis/RiderProjects/louis-agent-nagwag status' \
         "$(outside //c/Users/louis/RiderProjects/louis-agent-nagwag)"
     says 2 "$name" 'git -C src log' "$(outside src)"
-    says 2 "$name" 'git -C ~/AppData/Local/Temp/claude/s/1/r status' "$(unplaced '~/AppData/Local/Temp/claude/s/1/r')"
+    says 2 "$name" 'git -C ~/AppData/Local/Temp/claude/s/1/r status' "$(started '~')"
+    says 2 "$name" "git -C '~/AppData/Local/Temp/claude/s/1/r' status" "$(unplaced '~/AppData/Local/Temp/claude/s/1/r')"
     says 2 "$name" 'git -C ../../../AppData/Local/Temp/claude/s/1/r status' \
         "$(unplaced ../../../AppData/Local/Temp/claude/s/1/r)"
     says 2 "$name" 'git -C C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/r status' \
@@ -398,9 +418,13 @@ for name in investigator $judged; do
         "$(unplaced C:/Users/louis/RiderProjects/louis-agent-nagwag/..)"
     says 2 "$name" "git -C 'C:/Users/louis/RiderProjects/louis-agent-nagwag/.. ' status" \
         "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/.. ')"
-    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/* status' \
+    says 2 "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/* status' "$(unquoted '*')"
+    says 2 "$name" "git -C 'C:/Users/louis/RiderProjects/louis-agent-nagwag/*' status" \
         "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/*')"
-    says 2 "$name" 'git -C $HOME/r status' "$(unplaced '$HOME/r')"
+    says 2 "$name" "git -C 'C:/Users/louis/RiderProjects/louis-agent-nagwag/{a,b}' status" \
+        "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/{a,b}')"
+    says 2 "$name" 'git -C $HOME/r status' "$dollar"
+    says 2 "$name" "git -C '\$HOME/r' status" "$(unplaced '$HOME/r')"
     says 2 "$name" 'git -C C:/Users/louis -C AppData/Local/Temp/claude/s/1/r status' \
         'git pointed at more than one folder with -C'
     says 2 "$name" 'git -C' 'git -C with no folder after it'
@@ -523,7 +547,7 @@ says 2 investigator 'rg -nz x' "$(listed rg '-z in -nz')"
 says 0 investigator 'rg -i x'
 says 0 investigator 'rg -n -A3 -tcs x src'
 says 0 investigator 'rg -gz x .'
-says 0 investigator 'rg -. --hyperlink-format=default --no-search-zip x -- -z'
+says 2 investigator 'rg -. --hyperlink-format=default --no-search-zip x -- -z' "$(listed rg '-z in -z')"
 says 2 investigator 'file -bC -m SCR/m' "$(listed file '-C in -bC')"
 says 2 investigator 'file --comp -m SCR/m' "$(listed file --comp)"
 says 2 investigator 'file -z a.gz' "$(listed file '-z in -z')"
@@ -541,13 +565,19 @@ says 0 investigator 'date --iso-8601=seconds --utc'
 
 # uniq and xxd write their second file, and the shell turns a wildcard or a brace into several, so a word with *, ?, [
 # or { is refused, as it is in a scratchpad path. A brace there turns into words the check never read, .. among them,
-# so rm, mkdir, a redirection and curl's -o are refused one too.
+# so rm, mkdir, a redirection and curl's -o are refused one too. Unquoted, each is refused before the program is read,
+# since bash would expand it; quoted in single quotes, the program's own check still refuses it.
 expand() { echo "$1 given $2, a wildcard or a brace the shell could turn into its output file"; }
-says 2 investigator 'uniq docs/adr/000*.md' "$(expand uniq 'docs/adr/000*.md')"
-says 2 investigator 'xxd hardware/eye/drawings/*.png' "$(expand xxd 'hardware/eye/drawings/*.png')"
-says 2 investigator 'uniq docs/x{,y}' "$(expand uniq 'docs/x{,y}')"
-says 2 investigator 'uniq -c docs/x?' "$(expand uniq 'docs/x?')"
-says 2 investigator 'xxd docs/x[ab]' "$(expand xxd 'docs/x[ab]')"
+says 2 investigator 'uniq docs/adr/000*.md' "$(unquoted '*')"
+says 2 investigator "uniq 'docs/adr/000*.md'" "$(expand uniq 'docs/adr/000*.md')"
+says 2 investigator 'xxd hardware/eye/drawings/*.png' "$(unquoted '*')"
+says 2 investigator "xxd 'hardware/eye/drawings/*.png'" "$(expand xxd 'hardware/eye/drawings/*.png')"
+says 2 investigator 'uniq docs/x{,y}' "$(unquoted '{')"
+says 2 investigator "uniq 'docs/x{,y}'" "$(expand uniq 'docs/x{,y}')"
+says 2 investigator 'uniq -c docs/x?' "$(unquoted '?')"
+says 2 investigator "uniq -c 'docs/x?'" "$(expand uniq 'docs/x?')"
+says 2 investigator 'xxd docs/x[ab]' "$(unquoted '[')"
+says 2 investigator "xxd 'docs/x[ab]'" "$(expand xxd 'docs/x[ab]')"
 says 0 investigator 'uniq -c docs/x'
 says 0 investigator 'xxd hardware/eye/drawings/a.png | head'
 
@@ -555,16 +585,22 @@ says 0 investigator 'xxd hardware/eye/drawings/a.png | head'
 # adds words, but a brace such as {,} turns into none at all, so the word after an option the check took as its value
 # becomes the value, and the file the check read as the output becomes the input. So every word with *, ?, [ or {
 # is refused, as for uniq and xxd.
-says 2 investigator 'pdftotext -f {,} docs/a.pdf -' "$(expand pdftotext '{,}')"
-says 2 investigator 'pdftotext -layout {,} docs/a.pdf SCR/a.txt' "$(expand pdftotext '{,}')"
-says 2 investigator 'pdftotext docs/*.pdf -' "$(expand pdftotext 'docs/*.pdf')"
-says 2 investigator 'pdftotext -enc UTF-? docs/a.pdf -' "$(expand pdftotext 'UTF-?')"
+says 2 investigator 'pdftotext -f {,} docs/a.pdf -' "$(unquoted '{')"
+says 2 investigator "pdftotext -f '{,}' docs/a.pdf -" "$(expand pdftotext '{,}')"
+says 2 investigator 'pdftotext -layout {,} docs/a.pdf SCR/a.txt' "$(unquoted '{')"
+says 2 investigator "pdftotext -layout '{,}' docs/a.pdf SCR/a.txt" "$(expand pdftotext '{,}')"
+says 2 investigator 'pdftotext docs/*.pdf -' "$(unquoted '*')"
+says 2 investigator "pdftotext 'docs/*.pdf' -" "$(expand pdftotext 'docs/*.pdf')"
+says 2 investigator 'pdftotext -enc UTF-? docs/a.pdf -' "$(unquoted '?')"
+says 2 investigator "pdftotext -enc 'UTF-?' docs/a.pdf -" "$(expand pdftotext 'UTF-?')"
 says 0 investigator 'pdftotext -f 1 -l 2 -enc UTF-8 docs/a.pdf -'
 says 0 investigator 'pdftotext -layout docs/a.pdf OWN/a.txt'
-says 2 investigator 'rm -rf OWN/{.,q}{.,q}/x' 'rm outside your own folder'
-says 2 investigator 'mkdir -p OWN/{a,b}' 'mkdir outside your own folder'
-says 2 investigator 'echo x > OWN/{a,b}' 'a redirection to OWN/{a,b}'
-says 2 investigator 'curl -o OWN/x} https://example.com' 'curl writing outside your own folder'
+says 2 investigator 'rm -rf OWN/{.,q}{.,q}/x' "$(unquoted '{')"
+says 2 investigator 'mkdir -p OWN/{a,b}' "$(unquoted '{')"
+says 2 investigator 'echo x > OWN/{a,b}' "$(unquoted '{')"
+says 2 investigator "echo x > 'OWN/{a,b}'" 'a redirection to OWN/{a,b}'
+says 2 investigator 'curl -o OWN/x} https://example.com' "$(unquoted '}')"
+says 2 investigator "curl -o 'OWN/x}' https://example.com" 'curl writing outside your own folder'
 says 0 investigator 'rm -rf OWN/a'
 says 0 investigator 'mkdir -p OWN/a && echo x > OWN/a/b'
 
@@ -586,6 +622,7 @@ both() {
     local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command err_ro err_git got_ro got_git
     command="$(place "$6" "$who")"
     total=$((total + 1))
+    [ "$want_ro$want_git" != 00 ] || passing+=("$command")
     err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got_ro=$?
     err_git=$(json "$who" "$command" | bash "$git_hook" 2>&1 >/dev/null)
@@ -610,6 +647,151 @@ both 0 '' 0 '' investigator "git grep -nE '^.{121,}\$'"
 both 0 '' 2 "a command with | in it $alone" investigator "git grep -nE '^.{121,}\$' | grep -vE 'https?://'"
 both 2 'git run after a cd' 2 "a command with && in it $alone" investigator 'cd SCR/r && git status'
 both 2 "$(tool grep -iOx)" 2 "$(tool grep -iOx)" product-manager 'git grep -iOx a'
+for name in investigator product-manager; do
+    both 0 '' 0 '' "$name" "git grep -n -E -e '^.{121,}\$' --and --not -e 'https?://'"
+    both 0 '' 0 '' "$name" "git grep -c -E -e '^.{121,}\$' --and -e 'https?://'"
+    both 0 '' 0 '' "$name" "git grep -c -E -e '^.{121,}\$'"
+    both 0 '' 0 '' "$name" 'git -C C:/Users/louis/RiderProjects/louis-planning show abc1234:nagwag/docs/x.md'
+    both 0 '' 0 '' "$name" 'git diff --stat abc1234 HEAD -- src tests'
+    both 0 '' 0 '' "$name" 'mkdir -p OWN/inv'
+    both 0 '' 0 '' "$name" 'curl -sL -o OWN/inv/a.pdf https://raw.githubusercontent.com/a/b/main/c.pdf'
+    both 0 '' 0 '' "$name" 'pdftotext -layout OWN/inv/a.pdf -'
+done
+for name in mechanical-reviewer electronics-reviewer; do
+    both 0 '' 0 '' "$name" 'git rev-parse HEAD'
+    both 0 '' 0 '' "$name" 'git status --porcelain -- hardware/eye/electronics'
+    both 0 '' 0 '' "$name" 'git ls-files -- hardware/eye/electronics'
+    both 0 '' 0 '' "$name" 'mkdir -p OWN/cad/src'
+    both 0 '' 0 '' "$name" 'cmp hardware/eye/electronics/eye.kicad_sch OWN/cad/src/eye.kicad_sch'
+    both 0 '' 0 '' "$name" 'git log'
+    both 0 '' 0 '' "$name" 'git show HEAD'
+    both 0 '' 0 '' "$name" 'git diff'
+    both 0 '' 0 '' "$name" 'pdftotext -layout OWN/a.pdf -'
+    both 0 '' 0 '' "$name" 'openscad --export-format asciistl -o - hardware/eye/led-carrier.scad'
+done
+
+# A word is judged only as bash will hand it to the program. bash expands a $ outside single quotes, and an unquoted
+# brace, wildcard or parenthesis, and an unquoted # or ~ that starts a word, before the program sees the word, so an
+# option check reading the word as written would judge another word: each is refused, quoted in single quotes it is
+# passed. bash keeps a backslash inside double quotes unless it comes before ", \ or $, joins a backslash and a line
+# break into nothing, and keeps a carriage return inside a word, so the guard reads a word the same way, and refuses
+# the last two. Unquoted digits written straight against < or > are the redirection's number, not a word.
+says 2 investigator 'find . {-delete,}' "$(unquoted '{')"
+says 2 investigator 'find . -${X:-delete}' "$dollar"
+says 2 investigator 'awk {-f,} C:/x/p.awk' "$(unquoted '{')"
+says 2 investigator 'sed -e s/a/b/ {-i,} src/X.cs' "$(unquoted '{')"
+says 2 investigator 'sort {-osrc/X.cs,} a' "$(unquoted '{')"
+says 2 investigator 'rg {--pre=sh,} x .' "$(unquoted '{')"
+says 2 investigator 'file {-C,} -m a' "$(unquoted '{')"
+says 2 investigator 'cd OWN && find C:/Users/louis/RiderProjects/louis-agent-nagwag -delet?' "$(unquoted '?')"
+says 2 investigator 'cat docs/adr/*.md' "$(unquoted '*')"
+says 2 investigator 'find . @(-delete)' "$(unquoted '(')"
+says 2 investigator 'find . "-${X:-delete}"' "$dollar"
+says 2 investigator 'cat ~/x' "$(started '~')"
+says 2 mechanical-reviewer 'openscad a.scad # -o OWN/a.stl' "$(started '#')"
+says 0 investigator 'find src -name "*.cs"'
+says 0 investigator "find . -name '\${X}'"
+says 0 investigator "awk '{print \$1}' a"
+says 0 investigator "sed -e 's/{a}/b/' src/X.cs"
+says 0 investigator "sort -t '{' -k2 a"
+says 0 investigator "rg '{--pre=sh,}' ."
+says 0 investigator 'file -b a'
+says 0 investigator "find src -name '-delet?'"
+says 0 investigator "git ls-files 'docs/adr/*.md'"
+says 0 investigator 'git log --grep=#57'
+says 0 investigator 'git diff HEAD~1'
+says 0 investigator "grep -E '(a|b)' docs/x.md"
+says 0 investigator 'grep -n "a\$b" docs/x.md'
+says 0 investigator "git rev-parse 'HEAD^{tree}'"
+says 0 mechanical-reviewer 'openscad -o OWN/a.stl a.scad'
+for name in investigator software-architect; do
+    both 2 "$(unquoted '{')" 2 "$(unquoted '{')" "$name" 'git grep {-Ox,} a'
+    both 2 "$(unquoted '{')" 2 "$(unquoted '{')" "$name" 'git grep {"-Osh",} -e a'
+    both 2 "$(unquoted '{')" 2 "$(unquoted '{')" "$name" \
+        'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/{..,x}/{..,x}/AppData status'
+    both 0 '' 0 '' "$name" "git grep '{-Ox,}' a"
+    both 0 '' 0 '' "$name" "git grep -e '{\"-Osh\",}'"
+    both 0 '' 0 '' "$name" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/src status'
+done
+
+# Inside double quotes bash keeps a backslash before anything but ", \ and $, so a\..\x climbs out of a folder; and a
+# backslash before a line break, or a carriage return, makes the word bash hands over another than the one read.
+for name in investigator $judged; do
+    says 2 "$name" 'echo x > "OWN/a\..\x"' 'a redirection to OWN/a\..\x'
+    says 2 "$name" 'echo x > "OWN/a\..\..\x"' 'a redirection to OWN/a\..\..\x'
+    says 2 "$name" 'mkdir -p "OWN/a\..\..\x"' 'mkdir outside your own folder'
+    says 2 "$name" 'curl -o "OWN/a\..\x" https://example.com/a' 'curl writing outside your own folder'
+    says 2 "$name" 'pdftotext a.pdf "OWN/a\..\x"' 'pdftotext writing outside your own folder'
+    says 2 "$name" 'git -C "C:/Users/louis/RiderProjects/louis-agent-nagwag/a\..\..\x" status' \
+        "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/a\..\..\x')"
+    says 2 "$name" $'echo x > OWN/a/.\\\n./x' "$joined"
+    says 2 "$name" $'echo x > OWN/a\r/../../x' "$carriage"
+    says 0 "$name" 'echo x > "OWN/n.txt"'
+    says 0 "$name" 'echo x > OWN/a\\b'
+    says 0 "$name" 'echo x > "OWN/a\b.txt"'
+    says 0 "$name" 'grep -n "a\.b" docs/x.md'
+done
+for name in mechanical-reviewer electronics-reviewer; do
+    says 2 "$name" 'openscad -o "OWN/a\..\x" a.scad' 'openscad writing outside your own folder'
+    says 2 "$name" 'kicad-cli sch erc -o "OWN/r" "OWN/a\..\..\x.kicad_sch"' \
+        'kicad-cli reading a schematic outside your own folder'
+done
+both 2 "$(unplaced 'C:/Users/louis/RiderProjects/louis-agent-nagwag/a\..\..\x')" 0 '' investigator \
+    'git -C "C:/Users/louis/RiderProjects/louis-agent-nagwag/a\..\..\x" status'
+
+# Unquoted digits written straight against < or > are the stream the redirection names, so the word after them is
+# the program's next word; and a lone digit with a space before > is a word of the command.
+says 2 investigator "awk 10>OWN/x 'BEGIN{system(\"x\")}'" 'awk writing, piping or running a command'
+says 2 investigator "awk 0<docs/x 'BEGIN{system(\"x\")}'" 'awk writing, piping or running a command'
+says 0 investigator "awk '{print}' 0<docs/x"
+says 0 investigator 'cat a 2>&1'
+says 0 investigator 'uniq -c a 2>/dev/null'
+says 0 investigator 'echo x > OWN/a'
+
+# rg reads every word as an option or a value, a -- too, since -e -- takes -- as its pattern and reads on, so every
+# word is judged, whatever stands before it.
+says 2 investigator 'rg -e -- --hostname-bin=pwd --hyperlink-format=default x .' \
+    'rg --hostname-bin=pwd, which runs another program'
+says 2 investigator 'rg --regexp -- --pre=sh x .' 'rg --pre=sh, which runs another program'
+says 2 investigator 'rg -f -- --search-zip x .' 'rg --search-zip, which runs another program'
+says 2 product-manager 'rg -e -- --pre=C:/x/e.exe x .' 'rg --pre=C:/x/e.exe, which runs another program'
+says 0 investigator 'rg -e -- .'
+says 0 investigator 'rg -e x -- src'
+
+# uniq and xxd write their last word when a word before it is a file, - or anything after --, so every word but the
+# last is an option word, and the last is never --.
+last() { echo "$1 given $2 before its last word, which would make the last word its output file"; }
+says 2 investigator 'uniq -- a.txt -evil' "$(last uniq --)"
+says 2 investigator 'xxd -- a.bin -out' "$(last xxd --)"
+says 2 investigator 'echo payload | uniq - src/X.cs' "$(last uniq -)"
+says 2 investigator 'uniq - docs/x' "$(last uniq -)"
+says 2 investigator 'uniq -c - docs/x' "$(last uniq -)"
+says 2 investigator 'echo 41 | xxd -r -p - docs/x' "$(last xxd -)"
+says 2 investigator 'echo 41 | xxd -r -p - .claude/hooks/read-only-agents.sh' "$(last xxd -)"
+says 2 investigator 'uniq -- OWN/payload -x/../src/X.cs' "$(last uniq --)"
+says 2 investigator 'xxd -r -p -- OWN/payload.hex -x/../src/X.cs' "$(last xxd --)"
+says 2 investigator 'xxd a -x' "$(last xxd a)"
+says 2 investigator 'uniq a 1 > OWN/x' "$(last uniq a)"
+says 2 investigator 'uniq --' 'uniq given -- as its last word'
+says 0 investigator 'uniq -c docs/x'
+says 0 investigator 'sort -u a | uniq -c'
+says 0 investigator 'xxd a | head'
+says 0 investigator 'printf hi | xxd -'
+says 0 investigator 'uniq -'
+says 0 investigator 'xxd -c16 a'
+
+# bash's printf sets a variable with -v, PATH or HOME among them, which steers a later program, so printf takes no
+# option but --. curl fills a # in its output's name from the address, and turns a { or [ in an address into several
+# unless -g is given.
+says 2 investigator 'printf -v PATH x' "printf's option -v, which could set a variable a later program reads"
+says 2 investigator 'printf -vHOME x' "printf's option -vHOME, which could set a variable a later program reads"
+says 2 investigator 'curl -o "OWN/#1" "https://example.com/{a,b}"' 'curl writing to OWN/#1, a name whose # curl fills in from the address'
+says 2 investigator 'curl -o OWN/x "https://example.com/[1-2]"' \
+    'curl given https://example.com/[1-2], whose { or [ curl turns into several addresses without -g'
+says 0 investigator "printf '%s\\n' x"
+says 0 investigator 'printf -- -v'
+says 0 investigator 'curl -g -o OWN/x "https://example.com/[1]"'
+says 0 investigator 'curl -o OWN/x https://example.com/a'
 
 # The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
 # every output into its own folder of the scratchpad or to stdout, which its --help names as -o -. With no -o it starts
@@ -670,7 +852,8 @@ for name in mechanical-reviewer electronics-reviewer; do
     says 2 "$name" "kicad-cli sch erc --output - $sch" 'kicad-cli writing outside your own folder'
     says 2 "$name" "kicad-cli sch erc -o hardware/eye/electronics/erc.rpt $sch" 'kicad-cli writing outside your own folder'
     says 2 "$name" "kicad-cli sch export pdf -o OWN/cad/a.pdf -o docs/a.pdf $sch" 'kicad-cli writing outside your own folder'
-    says 2 "$name" "kicad-cli sch export pdf --variant a -o OWN/cad/\${VARIANT}.pdf $sch" 'kicad-cli writing outside your own folder'
+    says 2 "$name" "kicad-cli sch export pdf --variant a -o OWN/cad/\${VARIANT}.pdf $sch" "$dollar"
+    says 2 "$name" "kicad-cli sch export pdf --variant a -o 'OWN/cad/\${VARIANT}.pdf' $sch" 'kicad-cli writing outside your own folder'
     says 2 "$name" "kicad-cli sch erc -o --format json $sch" 'kicad-cli -o given --format'
     says 2 "$name" "kicad-cli sch erc --units -o OWN/cad/erc.rpt $sch" 'kicad-cli --units given -o'
     says 2 "$name" "kicad-cli sch erc --output=hardware/a.rpt $sch" "kicad-cli's option --output=hardware/a.rpt"
@@ -739,6 +922,32 @@ if [ "$before" != 0 ] || [[ "$next" != *'\"agent_type\"'* ]] || [[ "$next" != *'
     echo "WRONG: the pass for a call with no agent_type isn't the first command after the input is read, before any function: $before function(s) before it, then: $next"
     wrong=$((wrong + 1))
 fi
+
+# The contract: every command a case lets run, with no operator in it, is handed to bash with printf in its program's
+# place, which only prints the words bash would pass, in two shell states: one with no expansion at all, X unset and
+# an empty folder, and one with brace and wildcard expansion on, X set, another HOME, and a folder holding files named
+# -delete and a, which a wildcard would match. A word the guard reads as written comes out the same in both, and a
+# comment would drop the last word, =end=. Only printf runs, on the suite's own case text.
+states="$(mktemp -d)"
+trap 'rm -f "$broken"; rm -rf "$states"' EXIT
+mkdir "$states/plain" "$states/planted"
+: > "$states/planted/-delete"
+: > "$states/planted/a"
+declare -A contracted=()
+for command in "${passing[@]}"; do
+    [ -z "${contracted[$command]:-}" ] || continue
+    contracted[$command]=1
+    case "$command" in *[\;\|\&\<\>\`]* | *$'\n'* | *'$('*) continue ;; esac
+    total=$((total + 1))
+    script="printf '[%s]' $command =end="
+    plain=$(cd "$states/plain" && env -u X HOME=/c/plain bash -c "set -f +B
+$script" 2>&1)
+    planted=$(cd "$states/planted" && X=-delete HOME=/c/planted bash -c "$script" 2>&1)
+    if [ "$plain" != "$planted" ] || [[ "$plain" != *'[=end=]' ]]; then
+        echo "WRONG: bash hands over other words in another shell state: $command ($plain, then $planted)"
+        wrong=$((wrong + 1))
+    fi
+done
 
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

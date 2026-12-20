@@ -30,9 +30,13 @@ escape() {
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
     s="${s//$'\t'/\\t}"
     printf '%s' "$s"
 }
+
+# Every Bash command a case lets run, kept for the contract at the end, which hands it to bash.
+passing=()
 
 # The hook's input: the command as a JSON string, the cwd, and the agent's fields, agent_type only when it has one.
 json() {
@@ -75,6 +79,7 @@ expect() {
         alone) want=2; words="$alone" ;;
         elsewhere) want=2; words="$elsewhere" ;;
     esac
+    [ "$want" != 0 ] || passing+=("$cmd")
     judge "$want" "$words" "$(json "$cmd" Bash "$who" "$cwd")" "$who in ${cwd##*\\}: $cmd"
 }
 expect_ps() { judge "$2" "$powershell" "$(json "$3" PowerShell "$1" "$worktree")" "$1, PowerShell: $3"; }
@@ -273,7 +278,10 @@ done
 # repository; it has no -u, which is refused as an option it doesn't list. A repository in the scratchpad still
 # passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
 program() { echo "git ls-remote $1, which names a program for it to run"; }
-says() { judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"; }
+says() {
+    [ "$1" != 0 ] || passing+=("$3")
+    judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"
+}
 for who in $sample; do
     says 2 "$who" "git ls-remote --upload-pack=\"touch $scratch/ran; git-upload-pack\" $scratch/r" \
         "$(program "--upload-pack=touch $scratch/ran; git-upload-pack")"
@@ -326,10 +334,62 @@ for who in software-engineer code-reviewer; do
     says 0 "$who" 'git diff --exit-code --no-ext-diff HEAD'
 done
 
+# A word is judged only as bash will hand it to git. bash expands a $ outside single quotes, and an unquoted brace,
+# wildcard or parenthesis, and an unquoted # or ~ that starts a word, before git sees the word, so git grep's -O
+# hidden in a brace, or a -C folder a brace turns into another, would pass a check reading the word as written: each
+# is refused, and quoted in single quotes it is passed. A carriage return, which bash keeps inside a word, and a
+# backslash before a line break, which bash joins into nothing, are refused too. A $ or a brace in a command that is
+# no plain git call is still refused as one.
+dollar='a $ outside single quotes, which bash expands before the program sees it (quote it in single quotes)'
+unquoted() { echo "an unquoted $1, which bash expands before the program sees it (quote it in single quotes)"; }
+started() {
+    echo "an unquoted $1 at the start of a word, which bash reads as a comment or a home folder (quote it in single quotes)"
+}
+for who in software-engineer code-reviewer; do
+    says 2 "$who" 'git grep {-Ox,} a' "$(unquoted '{')"
+    says 2 "$who" 'git grep {"-Osh",} -e a' "$(unquoted '{')"
+    says 2 "$who" 'git grep {-Osh,} a' "$(unquoted '{')"
+    says 2 "$who" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/{..,x}/{..,x}/AppData status' "$(unquoted '{')"
+    says 2 "$who" 'git log -${X:-p}' "$dollar"
+    says 2 "$who" 'git show "$REV"' "$dollar"
+    says 2 "$who" 'git ls-files docs/adr/*.md' "$(unquoted '*')"
+    says 2 "$who" 'git status #x' "$(started '#')"
+    says 2 "$who" 'git -C ~/x status' "$(started '~')"
+    says 2 "$who" $'git log\r-1' 'a carriage return, which bash keeps inside a word'
+    says 2 "$who" $'git log \\\n-1' 'a backslash before a line break or at the end, which bash joins with what follows'
+    says 0 "$who" "git grep '{-Ox,}' a"
+    says 0 "$who" "git grep -e '{\"-Osh\",}'"
+    says 0 "$who" 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/src status'
+    says 0 "$who" 'git log --grep=#57'
+    says 0 "$who" 'git diff HEAD~1'
+    says 0 "$who" "git rev-parse 'HEAD^{tree}'"
+    says 0 "$who" 'git grep -n "a\$b"'
+    says 0 "$who" "git ls-files 'docs/adr/*.md'"
+done
+expect software-engineer alone 'git status; $X'
+expect software-engineer alone '{git,} status'
+
+# The git commands the agent and skill files prescribe still pass.
+for who in software-engineer technical-writer code-reviewer boundary-reviewer plan-reviewer; do
+    says 0 "$who" "git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'"
+    says 0 "$who" 'git status --short --untracked-files=all'
+    says 0 "$who" 'git diff --name-only'
+    says 0 "$who" 'git diff origin/main...HEAD'
+    says 0 "$who" 'git rev-parse HEAD'
+    says 0 "$who" 'git show abc1234:docs/x.md'
+    says 0 "$who" "git grep -n -E -e '^.{121,}\$' --and --not -e 'https?://'"
+done
+says 0 plan-reviewer 'git rev-parse --git-dir'
+says 0 plan-reviewer 'git rev-parse --git-common-dir'
+for who in mechanical-reviewer electronics-reviewer; do
+    says 0 "$who" 'git status --porcelain -- hardware/eye/electronics'
+    says 0 "$who" 'git ls-files -- hardware/eye/electronics'
+done
+
 # Both guards let the same git through: check_git and the functions it calls are the same lines in each, their message
 # aside, which each guard's refuse holds, so a door closed in one is closed in the other.
 read_only_hook="$(dirname "$hook")/read-only-agents.sh"
-for f in check_git check_git_option check_listing check_ls_remote; do
+for f in check_shell_char check_git check_git_option check_listing check_ls_remote; do
     total=$((total + 1))
     mine=$(sed -n "/^$f() {\$/,/^}\$/p" "$hook")
     theirs=$(sed -n "/^$f() {\$/,/^}\$/p" "$read_only_hook")
@@ -412,6 +472,34 @@ done
 export BASH_ENV="$broken"
 raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
 unset BASH_ENV
+
+# The contract: every git command a case lets run, with no operator in it, is handed to bash with printf in git's
+# place, which only prints the words bash would pass, in two shell states: one with no expansion at all, X unset and
+# an empty folder, and one with brace and wildcard expansion on, X set, another HOME, and a folder holding files named
+# -delete and a, which a wildcard would match. A word the guard reads as written comes out the same in both, and a
+# comment would drop the last word, =end=. Only printf runs, on the suite's own case text. A command that spells no
+# git is never read by the hook, so it isn't held to this.
+states="$(mktemp -d)"
+trap 'rm -f "$broken"; rm -rf "$states"' EXIT
+mkdir "$states/plain" "$states/planted"
+: > "$states/planted/-delete"
+: > "$states/planted/a"
+declare -A contracted=()
+for command in "${passing[@]}"; do
+    [ -z "${contracted[$command]:-}" ] || continue
+    contracted[$command]=1
+    [[ "${command,,}" == *git* ]] || continue
+    case "$command" in *[\;\|\&\<\>\`]* | *$'\n'* | *'$('*) continue ;; esac
+    total=$((total + 1))
+    script="printf '[%s]' $command =end="
+    plain=$(cd "$states/plain" && env -u X HOME=/c/plain bash -c "set -f +B
+$script" 2>&1)
+    planted=$(cd "$states/planted" && X=-delete HOME=/c/planted bash -c "$script" 2>&1)
+    if [ "$plain" != "$planted" ] || [[ "$plain" != *'[=end=]' ]]; then
+        echo "WRONG: bash hands over other words in another shell state: $command ($plain, then $planted)"
+        wrong=$((wrong + 1))
+    fi
+done
 
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]
