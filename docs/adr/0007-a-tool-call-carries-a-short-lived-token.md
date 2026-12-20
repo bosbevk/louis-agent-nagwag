@@ -27,6 +27,8 @@ The token server is a new package, put to Louis when part 1 is planned.
 
 A device needs a clock that is roughly right to judge a token's age.
 
+The bench exception costs a device service that answers with no token until N2.4 lands, kept safe only by listening on loopback alone.
+
 With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). [Record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) keeps the house siren out of tool calls too.
 
 ## Links

@@ -12,7 +12,7 @@ Check South African parts, availability and delivered cost. Record the result in
 3. **A part is bought only from a South African shop whose site is on a `.co.za` domain**
    ([decision record 0001][n0001]; Louis, 2026-12-20: "no RS only .co.za domains", "no DigiKey"). RS South Africa
    (za.rs-online.com) is out. So is a `.co.za` site that ships from overseas, such as DigiKey South Africa
-   (digikey.co.za): the domain doesn't count, where it ships from does. A part no such shop stocks is missing, and
+   (digikey.co.za): the domain alone isn't enough, where the shop ships from counts too. A part no such shop stocks is missing, and
    the design changes before anything is priced.
 4. A price taken from a search engine's copy of a page, not read on the shop's own page that day, is marked
    "confirm live".
@@ -32,8 +32,8 @@ saw today.
 |---|---|
 | Communica (communica.co.za) | Its search endpoint works. Its product pages rate-limit, so read stock and price from search results and open a product page only for one part |
 | PiShop (pishop.co.za) | Its product pages work. Its search URL gave a 404 |
-| Mantech | Its search gives an error page |
-| DIYElectronics | Returns a 403 |
+| Mantech (domain not confirmed) | Its search gives an error page |
+| DIYElectronics (domain not confirmed) | Returns a 403 |
 
 A shop that can't be read is said so in the write-up, never priced from memory.
 
