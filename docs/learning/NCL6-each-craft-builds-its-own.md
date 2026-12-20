@@ -125,6 +125,12 @@ product manager drafts the scope and steps, and each part another agent owns goe
 report ends with *What I found lacking*, so a gap in a skill, a tool or an agent file reaches Louis with the
 orchestrator's own.
 
+A last rule came from Louis on 2026-12-20: "skills should not be fixed it's must mould to what we need, this must be
+a rule". Before it, a gap an agent reported waited for his word before any skill changed. Now the technical writer
+changes the skill in the same work that found the gap, and he reads the change in that step's diff and commit. An
+agent file, a hook or a tool still waits for his word, because those change what the guards enforce, and a skill
+only changes how a job is done.
+
 ## What it taught
 
 The first lesson is that a rule in a prompt is a wish and a rule in a hook is a wall, which is least privilege for

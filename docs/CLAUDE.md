@@ -137,8 +137,7 @@ Five more ways of working, in his words:
   the code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject
   that lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on
   the web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
-- **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
-  before every batch of work, saying what it does.
+- **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line before every batch of work.
 - **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([decision
   record 0020](adr/0020-each-craft-builds-its-own-files.md)): each step goes to its craft's builder, code, hooks and CI
   to the software engineer, docs, skills, rules and agents to the technical writer, `hardware/` to the mechanical and
@@ -150,10 +149,11 @@ Five more ways of working, in his words:
   naming each skill it followed and what for, or "no skill" when none fit.
 - **Say where a skill, a tool or an agent fell short.** Louis, 2026-11-21: "if you execute a task and you find the
   skill lacking then you must suugest an improvement or a new skill", and 2026-12-19: "we/you as orchestrator should
-  always suggest skill, tool and agent fixes, the agents must also tell you what they find lacking". Say which
-  skill, tool or agent file, what it lacked, and the change or the new one proposed. Every agent's report ends with
-  *What I found lacking*, or "nothing", and every reply about work puts those to him with your own. A skill, a tool
-  or an agent file changes only on his word.
+  always suggest skill, tool and agent fixes, the agents must also tell you what they find lacking". Every agent's
+  report ends with *What I found lacking*, or "nothing", and every reply puts those to him with your own. A tool, an
+  agent file or a hook changes only on his word, since each changes what the guards enforce. A skill moulds to the
+  work (Louis, 2026-12-20: "skills should not be fixed it's must mould to what we need, this must be a rule"): the
+  technical writer updates it in that same work, and he sees it in the step's diff, still reported.
 
 ## Beside the framework
 

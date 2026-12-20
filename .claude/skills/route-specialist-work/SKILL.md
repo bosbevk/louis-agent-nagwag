@@ -73,7 +73,8 @@ Check that every report ends with *What I found lacking*, and send one that does
 
 Name contributors, what each verified, outstanding risks and the next decision. The coordinator owns
 the integrated result and the final answer. Put each *What I found lacking* to Louis with its proposed
-change, since a skill, a tool or an agent file changes only on his word.
+change. A tool, an agent file or a hook changes only on his word. A skill that fell short moulds in the work
+instead (Louis, 2026-12-20): the technical writer updates it in that same work, and he sees it in the step's diff.
 
 ## An example
 
