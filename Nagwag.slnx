@@ -200,6 +200,7 @@
     <File Path="docs/adr/0017-the-camera-keeps-its-own-operating-state.md" />
     <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/0019-one-package-list-its-sources-mapped.md" />
+    <File Path="docs/adr/0020-each-craft-builds-its-own-files.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
