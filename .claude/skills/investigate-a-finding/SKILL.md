@@ -135,10 +135,11 @@ card to post and no Louis to tap one, so its final report is the whole answer, i
 claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
 are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
 `.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
-on. A domain owner's Bash runs under a guard that lets no agent of its kind fetch: a read-only owner's under
-`.claude/hooks/read-only-agents.sh`, which lets through git's reading commands and runs no code, a builder's under
-`.claude/hooks/agent-git-read-only.sh`. What its guard refuses (step 2's fetch) or a probe, it names in its report
-with the command and what it would settle, and the session runs it and sends the result back. The investigator's
+on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
+`.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
+`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. What its guard refuses
+(step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
+it and sends the result back. The investigator's
 own mechanics, its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which
 its agent file loads.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum

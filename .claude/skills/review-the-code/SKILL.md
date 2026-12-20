@@ -20,7 +20,7 @@ wrong, what is missing and what is good. Seven stops come first.
    report the fixes". The review reads, runs and reports, with the fix for each finding written out, and the
    thread that built the work, its craft's builder, makes the fixes.
 4. **Every standard, and say which.** Louis, 2026-10-24: "we must always review from our ADR and Standards".
-   Nagwag's design rules and decision records 0001 to 0015 first, then the framework's ADRs they name. Each that
+   Nagwag's design rules and every decision record in `docs/adr/` first, then the framework's ADRs they name. Each that
    applies is named in the review with pass, finding or does not apply. "Looks good" is not a review.
 5. **Nothing from memory.** A rule is read in its record or its rules file that day, a name of code is opened in
    the code, and a fact about a package, a board or a platform is read in its own docs. What could not be checked

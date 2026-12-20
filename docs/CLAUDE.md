@@ -134,9 +134,9 @@ say so and ask before planning it.
 Five more ways of working, in his words:
 
 - **Research first.** Louis, 2026-11-13: "do research first". Before an answer, a finding, a plan or a doc: read
-  code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject that
-  lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on the
-  web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
+  the code for what is there, and read a tool's, a part's or a board's own docs when the work rests on it. A subject
+  that lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on
+  the web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
 - **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([decision

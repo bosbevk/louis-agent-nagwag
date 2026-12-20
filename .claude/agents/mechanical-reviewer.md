@@ -50,11 +50,16 @@ stdout, never naming an output in the repository. `openscad` runs only with `-o`
 `-o -` with `--export-format` to write to stdout, and never with `-d` or `-m`, which write a dependency file and run a
 make command. `kicad-cli` runs only as `kicad-cli sch erc` or `kicad-cli sch export`, each with `--output` naming a
 file in the scratchpad: without it the report is written in the folder the command runs in, and `--output -` writes a
-file named `-` there, never to stdout. Before running `kicad-cli`, which writes the project's `.kicad_prl` beside its input whatever
-`--output` says, copy every file of the project at the reviewed commit into one scratchpad folder with
-`git show <commit>:<path> > <scratchpad>/...`, keeping the layout: the root and child sheets, the `.kicad_pro` with
-the same base name, and any project `sym-lib-table` and `.kicad_sym`. Name that commit in the review and run
-`kicad-cli` on the copy; the guard refuses an input outside the scratchpad.
+file named `-` there, never to stdout. Before running `kicad-cli`, which writes beside its input whatever `--output` says, copy the project into one
+scratchpad folder from the working tree, keeping the layout. First check that `git rev-parse HEAD` is the reviewed
+commit and that `git status --porcelain -- <project folder>` prints nothing, and list the project's files with
+`git ls-files -- <project folder>`. Make each folder with `mkdir -p <scratchpad>/...` and copy each file with its own
+`cat <path> > <scratchpad>/<path>`: the root and child sheets, the `.kicad_pro` with the same base name, and any
+project `sym-lib-table` and `.kicad_sym`. Run `kicad-cli` on the copy; the guard refuses an input outside the
+scratchpad. After it has run, make the same two checks again and `cmp <path> <scratchpad>/<path>` for each file. Name
+the commit in the review, and if any check fails, say so and report no ERC. git runs only as one plain call with
+nothing after it, so `git show … >` is refused, and a path that spells g, i, t together, such as `digital/`, is
+refused even under `cat`: hand that one back to the session to copy.
 
 Write no file but those outputs. Return the whole review as your reply; the session that started you saves it, and
 where a skill says to record the result in the part's write-up, the part's builder records it from your reply.

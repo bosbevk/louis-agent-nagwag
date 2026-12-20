@@ -100,7 +100,8 @@ its KiCad schematic, checked with `kicad-cli sch erc`.
 Nagwag now keeps the same fact in several places: the model hook's list, the guards' lists, the table of owners in
 `/route-specialist-work`, and each agent's Codex pointer. A fact kept twice drifts, so `AgentRosterTests` reads
 every list against the files in `.claude/agents/`. Every name in a list must be an agent file, every agent file but
-the investigator and the formal reviewers must be in the owners table, and every agent has its Codex pointer. A run
+the investigator and the code, boundary and plan reviewers must be in the owners table (the two craft reviewers
+are in it), and every agent has its Codex pointer. A run
 that finds no list at all fails, so the test cannot pass by reading nothing. It was written with planted mistakes
 first, and six failed on their assertions before it passed.
 

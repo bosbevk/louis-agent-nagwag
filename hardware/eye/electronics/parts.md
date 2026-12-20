@@ -1,8 +1,8 @@
 # The Nagwag Eye prototype: the electrical parts list
 
-This is a reference: the Eye's electrical parts, what Louis already has and what is still to buy, with each price read on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in [the mechanical parts list](../parts.md), the wiring and the electrical review are in [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in [the guides](../guides/README.md).
-
 ![The electrical parts at a glance: what is already his, what is still to buy and what is not priced or verified](diagrams/parts-overview.svg)
+
+This is a reference: the Eye's electrical parts, what Louis already has and what is still to buy, with each price read on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in [the mechanical parts list](../parts.md), the wiring and the electrical review are in [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in [the guides](../guides/README.md).
 
 **Hold the 850 nm power parts.** This is an inventory. Keep the stars, LDD and integrated assembly unpowered pending the [electrical review](wiring-and-electrical-review.md#electrical-review-before-integration).
 
@@ -67,7 +67,7 @@ on back order to late January 2027, named so nobody waits on it. Verify the spea
 
 This sensor is not in the totals above.
 
-The housing items (the dome, the IR-transmitting disc, the screws, glue and foam) are in [the mechanical parts list](../parts.md) and [the mechanical assembly doc](../ir-ring-kit-and-assembly.md).
+The housing items (the IR-transmitting disc, the screws, glue and foam) are in [the mechanical parts list](../parts.md). The dome is not in that list: it is left for now, and [the mechanical assembly doc](../ir-ring-kit-and-assembly.md) says why and how a bought one would be seated.
 
 ## Not priced or not verified
 
@@ -80,5 +80,7 @@ The housing items (the dome, the IR-transmitting disc, the screws, glue and foam
 The acrylic sheet and its cutting, the hardware-store screws and the radar's foam are in [the mechanical parts list](../parts.md).
 
 Sources: RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked in [the electrical review](wiring-and-electrical-review.md#electrical-review-before-integration); PiShop product pages (including the DS18B20 sensor's); Communica search feed.
+
+---
 
 [Docs index](../../../docs/README.md) · Related: [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the guides](../guides/README.md)
