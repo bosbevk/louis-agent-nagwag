@@ -13,7 +13,10 @@
 # PATH by their names: openscad, to render a part, with every output into the scratchpad or to stdout, and kicad-cli's
 # sch erc and sch export, with every output into the scratchpad; neither with an option that writes elsewhere or runs
 # a program. kicad-cli also writes the project's .kicad_prl beside the schematic it reads, whatever -o says, so the
-# schematic it reads is a copy in the scratchpad, put there with git show.
+# schematic it reads is a copy in the scratchpad, put there with git show. Every program is named by its name alone,
+# never a path, so a file written into the scratchpad can't run under the name of one on the list. The hook reads only
+# a command's words, though, so a program found on the PATH that runs a file the agent wrote into the scratchpad still
+# gets past it.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -338,9 +341,9 @@ check_segment() {
     done
     [ ${#w[@]} -gt 0 ] || return 0
     case "${w[0]}" in *=* | *'$'*) refuse "a program named by a variable or an assignment, ${w[0]}" ;; esac
-    local p="${w[0]//\\//}"
-    p="${p##*/}"
-    p="${p,,}"
+    # Named by a path, a file written into the scratchpad would run under the name of a program on the list.
+    case "${w[0]}" in */* | *\\* | '~'*) refuse "a program named by a path, ${w[0]}, not by its name on the PATH" ;; esac
+    local p="${w[0],,}"
     p="${p%.exe}"
     p="${p%.com}"
     local -a a=("${w[@]:1}")

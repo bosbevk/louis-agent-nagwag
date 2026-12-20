@@ -38,7 +38,7 @@ expect() {
 # Judges one agent's command: its exit code, and for a refusal the words that name the agent, in small letters
 # whatever case the call wrote it in, and the reason.
 says() {
-    local want="$1" who="$2" command="${3//SCR/$scr}" reason="${4:-}" got err
+    local want="$1" who="$2" command="${3//SCR/$scr}" reason="${4//SCR/$scr}" got err
     total=$((total + 1))
     err=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got=$?
@@ -248,14 +248,35 @@ for name in $judged; do
     says 2 "$name" 'export GIT_DIR=x; git log' 'the program export'
 done
 
-# The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, with every output into
-# the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window instead, so that form
-# is refused, and so are its options that write elsewhere or run a program, and an option this hook doesn't know.
+# A program runs only by its name, found on the PATH. Named by a path, a file the agent wrote could run under the
+# name of one the hook allows, so a path, a ~ in front or either slash in it is refused for every agent it judges,
+# a CAD tool's own folder too, while the same program by its name still runs.
+path_reason() { echo "a program named by a path, $1, not by its name on the PATH"; }
+for name in investigator $judged; do
+    says 2 "$name" 'SCR/x/cat a' "$(path_reason SCR/x/cat)"
+    says 2 "$name" 'SCR/x/cat.exe a' "$(path_reason SCR/x/cat.exe)"
+    says 2 "$name" './cat a' "$(path_reason ./cat)"
+    says 2 "$name" '~/x/cat a' "$(path_reason '~/x/cat')"
+    says 2 "$name" '~cat a' "$(path_reason '~cat')"
+    says 2 "$name" '../x/cat a' "$(path_reason ../x/cat)"
+    says 2 "$name" 'C:\\x\\cat a' "$(path_reason 'C:\x\cat')"
+    says 2 "$name" 'printf x > SCR/x/cat && SCR/x/cat' "$(path_reason SCR/x/cat)"
+    says 2 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl x.scad' \
+        "$(path_reason 'C:/Program Files/OpenSCAD/OpenSCAD.COM')"
+    says 0 "$name" 'cat a'
+    says 0 "$name" 'printf x > SCR/x/cat && cat SCR/x/cat'
+done
+
+# The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
+# every output into the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window
+# instead, so that form is refused, and so are its options that write elsewhere or run a program, and an option this
+# hook doesn't know.
 for name in mechanical-reviewer electronics-reviewer; do
     says 0 "$name" 'openscad -o SCR/cad/led-carrier.stl hardware/eye/led-carrier.scad'
     says 0 "$name" 'openscad --export-format asciistl -o - hardware/eye/led-carrier.scad | head -5'
     says 0 "$name" 'openscad.com -q -o SCR/cad/a.png --imgsize 800,600 --viewall --render hardware/eye/led-carrier.scad'
-    says 0 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl hardware/eye/led-carrier.scad'
+    says 2 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl hardware/eye/led-carrier.scad' \
+        "$(path_reason 'C:/Program Files/OpenSCAD/OpenSCAD.COM')"
     says 0 "$name" 'openscad.exe -D '\''$fn=64'\'' -o SCR/cad/a.stl -o SCR/cad/a.3mf hardware/eye/led-carrier.scad'
     says 2 "$name" 'openscad hardware/eye/led-carrier.scad' \
         'openscad without its output named as - or a file in the scratchpad'
@@ -273,11 +294,11 @@ for name in mechanical-reviewer electronics-reviewer; do
     says 2 "$name" 'openscad --exp asciistl -o - hardware/eye/led-carrier.scad' "openscad's option --exp"
 done
 
-# They may also run kicad-cli's sch erc and its sch export formats, with every output named by -o or --output as a
-# path in the scratchpad: with none the report lands in the folder the command runs from, and its - is a file of
-# that name there, not stdout. The schematic it reads is a copy in the scratchpad too, since kicad-cli writes the
-# project's .kicad_prl beside it whatever -o says; git show puts the copy there. Its other commands, and an option
-# this hook doesn't know, are refused.
+# They may also run kicad-cli, by its name and never its path, for sch erc and its sch export formats, with every
+# output named by -o or --output as a path in the scratchpad: with none the report lands in the folder the command
+# runs from, and its - is a file of that name there, not stdout. The schematic it reads is a copy in the scratchpad
+# too, since kicad-cli writes the project's .kicad_prl beside it whatever -o says; git show puts the copy there. Its
+# other commands, and an option this hook doesn't know, are refused.
 sch="SCR/cad/src/eye.kicad_sch"
 for name in mechanical-reviewer electronics-reviewer; do
     says 0 "$name" 'mkdir -p SCR/cad/src'
@@ -294,7 +315,8 @@ for name in mechanical-reviewer electronics-reviewer; do
     says 0 "$name" "kicad-cli sch export netlist -o SCR/cad/eye.net $sch"
     says 0 "$name" "KiCad-Cli.EXE sch export svg -o SCR/cad/svg -b -e $sch"
     says 0 "$name" "kicad-cli sch export pdf --output SCR/cad/eye.pdf -D VERSION=1 $sch"
-    says 0 "$name" "\"C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe\" sch export bom -o SCR/cad/bom.csv --fields Reference,Value $sch"
+    says 2 "$name" "\"C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe\" sch export bom -o SCR/cad/bom.csv --fields Reference,Value $sch" \
+        "$(path_reason C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe)"
     says 2 "$name" "kicad-cli sch erc $sch" 'kicad-cli without its output named as a file in the scratchpad'
     says 2 "$name" "kicad-cli sch export svg $sch" 'kicad-cli without its output named as a file in the scratchpad'
     says 2 "$name" "kicad-cli sch erc --output - $sch" 'kicad-cli writing outside the scratchpad'
