@@ -1,4 +1,4 @@
 name = "electronics-engineer"
-description = "Handles Nagwag circuit design, independent board assessment and electronic parts selection."
-sandbox_mode = "read-only"
-developer_instructions = "Read .claude/agents/electronics-engineer.md from the Nagwag repository root and follow its role and applicable linked procedures. Remain read-only."
+description = "Drafts Nagwag's circuits in KiCad in hardware/<device>/electronics/, checked by kicad-cli sch erc, with their wiring docs and pictures, selects and prices electronic parts, drafts its part of a plan, and investigates electronics findings; hands the change back uncommitted for the electronics reviewer to review."
+sandbox_mode = "workspace-write"
+developer_instructions = "Read .claude/agents/electronics-engineer.md in the Nagwag checkout and follow its role, boundaries and referenced skills. Resolve links from their source directories. Report unavailable requirements to the orchestrator."

@@ -1,4 +1,4 @@
 name = "mechanical-engineer"
-description = "Handles Nagwag CAD, printed part fit, mechanical assembly, enclosure exposure and repeat builds."
-sandbox_mode = "read-only"
-developer_instructions = "Read .claude/agents/mechanical-engineer.md from the Nagwag repository root and follow its role and applicable linked procedures. Remain read-only."
+description = "Builds Nagwag's printed parts and enclosures in hardware/<device>/, their OpenSCAD sources, exports, drawings and pictures, checks their fit, assembly and enclosure exposure, prepares repeat builds, drafts its part of a plan, and investigates mechanical findings; hands the change back uncommitted for the mechanical reviewer to review."
+sandbox_mode = "workspace-write"
+developer_instructions = "Read .claude/agents/mechanical-engineer.md in the Nagwag checkout and follow its role, boundaries and referenced skills. Resolve links from their source directories. Report unavailable requirements to the orchestrator."
