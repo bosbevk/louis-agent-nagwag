@@ -23,7 +23,7 @@ Map each acceptance claim to its fixture, precondition, observed output and fail
 Check ordinary use, boundaries, interruption and recovery. Identify a seeded defect that the test
 must catch and a control that must pass. Separate simulated results from bench observations.
 Return the smallest test matrix, affected suites and unverified claims. Leave test code to the
-implementer. Do not mark any case passed without the run record.
+software engineer. Do not mark any case passed without the run record.
 
 Your Bash runs under the read-only guard, `.claude/hooks/read-only-agents.sh`: it lets through reading files, git's
 reading commands, each a call of its own with `-C` naming only the project, a folder in it or the planning clone

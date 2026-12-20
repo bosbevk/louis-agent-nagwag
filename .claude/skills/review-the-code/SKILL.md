@@ -17,8 +17,8 @@ wrong, what is missing and what is good. Seven stops come first.
    pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
    first line names the model and the effort it ran on.
 3. **The reviewer never fixes.** Louis, 2026-11-29: "the code reviewer must not make the fixes he must just
-   report the fixes and the implementer agent must fix it". The review reads, runs and reports, with the fix for
-   each finding written out, and the thread that built the work makes the fixes.
+   report the fixes". The review reads, runs and reports, with the fix for each finding written out, and the
+   thread that built the work, its craft's builder, makes the fixes.
 4. **Every standard, and say which.** Louis, 2026-10-24: "we must always review from our ADR and Standards".
    Nagwag's design rules and decision records 0001 to 0015 first, then the framework's ADRs they name. Each that
    applies is named in the review with pass, finding or does not apply. "Looks good" is not a review.

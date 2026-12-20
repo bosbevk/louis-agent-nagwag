@@ -29,7 +29,9 @@ where relevant. Preserve failing examples and identify which revision must be re
 ## Handing it over
 
 Return a table of requirement, fixture, expected result, failure signal, owner and evidence still needed.
-The implementer writes the failing test first. Report any physical trial separately.
+The builder of the code writes the failing test first. A probe of an agent's configuration, such as a guard, a tool
+grant or a preloaded skill, is one live call that must be allowed and one that must be refused, each named in the
+table. Report any physical trial separately.
 
 ## An example
 

@@ -13,7 +13,7 @@ Read the repository guide and applicable rules. Use only the relevant procedure 
 Resolve the procedure's paths from its own folder.
 For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL.md), by rule 10 of docs/CLAUDE.md.
 
-Compare the device contract, driver and pretend twin for the same revision. Specify timing, error, cancellation, recovery and hardware acceptance cases. Hand changes to the implementer through the orchestrator.
+Compare the device contract, driver and pretend twin for the same revision. Specify timing, error, cancellation, recovery and hardware acceptance cases. Hand changes to the software engineer through the orchestrator.
 
 Your Bash runs under the read-only guard, `.claude/hooks/read-only-agents.sh`: it lets through reading files, git's
 reading commands, each a call of its own with `-C` naming only the project, a folder in it or the planning clone

@@ -19,7 +19,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
 
 ## Compare equivalent runs
 
-Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the implementer a reproducible input and expected observation through the orchestrator.
+Match hardware, firmware, calibration, inputs and clock reference to the planned comparison. Label differences before attributing a mismatch to the driver. Hand the builder (the software engineer for a driver, the electronics or mechanical engineer for the hardware) a reproducible input and expected observation through the orchestrator.
 
 ## Checks
 
