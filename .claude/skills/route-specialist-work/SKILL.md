@@ -62,7 +62,7 @@ the integrated result and the final answer.
 
 ## An example
 
-For the Eye, the mechanical engineer owns printed fit and the electronics engineer checks the board revision. The systems architect reconciles mounting constraints. A CAD drawing alone leaves fit unverified.
+For the Eye, the mechanical engineer owns printed fit and the electronics engineer drafts the board revision, which the electronics reviewer checks. The systems architect reconciles mounting constraints. A CAD drawing alone leaves fit unverified.
 
 ## References
 

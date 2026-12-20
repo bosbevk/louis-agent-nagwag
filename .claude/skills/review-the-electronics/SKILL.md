@@ -14,11 +14,11 @@ Review a circuit or a board revision. Record the result in the existing part wri
 
 1. Read the exact revision’s maker data sheets, errata and reference drawings online. Record document revisions.
 2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units.
-3. Run the applicable electrical rules check when source files exist. Explain each exception and name the physical measurement still needed.
+3. Run the electrical rules check with `kicad-cli sch erc` when source files exist, its `--output` a file in the session's scratchpad. `kicad-cli` writes the project's `.kicad_prl` beside its input, so first copy every file of the project at the reviewed commit into one scratchpad folder with `git show <commit>:<path> > <scratchpad>/...`, keeping the layout (the root and child sheets, the `.kicad_pro` with the same base name, any project `sym-lib-table` and `.kicad_sym`), name that commit in the review, and run it on the copy. The guard refuses an input outside the scratchpad. Explain each exception and name the physical measurement still needed.
 
 ## Keep the review independent
 
-Use a fresh electronics engineer for a circuit drafted with /design-a-circuit. If assigned your own design, return it to the orchestrator for reassignment. For each finding cite the drawing location, maker limit, observed discrepancy and evidence needed to close it.
+The electronics reviewer reviews a circuit drafted with /design-a-circuit. If assigned your own design, return it to the orchestrator for reassignment. For each finding cite the drawing location, maker limit, observed discrepancy and evidence needed to close it.
 
 ## Checks
 

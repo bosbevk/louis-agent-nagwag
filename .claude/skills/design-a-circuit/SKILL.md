@@ -33,7 +33,7 @@ Record exceptions. A clean drawing does not establish physical performance.
 ## Handing it over
 
 Return the proposed drawing, component list, budgets, unresolved items and measurement plan to the orchestrator.
-Ask for a fresh electronics engineer to use /review-the-electronics and qualified human review where required.
+Ask for the electronics reviewer to use /review-the-electronics and qualified human review where required.
 
 ## An example
 

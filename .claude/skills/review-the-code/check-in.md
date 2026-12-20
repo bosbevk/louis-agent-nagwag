@@ -1,8 +1,10 @@
 # The check-in before a formal review
 
-How a thread starts the `code-reviewer`, `boundary-reviewer` or `plan-reviewer` agent, for
-[`/review-the-code`](SKILL.md), [`/review-a-boundary`](../review-a-boundary/SKILL.md) and
-[`/review-a-plan`](../review-a-plan/SKILL.md) alike.
+How a thread starts the `code-reviewer`, `boundary-reviewer`, `plan-reviewer`, `mechanical-reviewer` or
+`electronics-reviewer` agent, for [`/review-the-code`](SKILL.md), [`/review-a-boundary`](../review-a-boundary/SKILL.md),
+[`/review-a-plan`](../review-a-plan/SKILL.md), [`/review-the-electronics`](../review-the-electronics/SKILL.md) and the
+mechanical reviewer's checks of [`/design-a-printed-part`](../design-a-printed-part/SKILL.md) and
+[`/test-the-environment`](../test-the-environment/SKILL.md) alike.
 
 An agent's file pins Opus 5.5 at high, but a pin is what was asked for, not what ran. `CLAUDE_CODE_EFFORT_LEVEL`
 overrides it when it is set, and neither the agent nor the thread that starts it can read the effort it runs at.

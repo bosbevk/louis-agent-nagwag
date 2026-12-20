@@ -60,6 +60,8 @@
     <File Path=".claude/agents/implementer.md" />
     <File Path=".claude/agents/investigator.md" />
     <File Path=".claude/agents/plan-reviewer.md" />
+    <File Path=".claude/agents/mechanical-reviewer.md" />
+    <File Path=".claude/agents/electronics-reviewer.md" />
   </Folder>
   <Folder Name="/.claude/skills/check-a-doc/">
     <File Path=".claude/skills/check-a-doc/SKILL.md" />

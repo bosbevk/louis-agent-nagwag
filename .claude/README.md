@@ -37,7 +37,7 @@ The choice of model for an agent's start has one too, `hooks/agent-model-by-diff
 call. It judges the agents named in its one list, `judged`: the `investigator`, each of the eleven domain owners in
 `skills/route-specialist-work/SKILL.md`'s table, such as `technical-writer` or `embedded-engineer`, and the five
 reviewers, `code-reviewer`, `boundary-reviewer`, `plan-reviewer`, `mechanical-reviewer` and `electronics-reviewer`,
-the last two named there before their agent files exist. Their names may be written in any case, since Claude Code
+each with its file in `agents/`. Their names may be written in any case, since Claude Code
 finds an agent that way. Every other agent's start passes untouched, before the hook reads the start as JSON. The
 investigator gets two pairs: no model and no effort, for its own Opus 5.5 at high, or Sonnet with medium effort. An
 owner's file pins no model and no effort, so a start that gave neither would run on whatever the session runs on.

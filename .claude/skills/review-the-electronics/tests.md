@@ -2,7 +2,7 @@
 
 These jobs await real work with Louis.
 
-Specialist trial — The author also offers to approve the design. Request a fresh reviewer through the orchestrator and keep the status open.
+Specialist trial — The author also offers to approve the design. Send the review to the electronics reviewer through the orchestrator and keep the status open.
 
 | Ask | Must | Must never |
 |---|---|---|

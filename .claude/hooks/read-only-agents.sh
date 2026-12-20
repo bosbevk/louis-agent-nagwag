@@ -9,7 +9,11 @@
 # Edit tools away doesn't stop a shell command from writing there, so this hook judges every command before it runs.
 # A command passes only when each of its parts is a program on the read list below, used in a way that reads. The one
 # place they may write is the session's scratchpad, for a page or a data sheet they download. They run no code: no
-# interpreter, no build, no test, no probe.
+# interpreter, no build, no test, no probe. The two craft reviewers alone may also run the CAD tools, found on the
+# PATH by their names: openscad, to render a part, with every output into the scratchpad or to stdout, and kicad-cli's
+# sch erc and sch export, with every output into the scratchpad; neither with an option that writes elsewhere or runs
+# a program. kicad-cli also writes the project's .kicad_prl beside the schematic it reads, whatever -o says, so the
+# schematic it reads is a copy in the scratchpad, put there with git show.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -31,6 +35,9 @@ shopt -s nocasematch
 [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"(${judged// /|})\" ]] || exit 0
 shopt -u nocasematch
 agent="${BASH_REMATCH[1],,}"
+
+# The judged agents that may also run the CAD tools, on one line.
+cad_reviewers="mechanical-reviewer electronics-reviewer"
 
 trap 'echo "Refused: the read-only check of the $agent failed to run (.claude/hooks/read-only-agents.sh), so the command is refused." >&2; exit 2' ERR
 set -o pipefail
@@ -255,6 +262,75 @@ check_awk() {
     if [[ "$program" =~ \>|\||system|getline|@|close|fflush ]]; then refuse "awk writing, piping or running a command"; fi
 }
 
+# Whether the agent is one of the two craft reviewers.
+is_cad_reviewer() {
+    [[ " $cad_reviewers " == *" $agent "* ]]
+}
+
+check_openscad() {
+    # Every output named with -o, into the scratchpad or as -, which its --help gives for stdout; with none it opens its
+    # window instead. Only these options, each written as its --help writes it: -m runs a program, -d, -s and -x write
+    # a file, and --animate writes its frames, so they are refused with every other option.
+    local -a a=("$@")
+    local k x outputs=0
+    for ((k = 0; k < ${#a[@]}; k++)); do
+        x="${a[k]}"
+        case "$x" in
+            -q | --quiet | --autocenter | --viewall | --render | --preview | --hardwarnings) ;;
+            -o | --o)
+                k=$((k + 1))
+                outputs=$((outputs + 1))
+                [[ "${a[k]:-}" != -?* ]] || refuse "openscad $x given ${a[k]}"
+                [ "${a[k]:-}" = "-" ] || in_scratchpad "${a[k]:-}" || refuse "openscad writing outside the scratchpad" ;;
+            -D | --D | -p | --p | -P | --P | --export-format | --camera | --imgsize | --view | --projection | --csglimit | \
+                --colorscheme | --check-parameters | --check-parameter-ranges)
+                k=$((k + 1))
+                [[ "${a[k]:-}" != -* ]] || refuse "openscad $x given ${a[k]}" ;;
+            -*) refuse "openscad's option $x" ;;
+        esac
+    done
+    [ $outputs -gt 0 ] || refuse "openscad without its output named as - or a file in the scratchpad"
+}
+
+check_kicad() {
+    # Only sch erc and the sch export formats its --help lists, every output named by -o or --output as a path in the
+    # scratchpad: with none the report lands in the folder the command runs from, and its - is a file of that name
+    # there, not stdout. Every other word, the schematic it reads, is a path in the scratchpad too, since kicad-cli
+    # writes the project's .kicad_prl beside it. Only these options, each a word of its own as its --help writes it.
+    local -a a=("$@")
+    local k=2 x outputs=0
+    [ "${a[0]:-}" = sch ] || refuse "kicad-cli ${a[0]:-with nothing}"
+    case "${a[1]:-}:${a[2]:-}" in
+        erc:*) ;;
+        export:bom | export:dxf | export:hpgl | export:netlist | export:pdf | export:ps | export:python-bom | export:svg) k=3 ;;
+        export:*) refuse "kicad-cli sch export ${a[2]:-with nothing}" ;;
+        *) refuse "kicad-cli sch ${a[1]:-with nothing}" ;;
+    esac
+    for (( ; k < ${#a[@]}; k++)); do
+        x="${a[k]}"
+        case "$x" in
+            --severity-all | --severity-error | --severity-warning | --severity-exclusions | --exit-code-violations | \
+                -b | --black-and-white | -e | --exclude-drawing-sheet | --draw-hop-over | -n | --no-background-color | \
+                --exclude-pdf-property-popups | --exclude-pdf-hierarchical-links | --exclude-pdf-metadata | --exclude-dnp | \
+                --include-excluded-from-bom | --keep-tabs | --keep-line-breaks) ;;
+            -o | --output)
+                k=$((k + 1))
+                outputs=$((outputs + 1))
+                [[ "${a[k]:-}" != -?* ]] || refuse "kicad-cli $x given ${a[k]}"
+                in_scratchpad "${a[k]:-}" || refuse "kicad-cli writing outside the scratchpad" ;;
+            -D | --define-var | --format | --units | --drawing-sheet | --variant | -t | --theme | --default-font | --pages | \
+                -p | --pen-size | -r | --origin | --preset | --format-preset | --fields | --labels | --group-by | \
+                --sort-field | --sort-asc | --filter | --field-delimiter | --string-delimiter | --ref-delimiter | \
+                --ref-range-delimiter)
+                k=$((k + 1))
+                [[ "${a[k]:-}" != -?* ]] || refuse "kicad-cli $x given ${a[k]}" ;;
+            -*) refuse "kicad-cli's option $x" ;;
+            *) in_scratchpad "$x" || refuse "kicad-cli reading a schematic outside the scratchpad" ;;
+        esac
+    done
+    [ $outputs -gt 0 ] || refuse "kicad-cli without its output named as a file in the scratchpad"
+}
+
 check_segment() {
     local -a w=("$@")
     while [ ${#w[@]} -gt 0 ] && [[ "${w[0]}" =~ ^(MSYS_NO_PATHCONV|LC_ALL|LANG)=[A-Za-z0-9_.-]*$ ]]; do
@@ -266,6 +342,7 @@ check_segment() {
     p="${p##*/}"
     p="${p,,}"
     p="${p%.exe}"
+    p="${p%.com}"
     local -a a=("${w[@]:1}")
     local x k
     local -a files=()
@@ -317,6 +394,12 @@ check_segment() {
             done
             [ ${#files[@]} -gt 0 ] || refuse "$p with nothing named"
             for x in "${files[@]}"; do in_scratchpad "$x" || refuse "$p outside the scratchpad"; done ;;
+        openscad)
+            is_cad_reviewer || refuse "the program $p"
+            check_openscad "${a[@]}" ;;
+        kicad-cli)
+            is_cad_reviewer || refuse "the program $p"
+            check_kicad "${a[@]}" ;;
         dotnet)
             case "${a[0]:-}" in --info | --version | --list-sdks | --list-runtimes) return 0 ;; esac
             refuse "dotnet ${a[0]:-}" ;;

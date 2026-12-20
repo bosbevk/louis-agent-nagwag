@@ -248,6 +248,79 @@ for name in $judged; do
     says 2 "$name" 'export GIT_DIR=x; git log' 'the program export'
 done
 
+# The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, with every output into
+# the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window instead, so that form
+# is refused, and so are its options that write elsewhere or run a program, and an option this hook doesn't know.
+for name in mechanical-reviewer electronics-reviewer; do
+    says 0 "$name" 'openscad -o SCR/cad/led-carrier.stl hardware/eye/led-carrier.scad'
+    says 0 "$name" 'openscad --export-format asciistl -o - hardware/eye/led-carrier.scad | head -5'
+    says 0 "$name" 'openscad.com -q -o SCR/cad/a.png --imgsize 800,600 --viewall --render hardware/eye/led-carrier.scad'
+    says 0 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl hardware/eye/led-carrier.scad'
+    says 0 "$name" 'openscad.exe -D '\''$fn=64'\'' -o SCR/cad/a.stl -o SCR/cad/a.3mf hardware/eye/led-carrier.scad'
+    says 2 "$name" 'openscad hardware/eye/led-carrier.scad' \
+        'openscad without its output named as - or a file in the scratchpad'
+    says 2 "$name" 'openscad -o hardware/eye/led-carrier.stl hardware/eye/led-carrier.scad' \
+        'openscad writing outside the scratchpad'
+    says 2 "$name" 'openscad.com -o SCR/cad/a.stl -o hardware/eye/a.stl hardware/eye/led-carrier.scad' \
+        'openscad writing outside the scratchpad'
+    says 2 "$name" 'openscad -o --render hardware/eye/led-carrier.scad' 'openscad -o given --render'
+    says 2 "$name" 'openscad -m make -o SCR/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -m"
+    says 2 "$name" 'openscad -d hardware/eye/a.deps -o SCR/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -d"
+    says 2 "$name" 'openscad -s hardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option -s"
+    says 2 "$name" 'openscad --animate 5 -o SCR/cad/a.png hardware/eye/led-carrier.scad' "openscad's option --animate"
+    says 2 "$name" 'openscad -ohardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option -ohardware/eye/a.stl"
+    says 2 "$name" 'openscad --o=hardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option --o=hardware/eye/a.stl"
+    says 2 "$name" 'openscad --exp asciistl -o - hardware/eye/led-carrier.scad' "openscad's option --exp"
+done
+
+# They may also run kicad-cli's sch erc and its sch export formats, with every output named by -o or --output as a
+# path in the scratchpad: with none the report lands in the folder the command runs from, and its - is a file of
+# that name there, not stdout. The schematic it reads is a copy in the scratchpad too, since kicad-cli writes the
+# project's .kicad_prl beside it whatever -o says; git show puts the copy there. Its other commands, and an option
+# this hook doesn't know, are refused.
+sch="SCR/cad/src/eye.kicad_sch"
+for name in mechanical-reviewer electronics-reviewer; do
+    says 0 "$name" 'mkdir -p SCR/cad/src'
+    says 0 "$name" 'git show HEAD:hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
+    says 0 "$name" "mkdir -p SCR/cad/src && git show HEAD:hardware/eye/electronics/eye.kicad_sch > $sch && kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
+    says 2 "$name" 'kicad-cli sch erc -o SCR/cad/erc.rpt hardware/eye/electronics/eye.kicad_sch' \
+        'kicad-cli reading a schematic outside the scratchpad'
+    says 2 "$name" 'kicad-cli sch export pdf -o SCR/cad/eye.pdf SCR/../../eye.kicad_sch' \
+        'kicad-cli reading a schematic outside the scratchpad'
+    says 2 "$name" "kicad-cli sch erc -o SCR/cad/erc.rpt $sch hardware/eye/electronics/eye.kicad_sch" \
+        'kicad-cli reading a schematic outside the scratchpad'
+    says 0 "$name" "kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
+    says 0 "$name" "kicad-cli.exe sch erc --output SCR/cad/erc.json --format json --severity-all --exit-code-violations $sch"
+    says 0 "$name" "kicad-cli sch export netlist -o SCR/cad/eye.net $sch"
+    says 0 "$name" "KiCad-Cli.EXE sch export svg -o SCR/cad/svg -b -e $sch"
+    says 0 "$name" "kicad-cli sch export pdf --output SCR/cad/eye.pdf -D VERSION=1 $sch"
+    says 0 "$name" "\"C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe\" sch export bom -o SCR/cad/bom.csv --fields Reference,Value $sch"
+    says 2 "$name" "kicad-cli sch erc $sch" 'kicad-cli without its output named as a file in the scratchpad'
+    says 2 "$name" "kicad-cli sch export svg $sch" 'kicad-cli without its output named as a file in the scratchpad'
+    says 2 "$name" "kicad-cli sch erc --output - $sch" 'kicad-cli writing outside the scratchpad'
+    says 2 "$name" "kicad-cli sch erc -o hardware/eye/electronics/erc.rpt $sch" 'kicad-cli writing outside the scratchpad'
+    says 2 "$name" "kicad-cli sch export pdf -o SCR/cad/a.pdf -o docs/a.pdf $sch" 'kicad-cli writing outside the scratchpad'
+    says 2 "$name" "kicad-cli sch export pdf --variant a -o SCR/cad/\${VARIANT}.pdf $sch" 'kicad-cli writing outside the scratchpad'
+    says 2 "$name" "kicad-cli sch erc -o --format json $sch" 'kicad-cli -o given --format'
+    says 2 "$name" "kicad-cli sch erc --units -o SCR/cad/erc.rpt $sch" 'kicad-cli --units given -o'
+    says 2 "$name" "kicad-cli sch erc --output=hardware/a.rpt $sch" "kicad-cli's option --output=hardware/a.rpt"
+    says 2 "$name" "kicad-cli sch erc -ohardware/a.rpt $sch" "kicad-cli's option -ohardware/a.rpt"
+    says 2 "$name" "kicad-cli sch erc --help" "kicad-cli's option --help"
+    says 2 "$name" "kicad-cli sch upgrade $sch" 'kicad-cli sch upgrade'
+    says 2 "$name" "kicad-cli sch export gerbers -o SCR/cad/g $sch" 'kicad-cli sch export gerbers'
+    says 2 "$name" 'kicad-cli pcb drc -o SCR/cad/drc.rpt hardware/eye/electronics/eye.kicad_pcb' 'kicad-cli pcb'
+    says 2 "$name" 'kicad-cli version' 'kicad-cli version'
+done
+
+# Every other agent the hook judges is refused both CAD tools, by any of their names.
+for name in investigator $judged; do
+    case "$name" in mechanical-reviewer | electronics-reviewer) continue ;; esac
+    says 2 "$name" 'openscad -o SCR/cad/a.stl hardware/eye/led-carrier.scad' 'the program openscad could'
+    says 2 "$name" 'openscad.com -o SCR/cad/a.stl hardware/eye/led-carrier.scad' 'the program openscad could'
+    says 2 "$name" 'kicad-cli sch erc -o SCR/cad/erc.rpt a.kicad_sch' 'the program kicad-cli could'
+    says 2 "$name" 'kicad-cli.exe sch erc -o SCR/cad/erc.rpt a.kicad_sch' 'the program kicad-cli could'
+done
+
 # An agent the hook judges, named in another case, is judged the same, and its PowerShell is refused.
 says 2 Product-Manager 'git add .' 'git add could change something'
 says 0 ELECTRONICS-REVIEWER 'git status'
