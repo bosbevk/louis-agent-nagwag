@@ -20,6 +20,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Captured pictures are held in bounded memory**, with rules for how long each is kept and which goes first when the store is full.
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
+- **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
 
 ## What it costs
 

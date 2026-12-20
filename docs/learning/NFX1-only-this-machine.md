@@ -40,7 +40,8 @@ transport rules say a server must check `Origin`, to prevent DNS rebinding attac
 
 By Louis's pick "Both: Host filter and Origin check", two checks now stand before `/mcp`, both lists in code. The
 host filter takes this machine's three names, `localhost`, `127.0.0.1` and `[::1]`, and refuses a missing or empty
-`Host` too, which its default allows. `OriginGuard`, a middleware, lets a request with no `Origin` through, since a
+`Host` too, which its default allows. `OriginGuard`, a middleware that runs on every request ahead of everything the service maps, which is `/mcp` alone
+today, lets a request with no `Origin` through, since a
 native MCP client sends none, and otherwise wants exactly one value whose scheme, host and port are one of the
 service's own three. Anything else gets 403, with no body. Nothing passes for only looking like this machine:
 `http://localhost.evil.example:5100` is another site. Step 2's tests send a pan straight to `/mcp` in memory with the
@@ -101,7 +102,7 @@ way.
 
 Two pieces could guard any MCP host on loopback. They move in NCL2, as released packages, not now.
 
-- `src/Nagwag.Devices.Service/Guards/OriginGuard.cs`: no `Origin`, or exactly the host's own, before `/mcp`.
+- `src/Nagwag.Devices.Service/Guards/OriginGuard.cs`: no `Origin`, or exactly the host's own, on every request, ahead of everything mapped (`/mcp` alone today).
 - `src/Nagwag.Devices.Service/Guards/StartupGate.cs`: every request answered 503 until the host has checked where it
   listens.
 

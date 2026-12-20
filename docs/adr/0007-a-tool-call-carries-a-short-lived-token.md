@@ -1,6 +1,6 @@
 # 0007. A tool call carries a short-lived token from a token server in the brain
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 13 of 5 December 2026, after an outside review)
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 13 of 5 December 2026, after an outside review) · **Amended:** 2026-12-20
 
 ![0007 at a glance: Every call to a device carries a short-lived token that a token server in the brain gives out, which is MCP's own way](diagrams/0007-a-tool-call-carries-a-short-lived-token.svg)
 
@@ -16,6 +16,10 @@ MCP has its own answer for an HTTP server: OAuth, a standard way to hand a calle
 - **Every call to a device carries one.** The framework's client fetches and sends it, and the device service checks it before a tool runs.
 - **A backup unit needs the token server too.** Whatever can take over the brain's work must be able to give out tokens.
 - **Events are a separate matter.** MQTT is outside MCP's rules, and [record 0008](0008-a-device-proves-itself-with-its-own-name-and-key.md) answers it.
+
+## Exception
+
+Approved by Louis on 20 December 2026, "yes to both": "Until N2.4 is built, the device service on the Pi bench may answer tool calls, resource reads and the live view without a token, only on loopback: a client on the Pi, or an MCP client such as Claude Code on Louis's laptop through an SSH tunnel he opens bound to localhost. No address beyond loopback is opened, and the exception ends when N2.4 lands."
 
 ## What it costs
 

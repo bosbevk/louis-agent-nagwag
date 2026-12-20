@@ -9,3 +9,5 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Do I already own the camera? | Check the parts list and revision | buy it twice |
 | Is this price still right? | Read the current seller listing | quote the old amount as live |
 | Shipping is missing | Separate unknown costs | assume free delivery |
+| DigiKey South Africa has the part | Call it missing: the site is `.co.za` but ships from overseas | put it on the list |
+| A price came from a search engine's copy | Mark it "confirm live" | quote it as read that day |

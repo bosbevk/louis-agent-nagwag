@@ -296,8 +296,8 @@ be one of this machine's three names, `localhost`, `127.0.0.1` or `[::1]`, on an
 400, and so is a request with no `Host` or an empty one. The list is written in code. ASP.NET Core reads the
 `AllowedHosts` setting only when that list is empty, so even `AllowedHosts` set to `*` changes nothing.
 
-The second is `OriginGuard`, a middleware that stands in front of `/mcp`. A browser names the page a request comes
-from in its `Origin` header, and MCP's
+The second is `OriginGuard`, a middleware that runs on every request, ahead of everything the service maps. Today that
+is `/mcp` alone. A browser names the page a request comes from in its `Origin` header, and MCP's
 [transport rules](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) say a server must check
 it, to prevent DNS rebinding attacks. A request with no `Origin` goes on, since a native MCP client sends none. One
 with an `Origin` goes on only when it holds exactly one value, written character for character as one of the
@@ -1354,7 +1354,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
-| `Guards/OriginGuard.cs` | A middleware in front of `/mcp`: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
+| `Guards/OriginGuard.cs` | A middleware on every request, ahead of everything mapped, which is `/mcp` alone today: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceHost` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
