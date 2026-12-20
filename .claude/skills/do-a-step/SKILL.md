@@ -66,7 +66,10 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
    `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
    A red case inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack
-   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13).
+   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13). A check that holds
+   a guarantee that already holds (a cross-check, a contract, a pin) can't fail against today's code. Prove it on a
+   changed copy of the code in your own scratchpad folder, made to fail, then remove the copy: a third way, beside a
+   stub and a reproduction.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green.
 

@@ -48,9 +48,12 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
    (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
    `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
-   in the session's scratchpad, outside `agents/`, and is removed before the answer; if it can't be removed, the answer names its path.
-   Run as a subagent, none of this is run: the investigator's hook refuses it, so its report names the probe, what
-   it would prove and its command, and the session that asked runs it. When the work is uncommitted or the brief
+   in the scratchpad, in your own folder, `<scratchpad>/agents/<agent-type>/`, when you are an agent ([record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md)), and in the session's own part, outside
+   `agents/`, when you are the session; it is removed before the answer, or the answer names its path.
+   A read-only owner, the investigator among them, never runs a probe, since its hook refuses it: its report names the
+   probe, what it would prove and its command, and the session that asked runs it. A builder acting as the owner may
+   run its probe in its own scratchpad folder, and removes it afterwards. To probe a guard, write the probe as a
+   script in your own folder and run it with bash. When the work is uncommitted or the brief
    says its files are being edited, every line the pick rests on is read again just before the report, and any
    change seen in between is named.
 3. **Read our own rules.** [docs/CLAUDE.md](../../../docs/CLAUDE.md) and its hard stops; the rules in
@@ -137,7 +140,9 @@ are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md]
 `.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
 on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
 `.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
-`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. What its guard refuses
+`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. To save a draft into your own folder, write it as one command,
+`cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
+other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
 (step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
 it and sends the result back. The investigator's
 own mechanics, its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which

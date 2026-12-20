@@ -82,6 +82,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
+| An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding |
 
 ## The list it keeps
 
@@ -89,6 +90,13 @@ A list built from a tool's docs misses what the docs hide: a hidden option or an
 the list was made and try what you suspect on a pretend device or with a command that starts nothing. A list that
 names what is refused is open to whatever it forgot; one that names what is allowed refuses the rest, and is the one
 to propose. And ask whether the check reads the same thing the broker or the tool does.
+
+## Probing a guard from inside one
+
+A guard is probed by feeding its hook the call as JSON on its standard input, and reading its exit code and message,
+never by running the command it judges. The reviewer runs under the same guards, so expect them to refuse a probe
+that spells git or holds `$'`: write the `g` as `\u0067` in the JSON, which the git guard decodes itself, or build
+the word with `printf`, and say so in the report. A probe the guard refuses is not a finding about the change.
 
 ## The lifecycle
 
@@ -179,4 +187,5 @@ when a folder laid over holds a file `git ls-files` knows.
 [n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
 [n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
 [n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
+[n0020]: ../../../docs/adr/0020-each-craft-builds-its-own-files.md
 [f0004]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md

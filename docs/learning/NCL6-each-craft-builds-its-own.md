@@ -93,6 +93,36 @@ got their own rule, because they read a word otherwise than its place suggests: 
 from the address and turns `{` or `[` into several addresses. One spelling is left, `x=~/y`, which bash expands after an
 `=`, and the guard's header says so.
 
+The guards were also too strict in one place, and it hurt honest work. A read-only agent saves a draft into its own
+scratchpad folder with `cat > <own folder>/x.md` and a heredoc, which is the text written on the lines after the
+command. Both guards refused it. The read-only guard saw backquotes, `$` signs and braces in the text and took them
+for commands to run. The git guard saw the word git in the text and took it for a git call. So the ten agents the
+read-only guard judges could not save a draft that talked about code or git.
+
+Bash is calmer about it than the guards were. When the word that ends a heredoc is quoted, as in `<<'EOF'`, bash
+expands nothing in the text, so a backquote there is only a backquote. The
+[Bash manual](https://www.gnu.org/software/bash/manual/html_node/Redirections.html) says that when any part of that
+word is quoted, the lines of the here-document are not expanded. So both guards now read the first line the way bash
+does. When the word is one plain word quoted whole (`<<'EOF'`, `<<"EOF"` or `<<\EOF`), they set the text aside as data
+and judge only the command line. That line may be `cat` or `tee` alone, with one plain `>` or `>>` and no stream number
+before it. The read-only guard holds the file to the agent's own folder. The git guard sets the text aside only when
+the file is in that folder too, and then reads only the words of the command line, never the text nor the file's name.
+
+Everything else stays refused, each with its reason named. That means a word that isn't quoted, since bash would expand
+the text, and `<<-`, whose tabs the guards don't strip. A second heredoc or a here-string beside it is refused, and so
+is a word that is more than one plain word. A command line that bash carries on to the next line, or that has a comment
+after the heredoc, is refused too. So is a stream number before the `>`, which sends the text somewhere other than the
+file. So is a missing closing line, and anything after it but one line break. Wherever the guard isn't sure how bash
+would read the line, it refuses. In the git guard a heredoc into any other file is read whole, as every command is.
+
+One door had to stay shut. In `cat > a$'\'<<'EOF'`, bash reads `$'\'` as a string holding a quote, so the `<<'EOF'`
+sits inside that string, no heredoc starts, and the next line runs as a command. A reader that only looked for
+`<<'EOF'` would have set that line aside as data. The review probed this on a crafted call and found it refused, but
+only because the git guard counts a `$'` as spelling git. So the read-only guard now refuses a command line that holds
+a `$'` quote by name, besides any `$` outside single quotes. The git guard never sets such a body aside, so it reads the
+whole command, and the `$'` still makes that command spell git. The idea is the one this section began with: a guard
+has to judge a command the way its interpreter will read it, never a simpler way.
+
 ## What a word check cannot see
 
 This is the honest limit, and record 0020's Context says it. The guards read a command's words, so they hold against

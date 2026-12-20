@@ -31,8 +31,10 @@ json() {
     printf '{"session_id":"t","agent_id":"a1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}%s}' "$agent" "$s" "$top"
 }
 
-# Every command a case lets run, kept for the contract at the end, which hands it to bash.
+# Every command a case lets run, and the agent that gave it, kept for the checks at the end: the contracts, which hand
+# it to bash, and the git guard's reading of a heredoc.
 passing=()
+passing_who=()
 
 # The call's fields after tool_input: Claude Code's scratchpad_dir, unless a case gives others, as top=... json.
 top=",\"scratchpad_dir\":\"$scr_json\""
@@ -57,7 +59,7 @@ expect() {
     local want="$1" command got
     command="$(place "$2" investigator)"
     total=$((total + 1))
-    [ "$want" != 0 ] || passing+=("$command")
+    if [ "$want" = 0 ]; then passing+=("$command"); passing_who+=(investigator); fi
     got=$(json investigator "$command" | bash "$hook" 2>/dev/null; echo $?)
     if [ "$got" != "$want" ]; then
         echo "WRONG: wanted $want, got $got: $command"
@@ -72,7 +74,7 @@ says() {
     command="$(place "$3" "$who")"
     reason="$(place "${4:-}" "$who")"
     total=$((total + 1))
-    [ "$want" != 0 ] || passing+=("$command")
+    if [ "$want" = 0 ]; then passing+=("$command"); passing_who+=("$who"); fi
     err=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got=$?
     if [ "$got" != "$want" ] || {
@@ -622,7 +624,7 @@ both() {
     local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command err_ro err_git got_ro got_git
     command="$(place "$6" "$who")"
     total=$((total + 1))
-    [ "$want_ro$want_git" != 00 ] || passing+=("$command")
+    if [ "$want_ro$want_git" = 00 ]; then passing+=("$command"); passing_who+=("$who"); fi
     err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got_ro=$?
     err_git=$(json "$who" "$command" | bash "$git_hook" 2>&1 >/dev/null)
@@ -783,6 +785,65 @@ for name in investigator $judged; do
     says 0 "$name" 'cat a >| OWN/x'
     says 0 "$name" 'cat a 2>/dev/null'
     says 0 "$name" 'cat <<< a'
+done
+
+# A heredoc whose delimiter is quoted whole, as <<'EOF', <<"EOF" or <<\EOF, is data bash never expands, so its body is
+# never judged, and cat or tee alone may write it with one > or >> into the agent's own folder. Anything else about a
+# heredoc is refused, each for its own reason: an unquoted delimiter, whose body bash expands, <<-, a second heredoc or
+# a here-string, a delimiter beyond a plain word, a command line bash carries on to the next line or that holds a $'
+# quote, which bash reads otherwise than a plain one, no closing line, a line after it, another program, word or
+# operator, a stream number before the > or >>, which sends the body elsewhere than the file, and a file outside the
+# agent's own folder.
+note=$'# N7 draft\nRun `git add .`, $(rm x), ${HOME}, {a,b}, *stars*, ? and [x], ~/y, \'quoted\' "words" \\\nEOFX\n  EOF\nEOF \nthe session runs gh pr create on GitHub, a digit\n'
+unquoted_heredoc="a heredoc whose delimiter isn't quoted, so bash expands its body"
+plain_word='a heredoc whose delimiter is more than one plain word'
+carried="a heredoc's command line that bash carries on to the next line"
+ansi="a heredoc's command line with a \$' quote"
+numbered="a heredoc's command line with a stream number before its > or >>"
+for name in investigator $judged; do
+    says 0 "$name" "cat > OWN/N7-draft.md <<'EOF'"$'\n'"${note}EOF"
+    says 0 "$name" "cat >> OWN/N7-draft.md <<\"EOF\""$'\n'"${note}EOF"$'\n'
+    says 0 "$name" "tee > OWN/N7-draft.md <<\\EOF"$'\n'"${note}EOF"
+    says 0 "$name" "cat <<'N7_PLAN' >OWN/plans/N7-draft.md"$'\n'"${note}N7_PLAN"
+    says 2 "$name" "cat > docs/plans/N7-draft.md <<'EOF'"$'\n'"${note}EOF" \
+        'a heredoc written to docs/plans/N7-draft.md, outside your own folder'
+    says 2 "$name" "cat > SCR/agents/someone-else/N7.md <<'EOF'"$'\n'"${note}EOF" \
+        'a heredoc written to SCR/agents/someone-else/N7.md, outside your own folder'
+    says 2 "$name" "cat > OWN/N7.md <<EOF"$'\n'"${note}EOF" "$unquoted_heredoc"
+    says 2 "$name" "cat > OWN/N7.md <<-'EOF'"$'\n'"${note}EOF" 'a heredoc with <<-'
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'; bash x"$'\n'"${note}EOF" "a heredoc's command line with ; in it"
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'"$'\n'"${note}EOF"$'\nbash OWN/N7.md' "a line after the heredoc's closing EOF"
+    says 2 "$name" "cat > OWN/N7.md <<'EOF'"$'\n'"${note}" 'a heredoc with no closing line EOF'
+    says 2 "$name" "cat -n > OWN/N7.md <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to cat -n,'
+    says 2 "$name" "sh > OWN/N7.md <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to sh,'
+    says 2 "$name" "<<'EOF' bash"$'\n'"${note}EOF" 'a heredoc fed to bash,'
+done
+for name in investigator product-manager; do
+    says 2 "$name" "cat <<'EOF' | bash"$'\n'"${note}EOF" "a heredoc's command line with | in it"
+    says 2 "$name" "cat > OWN/a 2>&1 <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with >& in it"
+    says 2 "$name" "cat >| OWN/a <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with >| in it"
+    says 2 "$name" "cat > OWN/a > OWN/b <<'EOF'"$'\n'"${note}EOF" "a heredoc's command line with more than one > or >>"
+    says 2 "$name" "cat <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to cat with no > or >> into a file'
+    says 2 "$name" "LC_ALL=C cat > OWN/a <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to LC_ALL=C cat,'
+    says 2 "$name" "tee OWN/b > OWN/a <<'EOF'"$'\n'"${note}EOF" 'a heredoc fed to tee OWN/b,'
+    says 2 "$name" "cat > OWN/a <<'EOF' <<'END'"$'\n'"${note}EOF"$'\nEND' 'more than one heredoc, or a here-string beside one'
+    says 2 "$name" "cat <<< a > OWN/a <<'EOF'"$'\n'"${note}EOF" 'more than one heredoc, or a here-string beside one'
+    says 2 "$name" "cat > OWN/a <<'E OF'"$'\n'"${note}E OF" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF'x"$'\n'"${note}EOFx" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<''"$'\n'"${note}" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF'"$'\r\n'"${note}EOF" "$plain_word"
+    says 2 "$name" "cat > OWN/a <<'EOF' \\"$'\n'"; bash x"$'\n'"EOF" "$carried"
+    says 2 "$name" "cat > OWN/a <<'EOF' 'a"$'\n'"'; bash x"$'\n'"EOF" "$carried"
+    says 2 "$name" "cat > OWN/a <<'EOF' # don't"$'\n'"${note}EOF" "a heredoc's command line with a comment after it"
+    says 2 "$name" "cat >#<<'EOF'"$'\nhi\nEOF' 'and a heredoc could change something'
+    says 2 "$name" "cat > OWN/a\$X <<'EOF'"$'\n'"${note}EOF" "$dollar"
+    says 2 "$name" "cat > \"OWN/a<<'EOF' \""$'\nhi\nEOF' 'and a heredoc could change something'
+    says 2 "$name" "cat > OWN/a\$'x' <<'EOF'"$'\n'"${note}EOF" "$ansi"
+    says 2 "$name" "cat > OWN/a\$'\\'<<'EOF'"$'\n'"';bash x"$'\n'"EOF" "$ansi"
+    says 2 "$name" "cat 1> OWN/a <<'EOF'"$'\n'"${note}EOF" "$numbered"
+    says 2 "$name" "cat 2>> OWN/a <<'EOF'"$'\n'"${note}EOF" "$numbered"
+    says 0 "$name" "cat > OWN/a <<'EOF'"$'\nhi\nEOF'
+    says 0 "$name" "cat > 'OWN/N7 draft.md' <<'EOF'"$'\n'"${note}EOF"
 done
 
 # rg reads every word as an option or a value, a -- too, since -e -- takes -- as its pattern and reads on, so every
@@ -982,6 +1043,52 @@ $script" 2>&1)
     planted=$(cd "$states/planted" && X=-delete HOME=/c/planted bash -c "$script" 2>&1)
     if [ "$plain" != "$planted" ] || [[ "$plain" != *'[=end=]' ]]; then
         echo "WRONG: bash hands over other words in another shell state: $command ($plain, then $planted)"
+        wrong=$((wrong + 1))
+    fi
+done
+
+# A heredoc this guard lets through, the git guard reads by its command line alone too, so a body or a file name that
+# names git or gh passes it: each guard splits a command line its own way, and this holds that their two ways agree on
+# every heredoc this guard allows.
+for ((p = 0; p < ${#passing[@]}; p++)); do
+    command="${passing[p]}"
+    [[ "${command%%$'\n'*}" == *'<<'* && "$command" == *$'\n'* ]] || continue
+    total=$((total + 1))
+    err=$(json "${passing_who[p]}" "$command" | bash "$git_hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != 0 ]; then
+        echo "WRONG: the git guard refuses a heredoc this guard lets through: ${passing_who[p]}: $command ($err)"
+        wrong=$((wrong + 1))
+    fi
+done
+
+# The heredocs: every case this guard lets run that writes a heredoc is handed to bash, in a folder of its own put in
+# the agent's own folder's place, with PATH empty, so no program runs but the stand-in cat and tee, shell functions
+# that say how many words they got and copy their input to the file. Bash must give them no word and say nothing else,
+# the file must hold the case's lines between its first and its last, byte for byte, and no other file may appear.
+# Only the stand-ins run, on the suite's own case text.
+stand_in='cat() { printf "args=%s\n" "$#" >&2; local x; IFS= read -r -d "" x; printf "%s" "$x"; }; tee() { cat "$@"; }'
+for ((p = 0; p < ${#passing[@]}; p++)); do
+    command="${passing[p]}"
+    own="$scr/agents/${passing_who[p],,}"
+    first="${command%%$'\n'*}"
+    [[ "$first" == *'<<'* && "$command" == *$'\n'* ]] || continue
+    total=$((total + 1))
+    run="$states/heredoc"
+    rm -rf "$run"
+    mkdir "$run"
+    if [[ "$first" =~ "$own"/(.+)/ ]]; then mkdir -p "$run/${BASH_REMATCH[1]}"; fi
+    rest="${command#*$'\n'}"
+    rest="${rest%$'\n'}"
+    want=""
+    if [[ "$rest" == *$'\n'* ]]; then want="${rest%$'\n'*}"$'\n'; fi
+    heard=$(cd "$run" && env -i PATH=/nonexistent "$BASH" --norc --noprofile -c "$stand_in
+${first//"$own"/$run}${command#"$first"}" </dev/null 2>&1)
+    written=$(cd "$run" && find . -type f)
+    got=""
+    if [ -n "$written" ] && [[ "$written" != *$'\n'* ]]; then got="$(cat "$run/$written"; printf x)"; fi
+    if [ "$heard" != "args=0" ] || [ "$got" != "${want}x" ]; then
+        echo "WRONG: bash hands this heredoc's program other words or another body: $command ($heard; files: $written)"
         wrong=$((wrong + 1))
     fi
 done
