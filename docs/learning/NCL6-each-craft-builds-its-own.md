@@ -75,6 +75,24 @@ spells no git, such as `dotnet test`, passes as before. Two exceptions join the 
 command: `git fetch origin main` for the code, boundary and plan reviewers, and the plan reviewer's
 `git checkout --detach <commit>` inside its own worktree.
 
+## Judging the word bash passes
+
+Three review rounds each found a new spelling that slipped past the guards: a brace that bash expands into two options,
+a wildcard that becomes a file's name, a backslash inside double quotes that hides a part of dots. Each was closed on its
+own, and the next round found another. The cause was the same every time. A guard judged a word before bash had
+finished with it, so it checked one word while bash ran another. The field calls this canonicalize before validate
+(CWE-180), and it is why a check done before the data is put in its final form can always be walked round.
+
+So the guards were changed at the cause. They now judge each word only as bash will hand it to the program. Outside
+single quotes they refuse a `$` that isn't escaped, an unquoted brace, wildcard or parenthesis, and an unquoted `#` or
+`~` that starts a word, since bash expands or drops each of those first. They also refuse a carriage return and a
+backslash at a line's end. Inside double quotes a backslash is kept as bash keeps it, so `a\..\x` stays what it looks
+like. A command that needs one of these characters quotes it in single quotes, and it passes as written. A few programs
+got their own rule, because they read a word otherwise than its place suggests: `uniq` and `xxd` write their last word,
+`rg` reads a `--` given as an option's value and reads on, `printf` can set a variable with `-v`, and `curl` fills a `#`
+from the address and turns `{` or `[` into several addresses. One spelling is left, `x=~/y`, which bash expands after an
+`=`, and the guard's header says so.
+
 ## What a word check cannot see
 
 This is the honest limit, and record 0020's Context says it. The guards read a command's words, so they hold against

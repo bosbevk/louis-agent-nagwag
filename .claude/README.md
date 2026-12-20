@@ -101,10 +101,21 @@ line after it reads its input, before any of its functions is defined, so a mist
 session's own commands. Taking Write and Edit away from an agent doesn't stop a shell command from writing, and these
 agents work in the main checkout, so the hook holds them to reading, and each refusal names the agent it refused.
 
-It splits a command the way the shell does, quotes and all, and lets it run only when every part is a program on its
-read list, used to read: files, git's reading commands, and `curl` or `pdftotext` writing only into the
-agent's own folder of the session's scratchpad, `<scratchpad>/agents/<agent-type>/`. Anything else is refused with code 2, a failure of the hook itself too, since Claude Code lets a
-call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
+It splits a command the way the shell does, quotes and all, and judges each word only as bash will hand it to the
+program, since a check of a word that bash then changes judges another word than the one that runs. So outside single
+quotes it refuses an unescaped `$`, an unquoted `{ } * ? [ ( )`, and an unquoted `#` or `~` that starts a word, each of
+which bash expands or drops first. It refuses a carriage return, and a backslash before a line break or at the end of
+the command. Inside double quotes a backslash is dropped only before `"`, `\` or `$`, as bash drops it, and outside any
+quote it keeps the next character. To pass such a character, quote it: single quotes keep every one, as in
+`awk '{print $1}'` and `git grep -nE '^.{121,}$'`, and double quotes keep all but `$`, as in `find src -name "*.cs"`.
+A few programs are read as they read: `uniq` and `xxd` take only options before their last word, `rg` has every word
+judged, `printf` takes no option, and `curl` refuses a `#` in an `-o` name and a `{` or `[` in an address unless `-g`
+is given. One spelling is beyond it, bash's tilde after an `=` in a word that looks like a setting, such as `x=~/y`.
+
+It lets a command run only when every part is a program on its read list, used to read: files, git's reading commands,
+and `curl` or `pdftotext` writing only into the agent's own folder of the session's scratchpad,
+`<scratchpad>/agents/<agent-type>/`. Anything else is refused with code 2, a failure of the hook itself too, since
+Claude Code lets a call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
 for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
 `test-read-only-agents.sh` holds its cases, the commands it must let run and the ones it must refuse, for each agent it
 judges.
@@ -125,7 +136,8 @@ join the reading forms: the code, boundary and plan reviewers may run exactly `g
 reviewer may also run exactly `git checkout --detach` and a commit, only inside its own worktree. A PowerShell command
 that names git is refused with a note to read git from Bash, where the guard can parse it. The guard ends with code 2
 when it fails itself, `test-agent-git-read-only.sh` holds its cases, and it stops an honest slip, not a command written
-to hide git. The read-only guard keeps its own copy of the read list, and the two are held identical.
+to hide git. The read-only guard keeps its own copy of the read list, and the two are held identical. Both judge a
+word by the same lines, so an unquoted `$`, brace or wildcard is refused in a builder's command too.
 
 `agent-write-paths.sh`, the path guard, holds each builder to the files of its own craft. It runs before every call of
 Claude Code's Write and Edit tools and of Rider's four tools that write: `reformat_file`, `rename_refactoring`,

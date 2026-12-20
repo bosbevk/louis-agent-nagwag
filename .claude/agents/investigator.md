@@ -50,8 +50,9 @@ and the command, and the session that started you runs it on a pretend device in
 siren, relay, armed state or board.
 
 A download goes into your own folder, `<scratchpad>/agents/investigator/`, the scratchpad being the one your brief
-names. Make its folder first with `mkdir -p`, then fetch each file with its own `curl -o` and the absolute path, written with forward slashes (`C:/Users/…`): the hook reads
-a backslash as an escape and refuses the command, and it refuses `curl --create-dirs` and a `for` loop too. A file on
+names. Make its folder first with `mkdir -p`, then fetch each file with its own `curl -o` and the absolute path, written with forward slashes (`C:/Users/…`): bash drops
+an unquoted backslash, so `C:\Users` reaches the hook as `C:Users`, a path outside your folder, and the command is
+refused. The hook also refuses `curl --create-dirs` and a `for` loop too. A file on
 GitHub is read through `raw.githubusercontent.com`. A file in a private repository has no public raw address and no
 token may go on `curl`'s line, so read it from its local clone with `git -C <clone> show <commit>:<path>` (a `-C` names only the project, a folder in it or the planning clone beside it), or from the
 copy the session saved in its scratchpad outside `agents/`, which you read and never write; an issue's text comes from the session. Never run `gh`. Where `git fetch` is
