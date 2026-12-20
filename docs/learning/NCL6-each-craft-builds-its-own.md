@@ -154,6 +154,12 @@ reaches the session only through SubagentHandback, so an agent that obeyed could
 that pull request called SubagentHandback and still showed 0 tool uses. So the check-in now names that call as its one
 call, and a pass is still zero tool uses.
 
+The same pull request's review showed two more gaps. A reviewer's `git -C <path> fetch origin main` was refused,
+because the git guard passes a fetch only as exactly `git fetch origin main`, so the reviewers' files now say to run
+git plainly in the main checkout they already stand in. And the review skill asked the reviewer to read the pull
+request's check on GitHub, which needs `gh`, and `gh` is refused for every agent. Now the session reads the check and
+gives the result in the review brief, and the review marks it as coming from the session.
+
 ## What it taught
 
 The first lesson is that a rule in a prompt is a wish and a rule in a hook is a wall, which is least privilege for

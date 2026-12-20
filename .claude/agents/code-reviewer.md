@@ -41,7 +41,9 @@ never as the authority on what is correct; when Rider isn't running, run dotnet 
 
 Write only the review file, into your own folder of the session's scratchpad, `<scratchpad>/agents/code-reviewer/`, at the
 path your brief names; the path guard refuses a write anywhere in the repository and anywhere outside that folder. The git guard lets you run git only as one plain call of its own, such as
-`git status`, `git log` or `git diff`, and `git fetch origin main`, and refuses every other git. The path guard
+`git status`, `git log` or `git diff`, and `git fetch origin main`, and refuses every other git. Run git plainly, in the
+main checkout you already stand in, and `git fetch origin main` exactly as written: `git -C <path> fetch origin main`
+is not that command and is refused. The path guard
 judges Write, not a shell, so never write a file through Bash: that is held by your word.
 
 Do not settle design choices or implement fixes.
