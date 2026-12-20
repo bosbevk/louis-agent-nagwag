@@ -7,6 +7,9 @@
 # It prints every case that answers wrongly and ends with code 1 if there is one.
 
 hook="$(cd "$(dirname "$0")" && pwd)/read-only-agents.sh"
+# The session's scratchpad, as Claude Code names it at the top of every call, scratchpad_dir, and as a command spells
+# it. In a case SCR stands for it, and OWN for the agent's own folder in it, SCR/agents/<agent>.
+scr_json='C:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad'
 scr="C:/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad"
 wrong=0
 # The project folder, as Claude Code names it to every hook, which git -C is held to.
@@ -24,11 +27,22 @@ json() {
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
     s="${s//$'\t'/\\t}"
-    printf '{"session_id":"t","agent_id":"a1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}}' "$agent" "$s"
+    printf '{"session_id":"t","agent_id":"a1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"a case"}%s}' "$agent" "$s" "$top"
+}
+
+# The call's fields after tool_input: Claude Code's scratchpad_dir, unless a case gives others, as top=... json.
+top=",\"scratchpad_dir\":\"$scr_json\""
+
+# A case's text with OWN and SCR spelled out for one agent.
+place() {
+    local s="$1" who="${2,,}"
+    s="${s//OWN/$scr/agents/$who}"
+    printf '%s' "${s//SCR/$scr}"
 }
 
 expect() {
-    local want="$1" command="${2//SCR/$scr}" got
+    local want="$1" command got
+    command="$(place "$2" investigator)"
     total=$((total + 1))
     got=$(json investigator "$command" | bash "$hook" 2>/dev/null; echo $?)
     if [ "$got" != "$want" ]; then
@@ -40,7 +54,9 @@ expect() {
 # Judges one agent's command: its exit code, and for a refusal the words that name the agent, in small letters
 # whatever case the call wrote it in, and the reason.
 says() {
-    local want="$1" who="$2" command="${3//SCR/$scr}" reason="${4//SCR/$scr}" got err
+    local want="$1" who="$2" command reason got err
+    command="$(place "$3" "$who")"
+    reason="$(place "${4:-}" "$who")"
     total=$((total + 1))
     err=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got=$?
@@ -62,22 +78,23 @@ raw() {
     fi
 }
 
-# What it must let run: reading the code, git's history, GitHub's pages, a download into the scratchpad.
+# What it must let run: reading the code, git's history, GitHub's pages, a download into its own folder of the
+# scratchpad.
 expect 0 'git log --oneline -5'
 expect 0 'git -C "C:/Users/louis/RiderProjects/louis-agent-nagwag" diff HEAD --stat'
 expect 0 'grep -rn "Allows" src | head -20'
 expect 0 'grep -E "a|b;c" docs/x.md'
 expect 0 'sed -n 1,40p docs/adr/0004-a-devices-limits-live-in-the-device.md'
-expect 0 'curl -sL --max-time 30 -o SCR/inv/a.pdf https://www.ti.com/lit/ds/symlink/tps3430.pdf && pdftotext -layout SCR/inv/a.pdf - | grep -n watchdog'
-expect 0 'mkdir -p SCR/inv'
-expect 0 'rm -rf SCR/inv'
+expect 0 'curl -sL --max-time 30 -o OWN/inv/a.pdf https://www.ti.com/lit/ds/symlink/tps3430.pdf && pdftotext -layout OWN/inv/a.pdf - | grep -n watchdog'
+expect 0 'mkdir -p OWN/inv'
+expect 0 'rm -rf OWN/inv'
 expect 0 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md'
 expect 0 'find src -name "*.cs" | wc -l'
 expect 0 'MSYS_NO_PATHCONV=1 git show origin/main:README.md'
 expect 0 'cd src && ls'
 expect 0 'git status --short 2>&1'
 expect 0 'grep -n x a > /dev/null'
-expect 0 'pdftotext -layout SCR/inv/a.pdf SCR/inv/a.txt'
+expect 0 'pdftotext -layout OWN/inv/a.pdf OWN/inv/a.txt'
 expect 0 "awk '{print \$1}' a"
 expect 0 'git branch --show-current'
 expect 0 $'git log -1\ngit status'
@@ -104,7 +121,7 @@ expect 2 'cat a | tee b'
 expect 2 'sed -i s/a/b/ file'
 expect 2 "sed 's/a/b/w out.txt' f"
 expect 2 'rm -rf src'
-expect 2 'rm SCR/../../x'
+expect 2 'rm OWN/../../x'
 expect 2 'mkdir docs/new'
 expect 2 'mv a b'
 expect 2 'cp a b'
@@ -164,7 +181,7 @@ expect 2 'rg --pre sh x'
 expect 2 "awk -f prog.awk a"
 expect 2 "awk '@load \"x\"' a"
 expect 2 'date -s 2020-01-01'
-expect 2 'rm -i SCR/x'
+expect 2 'rm -i OWN/x'
 
 # branch, tag, remote and config pass only when every word after them is one of their reading forms, so a reading
 # option first doesn't carry a writing one in after it.
@@ -201,21 +218,100 @@ expect 0 "sed -n '/Waiting/,/Answers/p' docs/plans/x.md"
 expect 0 "sed -n '100,200p;300p' f"
 expect 0 "sed 's/<[^>]*>//g' f"
 expect 0 "sed -e 's/a/b/gI' -e 3q f"
-expect 0 'curl -sSL -m 30 -A "Mozilla/5.0" -o SCR/a.html https://example.com/a'
+expect 0 'curl -sSL -m 30 -A "Mozilla/5.0" -o OWN/a.html https://example.com/a'
 expect 0 'sort -u a | uniq -c'
 expect 0 'xxd a | head'
-expect 0 'mkdir -p SCR/inv && curl -sL -o SCR/inv/a.pdf https://example.com/a.pdf'
-expect 2 'curl -sL --create-dirs -o SCR/inv/a.pdf https://example.com/a.pdf'
-expect 2 'for f in a b; do curl -sL -o SCR/inv/$f https://example.com/$f; done'
+expect 0 'mkdir -p OWN/inv && curl -sL -o OWN/inv/a.pdf https://example.com/a.pdf'
+expect 2 'curl -sL --create-dirs -o OWN/inv/a.pdf https://example.com/a.pdf'
+expect 2 'for f in a b; do curl -sL -o OWN/inv/$f https://example.com/$f; done'
 expect 2 'mkdir -p C:\Users\x\scratchpad\inv'
 
-# The scratchpad is one user's AppData/Local/Temp/claude/, written C:/ or /c/, or Git Bash's /tmp/claude/: the same
-# folders under another path, or a wildcard in it, are refused.
+# An agent writes only strictly below its own folder of the scratchpad Claude Code names, SCR/agents/<agent>, spelled
+# C:/ or /c/, in any case: the scratchpad's other folders and files, another agent's folder, another session's, Claude
+# Code's own task files and Git Bash's /tmp/ spelling are refused, and so are the same folders under another path, a
+# wildcard in it, and rm or mkdir of the scratchpad, its agents folder or the agent's own folder itself.
+own_reason="your own folder of the session's scratchpad, $scr/agents"
+for name in investigator $judged; do
+    says 0 "$name" 'mkdir -p OWN/inv'
+    says 0 "$name" 'curl -o OWN/a.pdf https://example.com/a'
+    says 0 "$name" 'echo x > OWN/n.txt'
+    says 0 "$name" 'pdftotext a.pdf OWN/a.txt'
+    says 0 "$name" "mkdir -p /c/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad/agents/$name/inv"
+    says 0 "$name" "echo x > C:/USERS/SOMEONE/APPDATA/LOCAL/TEMP/CLAUDE/S/1/ScratchPad/AGENTS/${name^^}/n.txt"
+    says 2 "$name" 'rm -rf C:/Users/someone/AppData/Local/Temp/claude/s' 'rm outside your own folder'
+    says 2 "$name" 'rm -rf C:/Users/someone/AppData/Local/Temp/claude/s' "goes only into $own_reason/$name/"
+    says 2 "$name" 'rm -rf C:/Users/someone/AppData/Local/Temp/claude/s/1' 'rm outside your own folder'
+    says 2 "$name" 'rm -rf SCR' 'rm outside your own folder'
+    says 2 "$name" 'rm -rf SCR/agents' 'rm outside your own folder'
+    says 2 "$name" 'rm -rf OWN' 'rm outside your own folder'
+    says 2 "$name" 'rm -rf OWN/' 'rm outside your own folder'
+    says 2 "$name" 'mkdir OWN' 'mkdir outside your own folder'
+    says 2 "$name" 'echo x > SCR/planning-wt/x' 'a redirection to SCR/planning-wt/x'
+    says 2 "$name" 'echo x > SCR/NCL6-pr-body.md' 'a redirection to SCR/NCL6-pr-body.md'
+    says 2 "$name" 'curl -o SCR/apply16b.py https://example.com/a' 'curl writing outside your own folder'
+    says 2 "$name" 'echo x > SCR/agents/code-reviewer/review.md' 'a redirection to SCR/agents/code-reviewer/review.md'
+    says 2 "$name" 'echo x > OWN2/x' 'a redirection to OWN2/x'
+    says 2 "$name" "echo x > C:/Users/someone/AppData/Local/Temp/claude/s/2/scratchpad/agents/$name/x" \
+        "a redirection to C:/Users/someone/AppData/Local/Temp/claude/s/2/scratchpad/agents/$name/x"
+    says 2 "$name" 'echo x > C:/Users/someone/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output' \
+        'a redirection to C:/Users/someone/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output'
+    says 2 "$name" "echo x > /tmp/claude/s/1/scratchpad/agents/$name/x" "a redirection to /tmp/claude/s/1/scratchpad/agents/$name/x"
+    says 2 "$name" 'rm -rf OWN/{.,q}{.,q}/x' 'rm outside your own folder'
+    says 2 "$name" 'mkdir -p OWN/{a,b}' 'mkdir outside your own folder'
+    says 2 "$name" 'rm -rf OWN/../code-reviewer' 'rm outside your own folder'
+done
 expect 2 'mkdir -p ./appdata/local/temp/claude/x'
 expect 2 'mkdir -p C:/Users/louis/RiderProjects/louis-agent-nagwag/AppData/Local/Temp/claude/x'
 expect 2 'rm -rf C:/Users/someone/AppData/Local/Temp/claude/*'
-expect 0 'mkdir -p /c/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad/inv'
-expect 0 'mkdir -p /tmp/claude/s/1/scratchpad/inv'
+expect 2 'mkdir -p /tmp/claude/s/1/scratchpad/inv'
+
+# The scratchpad is read only from Claude Code's scratchpad_dir, a field of the call's own object given once, as a
+# string with no escape but \\ and \", written with a drive letter, ending in scratchpad, with no ~, $, wildcard, brace
+# or part of dots. Anything else names no scratchpad, so nothing can be written, while reading still runs. A field
+# inside tool_input, or the command's own text, can't name one.
+judged_says() {
+    local want="$1" reason="$2" input="$3" got err
+    total=$((total + 1))
+    err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
+    got=$?
+    if [ "$got" != "$want" ] || { [ "$want" = 2 ] && [[ "$err" != *"$reason"* ]]; }; then
+        echo "WRONG: wanted $want, got $got: $input ($err)"
+        wrong=$((wrong + 1))
+    fi
+}
+none="Claude Code named no scratchpad (scratchpad_dir)"
+write_own='echo x > OWN/n.txt'
+for given in \
+    '' \
+    ",\"scratchpad_dir\":\"$scr_json\",\"scratchpad_dir\":\"$scr_json\"" \
+    ',"scratchpad_dir":"claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":""' \
+    ',"scratchpad_dir":"C:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\2\\..\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\SOMEON~1\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpadx"' \
+    ',"scratchpad_dir":"C:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\*\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\$USER\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\{1,2}\\scratchpad"' \
+    ',"scratchpad_dir":"//host/c/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad"' \
+    ',"scratchpad_dir":"/c/Users/someone/AppData/Local/Temp/claude/s/1/scratchpad"' \
+    ',"scratchpad_dir":"C:\/Users\/someone\/AppData\/Local\/Temp\/claude\/s\/1\/scratchpad"' \
+    ',"scratchpad_dir":"\u0043:\\Users\\someone\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":7' \
+    ',"scratchpad_dir":null' \
+    ",\"scratchpad_dir\":[\"$scr_json\"]" \
+    ",\"scratchpad_dir\":{\"dir\":\"$scr_json\"}" \
+    ",\"x\":{\"scratchpad_dir\":\"$scr_json\"}"; do
+    judged_says 2 "$none" "$(top="$given" json investigator "$(place "$write_own" investigator)")"
+    judged_says 2 "$none" "$(top="$given" json field-engineer "$(place 'curl -o OWN/a.pdf https://example.com/a' field-engineer)")"
+    judged_says 0 '' "$(top="$given" json investigator 'git log --oneline -5')"
+done
+judged_says 0 '' "$(top=",\"scratchpad_dir\":\"$scr/\"" json investigator "$(place "$write_own" investigator)")"
+judged_says 0 '' "$(top=",\"scratchpad_dir\":\"c:\\\\users\\\\someone\\\\appdata\\\\local\\\\temp\\\\claude\\\\s\\\\1\\\\scratchpad\"" json investigator "$(place "$write_own" investigator)")"
+judged_says 2 "$none" "{\"agent_type\":\"investigator\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"echo x > $scr/agents/investigator/n.txt\",\"scratchpad_dir\":\"$scr_json\"}}"
+posing='echo "\"scratchpad_dir\":\"C:/Users/someone/Desktop/scratchpad\"" > C:/Users/someone/Desktop/scratchpad/agents/investigator/x'
+judged_says 2 "$none" "$(top='' json investigator "$posing")"
+judged_says 2 'a redirection to C:/Users/someone/Desktop/scratchpad/agents/investigator/x' "$(json investigator "$posing")"
+judged_says 2 "$none" "{\"agent_type\":\"investigator\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"echo \\\"scratchpad_dir\\\":\\\"$scr_json\\\" > $scr/agents/investigator/n.txt\"}}"
 raw 2 '{"agent_type":"investigator","tool_name":"Bash"'
 raw 2 '{"agent_type":"investigator","tool_name":"PowerShell","tool_input":{"command":"ls"}}'
 raw 2 '{"agent_type":"investigator","tool_name":"Bash","tool_input":{"command":"r\u006d x"}}'
@@ -238,12 +334,14 @@ says 2 investigator 'env GIT_DIR=x git log' 'the program env'
 says 2 investigator 'export GIT_DIR=x; git log' 'the program export'
 
 # Every agent the hook judges beside the investigator reads git's history, and is refused a change to git's state, a
-# write through Bash outside the scratchpad and a setting in front of git, but may write into the scratchpad.
+# write through Bash outside its own folder of the scratchpad and a setting in front of git, but may write into that
+# folder.
 for name in $judged; do
     says 0 "$name" 'git log --oneline -5'
     says 2 "$name" 'git add --dry-run .' 'git add could change something'
     says 2 "$name" 'echo probe > docs/ncl6-probe.md' 'a redirection to docs/ncl6-probe.md could change something'
-    says 0 "$name" 'echo probe > SCR/ncl6-probe.md'
+    says 0 "$name" 'echo probe > OWN/ncl6-probe.md'
+    says 2 "$name" 'echo probe > SCR/ncl6-probe.md' 'a redirection to SCR/ncl6-probe.md could change something'
     says 2 "$name" 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=x git status' \
         'a program named by a variable or an assignment'
     says 2 "$name" 'env GIT_DIR=x git log' 'the program env'
@@ -262,11 +360,11 @@ for name in investigator $judged; do
     says 2 "$name" '~cat a' "$(path_reason '~cat')"
     says 2 "$name" '../x/cat a' "$(path_reason ../x/cat)"
     says 2 "$name" 'C:\\x\\cat a' "$(path_reason 'C:\x\cat')"
-    says 2 "$name" 'printf x > SCR/x/cat && SCR/x/cat' "$(path_reason SCR/x/cat)"
+    says 2 "$name" 'printf x > OWN/x/cat && OWN/x/cat' "$(path_reason OWN/x/cat)"
     says 2 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl x.scad' \
         "$(path_reason 'C:/Program Files/OpenSCAD/OpenSCAD.COM')"
     says 0 "$name" 'cat a'
-    says 0 "$name" 'printf x > SCR/x/cat && cat SCR/x/cat'
+    says 0 "$name" 'printf x > OWN/x/cat && cat OWN/x/cat'
 done
 
 # git -C points git at one folder only: the project, a folder inside it, or the planning clone beside it, compared as
@@ -462,13 +560,13 @@ says 2 investigator 'pdftotext -layout {,} docs/a.pdf SCR/a.txt' "$(expand pdfto
 says 2 investigator 'pdftotext docs/*.pdf -' "$(expand pdftotext 'docs/*.pdf')"
 says 2 investigator 'pdftotext -enc UTF-? docs/a.pdf -' "$(expand pdftotext 'UTF-?')"
 says 0 investigator 'pdftotext -f 1 -l 2 -enc UTF-8 docs/a.pdf -'
-says 0 investigator 'pdftotext -layout docs/a.pdf SCR/a.txt'
-says 2 investigator 'rm -rf SCR/{.,q}{.,q}/x' 'rm outside the scratchpad'
-says 2 investigator 'mkdir -p SCR/{a,b}' 'mkdir outside the scratchpad'
-says 2 investigator 'echo x > SCR/{a,b}' 'a redirection to SCR/{a,b}'
-says 2 investigator 'curl -o SCR/x} https://example.com' 'curl writing outside the scratchpad'
-says 0 investigator 'rm -rf SCR/a'
-says 0 investigator 'mkdir -p SCR/a && echo x > SCR/a/b'
+says 0 investigator 'pdftotext -layout docs/a.pdf OWN/a.txt'
+says 2 investigator 'rm -rf OWN/{.,q}{.,q}/x' 'rm outside your own folder'
+says 2 investigator 'mkdir -p OWN/{a,b}' 'mkdir outside your own folder'
+says 2 investigator 'echo x > OWN/{a,b}' 'a redirection to OWN/{a,b}'
+says 2 investigator 'curl -o OWN/x} https://example.com' 'curl writing outside your own folder'
+says 0 investigator 'rm -rf OWN/a'
+says 0 investigator 'mkdir -p OWN/a && echo x > OWN/a/b'
 
 # git after a cd reads a folder git -C's check never placed, a repository built in the scratchpad among them, so it is
 # refused, while git before a cd, and a cd with no git after it, still run.
@@ -485,7 +583,8 @@ done
 # else is the git guard's to refuse.
 git_hook="$(cd "$(dirname "$0")" && pwd)/agent-git-read-only.sh"
 both() {
-    local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command="${6//SCR/$scr}" err_ro err_git got_ro got_git
+    local want_ro="$1" why_ro="$2" want_git="$3" why_git="$4" who="$5" command err_ro err_git got_ro got_git
+    command="$(place "$6" "$who")"
     total=$((total + 1))
     err_ro=$(json "$who" "$command" | bash "$hook" 2>&1 >/dev/null)
     got_ro=$?
@@ -499,10 +598,10 @@ both() {
 }
 alone="isn't one: run git as a command of its own"
 for name in mechanical-reviewer electronics-reviewer; do
-    both 0 '' 0 '' "$name" 'cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
-    both 0 '' 0 '' "$name" 'mkdir -p SCR/cad/src && cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch && kicad-cli sch erc -o SCR/cad/erc.rpt SCR/cad/src/eye.kicad_sch'
+    both 0 '' 0 '' "$name" 'cat hardware/eye/electronics/eye.kicad_sch > OWN/cad/src/eye.kicad_sch'
+    both 0 '' 0 '' "$name" 'mkdir -p OWN/cad/src && cat hardware/eye/electronics/eye.kicad_sch > OWN/cad/src/eye.kicad_sch && kicad-cli sch erc -o OWN/cad/erc.rpt OWN/cad/src/eye.kicad_sch'
     both 0 '' 2 "a command with > in it $alone" "$name" \
-        'git show HEAD:hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
+        'git show HEAD:hardware/eye/electronics/eye.kicad_sch > OWN/cad/src/eye.kicad_sch'
 done
 both 0 '' 0 '' investigator 'git show 6dfd0aa:docs/plans/N2.2.1.2-tilt-and-infrared.md'
 both 0 '' 2 "a command with > in it $alone" investigator \
@@ -513,69 +612,73 @@ both 2 'git run after a cd' 2 "a command with && in it $alone" investigator 'cd 
 both 2 "$(tool grep -iOx)" 2 "$(tool grep -iOx)" product-manager 'git grep -iOx a'
 
 # The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
-# every output into the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window
-# instead, so that form is refused, and so are its options that write elsewhere or run a program, and an option this
-# hook doesn't know.
+# every output into its own folder of the scratchpad or to stdout, which its --help names as -o -. With no -o it starts
+# its window instead, so that form is refused, and so are its options that write elsewhere or run a program, and an
+# option this hook doesn't know.
 for name in mechanical-reviewer electronics-reviewer; do
-    says 0 "$name" 'openscad -o SCR/cad/led-carrier.stl hardware/eye/led-carrier.scad'
+    says 0 "$name" 'openscad -o OWN/cad/led-carrier.stl hardware/eye/led-carrier.scad'
     says 0 "$name" 'openscad --export-format asciistl -o - hardware/eye/led-carrier.scad | head -5'
-    says 0 "$name" 'openscad.com -q -o SCR/cad/a.png --imgsize 800,600 --viewall --render hardware/eye/led-carrier.scad'
-    says 2 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o SCR/cad/a.stl hardware/eye/led-carrier.scad' \
+    says 0 "$name" 'openscad.com -q -o OWN/cad/a.png --imgsize 800,600 --viewall --render hardware/eye/led-carrier.scad'
+    says 2 "$name" '"C:/Program Files/OpenSCAD/OpenSCAD.COM" -o OWN/cad/a.stl hardware/eye/led-carrier.scad' \
         "$(path_reason 'C:/Program Files/OpenSCAD/OpenSCAD.COM')"
-    says 0 "$name" 'openscad.exe -D '\''$fn=64'\'' -o SCR/cad/a.stl -o SCR/cad/a.3mf hardware/eye/led-carrier.scad'
+    says 0 "$name" 'openscad.exe -D '\''$fn=64'\'' -o OWN/cad/a.stl -o OWN/cad/a.3mf hardware/eye/led-carrier.scad'
     says 2 "$name" 'openscad hardware/eye/led-carrier.scad' \
-        'openscad without its output named as - or a file in the scratchpad'
+        'openscad without its output named as - or a file in your own folder'
     says 2 "$name" 'openscad -o hardware/eye/led-carrier.stl hardware/eye/led-carrier.scad' \
-        'openscad writing outside the scratchpad'
-    says 2 "$name" 'openscad.com -o SCR/cad/a.stl -o hardware/eye/a.stl hardware/eye/led-carrier.scad' \
-        'openscad writing outside the scratchpad'
+        'openscad writing outside your own folder'
+    says 2 "$name" 'openscad.com -o OWN/cad/a.stl -o hardware/eye/a.stl hardware/eye/led-carrier.scad' \
+        'openscad writing outside your own folder'
+    says 2 "$name" 'openscad -o SCR/cad/a.stl hardware/eye/led-carrier.scad' 'openscad writing outside your own folder'
     says 2 "$name" 'openscad -o --render hardware/eye/led-carrier.scad' 'openscad -o given --render'
-    says 2 "$name" 'openscad -m make -o SCR/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -m"
-    says 2 "$name" 'openscad -d hardware/eye/a.deps -o SCR/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -d"
+    says 2 "$name" 'openscad -m make -o OWN/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -m"
+    says 2 "$name" 'openscad -d hardware/eye/a.deps -o OWN/cad/a.stl hardware/eye/led-carrier.scad' "openscad's option -d"
     says 2 "$name" 'openscad -s hardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option -s"
-    says 2 "$name" 'openscad --animate 5 -o SCR/cad/a.png hardware/eye/led-carrier.scad' "openscad's option --animate"
+    says 2 "$name" 'openscad --animate 5 -o OWN/cad/a.png hardware/eye/led-carrier.scad' "openscad's option --animate"
     says 2 "$name" 'openscad -ohardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option -ohardware/eye/a.stl"
     says 2 "$name" 'openscad --o=hardware/eye/a.stl hardware/eye/led-carrier.scad' "openscad's option --o=hardware/eye/a.stl"
     says 2 "$name" 'openscad --exp asciistl -o - hardware/eye/led-carrier.scad' "openscad's option --exp"
 done
 
 # They may also run kicad-cli, by its name and never its path, for sch erc and its sch export formats, with every
-# output named by -o or --output as a path in the scratchpad: with none the report lands in the folder the command
-# runs from, and its - is a file of that name there, not stdout. The schematic it reads is a copy in the scratchpad
-# too, since kicad-cli writes the project's .kicad_prl beside it whatever -o says; cat copies it there from the
-# checked-out commit. Its other commands, and an option this hook doesn't know, are refused.
-sch="SCR/cad/src/eye.kicad_sch"
+# output named by -o or --output as a path in its own folder of the scratchpad: with none the report lands in the
+# folder the command runs from, and its - is a file of that name there, not stdout. The schematic it reads is a copy
+# in that folder too, since kicad-cli writes the project's .kicad_prl beside it whatever -o says; cat copies it there
+# from the checked-out commit. Its other commands, and an option this hook doesn't know, are refused.
+sch="OWN/cad/src/eye.kicad_sch"
 for name in mechanical-reviewer electronics-reviewer; do
-    says 0 "$name" 'mkdir -p SCR/cad/src'
-    says 0 "$name" 'cat hardware/eye/electronics/eye.kicad_sch > SCR/cad/src/eye.kicad_sch'
-    says 0 "$name" "mkdir -p SCR/cad/src && cat hardware/eye/electronics/eye.kicad_sch > $sch && kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
-    says 2 "$name" 'kicad-cli sch erc -o SCR/cad/erc.rpt hardware/eye/electronics/eye.kicad_sch' \
-        'kicad-cli reading a schematic outside the scratchpad'
-    says 2 "$name" 'kicad-cli sch export pdf -o SCR/cad/eye.pdf SCR/../../eye.kicad_sch' \
-        'kicad-cli reading a schematic outside the scratchpad'
-    says 2 "$name" "kicad-cli sch erc -o SCR/cad/erc.rpt $sch hardware/eye/electronics/eye.kicad_sch" \
-        'kicad-cli reading a schematic outside the scratchpad'
-    says 0 "$name" "kicad-cli sch erc -o SCR/cad/erc.rpt $sch"
-    says 0 "$name" "kicad-cli.exe sch erc --output SCR/cad/erc.json --format json --severity-all --exit-code-violations $sch"
-    says 0 "$name" "kicad-cli sch export netlist -o SCR/cad/eye.net $sch"
-    says 0 "$name" "KiCad-Cli.EXE sch export svg -o SCR/cad/svg -b -e $sch"
-    says 0 "$name" "kicad-cli sch export pdf --output SCR/cad/eye.pdf -D VERSION=1 $sch"
-    says 2 "$name" "\"C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe\" sch export bom -o SCR/cad/bom.csv --fields Reference,Value $sch" \
+    says 0 "$name" 'mkdir -p OWN/cad/src'
+    says 0 "$name" 'cat hardware/eye/electronics/eye.kicad_sch > OWN/cad/src/eye.kicad_sch'
+    says 0 "$name" "mkdir -p OWN/cad/src && cat hardware/eye/electronics/eye.kicad_sch > $sch && kicad-cli sch erc -o OWN/cad/erc.rpt $sch"
+    says 2 "$name" 'kicad-cli sch erc -o OWN/cad/erc.rpt hardware/eye/electronics/eye.kicad_sch' \
+        'kicad-cli reading a schematic outside your own folder'
+    says 2 "$name" 'kicad-cli sch export pdf -o OWN/cad/eye.pdf OWN/../../eye.kicad_sch' \
+        'kicad-cli reading a schematic outside your own folder'
+    says 2 "$name" "kicad-cli sch erc -o OWN/cad/erc.rpt $sch hardware/eye/electronics/eye.kicad_sch" \
+        'kicad-cli reading a schematic outside your own folder'
+    says 2 "$name" 'kicad-cli sch erc -o OWN/cad/erc.rpt SCR/cad/src/eye.kicad_sch' \
+        'kicad-cli reading a schematic outside your own folder'
+    says 2 "$name" "kicad-cli sch erc -o SCR/cad/erc.rpt $sch" 'kicad-cli writing outside your own folder'
+    says 0 "$name" "kicad-cli sch erc -o OWN/cad/erc.rpt $sch"
+    says 0 "$name" "kicad-cli.exe sch erc --output OWN/cad/erc.json --format json --severity-all --exit-code-violations $sch"
+    says 0 "$name" "kicad-cli sch export netlist -o OWN/cad/eye.net $sch"
+    says 0 "$name" "KiCad-Cli.EXE sch export svg -o OWN/cad/svg -b -e $sch"
+    says 0 "$name" "kicad-cli sch export pdf --output OWN/cad/eye.pdf -D VERSION=1 $sch"
+    says 2 "$name" "\"C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe\" sch export bom -o OWN/cad/bom.csv --fields Reference,Value $sch" \
         "$(path_reason C:/Users/louis/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe)"
-    says 2 "$name" "kicad-cli sch erc $sch" 'kicad-cli without its output named as a file in the scratchpad'
-    says 2 "$name" "kicad-cli sch export svg $sch" 'kicad-cli without its output named as a file in the scratchpad'
-    says 2 "$name" "kicad-cli sch erc --output - $sch" 'kicad-cli writing outside the scratchpad'
-    says 2 "$name" "kicad-cli sch erc -o hardware/eye/electronics/erc.rpt $sch" 'kicad-cli writing outside the scratchpad'
-    says 2 "$name" "kicad-cli sch export pdf -o SCR/cad/a.pdf -o docs/a.pdf $sch" 'kicad-cli writing outside the scratchpad'
-    says 2 "$name" "kicad-cli sch export pdf --variant a -o SCR/cad/\${VARIANT}.pdf $sch" 'kicad-cli writing outside the scratchpad'
+    says 2 "$name" "kicad-cli sch erc $sch" 'kicad-cli without its output named as a file in your own folder'
+    says 2 "$name" "kicad-cli sch export svg $sch" 'kicad-cli without its output named as a file in your own folder'
+    says 2 "$name" "kicad-cli sch erc --output - $sch" 'kicad-cli writing outside your own folder'
+    says 2 "$name" "kicad-cli sch erc -o hardware/eye/electronics/erc.rpt $sch" 'kicad-cli writing outside your own folder'
+    says 2 "$name" "kicad-cli sch export pdf -o OWN/cad/a.pdf -o docs/a.pdf $sch" 'kicad-cli writing outside your own folder'
+    says 2 "$name" "kicad-cli sch export pdf --variant a -o OWN/cad/\${VARIANT}.pdf $sch" 'kicad-cli writing outside your own folder'
     says 2 "$name" "kicad-cli sch erc -o --format json $sch" 'kicad-cli -o given --format'
-    says 2 "$name" "kicad-cli sch erc --units -o SCR/cad/erc.rpt $sch" 'kicad-cli --units given -o'
+    says 2 "$name" "kicad-cli sch erc --units -o OWN/cad/erc.rpt $sch" 'kicad-cli --units given -o'
     says 2 "$name" "kicad-cli sch erc --output=hardware/a.rpt $sch" "kicad-cli's option --output=hardware/a.rpt"
     says 2 "$name" "kicad-cli sch erc -ohardware/a.rpt $sch" "kicad-cli's option -ohardware/a.rpt"
     says 2 "$name" "kicad-cli sch erc --help" "kicad-cli's option --help"
     says 2 "$name" "kicad-cli sch upgrade $sch" 'kicad-cli sch upgrade'
-    says 2 "$name" "kicad-cli sch export gerbers -o SCR/cad/g $sch" 'kicad-cli sch export gerbers'
-    says 2 "$name" 'kicad-cli pcb drc -o SCR/cad/drc.rpt hardware/eye/electronics/eye.kicad_pcb' 'kicad-cli pcb'
+    says 2 "$name" "kicad-cli sch export gerbers -o OWN/cad/g $sch" 'kicad-cli sch export gerbers'
+    says 2 "$name" 'kicad-cli pcb drc -o OWN/cad/drc.rpt hardware/eye/electronics/eye.kicad_pcb' 'kicad-cli pcb'
     says 2 "$name" 'kicad-cli version' 'kicad-cli version'
 done
 

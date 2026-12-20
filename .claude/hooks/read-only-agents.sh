@@ -8,12 +8,16 @@
 # These agents run in the main checkout, so they see the branch and a plan not yet committed. Taking their Write and
 # Edit tools away doesn't stop a shell command from writing there, so this hook judges every command before it runs.
 # A command passes only when each of its parts is a program on the read list below, used in a way that reads. The one
-# place they may write is the session's scratchpad, for a page or a data sheet they download. They run no code: no
-# interpreter, no build, no test, no probe. The two craft reviewers alone may also run the CAD tools, found on the
-# PATH by their names: openscad, to render a part, with every output into the scratchpad or to stdout, and kicad-cli's
-# sch erc and sch export, with every output into the scratchpad; neither with an option that writes elsewhere or runs
-# a program. kicad-cli also writes the project's .kicad_prl beside the schematic it reads, whatever -o says, so the
-# schematic it reads is a copy in the scratchpad, copied there with cat from the checked-out commit. Every program is
+# place they may write is strictly below their own folder of the session's scratchpad, <scratchpad>/agents/<agent>/,
+# for a page or a data sheet they download. The scratchpad is the one Claude Code names in scratchpad_dir, a field of
+# the call's own object read as JSON, so a field inside tool_input or a command's own text can't name another. It
+# counts only given once, as a string, written with a drive letter, ending in scratchpad, with no ~, $, wildcard, brace
+# or part of dots; with none named that way, they write nothing. They run no code: no interpreter, no build, no test,
+# no probe. The two craft reviewers alone may also run the CAD tools, found on the PATH by their names: openscad, to
+# render a part, with every output into their own folder or to stdout, and kicad-cli's sch erc and sch export, with
+# every output into their own folder; neither with an option that writes elsewhere or runs a program. kicad-cli also
+# writes the project's .kicad_prl beside the schematic it reads, whatever -o says, so the schematic it reads is a copy
+# in their own folder, copied there with cat from the checked-out commit. Every program is
 # named by its name alone, never a path, so a file written into the scratchpad can't run under the name of one on the
 # list. The hook reads only a command's words, though, so a program found on the PATH that runs a file the agent wrote
 # into the scratchpad still gets past it. A program reads its options in more spellings than a word check sees: getopt
@@ -53,10 +57,137 @@ trap 'echo "Refused: the read-only check of the $agent failed to run (.claude/ho
 # -E carries the trap into every function, so a command that fails inside one refuses the call too.
 set -Eo pipefail
 
+# The agent's own folder of the session's scratchpad, spelled as Git Bash spells a path, and as Claude Code wrote it;
+# both empty until it is read below, and when Claude Code named none this check can place.
+own=""
+own_shown=""
+
 refuse() {
-    echo "Refused: the $agent only reads (.claude/hooks/read-only-agents.sh), and $1 could change something. Read with Read, Grep or a read-only git command; a download goes only into the scratchpad your brief names; a probe that runs code is named in your report for the session to run." >&2
+    local where="Claude Code named no scratchpad (scratchpad_dir), so no file can be written"
+    if [ -n "$own" ]; then
+        where="a download or any file goes only into your own folder of the session's scratchpad, $own_shown"
+    fi
+    echo "Refused: the $agent only reads (.claude/hooks/read-only-agents.sh), and $1 could change something. Read with Read, Grep or a read-only git command; $where; a probe that runs code is named in your report for the session to run." >&2
     exit 2
 }
+
+# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, and no slash at the end. Two
+# slashes in a row stay, so a UNC path, \\host\share, never matches a folder on a drive.
+git_bash_path() {
+    local p="${1//\\//}"
+    if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
+    while [ ${#p} -gt 1 ] && [ "${p: -1}" = / ]; do p="${p%/}"; done
+    path="${p,,}"
+}
+
+# A part of a path made only of dots and spaces, such as . or .., or .. with a space after it, which Windows trims, so
+# a word check can't tell where it leads.
+dot_part='/[. ]*\.[. ]*/'
+
+# Claude Code's scratchpad_dir, into named, decoded, or left empty unless it is a field of the call's own object, given
+# once, as a string whose only escapes are \\ and \". The input is walked a token at a time, as
+# agent-model-by-difficulty.sh walks it, so a field inside tool_input, or a command's own text, can't pose as it.
+# Inside a string \\ and \" are set aside first as bytes JSON never carries raw, so every quote left opens or closes a
+# string.
+read_scratchpad_dir() {
+    local bs=$'\x01' q=$'\x02' rest stack="" expect=value key="" c s body lit count=0 kind="" value=""
+    named=""
+    [[ "$raw" != *"$bs"* && "$raw" != *"$q"* ]] || return 0
+    rest="${raw//\\\\/$bs}"
+    rest="${rest//\\\"/$q}"
+    while [ -n "$rest" ]; do
+        c="${rest:0:1}"
+        case "$c" in
+            ' ' | $'\t' | $'\n' | $'\r') rest="${rest:1}" ;;
+            '{' | '[')
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                [ -n "$stack" ] || [ "$c" = '{' ] || return 0
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                stack+="$c"
+                if [ "$c" = '{' ]; then expect=key_or_end; else expect=value_or_end; fi
+                rest="${rest:1}" ;;
+            '}' | ']')
+                case "$c${stack: -1}$expect" in
+                    '}{key_or_end' | '}{comma_or_end' | '][value_or_end' | '][comma_or_end') ;;
+                    *) return 0 ;;
+                esac
+                stack="${stack%?}"
+                expect=comma_or_end
+                rest="${rest:1}" ;;
+            ',')
+                [ "$expect" = comma_or_end ] && [ -n "$stack" ] || return 0
+                if [ "${stack: -1}" = '{' ]; then expect=key; else expect=value; fi
+                rest="${rest:1}" ;;
+            ':')
+                [ "$expect" = colon ] || return 0
+                expect=value
+                rest="${rest:1}" ;;
+            '"')
+                s="${rest:1}"
+                [[ "$s" == *'"'* ]] || return 0
+                body="${s%%\"*}"
+                rest="${s:${#body}+1}"
+                case "$expect" in
+                    key | key_or_end)
+                        # A field of the call's own spelt in an escape could hide a second scratchpad_dir.
+                        if [ "$stack" = '{' ] && [[ "$body" == *'\'* || "$body" == *"$bs"* || "$body" == *"$q"* ]]; then
+                            return 0
+                        fi
+                        key="$body"
+                        expect=colon ;;
+                    value | value_or_end)
+                        if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then
+                            count=$((count + 1)); kind=string; value="$body"
+                        fi
+                        expect=comma_or_end ;;
+                    *) return 0 ;;
+                esac ;;
+            *)
+                # true, false, null or a number.
+                lit="${rest%%[!A-Za-z0-9.+-]*}"
+                [[ "$lit" =~ ^(true|false|null|-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?)$ ]] || return 0
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                expect=comma_or_end
+                rest="${rest:${#lit}}" ;;
+        esac
+    done
+    [ -z "$stack" ] && [ "$expect" = comma_or_end ] && [ "$count" -eq 1 ] && [ "$kind" = string ] || return 0
+    [[ "$value" != *'\'* && "$value" != *"$q"* ]] || return 0
+    named="${value//$bs/\\}"
+}
+
+# The agent's own folder of the scratchpad named, into own, spelled by git_bash_path, and into own_shown, as Claude
+# Code wrote it with forward slashes; both stay empty unless the scratchpad is written with a drive letter, ends in
+# scratchpad and holds no ~, $, wildcard, brace or part of dots.
+place_own_folder() {
+    local p="${named//\\//}" last
+    [[ "$p" =~ ^[A-Za-z]:/ ]] || return 0
+    case "$p" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 0 ;; esac
+    [[ ! "/$p/" =~ $dot_part ]] || return 0
+    while [ "${p: -1}" = / ]; do p="${p%/}"; done
+    last="${p##*/}"
+    [ "${last,,}" = scratchpad ] || return 0
+    git_bash_path "$p"
+    own="$path/agents/$agent"
+    own_shown="$p/agents/$agent/"
+}
+
+# Whether a path is strictly below the agent's own folder of the scratchpad, so not the folder itself, the scratchpad
+# or its agents folder. A $, a ~ or a wildcard could reach past it, and so could a brace, which the shell turns into
+# words this check never read, .. among them, or a part of dots.
+in_own_folder() {
+    [ -n "$own" ] || return 1
+    local p="${1//\\//}"
+    case "$p" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 1 ;; esac
+    [[ ! "/$p/" =~ $dot_part ]] || return 1
+    git_bash_path "$p"
+    [[ "$path" == "$own"/?* ]]
+}
+
+# The agent's own folder, read once, before any refusal names it.
+read_scratchpad_dir
+place_own_folder
 
 # The tool's name, then the command's JSON string, decoded. An escape this can't read is refused.
 [[ "$raw" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] || refuse "a call with no tool name"
@@ -135,29 +266,6 @@ while [ $i -lt $n ]; do
 done
 [ -z "$quote" ] || refuse "a command with an open quote"
 flush
-
-# Whether a path is in a session's scratchpad: under one user's AppData/Local/Temp/claude/, written C:/ or as Git
-# Bash's /c/, or under Git Bash's /tmp/claude/, the same folder. A .., a $, a ~ or a wildcard could reach past it, and
-# so could a brace, which the shell turns into words this check never read, .. among them.
-in_scratchpad() {
-    local p="${1//\\//}"
-    p="${p,,}"
-    case "$p" in *..* | *'$'* | *'~'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 1 ;; esac
-    [[ "$p" =~ ^(/[a-z]|[a-z]:)/users/[^/]+/appdata/local/temp/claude/[^/]+ ]] || [[ "$p" =~ ^/tmp/claude/[^/]+ ]]
-}
-
-# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, and no slash at the end. Two
-# slashes in a row stay, so a UNC path, \\host\share, never matches a folder on a drive.
-git_bash_path() {
-    local p="${1//\\//}"
-    if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
-    while [ ${#p} -gt 1 ] && [ "${p: -1}" = / ]; do p="${p%/}"; done
-    path="${p,,}"
-}
-
-# A part of a path made only of dots and spaces, such as . or .., or .. with a space after it, which Windows trims, so
-# a word check can't tell where it leads.
-dot_part='/[. ]*\.[. ]*/'
 
 # git's -C, at most once, and only into the project, a folder inside it, or the planning clone beside it. A path with
 # a ~, a $, a wildcard or a part of dots could lead past them, so it is refused before it is compared, and with no
@@ -290,7 +398,7 @@ check_ls_remote() {
 
 check_curl() {
     # Only a plain download: these options and nothing else, each address an http or https one, and a file written
-    # only into the scratchpad. Any other option, such as --json, --libcurl or --write-out, is refused.
+    # only into the agent's own folder. Any other option, such as --json, --libcurl or --write-out, is refused.
     local -a a=("$@")
     local k x
     for ((k = 0; k < ${#a[@]}; k++)); do
@@ -302,7 +410,7 @@ check_curl() {
             -A | --user-agent) k=$((k + 1)) ;;
             -o | --output)
                 k=$((k + 1))
-                [ "${a[k]:-}" = "-" ] || in_scratchpad "${a[k]:-}" || refuse "curl writing outside the scratchpad" ;;
+                [ "${a[k]:-}" = "-" ] || in_own_folder "${a[k]:-}" || refuse "curl writing outside your own folder" ;;
             -[sSLfI]*) [[ "$x" =~ ^-[sSLfI]+$ ]] || refuse "curl's option $x" ;;
             -*) refuse "curl's option $x" ;;
             *) [[ "$x" =~ ^https?:// ]] || refuse "curl given $x, which isn't an http or https address" ;;
@@ -416,9 +524,9 @@ is_cad_reviewer() {
 }
 
 check_openscad() {
-    # Every output named with -o, into the scratchpad or as -, which its --help gives for stdout; with none it opens its
-    # window instead. Only these options, each written as its --help writes it: -m runs a program, -d, -s and -x write
-    # a file, and --animate writes its frames, so they are refused with every other option.
+    # Every output named with -o, into the agent's own folder or as -, which its --help gives for stdout; with none it
+    # opens its window instead. Only these options, each written as its --help writes it: -m runs a program, -d, -s and
+    # -x write a file, and --animate writes its frames, so they are refused with every other option.
     local -a a=("$@")
     local k x outputs=0
     for ((k = 0; k < ${#a[@]}; k++)); do
@@ -429,7 +537,7 @@ check_openscad() {
                 k=$((k + 1))
                 outputs=$((outputs + 1))
                 [[ "${a[k]:-}" != -?* ]] || refuse "openscad $x given ${a[k]}"
-                [ "${a[k]:-}" = "-" ] || in_scratchpad "${a[k]:-}" || refuse "openscad writing outside the scratchpad" ;;
+                [ "${a[k]:-}" = "-" ] || in_own_folder "${a[k]:-}" || refuse "openscad writing outside your own folder" ;;
             -D | --D | -p | --p | -P | --P | --export-format | --camera | --imgsize | --view | --projection | --csglimit | \
                 --colorscheme | --check-parameters | --check-parameter-ranges)
                 k=$((k + 1))
@@ -437,13 +545,13 @@ check_openscad() {
             -*) refuse "openscad's option $x" ;;
         esac
     done
-    [ $outputs -gt 0 ] || refuse "openscad without its output named as - or a file in the scratchpad"
+    [ $outputs -gt 0 ] || refuse "openscad without its output named as - or a file in your own folder"
 }
 
 check_kicad() {
     # Only sch erc and the sch export formats its --help lists, every output named by -o or --output as a path in the
-    # scratchpad: with none the report lands in the folder the command runs from, and its - is a file of that name
-    # there, not stdout. Every other word, the schematic it reads, is a path in the scratchpad too, since kicad-cli
+    # agent's own folder: with none the report lands in the folder the command runs from, and its - is a file of that
+    # name there, not stdout. Every other word, the schematic it reads, is a path in that folder too, since kicad-cli
     # writes the project's .kicad_prl beside it. Only these options, each a word of its own as its --help writes it.
     local -a a=("$@")
     local k=2 x outputs=0
@@ -465,7 +573,7 @@ check_kicad() {
                 k=$((k + 1))
                 outputs=$((outputs + 1))
                 [[ "${a[k]:-}" != -?* ]] || refuse "kicad-cli $x given ${a[k]}"
-                in_scratchpad "${a[k]:-}" || refuse "kicad-cli writing outside the scratchpad" ;;
+                in_own_folder "${a[k]:-}" || refuse "kicad-cli writing outside your own folder" ;;
             -D | --define-var | --format | --units | --drawing-sheet | --variant | -t | --theme | --default-font | --pages | \
                 -p | --pen-size | -r | --origin | --preset | --format-preset | --fields | --labels | --group-by | \
                 --sort-field | --sort-asc | --filter | --field-delimiter | --string-delimiter | --ref-delimiter | \
@@ -473,10 +581,10 @@ check_kicad() {
                 k=$((k + 1))
                 [[ "${a[k]:-}" != -?* ]] || refuse "kicad-cli $x given ${a[k]}" ;;
             -*) refuse "kicad-cli's option $x" ;;
-            *) in_scratchpad "$x" || refuse "kicad-cli reading a schematic outside the scratchpad" ;;
+            *) in_own_folder "$x" || refuse "kicad-cli reading a schematic outside your own folder" ;;
         esac
     done
-    [ $outputs -gt 0 ] || refuse "kicad-cli without its output named as a file in the scratchpad"
+    [ $outputs -gt 0 ] || refuse "kicad-cli without its output named as a file in your own folder"
 }
 
 check_segment() {
@@ -550,7 +658,8 @@ version" "${a[@]}"
             check_git "${a[@]}" ;;
         curl) check_curl "${a[@]}" ;;
         pdftotext)
-            # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or the scratchpad.
+            # Given only the PDF, pdftotext writes its text beside it, so the output is always named: - or a file in the
+            # agent's own folder.
             # A brace that turns into no word at all would move which word is the output, so no word may hold one, nor
             # a wildcard.
             for x in "${a[@]}"; do
@@ -567,14 +676,14 @@ version" "${a[@]}"
                     *) files+=("${a[k]}") ;;
                 esac
             done
-            [ ${#files[@]} -eq 2 ] || refuse "pdftotext without its output named as - or a file in the scratchpad"
-            [ "${files[1]}" = "-" ] || in_scratchpad "${files[1]}" || refuse "pdftotext writing outside the scratchpad" ;;
+            [ ${#files[@]} -eq 2 ] || refuse "pdftotext without its output named as - or a file in your own folder"
+            [ "${files[1]}" = "-" ] || in_own_folder "${files[1]}" || refuse "pdftotext writing outside your own folder" ;;
         mkdir | rm)
             for x in "${a[@]}"; do
                 case "$x" in -p | -r | -f | -rf | -fr | -R) ;; -*) refuse "$p $x" ;; esac
             done
             [ ${#files[@]} -gt 0 ] || refuse "$p with nothing named"
-            for x in "${files[@]}"; do in_scratchpad "$x" || refuse "$p outside the scratchpad"; done ;;
+            for x in "${files[@]}"; do in_own_folder "$x" || refuse "$p outside your own folder"; done ;;
         openscad)
             is_cad_reviewer || refuse "the program $p"
             check_openscad "${a[@]}" ;;
@@ -605,7 +714,7 @@ for ((t = 0; t < ${#tokens[@]}; t++)); do
         *)
             if [[ "$tok" == *'>'* ]]; then
                 target="${tokens[t+1]:-}"
-                if [[ "$tok" == *'&' && "$target" =~ ^[0-9-]$ ]] || [ "$target" = "/dev/null" ] || in_scratchpad "$target"; then
+                if [[ "$tok" == *'&' && "$target" =~ ^[0-9-]$ ]] || [ "$target" = "/dev/null" ] || in_own_folder "$target"; then
                     :
                 else
                     refuse "a redirection to ${target:-nothing}"

@@ -11,7 +11,11 @@
 # although hardware/eye/ is the mechanical engineer's. A * stands for one device's folder in hardware/, any but
 # scripts, print and pictures. An entry with no agent, such as hardware/scripts/, is written by nobody, and a path in
 # no entry is refused for every agent. An agent not in writers writes nothing at all. Outside the repository, every
-# agent in writers writes only in the session's scratchpad: a reviewer its review file, a builder a throwaway file.
+# agent in writers writes only strictly below its own folder of the session's scratchpad, <scratchpad>/agents/<agent>/:
+# a reviewer its review file, a builder a throwaway file. The scratchpad is the one Claude Code names in scratchpad_dir,
+# a field of the call's own object read as JSON, so a field inside tool_input or a file's own text can't name another.
+# It counts only given once, as a string, written with a drive letter, ending in scratchpad, with no ~, $, wildcard,
+# brace or part of dots; with none named that way, nothing outside the repository can be written.
 #
 # A path is placed by its letters, in lower case, as Windows reads them: forward or back slashes and a drive letter;
 # Git Bash's /c/ and /tmp/ are refused, as names Claude Code's tools may resolve another way. A path that could name
@@ -156,12 +160,100 @@ spell() {
 spell "$CLAUDE_PROJECT_DIR"
 project="${spelled%/}"
 
-# Whether a path outside the repository is in a session's scratchpad: under one user's AppData/Local/Temp/claude/,
-# the user one path part, as the read-only guard reads it, less its /tmp/claude, which a path with a drive letter
-# never spells. The path is already spelled, and its parts already checked for ., .. and wildcards.
-in_scratchpad() {
-    [[ "$1" =~ ^/[a-z]/users/[^/]+/appdata/local/temp/claude/[^/]+ ]]
+# Claude Code's scratchpad_dir, into named, decoded, or left empty unless it is a field of the call's own object, given
+# once, as a string whose only escapes are \\ and \". The input is walked a token at a time, as
+# agent-model-by-difficulty.sh walks it, so a field inside tool_input, or a file's own text, can't pose as it. Inside a
+# string \\ and \" are set aside first as bytes JSON never carries raw, so every quote left opens or closes a string.
+read_scratchpad_dir() {
+    local bs=$'\x01' q=$'\x02' rest stack="" expect=value key="" c s body lit count=0 kind="" value=""
+    named=""
+    [[ "$raw" != *"$bs"* && "$raw" != *"$q"* ]] || return 0
+    rest="${raw//\\\\/$bs}"
+    rest="${rest//\\\"/$q}"
+    while [ -n "$rest" ]; do
+        c="${rest:0:1}"
+        case "$c" in
+            ' ' | $'\t' | $'\n' | $'\r') rest="${rest:1}" ;;
+            '{' | '[')
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                [ -n "$stack" ] || [ "$c" = '{' ] || return 0
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                stack+="$c"
+                if [ "$c" = '{' ]; then expect=key_or_end; else expect=value_or_end; fi
+                rest="${rest:1}" ;;
+            '}' | ']')
+                case "$c${stack: -1}$expect" in
+                    '}{key_or_end' | '}{comma_or_end' | '][value_or_end' | '][comma_or_end') ;;
+                    *) return 0 ;;
+                esac
+                stack="${stack%?}"
+                expect=comma_or_end
+                rest="${rest:1}" ;;
+            ',')
+                [ "$expect" = comma_or_end ] && [ -n "$stack" ] || return 0
+                if [ "${stack: -1}" = '{' ]; then expect=key; else expect=value; fi
+                rest="${rest:1}" ;;
+            ':')
+                [ "$expect" = colon ] || return 0
+                expect=value
+                rest="${rest:1}" ;;
+            '"')
+                s="${rest:1}"
+                [[ "$s" == *'"'* ]] || return 0
+                body="${s%%\"*}"
+                rest="${s:${#body}+1}"
+                case "$expect" in
+                    key | key_or_end)
+                        # A field of the call's own spelt in an escape could hide a second scratchpad_dir.
+                        if [ "$stack" = '{' ] && [[ "$body" == *'\'* || "$body" == *"$bs"* || "$body" == *"$q"* ]]; then
+                            return 0
+                        fi
+                        key="$body"
+                        expect=colon ;;
+                    value | value_or_end)
+                        if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then
+                            count=$((count + 1)); kind=string; value="$body"
+                        fi
+                        expect=comma_or_end ;;
+                    *) return 0 ;;
+                esac ;;
+            *)
+                # true, false, null or a number.
+                lit="${rest%%[!A-Za-z0-9.+-]*}"
+                [[ "$lit" =~ ^(true|false|null|-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?)$ ]] || return 0
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                expect=comma_or_end
+                rest="${rest:${#lit}}" ;;
+        esac
+    done
+    [ -z "$stack" ] && [ "$expect" = comma_or_end ] && [ "$count" -eq 1 ] && [ "$kind" = string ] || return 0
+    [[ "$value" != *'\'* && "$value" != *"$q"* ]] || return 0
+    named="${value//$bs/\\}"
 }
+
+# The agent's own folder of the scratchpad named, into own, spelled as this check compares a path, and into own_shown,
+# as Claude Code wrote it with forward slashes; both stay empty unless the scratchpad is written with a drive letter,
+# ends in scratchpad and holds no ~, $, wildcard, brace or part of dots or spaces, such as . or .., that a word check
+# can't follow.
+place_own_folder() {
+    local p="${named//\\//}" last
+    own=""
+    own_shown=""
+    [[ "$p" =~ ^[A-Za-z]:/ ]] || return 0
+    case "$p" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 0 ;; esac
+    [[ ! "/$p/" =~ /[.\ ]*\.[.\ ]*/ ]] || return 0
+    while [ "${p: -1}" = / ]; do p="${p%/}"; done
+    last="${p##*/}"
+    [ "${last,,}" = scratchpad ] || return 0
+    spell "$p"
+    own="$spelled/agents/$agent"
+    own_shown="$p/agents/$agent/"
+}
+
+# Whether a path outside the repository, already spelled and its parts checked, is strictly below the agent's own
+# folder of the scratchpad, so the folder itself, the scratchpad and its agents folder are not.
+in_own_folder() { [ -n "$own" ] && [[ "$1" == "$own"/?* ]]; }
 
 # Who writes rel, a path inside the repository: the agents of the longest entry that holds it, into owners, empty
 # when nobody does or no entry holds it.
@@ -216,7 +308,10 @@ judge() {
         esac
     done
     if [ "${p#"$project/"}" = "$p" ]; then
-        in_scratchpad "$p" || refuse "'$given' is outside the repository and the session's scratchpad"
+        [ -n "$own" ] ||
+            refuse "Claude Code named no scratchpad (scratchpad_dir), so nothing outside the repository can be written"
+        in_own_folder "$p" ||
+            refuse "'$given' is outside the repository and your folder in the session's scratchpad, $own_shown"
         return 0
     fi
     rel="${p#"$project/"}"
@@ -225,6 +320,10 @@ judge() {
     [[ " $owners " != *" $agent "* ]] || return 0
     refuse "$rel is written by the ${owners// / or the }"
 }
+
+# The agent's own folder of the session's scratchpad, read once.
+read_scratchpad_dir
+place_own_folder
 
 # A rootFolder, when a Rider tool gives one, must be Nagwag's.
 if [[ "$raw" =~ \"rootFolder\"[[:space:]]*: ]] && [ "$tool" != "${tool#mcp__rider__}" ]; then

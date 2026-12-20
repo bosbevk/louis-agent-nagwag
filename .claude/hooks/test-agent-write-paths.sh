@@ -11,10 +11,11 @@ wrong=0
 total=0
 
 # The project folder as the hook's environment names it, the same folder as a path in a call spells it, and the
-# session's scratchpad.
+# session's scratchpad, as a path spells it and as Claude Code names it at the top of every call, scratchpad_dir.
 export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 repo='C:/Users/louis/RiderProjects/louis-agent-nagwag'
 scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
+scratch_json='C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad'
 
 # The agents: the four builders, the two reviewers that write a review file, and agents with no row in the table,
 # the retired implementer among them.
@@ -30,13 +31,15 @@ escape() {
     printf '%s' "$s"
 }
 
-# The hook's input: the tool, the tool's input as JSON, and the agent's fields, agent_type only when it has one.
+# The hook's input: the tool, the tool's input as JSON, and the agent's fields, agent_type only when it has one, then
+# the session's scratchpad, unless a case gives other fields, as top=... json.
 json() {
     local tool="$1" input="$2" who="$3" agent=',"agent_id":"a1"'
     [ "$who" = untyped ] || agent+=",\"agent_type\":\"$who\""
-    printf '{"session_id":"t","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":%s%s}' \
-        "$(escape "$repo")" "$tool" "$input" "$agent"
+    printf '{"session_id":"t","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":%s%s%s}' \
+        "$(escape "$repo")" "$tool" "$input" "$agent" "$top"
 }
+top=",\"scratchpad_dir\":\"$scratch_json\""
 file_input() { printf '{"file_path":"%s","content":"x"}' "$(escape "$1")"; }
 
 # Judges one input: its exit code, and for a refusal the words that name the agent and the reason.
@@ -55,8 +58,10 @@ judge() {
 # A refusal's reason.
 written_by() { printf 'is written by the %s' "$1"; }
 nobody="is in no folder any agent may write"
-outside="is outside the repository and the session's scratchpad"
+outside="is outside the repository and your folder in the session's scratchpad"
 outside_scratch="$outside"
+own_named() { printf "is outside the repository and your folder in the session's scratchpad, %s/agents/%s/" "$scratch" "$1"; }
+none="Claude Code named no scratchpad (scratchpad_dir), so nothing outside the repository can be written"
 unplaced="a path this check can't place"
 unread="names no path this check can read"
 no_row="it has no folder of its own"
@@ -196,24 +201,42 @@ write software-engineer 2 "$unplaced" "\\\\?\\C:\\Users\\louis\\RiderProjects\\l
 write software-engineer 2 "$unplaced" "//server/share/louis-agent-nagwag/src/A.cs"
 write software-engineer 2 "$unplaced" ""
 
-# Outside the repository, every agent with a row writes only in the session's scratchpad: a builder a throwaway file,
-# a reviewer its review file. Anywhere else is refused, the folder of another repository whose name starts the same
-# too, and so is a path that spells the scratchpad's folders anywhere but under one user's folder; Git Bash's /tmp/
-# can't be placed.
+# Outside the repository, every agent with a row writes only strictly below its own folder of the session's
+# scratchpad, <scratchpad>/agents/<agent>/, named by Claude Code's scratchpad_dir: a builder a throwaway file, a
+# reviewer its review file. Anywhere else is refused: the scratchpad's other files and folders, another writer's
+# folder, a folder whose name only starts the same, another session's, Claude Code's own task files, the folder of
+# another repository whose name starts the same, and a path that spells the scratchpad's folders anywhere but there;
+# Git Bash's /tmp/ can't be placed.
+for who in $builders $reviewers; do
+    own="$scratch/agents/$who"
+    write "$who" 0 "" "$own/notes.md"
+    edit "$who" 0 "" "$own/notes.md"
+    write "$who" 0 "" "$own/sub/x.md"
+    write "$who" 0 "" "C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad\\agents\\$who\\notes.md"
+    write "$who" 0 "" "C:/USERS/LOUIS/APPDATA/LOCAL/TEMP/CLAUDE/S/1/SCRATCHPAD/AGENTS/${who^^}/notes.md"
+    write "$who" 2 "$(own_named "$who")" "$scratch/notes.md"
+    write "$who" 2 "$outside" "$scratch/planning-wt/.git"
+    write "$who" 2 "$outside" "$scratch/NCL6-pr-body.md"
+    write "$who" 2 "$outside" "$scratch/agents"
+    write "$who" 2 "$outside" "$own"
+    write "$who" 2 "$outside" "${own}2/x.md"
+    write "$who" 2 "$outside" "C:/Users/louis/AppData/Local/Temp/claude/s/2/scratchpad/agents/$who/x.md"
+    write "$who" 2 "$outside" "C:/Users/louis/AppData/Local/Temp/claude/c98046195f2f0648/x/tasks/a.output"
+    write "$who" 2 "$unplaced" "/tmp/claude/s/1/scratchpad/agents/$who/x.md"
+    write "$who" 2 "$unplaced" "$own/../code-reviewer/x.md"
+    for other in $builders $reviewers; do
+        [ "$other" = "$who" ] || write "$who" 2 "$outside" "$scratch/agents/$other/x.md"
+    done
+done
 for who in $builders; do
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/src/A.cs"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent-nagwag2/src/A.cs"
-    write "$who" 0 "" "$scratch/notes.md"
-    edit "$who" 0 "" "$scratch/notes.md"
     write "$who" 2 "$outside" "C:/Users/louis/Desktop/x.md"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
-    write "$who" 0 "" "$scratch/sub/dir/x.md"
 done
 for who in $reviewers; do
-    write "$who" 0 "" "$scratch/review.md"
-    write "$who" 0 "" "C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad\\review.md"
-    write "$who" 2 "$unplaced" "/tmp/claude/s/1/scratchpad/review.md"
-    edit "$who" 0 "" "$scratch/review.md"
+    write "$who" 0 "" "$scratch/agents/$who/review.md"
+    edit "$who" 0 "" "$scratch/agents/$who/review.md"
     write "$who" 2 "$nobody" "$repo/ncl6-probe.tmp"
     write "$who" 2 "$nobody" "$repo/appdata/local/temp/claude/review.md"
     write "$who" 2 "$(written_by software-engineer)" "$repo/src/A.cs"
@@ -221,13 +244,51 @@ for who in $reviewers; do
     write "$who" 2 "$outside_scratch" "C:/Users/louis/Desktop/review.md"
     write "$who" 2 "$outside_scratch" "C:/Users/louis/RiderProjects/louis-agent/review.md"
     write "$who" 2 "$unplaced" "$scratch/../../../../../../../RiderProjects/x.md"
-    write "$who" 2 "$unplaced" "C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/scratchpad/review.md"
+    write "$who" 2 "$unplaced" "C:/Users/LOUIS~1/AppData/Local/Temp/claude/s/1/scratchpad/agents/$who/review.md"
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
-    write "$who" 0 "" "$scratch/sub/dir/x.md"
+    write "$who" 0 "" "$scratch/agents/$who/sub/dir/x.md"
 done
 for who in general-purpose investigator implementer; do
     write "$who" 2 "$no_row" "$scratch/notes.md"
+    write "$who" 2 "$no_row" "$scratch/agents/$who/notes.md"
 done
+
+# The scratchpad is read only from Claude Code's scratchpad_dir, a field of the call's own object given once, as a
+# string with no escape but \\ and \", written with a drive letter, ending in scratchpad, with no ~, $, wildcard, brace
+# or part of dots. Anything else names no scratchpad, so every write outside the repository is refused, while the
+# repository's own paths are judged as before. A field inside tool_input, or a file's own text, can't name one.
+for given in \
+    '' \
+    ",\"scratchpad_dir\":\"$scratch_json\",\"scratchpad_dir\":\"$scratch_json\"" \
+    ',"scratchpad_dir":"claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":""' \
+    ',"scratchpad_dir":"C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\2\\..\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\LOUIS~1\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpadx"' \
+    ',"scratchpad_dir":"C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\*\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\$USER\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":"C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\{1,2}\\scratchpad"' \
+    ',"scratchpad_dir":"//host/c/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad"' \
+    ',"scratchpad_dir":"/c/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad"' \
+    ',"scratchpad_dir":"C:\/Users\/louis\/AppData\/Local\/Temp\/claude\/s\/1\/scratchpad"' \
+    ',"scratchpad_dir":"\u0043:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"' \
+    ',"scratchpad_dir":7' \
+    ',"scratchpad_dir":null' \
+    ",\"scratchpad_dir\":[\"$scratch_json\"]" \
+    ",\"x\":{\"scratchpad_dir\":\"$scratch_json\"}"; do
+    for who in software-engineer code-reviewer; do
+        top="$given" write "$who" 2 "$none" "$scratch/agents/$who/notes.md"
+    done
+    top="$given" write software-engineer 0 "" "$repo/src/A.cs"
+    top="$given" write technical-writer 2 "$(written_by software-engineer)" "$repo/src/A.cs"
+done
+write software-engineer 0 "" "$scratch/agents/software-engineer/notes.md"
+top=",\"scratchpad_dir\":\"$scratch/\"" write software-engineer 0 "" "$scratch/agents/software-engineer/notes.md"
+top=",\"scratchpad_dir\":\"c:\\\\users\\\\louis\\\\appdata\\\\local\\\\temp\\\\claude\\\\s\\\\1\\\\scratchpad\"" \
+    write software-engineer 0 "" "$scratch/agents/software-engineer/notes.md"
+judge 2 "$none" "{\"agent_type\":\"software-engineer\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$scratch/agents/software-engineer/n.md\",\"scratchpad_dir\":\"$scratch_json\"}}" "only inside tool_input" software-engineer
+judge 2 "$none" "{\"agent_type\":\"software-engineer\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"C:/Users/louis/Desktop/scratchpad/agents/software-engineer/n.md\",\"content\":\"\\\"scratchpad_dir\\\":\\\"C:/Users/louis/Desktop/scratchpad\\\"\"}}" "a posing scratchpad_dir" software-engineer
+judge 2 "$(own_named software-engineer)" "{\"agent_type\":\"software-engineer\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"C:/Users/louis/Desktop/scratchpad/agents/software-engineer/n.md\",\"content\":\"\\\"scratchpad_dir\\\":\\\"C:/Users/louis/Desktop/scratchpad\\\"\"}$top}" "a posing scratchpad_dir beside the real one" software-engineer
 
 # Rider's four writing tools are judged like Write: reformat_file by each of its files, relative to Nagwag's root,
 # and the other three by their filePath, relative or whole. A rootFolder other than Nagwag's, or Nagwag's without its
@@ -320,7 +381,7 @@ fi
 broken="$(mktemp)"
 trap 'rm -f "$broken"' EXIT
 printf 'enable -n return\n' > "$broken"
-for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/review.md"; do
+for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/agents/code-reviewer/review.md"; do
     who="${case%% *}"
     file="${case#* }"
     [[ "$file" == C:/* ]] || file="$repo/$file"

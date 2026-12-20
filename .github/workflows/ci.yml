@@ -43,9 +43,9 @@ jobs:
           done
           exit "$failed"
 
-      # The read-only guard, by its cases: the commands it must let the agents it judges run, the ones it must refuse,
-      # and every other caller's it passes. It needs only bash, so it runs before the build and fails by name if the
-      # boundary weakens.
+      # The read-only guard, by its cases: the commands it must let the agents it judges run, each writing only into
+      # its own folder of the session's scratchpad, the ones it must refuse, and every other caller's it passes. It needs
+      # only bash, so it runs before the build and fails by name if the boundary weakens.
       - name: Read-only guard cases
         run: bash .claude/hooks/test-read-only-agents.sh
 
@@ -61,8 +61,8 @@ jobs:
         run: bash .claude/hooks/test-agent-git-read-only.sh
 
       # The path guard, by its cases: each builder's writes allowed inside its own folders and refused outside them, the
-      # longest folder deciding who writes a path, the code and boundary reviewers held to the session's scratchpad,
-      # Rider's four writing tools judged like Write, and the main session's calls passed.
+      # longest folder deciding who writes a path, each writer held outside the repository to its own folder of the
+      # session's scratchpad, Rider's four writing tools judged like Write, and the main session's calls passed.
       - name: Path guard cases
         run: bash .claude/hooks/test-agent-write-paths.sh
 
