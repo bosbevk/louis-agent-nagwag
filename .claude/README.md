@@ -14,10 +14,17 @@ needed, and the ones that must never be missed are loaded always.
 | Always | `docs/CLAUDE.md`, which the root `CLAUDE.md` imports | Every session, whole |
 | With a kind of file | `rules/`: `repo-map.md` and `design-rules.md`, which have no `paths` header and so load in every session, and `csharp.md`, `csharp-summaries.md`, `csharp-locks.md` and `csharp-names.md`, which load when a `.cs` file is read or edited. `tests.md` loads with a file under `tests/`. `docs.md` loads with any `.md` file. `prompts.md` loads with a prompt under an `agents/` folder or a `SKILL.md`, both under `src/` (never Claude Code's own agents and skills in `.claude/`), or a `…ToolMessage.cs`. `hosts.md` loads with any file in the five programs' folders | When a matching file is read or edited; a rule with no `paths` header, at the start of every session |
 | For a job | `skills/{name}/SKILL.md` | Its description is always in view. Its body loads when Claude judges the job matches, or when someone types `/name` |
-| For a reviewer | `agents/code-reviewer.md` and `agents/boundary-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads its review skill whole, and may use only Read, Grep, Glob, Bash, Write, WebFetch, WebSearch and Rider's eight read tools (`get_file_problems`, `lint_files`, `search_symbol`, `get_symbol_info`, `search_text`, `search_regex`, `findTests`, `get_project_problems`): no agent of its own, no other MCP tool and no edit tool | When a thread starts the agent for a review, in two turns: a check-in that uses no tool, whose model and effort Louis reads in `/tasks`, then on Opus 5.5 at high the review, sent to the same agent (`skills/review-the-code/check-in.md`); its skill is its procedure, and it reviews directly |
+| For a code or boundary review | `agents/code-reviewer.md` and `agents/boundary-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads its review skill whole, and may use only Read, Grep, Glob, Bash, Write, WebFetch, WebSearch and Rider's eight read tools (`get_file_problems`, `lint_files`, `search_symbol`, `get_symbol_info`, `search_text`, `search_regex`, `findTests`, `get_project_problems`): no agent of its own, no other MCP tool and no edit tool | When a thread starts the agent for a review, in two turns: a check-in that uses no tool, whose model and effort Louis reads in `/tasks`, then on Opus 5.5 at high the review, sent to the same agent (`skills/review-the-code/check-in.md`); its skill is its procedure, and it reviews directly |
 | For a plan's review | `agents/plan-reviewer.md`, a subagent that pins Opus 5.5 at high, preloads `review-a-plan` whole, runs in a temporary Git worktree of its own, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with `disallowedTools` taking Write and Edit away. It checks out the code commit and reads the GitHub plan supplied in its brief, writes no file, and replies with the review file's text, which the session that started it saves in its scratchpad. Rider's tools answer for the main checkout, not its worktree | When a thread has saved a plan in GitHub Issues, as `review-a-plan`'s third stop says; its skill is its procedure, and it reviews directly |
 | For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, which holds when a session passes no model (a session passes Sonnet medium only for a finding about wording, naming or a doc's claim, as `docs/CLAUDE.md` rule 10 says), preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the current branch edits. A `PreToolUse` hook in `settings.json`, `hooks/read-only-agents.sh`, which acts only on the calls of the agents it lists, the investigator among them, holds it to reading there: every Bash command it gives is judged before it runs, and one that could write outside its scratchpad, change git's state or GitHub, or run code is refused. It spends no money, and a probe that runs code is named in its report for the session to run | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
-| For a step's code | `agents/implementer.md`, a subagent that preloads `do-a-step` whole and names no model or effort of its own: the session that starts it passes both for every step, picked by the step's difficulty as `docs/CLAUDE.md` says, and the agent hands back unbuilt a brief that doesn't say them, since it would otherwise run on the session's own model. It may read, write and edit files, run Bash and PowerShell, read the web, and use Rider's eight read tools with its formatter, rename, safe delete, namespace move and build. It runs in the main checkout, for the same reason the investigator does, while that session waits; it is told never to commit, stage, switch or push, and a `PreToolUse` hook, `hooks/implementer-git-read-only.sh`, refuses any git command of its own that would change git's state; it is told to spend no money, to buy nothing, to touch no real device, to spawn no agent, and to stop and hand back a choice the plan doesn't settle | When a session hands it one step; its skill is its procedure, and its reply lists the files changed, the test failing and then passing, and what it stopped on, for the session to check before the step is shown |
+| For a step's code | `agents/implementer.md`, a subagent that preloads `do-a-step` whole and names no model or effort of its own: the session that starts it passes both for every step, picked by the step's difficulty as `docs/CLAUDE.md` says, and the agent hands back unbuilt a brief that doesn't say them, since it would otherwise run on the session's own model. It may read, write and edit files, run Bash and PowerShell, read the web, and use Rider's eight read tools with its formatter, rename, safe delete, namespace move and build. It runs in the main checkout, for the same reason the investigator does, while that session waits; it is told never to commit, stage, switch or push, and a `PreToolUse` hook, `hooks/agent-git-read-only.sh`, refuses any git command of its own that would change git's state; it is told to spend no money, to buy nothing, to touch no real device, to spawn no agent, and to stop and hand back a choice the plan doesn't settle. It stays until step 17 of NCL6 deletes it | When a session hands it one step; its skill is its procedure, and its reply lists the files changed, the test failing and then passing, and what it stopped on, for the session to check before the step is shown |
+| For a craft's files | `agents/software-engineer.md`, `agents/technical-writer.md`, `agents/mechanical-engineer.md` and `agents/electronics-engineer.md`, the four builders. Each preloads the skills of its craft and names no model and no effort: the session that starts it passes Opus with high effort or Sonnet with medium, and the model hook refuses any other start. Each may read, write and edit files, run Bash and read the web, and the software engineer also has PowerShell and Rider's tools. `hooks/agent-write-paths.sh` holds each to the files of its own craft, and `hooks/agent-git-read-only.sh` holds its git to reading. Each hands its change back uncommitted | When a session hands one the work of its craft; its report names the files changed, the sources it checked and what blocked it, and ends with what it found lacking |
+| For a craft's review | `agents/mechanical-reviewer.md` and `agents/electronics-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads the skills of its review, and may use only Read, Grep, Glob, Bash, WebFetch and WebSearch, with Write and Edit taken away. Its Bash runs under the read-only guard, which lets these two alone also run `openscad` and `kicad-cli sch`, every output into the scratchpad. It reviews in the main checkout what the mechanical or electronics engineer handed back | When a session hands over a part, an enclosure or a circuit another agent drafted; never work the same agent built |
+| For a read-only specialist | `agents/product-manager.md`, `agents/systems-architect.md`, `agents/software-architect.md`, `agents/ai-engineer.md`, `agents/test-engineer.md`, `agents/embedded-engineer.md` and `agents/field-engineer.md`. Each preloads its skills, names no model and no effort, and may use only Read, Grep, Glob, Bash, WebFetch and WebSearch. Its Bash runs under the read-only guard, which runs no code, and its git under the git guard | When a session hands one a brief for analysis, the part of a plan it drafts, or a finding in its domain |
+
+Every agent a session starts also loads `docs/CLAUDE.md` and the always-on rules: Claude Code's subagents page says a
+subagent loads the CLAUDE.md files its main conversation does, and none of Nagwag's agent files sets
+`omitClaudeMd`. Most of their files also say to read the guide and the scoped rules.
 
 Two rules follow from the first three rows.
 
@@ -96,27 +103,40 @@ session's own commands. Taking Write and Edit away from an agent doesn't stop a 
 agents work in the main checkout, so the hook holds them to reading, and each refusal names the agent it refused.
 
 It splits a command the way the shell does, quotes and all, and lets it run only when every part is a program on its
-read list, used to read: files, git's history, GitHub's pages, and `curl` or `pdftotext` writing only into the
+read list, used to read: files, git's reading commands, and `curl` or `pdftotext` writing only into the
 session's scratchpad. Anything else is refused with code 2, a failure of the hook itself too, since Claude Code lets a
 call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
 for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
 `test-read-only-agents.sh` holds its cases, the commands it must let run and the ones it must refuse, for each agent it
 judges.
 
-`implementer-git-read-only.sh` does the same job for the implementer, but for git alone. The implementer has to write
-files and run the tests, so most of what it does passes untouched, dotnet and all. What the hook stops is a git
-command that changes git's state: an add, a commit, a stash, a reset, a switch or a checkout, a restore, a clean, a
-merge, a pull or a push, a new worktree or a deleted branch. Only the session that started the implementer stages and
-commits, while that session waits on it in the same checkout. The hook finds git wherever it sits in a command: as
-`git`, `git.exe` or a quoted full path, on any line, after a `cd` or a `&&`, inside a `$( )` or a `bash -c`. It lets
-git run only for a subcommand on the read-only guard's read list, such as `status`, `diff`, `log` or `show`, plus
-`stash list`, `worktree list` and the reading forms of `branch`, `tag`, `remote` and `config`. After one of those
-four, every word is checked against its read forms, not only the first, so `git branch -v -D x` is refused although
-`-v` alone would list: `branch` may only list or show the current branch, with a name only as a pattern beside an
-option that lists, `tag` may only list, `remote` takes `-v` and nothing after it, and `config` may only get or list
-values, with no further option. Both hooks hold that same check, copied word for word rather than shared. A
-PowerShell command that names git is refused with a note to read git from Bash, where the hook can parse it. Like the
-investigator's, it ends with code 2 when it fails itself, and `test-implementer-git-read-only.sh` holds its cases. It stops an honest slip, not a command written to hide git.
+`agent-git-read-only.sh`, the git guard, does the same job for git, for every agent a session starts. It judges every
+subagent's command, whatever agent it names, and a call that carries an agent's id and no name, as a fork's might. The
+main session's call carries neither and passes at once, and `settings.json` denies `Agent(fork)` besides. A builder
+has to write files and run the tests, so most of what it does passes untouched, `dotnet` and all. What the guard stops
+is git changing git's state, and `gh`, which reaches GitHub with Louis's whole token and which it refuses in every
+form. A command that spells git passes only as one plain git call of its own: the whole command is git, with nothing
+in front of it but `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` set to a plain value, and no `;`, `&&`, `|`, redirection,
+`$( )` or wrapper such as `env` or `bash -c`. Its subcommand must be one on the read-only guard's read list, such as
+`status`, `diff`, `log` or `show`, plus `stash list`, `worktree list` and the reading forms of `branch`, `tag`,
+`remote` and `config`. After `branch` or `tag` every word is checked against its listing forms, so
+`git branch -v -D x` is refused although `-v` alone would list. `remote` takes `-v` and nothing after it, `config` may
+only get or list values, and `ls-remote` is refused any option that names a program for it to run. Two exceptions
+join the reading forms: the code, boundary and plan reviewers may run exactly `git fetch origin main`, and the plan
+reviewer may also run exactly `git checkout --detach` and a commit, only inside its own worktree. A PowerShell command
+that names git is refused with a note to read git from Bash, where the guard can parse it. The guard ends with code 2
+when it fails itself, `test-agent-git-read-only.sh` holds its cases, and it stops an honest slip, not a command written
+to hide git. The read-only guard keeps its own copy of the read list, and the two are held identical.
+
+`agent-write-paths.sh`, the path guard, holds each builder to the files of its own craft. It runs before every call of
+Claude Code's Write and Edit tools and of Rider's four tools that write: `reformat_file`, `rename_refactoring`,
+`safe_delete` and `move_type_to_namespace`. A call with no agent's name, the main session's, passes at once. A table in
+the hook names each folder or file and who may write it, and the longest entry that holds a path decides, so
+`docs/projects/` is the software engineer's although `docs/` is the technical writer's. A path in no entry is refused
+for every agent, and `hardware/scripts/` and `hardware/print/` are written by nobody. Outside the repository an agent
+writes only in the session's scratchpad. The guard cannot see a write made through Bash or PowerShell, nor the other
+files that a rename or a move changes, so the session's diff check and the code review do. `test-agent-write-paths.sh`
+holds its cases.
 
 The hooks for Louis's commit rule are extra safeguards and not where that rule lives. No hook of either kind runs in a cloud thread, which a
 check on 5 December 2026 confirmed in a cloud session on Nagwag alone; that session's own instructions even asked

@@ -451,18 +451,18 @@ Two pieces were priced on 5 December, each part read on its own page at PiShop a
 
 This is about the Claude model that helps to plan, build and review Nagwag, and how hard it is asked to think, which Anthropic calls effort. It is not about the model Nagwag itself thinks with at night. That one is measured in part 3, the cheapest that passes the five nights.
 
-You picked every line of the first table on 5 December. Fable is out of Nagwag's table and so is Haiku, so three settings cover all the work. Anthropic's own advice points the same way: "Most workloads start with Claude Opus 5.5", and "Tuning effort is often a better lever than switching models". Medium is the effort Opus 5.5 runs at when nothing is set, and high is one level up.
+You picked every line of the first table on 5 December. Fable is out of Nagwag's table and so is Haiku, so three settings cover all the work. Anthropic's own advice points the same way: "Most workloads start with Claude Opus 5.5", and "Tuning effort is often a better lever than switching models". Medium is the effort Opus 5.5 runs at when nothing is set, and high is one level up. *Replaced: "three settings cover all the work" no longer holds, since only two pairs are used, Opus 5.5 at high and Sonnet 5.5 at medium (see Approved during the build).*
 
 | Kind of work | Model and effort | Why |
 | --- | --- | --- |
 | Planning a part, and reviewing that plan | Opus 5.5, high | A gap in a plan costs the most later, so the thinking is spent here |
-| An ordinary build step | Opus 5.5, medium | Your standing rule for building a plan |
+| An ordinary build step | Opus 5.5, medium | Your standing rule for building a plan. *Replaced: Opus 5.5 at medium is no longer a pair; an ordinary step takes Sonnet 5.5 at medium or Opus 5.5 at high by its difficulty (see Approved during the build).* |
 | A step that holds a safety rule | Opus 5.5, high | The armed state's file, a device's key, the event record, the relay's rules, and whatever else a part's plan marks |
 | A docs-only or mechanical step | Sonnet 5.5, medium | A rename, a move, a step that copies a pattern already in the repository, a doc brought in line with the code. Half the price of Opus per token |
 | The code review before a merge, and the boundary review beside it | Opus 5.5, high | Every step is read on this pair before it merges, the Sonnet steps too |
 | Bench work, printing, soldering and a household drill | By hand | No model |
 
-The second table says where each kind of work falls, part by part. Everything a row does not name is an ordinary step on Opus 5.5 at medium. The safety steps listed are the ones this plan can already see. Each part's own plan marks its steps one by one when it is written, and you approve that plan before a step is built. A boundary review runs when a change touches a tool, a key, a fetch, a process or an approval.
+The second table says where each kind of work falls, part by part. Everything a row does not name is an ordinary step on Opus 5.5 at medium. The safety steps listed are the ones this plan can already see. Each part's own plan marks its steps one by one when it is written, and you approve that plan before a step is built. A boundary review runs when a change touches a tool, a key, a fetch, a process or an approval. *Replaced: "an ordinary step on Opus 5.5 at medium" now reads as one of the two pairs by difficulty (see Approved during the build).*
 
 | # | Part | Steps that hold a safety rule, Opus 5.5 high | Docs-only or mechanical steps, Sonnet 5.5 medium | Boundary review | By hand |
 | --- | --- | --- | --- | --- | --- |
@@ -637,6 +637,7 @@ Each line names the part that settles it.
 - **5 December 2026, in your words: "we use .net 11", "use the same draw a aigfram tool", "and we could already make ADR decisions", "from planning".** Nagwag's code is on .NET 11. This plan's pictures are drawn from JSON by the framework's diagram tool, in `diagrams/` beside it. Twelve of the fourteen decision records in [docs/adr/](../adr/README.md) come from your picks, and not every pick has a record, and the design is laid out section by section in [docs/architecture/](../architecture/README.md). Where a record and this plan differ, say so, and the record is corrected.
 - **5 December 2026, on the card "Accept decision record 0014: only the siren's board switches the house siren?": "Accept it".** The agent only sends a verdict, and the siren's board alone switches the house siren. So the heart of the section *How the agent and the siren's board share one event* is no longer only the investigation's: it is yours. The other proposals in that section, such as the incident and the states' names, still wait under *Waiting for you*.
 - **5 December 2026, on decision record 0004, in your words: "Accept ADR 0004. The model requests; the device enforces."** A device enforces its own limits: the siren its longest time, the light its heat, the eye its travel.
+- **19 December 2026, in your words: "keep the two pairs, take Haiku out" (NCL6, choice 6).** Claude's work on Nagwag runs on two pairs only, Opus 5.5 at high and Sonnet 5.5 at medium, and the model hook refuses any other start of an agent it judges. So the three lines of *Which model does which work* marked replaced above, the "three settings" sentence, the ordinary-step row and the sentence after the second table, no longer hold as written. Each plan's own *Which model does which work* now says which pair each step takes.
 
 ## Sources
 
