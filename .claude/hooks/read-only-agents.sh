@@ -5,8 +5,11 @@
 # call carries its agent_type, and every other call passes at once. Claude Code resolves an agent's name without
 # regard to case, so the hook does too.
 #
-# These agents run in the main checkout, so they see the branch and a plan not yet committed. Taking their Write and
-# Edit tools away doesn't stop a shell command from writing there, so this hook judges every command before it runs.
+# These agents run in the main checkout, so they see the branch and a plan not yet committed. Five of them, the product
+# manager, both architects and the AI and test engineers, hold Write and Edit, which agent-write-paths.sh keeps to their
+# own folder of the scratchpad; this hook judges only Bash, and a Write or an Edit that ever reached it is refused by its
+# tool's name. Neither that nor taking the tools away stops a shell command from writing in the checkout, so this hook
+# judges every command before it runs.
 # A command passes only when each of its parts is a program on the read list below, used in a way that reads. The one
 # place they may write is strictly below their own folder of the session's scratchpad, <scratchpad>/agents/<agent>/,
 # for a page or a data sheet they download. The scratchpad is the one Claude Code names in scratchpad_dir, a field of

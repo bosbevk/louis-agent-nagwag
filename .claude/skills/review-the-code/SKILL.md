@@ -36,7 +36,8 @@ wrong, what is missing and what is good. Seven stops come first.
 
 1. **Check and say the pair** (stops 1 and 2).
 2. **Say what is reviewed**: the commit, the branch or the pull request, its base, and what is left out. Run
-   `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it.
+   `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it. When the brief says to read in place with no fetch, the
+   base is the commit's own parent, and the review says so ([review-file.md](review-file.md#when-the-brief-says-to-read-in-place-with-no-fetch)).
 3. **Read what the change answers to** in the Nagwag GitHub issue, its linked plan or fix evidence,
    Louis's picks in the thread and the commit messages.
 4. **Read the rules that apply, that day**: `.claude/rules/design-rules.md`, the rules file of each kind of file
@@ -135,13 +136,9 @@ says "the style guide is the absolute authority".
 
 ## The review file
 
-In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the repository.
-In Rider it goes where Louis says; ask him if he hasn't. As a subagent it writes it in `<scratchpad>/agents/code-reviewer/`, at the path the brief names. It talks, as every doc here does.
-
-Its first line is the model and the effort. Then one paragraph: what was reviewed, at which commit, against which
-base, and whether the work is this thread's own. Then *What it does* in a few plain lines, *Checked* with a line per
-record and rule (pass, finding or does not apply), *What was run* with the numbers, the *Findings* by rank, *Could
-not check*, *Louis's picks* with the date and his words, and last *Resolved*.
+It holds the model and the effort first, the base and the commit, the name of the agent that wrote it, *Checked*,
+*What was run*, the *Findings* by rank, *Could not check*, *Louis's picks* and last *Resolved*. Where it is saved,
+what each part says and how a review with no fetch is based are in [review-file.md](review-file.md).
 
 ## Checks before it is shown
 
@@ -159,10 +156,9 @@ built the work, with the review file. The reviewer commits none of them.
 
 ## Before a merge
 
-The review is of the last push, once. A second review of the fixes runs only on Louis's yes. A finding that blocks
-the merge is fixed and its check passes. A choice has his pick, built or put in the work log by his word. A nit is
-fixed, or he said to leave it. The review file ends with *Resolved*: a row per finding, with fixed and its commit,
-or left and his words. A finding with no row means no merge.
+The review is of the last push, once, and a second review runs only on Louis's yes. The review file ends with
+*Resolved*, a row per finding, and a finding with no row means no merge. A second review fills the first one's table,
+rows for another review's findings too ([review-file.md](review-file.md#before-a-merge)).
 
 ## An example
 

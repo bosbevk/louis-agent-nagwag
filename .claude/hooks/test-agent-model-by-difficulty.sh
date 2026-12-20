@@ -10,6 +10,20 @@ hook="$(cd "$(dirname "$0")" && pwd)/agent-model-by-difficulty.sh"
 wrong=0
 total=0
 
+# The suite's own errors go to a file and are shown on the stderr they were taken from, kept as stream 3, once, when
+# the suite ends, at its last line or part-way. bash only reports a command it can't find, such as a helper called
+# before it is defined, and runs on, so the case it was given never runs and is never counted; a "command not found"
+# among them fails the suite.
+errors="$(mktemp)"
+
+# Shows the suite's errors not yet shown on the saved stderr, then removes their file.
+show_errors() {
+    cat "$errors" >&3 2>/dev/null
+    rm -f "$errors"
+}
+trap 'show_errors' EXIT
+exec 3>&2 2>"$errors"
+
 pairs_words='Give it no model and no effort, for its own Opus 5.5 at high, or model "sonnet" with effort "medium".'
 owner_pairs_words='Give it model "opus" with effort "high", or model "sonnet" with effort "medium", since its own file pins neither.'
 reviewer_pairs_words='Give it no model and no effort, for its own Opus 5.5 at high.'
@@ -242,7 +256,7 @@ raw 0 'not a start at all'
 # fails: without the trap reaching in, the function ran on past it and passed the start, or refused it in words of its
 # own. A start of an agent it doesn't judge still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken"' EXIT
+trap 'show_errors; rm -f "$broken"' EXIT
 printf 'enable -n return\n' > "$broken"
 export BASH_ENV="$broken"
 reviewer 2 code-reviewer - - 'and this check failed to run'
@@ -255,5 +269,14 @@ reviewer 0 code-reviewer - -
 owner 0 product-manager opus high
 expect 0 investigator - -
 
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it. The file is emptied
+# after, so the exit shows nothing twice.
+exec 2>&3
+cat "$errors" >&2
+if grep -q 'command not found' "$errors"; then
+    echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
+    wrong=$((wrong + 1))
+fi
+: > "$errors"
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

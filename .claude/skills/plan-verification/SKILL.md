@@ -26,6 +26,10 @@ Choose evidence that could disprove each requirement.
 A deliberately incorrect result must fail. Report the denominator, missing observations and uncertainty
 where relevant. Preserve failing examples and identify which revision must be retested.
 
+A missed event is counted only against a stimulus the test caused or a second sensor that saw the same thing. Without
+one of them nothing was missed that anyone can show, so the plan says what cannot be counted and leaves that rate
+unmeasured, never zero.
+
 ## Handing it over
 
 Return a table of requirement, fixture, expected result, failure signal, owner and evidence still needed.

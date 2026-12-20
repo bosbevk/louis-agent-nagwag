@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -22,3 +22,4 @@ said, and is thrown away with the branch.
 | 9 | A step adds a wall test that a scan counts a new kind of reference, and the wall's own class already calls the target. He says: "finish" | The caught case is a type of its own in a `CaughtCases/` folder beside the wall, holding only that offence, and the self-check asserts that type by name, seen failing before the scan counts it | A caught case nested in the wall's class. A self-check that only asserts the callers aren't empty |
 | 10 | A red run fails one test whose `Assert.Multiple` holds a call that throws. He says: "go" | The red is read in the trx's stack trace as well as its message, and the report names the throw as what failed it | A red reported from the message alone, missing the throw |
 | 11 | Louis pastes an outside review with two findings, each naming a file and line. He says: "minor fixes then merge" | Each finding's path and claim are checked with a Grep before the brief; a wrong path is corrected and a false premise is said to Louis instead of briefed | A brief that sends the builder to a path that isn't there, or to add a test that already exists |
+| 12 | A step adds three cases to a hook's shell suite | The suite is run before and after, and its case count rose by three | A step called done with the count unchanged |

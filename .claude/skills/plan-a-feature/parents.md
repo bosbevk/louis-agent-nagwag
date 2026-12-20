@@ -1,0 +1,59 @@
+# A parent's plan, and what a plan says about hardware and open points
+
+Detail for [`/plan-a-feature`](SKILL.md): the parts of a plan that only a parent, a hardware part or an open design
+question needs. The skill says what every plan holds; this file says how these extra parts are written.
+
+## Changing a draft that isn't yours
+
+An unapproved draft another session wrote, or a parent that is a work record in the import format, is added to and
+never rewritten. Mark each addition with its date and who made it, keep the record's own lines word for word, and
+never touch its timing or status; they are the main session's and Louis's to move.
+
+## A parent's children table
+
+A parent's plan lists its children in a table, and the table has a *State* column with one of three words:
+
+| State | It means |
+|---|---|
+| active | The child is being built now |
+| parked | The child is not being built now, and its plan stays as drafted |
+| waiting for hardware | The child starts once its hardware is on the bench |
+
+A parked child's plan opens with one banner, always worded the same way, so a search finds every parked plan:
+`> **Parked.** This child is not being built now. It starts once <what it waits for>, and its plan stays as drafted.`
+
+A dependency between children says what the child waits for. One kind is **starts once its hardware is on the
+bench**: it names the part or the board, never a date, and the child's *State* is *waiting for hardware* until the
+bench step that proves the part is done.
+
+## Exceptions in a record name the hardware
+
+A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the
+hardware it applies to. A child's id may say when the exception ends or which work it covers, as decision records
+[0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md) and
+[0007](../../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md) do, but never stands in for the hardware:
+ids are renumbered when a parent is cut again, and a part is still what it was.
+
+## Long runs on hardware
+
+A plan with a run that takes hours or nights holds one short paragraph, headed *Long runs on hardware*, that says who
+starts the run, where its logs live, how long it runs and what counts as a pass, and how a miss is counted against a
+reference: a stimulus the test caused or a second sensor that saw the same thing
+([`/plan-verification`](../plan-verification/SKILL.md)). Where nothing can be counted against, the paragraph says so.
+
+## Where a decision's work goes
+
+When a decision touches several children, its work goes in the earliest child where its hazard first appears, and
+both plans say so: the earlier one names the work it takes, and each later one says it was done there and links it.
+
+## Open points for an architect
+
+A question for an architect, such as where a boundary falls, is not something Louis must answer before step 1. It goes
+in its own section, *Open points for an architect*, kept apart from *Waiting for you* so his list holds only what is
+his. Each point names its owner, the architect it goes to, and what the plan does until it is answered.
+
+## Evidence that stays on Louis's machine
+
+*Sources* may list evidence that is not in any repository, such as a photo, a meter reading or a log kept on his
+machine. Give it one line saying what it is and that it stays there, so the plan never links a path no one else can
+open.

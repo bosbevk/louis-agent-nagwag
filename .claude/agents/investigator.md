@@ -71,3 +71,6 @@ leans on it, and mark it true, false or unconfirmed.
 
 Do not settle a design choice or implement a pick. Return the whole answer as your reply; the session that started
 you carries it on.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.

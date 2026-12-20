@@ -90,7 +90,8 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
-   says what the plan's step must hold, so it fits before any code exists.
+   says what the plan's step must hold, so it fits before any code exists. It names the commit it read
+   ([answering.md](answering.md)).
 8. **Read again before the answer.** When the branch moves during the run, such as a commit landing, read what the
    pick rests on again at the new commit, and name both commits in the answer.
 9. **Post the answer, then the card** (*Handing it over*).
@@ -140,7 +141,8 @@ are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md]
 `.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
 on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
 `.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
-`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. To save a draft into your own folder, write it as one command,
+`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. A planner (the product manager, both architects, the AI and test engineers)
+saves a draft into its own folder with Write or Edit. An owner without them saves it as one command,
 `cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
 other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
 (step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
@@ -149,19 +151,13 @@ own mechanics, its read-only hook and how it counts, are in [as-the-investigator
 its agent file loads.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked posts the
-card itself and waits. In
-Nagwag a design pick is never taken for Louis, even in work he left to finish unattended
+card itself, or takes the owner's pick under his standing rule of 2026-12-21 ([`/put-a-finding`](../put-a-finding/SKILL.md)).
+A hard stop is still his pick, even in work he left to finish unattended
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
-**Several findings at once**, from one review or one brief, are answered one by one, each under its own heading
-with its own claims checked, its three options, its pick and its own paste block, so the session that asked can act
-on one and leave another. Two that share a cause say so, and each still gets its pick. In a thread each gets its
-own card, one at a time, as [`/put-a-finding`](../put-a-finding/SKILL.md) holds.
-
-**A second gap found on the way**, one the finding's answer exposes in another step or file, is not folded into the
-pick. It goes under its own heading at the end, *Found on the way*, with what was seen and its file and line, and no
-pick: the session that asked sends it to be investigated as a finding of its own (N2.2.1.2.4's B3, which exposed
-`ToolGate.Settle`'s answer to a late *off*).
+**How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
+another's pick, a second gap, the three options an owner gives or why it can't, the commit or tag each answer names,
+a standard read only through a summary, a PDF, and a draft too long for one command.
 
 ## An example
 

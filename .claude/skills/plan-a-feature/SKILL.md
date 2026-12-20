@@ -49,11 +49,11 @@ effort, and the model hook refuses a domain owner without both. The product mana
 picks. The main session saves each draft word for word in the planning repository and records his picks in his
 words with the date, and Louis reviews the plan before step 1.
 
-## Changing a draft that isn't yours
+## A draft that isn't yours, and a parent's extra parts
 
-An unapproved draft another session wrote, or a parent that is a work record in the import format, is added to and
-never rewritten. Mark each addition with its date and who made it, keep the record's own lines word for word, and
-never touch its timing or status; they are the main session's and Louis's to move.
+An unapproved draft another session wrote is added to and never rewritten. A parent's children table, a hardware
+part's long runs, where a decision's work goes, an architect's open points and evidence kept on Louis's machine are in
+[parents.md](parents.md).
 
 ## Research before you write it
 
@@ -147,10 +147,11 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
-6. **Waiting for you.** What must be settled before step 1, or "Nothing waits".
+6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". An
+   architect's open point is not his, and goes in its own *Open points for an architect* ([parents.md](parents.md)).
 7. **Your answers.** Each pick Louis made while the plan was drafted, in his words, with its date.
 8. **Approved during the build.** Empty at first.
-9. **Sources.** Every page and file read, with the day it was read.
+9. **Sources.** Every page and file read, with the day it was read, and a line for evidence kept on Louis's machine.
 
 A design choice the plan would have to make is put to Louis before the plan is written, with `/put-a-finding`, after its owner has researched it.
 

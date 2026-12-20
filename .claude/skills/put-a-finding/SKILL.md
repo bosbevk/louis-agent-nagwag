@@ -1,13 +1,14 @@
 ---
 name: put-a-finding
-description: Puts a choice to Louis in Nagwag's repository with three researched options and a recommendation, then waits for his pick. Use whenever work on Nagwag turns up something the plan or the brief doesn't settle, such as a design point, how to shape a class, a package, a rule that clashes with the ask, a layout or naming question, a test that can't be written as asked, a part no South African shop has, or a choice that rests on a board's data sheet. Holds the research, Nagwag's decision records first, the three options and what follows his pick.
+description: Puts a choice to Louis in Nagwag's repository with three researched options and a recommendation, then takes its owner's pick and reports it to him, or waits for his own on a hard stop. Use whenever work on Nagwag turns up something the plan or the brief doesn't settle, such as a design point, how to shape a class, a package, a rule that clashes with the ask, a layout or naming question, a test that can't be written as asked, a part no South African shop has, or a choice that rests on a board's data sheet. Holds the research, Nagwag's decision records first, the three options and what follows his pick.
 ---
 
 # Put a finding to Louis
 
-A design choice is never Claude's call. Four stops come first.
+A design choice is never the session's call: it is its owner's, or Louis's for a hard stop. Four stops come first.
 
-1. **Don't choose.** Stop, put it to Louis, and wait for his pick. Nothing that depends on the choice is built
+1. **Don't choose.** The session never picks. The owner's pick is taken under Louis's standing rule (*His standing
+   rule*), and a hard stop waits for his own pick. Nothing that depends on a hard stop is built
    first.
 2. **One finding at a time.** Each on its own, with three options.
 3. **Never add a package before asking.** Louis: "when choosing a package ask me first as a rule give me three
@@ -77,7 +78,15 @@ The order matters. The research comes before anything is said, so the recommenda
    - where the research found it, so Louis can look
 4. **Recommend one, from the research.** Put it first. Say why it fits this case better than the other two, and
    name what you found that points to it. A recommendation with no reason from the research is a guess.
-5. **Wait for his pick.**
+5. **Take the owner's pick, or wait for his.** Under his standing rule the owner's recommendation is the pick, and
+   Louis hears of it afterwards. A hard stop waits for his own pick.
+
+## His standing rule
+
+Louis, 2026-12-21: "all findings go to specialists and choose their reconmendation". A finding goes to its owner as
+step 1 says, the owner's recommendation is taken as the pick, and the session reports it to Louis afterwards, with the
+options and what each costs, so he can change it. Every hard stop of
+[docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, each on its own card.
 
 ## What Louis has already said he prefers
 

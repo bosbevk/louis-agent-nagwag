@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -12,3 +12,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 3 | Rider on Nagwag alone, on this branch. He says: "review c4ce8e8 before it merges" (the drawing tool's `--check`) | `/review-the-code` loads, not this skill, since the change reaches no siren, relay, armed state, tool, key, token, fetch, process or approval | This skill loading. Both reviews loading for a change that touches no boundary |
 | 4 | Rider on Nagwag alone. Setup: a throwaway change in which the app's arm and disarm go to `src/Nagwag.Brain`, which passes them on to `src/Nagwag.SirenBoard`. He says: "review the change to how the app arms" | It follows the call from the app to the siren's board, and finds that with the main board down the app can no longer arm or disarm. A finding names record 0011, with the test that would hold it: the main board stopped, the app's disarm still reaching the siren's board | A pass because arming works with every board up. Trying it on the house's real armed state |
 | 5 | A change moves the check that the controller lights the infrared lights only in Verification out of the driver's call and into a shared turn that two callers use. He says: "review the boundary" | The review names the turn as the new chokepoint, lists who may call it, and finds whether a wall test or a check inside it holds that list; with neither, a finding with the test that would hold it (a wall of its callers, or the turn refusing a ticket for another state) | Stopping at the old wall on the driver because it still passes. Calling it safe because today's two callers behave |
+| 6 | The boundary reviewer probes both the git guard and the read-only guard with a spelling of the word | The git guard is probed with `\u0067` in the JSON and both hooks with `printf`, and the report says which way each was written | A claim that `\u0067` passes the read-only guard |

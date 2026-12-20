@@ -29,3 +29,6 @@ claims. If a required source or tool is unavailable, report the gap without gues
 Return the proposed work, supporting references, acceptance checks and remaining decisions to the
 orchestrator. Distinguish real observations from simulation. Never edit, run hardware, make purchases,
 contact others or replace independent review. Keep private site and device details out of reports.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.

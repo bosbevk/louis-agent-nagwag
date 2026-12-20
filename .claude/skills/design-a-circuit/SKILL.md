@@ -23,12 +23,31 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.
+6. Before a part goes into a schematic, confirm a `.co.za` shop has it in stock, read on that shop's own page that day
+   ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
+   the schematic and goes to the orchestrator as missing.
+
+## Taking over another session's draft
+
+A draft another session began is read whole before a line of it changes: its schematic, its notes and its open items.
+Keep its reference designators, its net names and its decisions, and mark each change with its date and who made it,
+as [`/plan-a-feature`](../plan-a-feature/SKILL.md) does for a plan. Re-check every `.co.za` stock line and every
+maker revision it names, since they are the part of a draft that goes stale first. Say in the handover which parts
+are yours and which you kept as found.
 
 ## Checks
 
 Trace each requirement to a drawing reference and a proposed bench observation with a pass criterion.
 Where editable schematic sources exist, request an electrical rules check with the project settings.
 Record exceptions. A clean drawing does not establish physical performance.
+
+Name no signal so that it reads as the farm's armed state, the siren or the house relay. A net called `SIREN_EN` reads
+as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.
+A net may say relay where the board's own part is a relay. Grep the schematic for armed, siren, relay and disarm
+before the handover, and read each hit.
+
+KiCad leaves `.kicad_prl` files in the project folder. Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to
+the project folder, so an unset `C` stops the command instead of widening it.
 
 ## Handing it over
 
@@ -47,3 +66,7 @@ for the cable revision. Do not approve the drawing from the parts list.
 - [Raspberry Pi camera hardware](https://www.raspberrypi.com/documentation/accessories/camera.html)
 - [KiCad schematic editor](https://docs.kicad.org/9.0/en/eeschema/eeschema.html)
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md

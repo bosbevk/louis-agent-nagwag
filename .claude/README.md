@@ -19,7 +19,7 @@ needed, and the ones that must never be missed are loaded always.
 | For an investigation | `agents/investigator.md`, a subagent that pins Opus 5.5 at high, which holds when a session passes no model (a session passes Sonnet medium only for a finding about wording, naming or a doc's claim, as `docs/CLAUDE.md` rule 10 says), preloads `investigate-a-finding` whole, and may use only Read, Grep, Glob, Bash, WebFetch, WebSearch and Rider's eight read tools, with Write and Edit taken away. It runs in the main checkout, not a worktree, since a worktree starts from the default branch and would miss the current branch edits. A `PreToolUse` hook in `settings.json`, `hooks/read-only-agents.sh`, which acts only on the calls of the agents it lists, the investigator among them, holds it to reading there: every Bash command it gives is judged before it runs, and one that could write outside its own folder of the scratchpad, `<scratchpad>/agents/investigator/`, change git's state or GitHub, or run code is refused. It spends no money, and a probe that runs code is named in its report for the session to run | When a session hands a finding to be investigated as a subagent; its skill is its procedure, and its reply is the whole answer |
 | For a craft's files | `agents/software-engineer.md`, `agents/technical-writer.md`, `agents/mechanical-engineer.md` and `agents/electronics-engineer.md`, the four builders. Each preloads the skills of its craft and names no model and no effort: the session that starts it passes Opus with high effort or Sonnet with medium, and the model hook refuses any other start. Each may read, write and edit files, run Bash and read the web, and the software engineer also has PowerShell and Rider's tools. `hooks/agent-write-paths.sh` holds each to the files of its own craft, and `hooks/agent-git-read-only.sh` holds its git to reading. Each runs in the main checkout, on the session's branch, while that session waits; it spends no money, starts no agent, and stops and hands back a choice the plan or the brief doesn't settle. Each hands its change back uncommitted | When a session hands one the work of its craft; its report names the files changed, the sources it checked and what blocked it, and ends with what it found lacking |
 | For a craft's review | `agents/mechanical-reviewer.md` and `agents/electronics-reviewer.md`, each a subagent that pins Opus 5.5 at high, preloads the skills of its review, and may use only Read, Grep, Glob, Bash, WebFetch and WebSearch, with Write and Edit taken away. Its Bash runs under the read-only guard, which lets these two alone also run `openscad` and `kicad-cli sch`, every output into the reviewer's own folder of the scratchpad, `<scratchpad>/agents/<agent-type>/`. It reviews in the main checkout what the mechanical or electronics engineer handed back | When a session hands over a part, an enclosure or a circuit another agent drafted; never work the same agent built |
-| For a read-only specialist | `agents/product-manager.md`, `agents/systems-architect.md`, `agents/software-architect.md`, `agents/ai-engineer.md`, `agents/test-engineer.md`, `agents/embedded-engineer.md` and `agents/field-engineer.md`. Each preloads its skills, names no model and no effort, and may use only Read, Grep, Glob, Bash, WebFetch and WebSearch. Its Bash runs under the read-only guard, which runs no code, and its git under the git guard | When a session hands one a brief for analysis, the part of a plan it drafts, or a finding in its domain |
+| For a specialist, writing only in its own scratchpad folder | `agents/product-manager.md`, `agents/systems-architect.md`, `agents/software-architect.md`, `agents/ai-engineer.md`, `agents/test-engineer.md`, `agents/embedded-engineer.md` and `agents/field-engineer.md`. Each preloads its skills, names no model and no effort, and may use only Read, Grep, Glob, Bash, WebFetch and WebSearch, and the five planners also Write and Edit, kept to their own scratchpad folder by the path guard. Its Bash runs under the read-only guard, which runs no code, and its git under the git guard | When a session hands one a brief for analysis, the part of a plan it drafts, or a finding in its domain |
 
 Every agent a session starts also loads `docs/CLAUDE.md` and the always-on rules: Claude Code's subagents page says a
 subagent loads the CLAUDE.md files its main conversation does, and none of Nagwag's agent files sets
@@ -98,8 +98,10 @@ the agents on its one list, the investigator, the product manager, both architec
 engineers, and the mechanical and electronics reviewers, matching each name in any case of its letters, and lets
 every other caller's pass at once. A call that carries no agent's name, the main session's, passes on the hook's first
 line after it reads its input, before any of its functions is defined, so a mistake further down can't refuse the
-session's own commands. Taking Write and Edit away from an agent doesn't stop a shell command from writing, and these
-agents work in the main checkout, so the hook holds them to reading, and each refusal names the agent it refused.
+session's own commands. Five of the ten, the planners, hold Write and Edit, and the path guard keeps them to their own
+folder. For the other five, taking Write and Edit away doesn't stop a shell command from writing, and these agents work
+in the main checkout, so the hook holds every one of the ten to a shell that writes only in its own folder, and each
+refusal names the agent it refused.
 
 It splits a command the way the shell does, quotes and all, and judges each word only as bash will hand it to the
 program, since a check of a word that bash then changes judges another word than the one that runs. So outside single
@@ -117,7 +119,9 @@ and `curl` or `pdftotext` writing only into the agent's own folder of the sessio
 `<scratchpad>/agents/<agent-type>/`. Anything else is refused with code 2, a failure of the hook itself too, since
 Claude Code lets a call run when its hook fails any other way. A setting in front of a program is refused too, `GIT_` ones included, but
 for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
-One heredoc is let through, because it is the way an agent writes a file into its own folder: one whose delimiter is a
+One heredoc is let through, because it is the way the five without Write and Edit, the investigator, the embedded and
+field engineers and both craft reviewers, write a file into their own folder; the five planners write with Write and
+Edit. It is one whose delimiter is a
 single plain word quoted whole (`<<'EOF'`, `<<"EOF"` or `<<\EOF`), fed to `cat` or `tee` alone with one `>` or `>>`
 with no stream number before it, into the agent's own scratchpad folder, with nothing after its closing line but the
 line break. Bash expands nothing in such a body, so the guard never judges it and only reads the command line. Every
@@ -152,12 +156,14 @@ to hide git. The read-only guard keeps its own copy of the read list, and the tw
 word by the same lines, so an unquoted `$`, brace or wildcard is refused in a builder's command too. The agent's own
 folder is judged by the same lines in both, and the git guard's suite holds them identical.
 
-`agent-write-paths.sh`, the path guard, holds each builder to the files of its own craft. It runs before every call of
+`agent-write-paths.sh`, the path guard, holds each builder to the files of its own craft, and the code and boundary
+reviewers and the five planners to their own scratchpad folder. It runs before every call of
 Claude Code's Write and Edit tools and of Rider's four tools that write: `reformat_file`, `rename_refactoring`,
 `safe_delete` and `move_type_to_namespace`. A call with no agent's name, the main session's, passes at once. A table in
 the hook names each folder or file and who may write it, and the longest entry that holds a path decides, so
 `docs/projects/` is the software engineer's although `docs/` is the technical writer's. A path in no entry is refused
-for every agent, and `hardware/scripts/` and `hardware/print/` are written by nobody. Outside the repository an agent
+for every agent, and `hardware/scripts/` and `hardware/print/` are written by nobody. The two reviewers and the five
+planners have no row in the table, so they write only in their own scratchpad folder. Outside the repository an agent
 writes only in its own folder of the session's scratchpad, `<scratchpad>/agents/<agent-type>/`, named by Claude Code's `scratchpad_dir`, and with none named it writes nothing outside the repository. The guard cannot see a write made through Bash or PowerShell, nor the other
 files that a rename or a move changes, so the session's diff check and the code review do. `test-agent-write-paths.sh`
 holds its cases.

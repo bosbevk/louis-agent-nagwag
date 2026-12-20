@@ -107,7 +107,7 @@ once, or when getting it wrong costs a lot.
 - **Plain words, in short sentences.** A table where the reader scans, paragraphs where it explains.
 - **Detail one link away, never two.** A long how-to stays in its guide, and the skill names the guide and the
   part to read.
-- **At most 200 lines.** A skill that grows past that splits by job, or moves its how-to into a guide.
+- **At most 200 lines.** A skill that grows past that splits by job, or, nearing it, moves detail into a sibling reference file in its own folder, listed in `Nagwag.slnx`.
 - **Nothing that dates**, such as "until the new board arrives". What is true today goes in; the plan holds the rest.
 - **No hard stop and no secret.** A stop that must always hold is in `docs/CLAUDE.md`. A device's key, a
   password, a farm's address or a Wi-Fi name is never in any file here.

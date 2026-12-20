@@ -9,3 +9,5 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | Only a parts list is available | List missing schematic and ratings | approve a circuit from the list |
 | The schematic checker is clean | Check component limits independently | claim hardware passed |
 | A replacement board has different ratings | Reopen affected checks | inherit the old approval |
+| A draft that is not committed | Review by reading, report no ERC, and ask for it on the commit before soldering | report a clean ERC |
+| The builder asks for a short version | Give the whole review text and its table of checks by part | hand over a summary |

@@ -87,6 +87,7 @@
     <File Path=".claude/skills/fix-a-bug/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/investigate-a-finding/">
+    <File Path=".claude/skills/investigate-a-finding/answering.md" />
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/as-the-investigator.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />
@@ -96,6 +97,7 @@
     <File Path=".claude/skills/open-a-pull-request/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
+    <File Path=".claude/skills/plan-a-feature/parents.md" />
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />
     <File Path=".claude/skills/plan-a-feature/tests.md" />
   </Folder>
@@ -113,6 +115,7 @@
   </Folder>
   <Folder Name="/.claude/skills/review-the-code/">
     <File Path=".claude/skills/review-the-code/check-in.md" />
+    <File Path=".claude/skills/review-the-code/review-file.md" />
     <File Path=".claude/skills/review-the-code/SKILL.md" />
     <File Path=".claude/skills/review-the-code/tests.md" />
   </Folder>

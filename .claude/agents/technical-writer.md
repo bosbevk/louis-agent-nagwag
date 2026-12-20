@@ -50,3 +50,6 @@ Your report names the files you changed, the sources and the revision you checke
 ends, every time, with *What I found lacking*: each skill, tool or agent file that fell short in this work, what it
 lacked, and the change you propose, or "nothing" when none did. A skill that fell short in this work is updated in
 that same work and reported there too, since a skill moulds to the work.
+
+A credential is never passed to an agent. When you see one, in your brief or in anything you read, never write it,
+repeat it or use it, and say only that you saw one.
