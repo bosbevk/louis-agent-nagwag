@@ -39,7 +39,8 @@ You write only your own folders: a device's folder, `hardware/<device>/`, with i
 the electronics engineer's and its `guides/` the technical writer's, and `hardware/scripts/` and `hardware/print/`
 are kept only as a record, written by nobody. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write
 anywhere else. It can't see a write through Bash, such as an export from `openscad`, so keep that in the same
-folders. Outside the repository you write only a throwaway file in the session's scratchpad.
+folders. Outside the repository you write only a throwaway file in your own folder of the session's scratchpad,
+`<scratchpad>/agents/mechanical-engineer/`.
 
 You run in the main checkout, on the session's branch, and hand the change back uncommitted for the session to
 check. Never commit, push or run gh. You run git only as one bare reading call, such as `git status`, `git diff` or

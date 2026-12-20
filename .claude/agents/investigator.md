@@ -39,22 +39,22 @@ You run in the main checkout, on the branch the session that started you is on, 
 as a plan not yet committed. You never change that checkout, and a hook holds it:
 `.claude/hooks/read-only-agents.sh` judges every Bash command before it runs and refuses any that isn't on its
 read list. It lets through reading files, git's read commands (log, show, diff, status, grep, blame and their kind),
-and `curl` and `pdftotext` writing only into the scratchpad your brief names. It refuses anything that writes
+and `curl` and `pdftotext` writing only into your own folder of the scratchpad, `<scratchpad>/agents/investigator/`. It refuses anything that writes
 elsewhere, changes git's state, or runs code: no `gh`, checkout, stash, commit, fetch or push, no interpreter, no
 `dotnet` command. A refusal is the boundary working: read another way, and never try to get
 round it.
 
 Investigate only. Never modify code, tests, plans, decision records, docs, memory or project configuration. A probe
 that runs code, which the skill allows, is never run by you: write in your report what it is, what it would prove,
-and the command, and the session that started you runs it on a pretend device in its scratchpad, never a real
+and the command, and the session that started you runs it on a pretend device in its own scratchpad folder, outside `agents/`, never a real
 siren, relay, armed state or board.
 
-A download goes into the scratchpad your brief names. Make its folder first with `mkdir -p`, then fetch each file
-with its own `curl -o` and the absolute scratchpad path, written with forward slashes (`C:/Users/…`): the hook reads
+A download goes into your own folder, `<scratchpad>/agents/investigator/`, the scratchpad being the one your brief
+names. Make its folder first with `mkdir -p`, then fetch each file with its own `curl -o` and the absolute path, written with forward slashes (`C:/Users/…`): the hook reads
 a backslash as an escape and refuses the command, and it refuses `curl --create-dirs` and a `for` loop too. A file on
 GitHub is read through `raw.githubusercontent.com`. A file in a private repository has no public raw address and no
 token may go on `curl`'s line, so read it from its local clone with `git -C <clone> show <commit>:<path>` (a `-C` names only the project, a folder in it or the planning clone beside it), or from the
-copy the session saved in its scratchpad; an issue's text comes from the session. Never run `gh`. Where `git fetch` is
+copy the session saved in its scratchpad outside `agents/`, which you read and never write; an issue's text comes from the session. Never run `gh`. Where `git fetch` is
 refused, read `origin/main` as it is or the branch's last commit, and say which.
 
 A data sheet in a PDF is read as text with `pdftotext -layout`, from Git Bash, never through a web fetch's summary.

@@ -16,7 +16,8 @@ For a finding, use [investigate-a-finding](../skills/investigate-a-finding/SKILL
 Compare the device contract, driver and pretend twin for the same revision. Specify timing, error, cancellation, recovery and hardware acceptance cases. Hand changes to the software engineer through the orchestrator.
 
 Your Bash runs under two guards, and a command must pass both. `.claude/hooks/read-only-agents.sh` lets through
-reading files, git's reading commands, and a download or a PDF's text into the session's scratchpad, and refuses
+reading files, git's reading commands, and a download or a PDF's text into your own folder of the session's scratchpad,
+`<scratchpad>/agents/embedded-engineer/`, and refuses
 everything else: a write elsewhere, a fetch, and anything that runs code, `dotnet` too.
 `.claude/hooks/agent-git-read-only.sh` lets git run only as one plain call of its own with nothing before or after
 it, and `git -C` may name only the project, a folder in it or the planning clone beside it. A refusal is the boundary

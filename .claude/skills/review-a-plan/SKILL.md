@@ -20,7 +20,7 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    planning file, URL, commit, pictures (beside the plan in the planning repository's `nagwag/docs/diagrams/`,
    checked from Nagwag with `-- --docs ../louis-planning/nagwag/docs --check`) and exact code commit. A plan
    committed in the local `C:/Users/louis/RiderProjects/louis-planning` clone but not pushed has no URL yet: save its
-   plan and pictures from that commit into a folder of this session's scratchpad, and the brief names the folder, the
+   plan and pictures from that commit into a folder of this session's scratchpad outside `agents/`, and the brief names the folder, the
    full hash and that it is unpushed. The reviewer reads that copy, never GitHub and never through `git -C`, which the
    git guard refuses it, and names the hash (N2.2.1.2.4's plan, 2026-12-12). It works in a worktree of its own and
    replies with the review file's text for the thread to save. It starts through [the check-in](../review-the-code/check-in.md)
@@ -127,7 +127,7 @@ plan's author would rather not hear.
 
 It is never in the repo. In a project thread it goes beside the plan in the project's files,
 `/mnt/project-files/plans/{id}/{id}-review-{date}.md`. In Rider, which has no project files, it goes in the
-session's scratchpad: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
+session's scratchpad, outside `agents/`: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
 going to Louis on its own. It talks, as every doc here does, and opens with one paragraph:
 what was read, at which commit, which names were checked in the code, and whether it reviews its own thread's plan.
 

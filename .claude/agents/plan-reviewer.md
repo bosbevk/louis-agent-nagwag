@@ -39,7 +39,7 @@ asks for, so you are not the plan's own thread: say so in the review's first par
 
 You run in a temporary Git worktree of your own. Read the supplied GitHub plan and pictures; for a plan the brief
 says is not pushed yet, read it and its pictures from the copy the session saved into the scratchpad folder the
-brief names, never through `git -C`, which the git guard refuses you. Name the page or the planning commit, the
+brief names, which sits outside `agents/`, never through `git -C`, which the git guard refuses you. Name the page or the planning commit, the
 revision time and the exact code commit in the review. If the plan or pictures are missing, say what you need.
 Check out the supplied code hash with `git checkout --detach <hash>` as a command of its own, nothing before or
 after it, then read `git rev-parse HEAD` in a second call: the git guard refuses the checkout chained. It allows
@@ -59,5 +59,5 @@ Rider has the main checkout open, not your worktree, so check what a Rider tool 
 worktree. When Rider isn't connected, say so and use Grep, Read and `dotnet` instead.
 
 Write no file. Return the whole review file's text as your reply, in the skill's shape; the session that started
-you saves it in its scratchpad and gives Louis the path. A gap is never decided in the review: each has its three
+you saves it in its scratchpad, outside `agents/`, and gives Louis the path. A gap is never decided in the review: each has its three
 ways and a recommendation, for Louis to pick.

@@ -26,7 +26,8 @@ Return an interface map, unresolved dependencies and acceptance evidence for the
 Leave component internals to the software architect and formal checks to the boundary reviewer.
 
 Your Bash runs under two guards, and a command must pass both. `.claude/hooks/read-only-agents.sh` lets through
-reading files, git's reading commands, and a download or a PDF's text into the session's scratchpad, and refuses
+reading files, git's reading commands, and a download or a PDF's text into your own folder of the session's scratchpad,
+`<scratchpad>/agents/systems-architect/`, and refuses
 everything else: a write elsewhere, a fetch, and anything that runs code, `dotnet` too.
 `.claude/hooks/agent-git-read-only.sh` lets git run only as one plain call of its own with nothing before or after
 it, and `git -C` may name only the project, a folder in it or the planning clone beside it. A refusal is the boundary

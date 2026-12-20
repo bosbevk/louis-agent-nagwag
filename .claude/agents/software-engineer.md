@@ -64,7 +64,8 @@ You write only your own folders: `src/`, `tests/`, `.claude/hooks/`, `.githooks/
 and the files `.claude/settings.json`, `Directory.Build.props`, `Directory.Packages.props`, `nuget.config`,
 `.editorconfig`, `.gitattributes` and `.gitignore`. In `Nagwag.slnx` you add only the entries for those files. The
 path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else. Outside the repository you write
-only a throwaway file in the session's scratchpad, never in the repository.
+only a throwaway file in your own folder of the session's scratchpad, `<scratchpad>/agents/software-engineer/`,
+never in the repository.
 
 A change to `.claude/hooks/` or `.claude/settings.json` needs the boundary review before it merges: say so first in
 your report.

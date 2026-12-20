@@ -135,8 +135,8 @@ says "the style guide is the absolute authority".
 
 ## The review file
 
-In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the
-repository. In Rider it goes where Louis says; ask him if he hasn't. It talks, as every doc here does.
+In a project thread it goes in the project's files, `/mnt/project-files/reviews/{id}-review.md`, never in the repository.
+In Rider it goes where Louis says; ask him if he hasn't. As a subagent it writes it in `<scratchpad>/agents/code-reviewer/`, at the path the brief names. It talks, as every doc here does.
 
 Its first line is the model and the effort. Then one paragraph: what was reviewed, at which commit, against which
 base, and whether the work is this thread's own. Then *What it does* in a few plain lines, *Checked* with a line per

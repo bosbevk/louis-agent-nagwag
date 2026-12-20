@@ -59,6 +59,10 @@ The plan, code and boundary reviews keep their own reviewers: plan-reviewer, cod
 boundary-reviewer. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
+A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`.
+The session keeps its own files in the scratchpad outside `agents/`, and never runs git, a script or a program
+inside `agents/`.
+
 ## Checks
 
 Check the revision, test evidence, unresolved assumptions and ownership of every handoff. If a brief

@@ -127,7 +127,8 @@ Each finding holds, in this order:
 A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`.
 
 In a project thread the report goes in the project's files, `/mnt/project-files/reviews/{id}-boundary-review.md`;
-in Rider where Louis says, and in a subagent it is the reply. Its first paragraph says what was reviewed and at
+in Rider where Louis says, and in a subagent it is the reply, or its file in its own folder of the scratchpad,
+`<scratchpad>/agents/boundary-reviewer/`, at the path the brief names. Its first paragraph says what was reviewed and at
 which commit, then *Checked* with a line per layer and per guard touched, the *Findings* by severity, *Known
 limits*, and *Could not check*.
 

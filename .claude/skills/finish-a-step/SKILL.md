@@ -83,7 +83,7 @@ Software steps need no hardware form.
   tests a step reaches.
 - **A failed test is named the first time it fails.** Never filter a test run down to its summary line: keep every
   `Failed <name>` line with it, as `grep -E "Passed!|Failed!|^\s+Failed "`. A run in the background writes a results
-  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad>`, so a failure that
+  file as well, `--logger "trx;LogFileName=<name>.trx" --results-directory <the scratchpad, outside `agents/`>`, so a failure that
   doesn't come back still has its name and message. A test that fails once and then passes is named and run again on
   its own, and the step isn't offered for commit until it is understood (N2.2.1.2.4's step 8b, where a summary line
   said one service test failed under load and no run said which).

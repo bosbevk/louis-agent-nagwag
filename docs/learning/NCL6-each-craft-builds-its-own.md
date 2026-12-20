@@ -20,7 +20,7 @@ Four builders came out of that. The software engineer writes `src/`, `tests/`, t
 `guides/`. The mechanical engineer writes `hardware/<device>/` with its OpenSCAD sources and drawings, and the
 electronics engineer writes `hardware/<device>/electronics/` in KiCad. Five reviewers read their work: the code,
 boundary and plan reviewers, and two new ones, a mechanical reviewer and an electronics reviewer, who may run
-`openscad` and `kicad-cli` with their output only into the session's scratchpad. The product manager, both
+`openscad` and `kicad-cli` with their output only into their own folder of the session's scratchpad. The product manager, both
 architects and the AI, test, embedded and field engineers stay owners that draft and advise, and now read with a
 guarded shell.
 
@@ -33,7 +33,7 @@ a hook written in an agent's own file is skipped until the folder is trusted.
 The **model hook**, `agent-model-by-difficulty.sh`, refuses an agent's start on any model and effort but Opus at high
 or Sonnet at medium, so Haiku is out for every owner and builder. The five reviewers pass only with no model and no
 effort passed, so the Opus high in their own files holds. The **read-only guard**, `read-only-agents.sh`, lets the
-read-only agents run reading commands and write only into the session's scratchpad. The **git guard**,
+read-only agents run reading commands and write only into their own folder of the session's scratchpad. The **git guard**,
 `agent-git-read-only.sh`, refuses any git that changes git's state for every agent that carries a name, and for one
 that carries only an id, as a fork would. It also refuses `gh` in every form, since `gh` signs in with Louis's whole
 GitHub token. And `permissions.deny` holds `Agent(fork)`, so the session cannot start a fork. The **path guard**,
@@ -60,6 +60,12 @@ it, compared as Git Bash spells a path. `git ls-remote --upload-pack` ran a comm
 hidden `--exec` in every spelling. `dotnet` left the read-only list because a planted `global.json` made
 `dotnet --info` reach for SDK code in the scratchpad, and no read-only agent used it. Each of these was found on `main`
 too, and each landed with its cases written first and seen failing.
+
+The scratchpad itself was a door. It is one folder for the whole session, and every agent could write anywhere in it, so
+an agent could overwrite the session's live files, a planted link to a repository among them, or delete the scratchpads
+of other sessions. Now each agent writes outside the repository only in its own folder, `<scratchpad>/agents/<agent-type>/`,
+the scratchpad being the one Claude Code names to the hook as `scratchpad_dir`. With none named, an agent writes nothing
+outside the repository. The session keeps its own files beside `agents/`, and runs nothing inside it.
 
 The git guard is an allow-list. A command that spells git, even with letters split by quotes, passes only as one
 plain git call of its own: the whole command, with at most `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` in front. A
