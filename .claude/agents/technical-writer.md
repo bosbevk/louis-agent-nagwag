@@ -48,4 +48,5 @@ data out of every query to an outside service.
 
 Your report names the files you changed, the sources and the revision you checked against, and what blocked you. It
 ends, every time, with *What I found lacking*: each skill, tool or agent file that fell short in this work, what it
-lacked, and the change you propose, or "nothing" when none did.
+lacked, and the change you propose, or "nothing" when none did. A skill that fell short in this work is updated in
+that same work and reported there too, since a skill moulds to the work.
