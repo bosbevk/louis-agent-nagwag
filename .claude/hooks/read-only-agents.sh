@@ -200,6 +200,7 @@ check_git() {
     for x in "${o[@]}"; do
         case "$x" in --output* | -O | --open-files-in-pager* | --ext-diff) refuse "git $sub writing out or running a tool" ;; esac
     done
+    [ "$sub" != ls-remote ] || check_ls_remote "${o[@]}"
     case "$sub" in
         log | show | diff | status | grep | ls-files | ls-tree | ls-remote | rev-parse | rev-list | blame | cat-file | \
             merge-base | describe | shortlog | for-each-ref | name-rev | show-ref | whatchanged) return 0 ;;
@@ -235,6 +236,24 @@ check_listing() {
     done
     if $named && ! $lists; then refuse "git $sub given a name with no option that lists"; fi
     return 0
+}
+
+# git ls-remote only with its reading options, each as its docs write it, the server option's value after -o. Its
+# --upload-pack names the program git runs to list the refs, and git takes its hidden alias --exec, and any shorter
+# spelling of either, as the same, so each is refused with every option this doesn't list.
+check_ls_remote() {
+    local -a w=("$@")
+    local k x
+    for ((k = 0; k < ${#w[@]}; k++)); do
+        x="${w[k]}"
+        case "$x" in
+            --u* | --exe*) refuse "git ls-remote $x, which names a program for it to run" ;;
+            -b | --branches | -t | --tags | -h | --heads | --refs | -q | --quiet | --exit-code | --get-url | --symref | \
+                --sort=* | --server-option=*) ;;
+            -o) k=$((k + 1)) ;;
+            -*) refuse "git ls-remote's option $x" ;;
+        esac
+    done
 }
 
 check_curl() {

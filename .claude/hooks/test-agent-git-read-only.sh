@@ -268,6 +268,35 @@ for cmd in 'git branch -v' 'git branch -vv' 'git branch -a' 'git branch -r' 'git
     expect implementer 0 "$cmd"
 done
 
+# git ls-remote passes only with its reading options. --upload-pack names the program git runs to list the refs, and
+# git also takes its hidden alias --exec and any shorter spelling of either, so each is refused, before or after the
+# repository; it has no -u, which is refused as an option it doesn't list. A repository in the scratchpad still
+# passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
+program() { echo "git ls-remote $1, which names a program for it to run"; }
+says() { judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"; }
+for who in $sample; do
+    says 2 "$who" "git ls-remote --upload-pack=\"touch $scratch/ran; git-upload-pack\" $scratch/r" \
+        "$(program "--upload-pack=touch $scratch/ran; git-upload-pack")"
+    says 2 "$who" "git ls-remote --upload-pack \"touch $scratch/ran\" $scratch/r" "$(program --upload-pack)"
+    says 2 "$who" "git ls-remote --exec=\"touch $scratch/ran\" $scratch/r" "$(program "--exec=touch $scratch/ran")"
+    says 2 "$who" "git ls-remote --exec \"touch $scratch/ran\" $scratch/r" "$(program --exec)"
+    says 2 "$who" "git ls-remote --exe=x $scratch/r" "$(program --exe=x)"
+    says 2 "$who" "git ls-remote --upload x $scratch/r" "$(program --upload)"
+    says 2 "$who" 'git ls-remote --u=x origin' "$(program --u=x)"
+    says 2 "$who" 'git ls-remote origin --upload-pack=x' "$(program --upload-pack=x)"
+    says 2 "$who" 'git --no-pager ls-remote -q --upload-pack=x origin' "$(program --upload-pack=x)"
+    says 2 "$who" 'git ls-remote -u x origin' "git ls-remote's option -u"
+    says 2 "$who" 'git ls-remote --sort v:refname origin' "git ls-remote's option --sort"
+    says 0 "$who" 'git log'
+    says 0 "$who" 'git ls-remote origin'
+    says 0 "$who" 'git ls-remote --heads origin'
+    says 0 "$who" 'git ls-remote -t --refs origin "v*"'
+    says 0 "$who" 'git ls-remote --get-url origin'
+    says 0 "$who" 'git ls-remote -q --exit-code --symref --sort=v:refname --branches origin main'
+    says 0 "$who" 'git ls-remote -o x --server-option=y origin'
+    says 0 "$who" "git ls-remote $scratch/r"
+done
+
 # git from PowerShell is refused for every agent, and a PowerShell command that spells no git passes.
 for who in implementer software-engineer general-purpose untyped; do
     expect_ps "$who" 0 'dotnet test x'

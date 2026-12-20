@@ -340,6 +340,34 @@ says 0 investigator 'git -C C:/Users/louis/RiderProjects/louis-agent-nagwag/src 
 says 0 investigator 'git -C C:/Users/louis/RiderProjects/louis-planning show abc1234:x'
 export CLAUDE_PROJECT_DIR="$saved_project"
 
+# git ls-remote passes only with its reading options. --upload-pack names the program git runs to list the refs, and
+# git also takes its hidden alias --exec and any shorter spelling of either, so each is refused, before or after the
+# repository; it has no -u, which is refused as an option it doesn't list. A repository in the scratchpad still
+# passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
+program() { echo "git ls-remote $1, which names a program for it to run"; }
+for name in investigator $judged; do
+    says 2 "$name" 'git ls-remote --upload-pack="touch SCR/ran; git-upload-pack" SCR/r' \
+        "$(program '--upload-pack=touch SCR/ran; git-upload-pack')"
+    says 2 "$name" 'git ls-remote --upload-pack "touch SCR/ran" SCR/r' "$(program --upload-pack)"
+    says 2 "$name" 'git ls-remote --exec="touch SCR/ran" SCR/r' "$(program '--exec=touch SCR/ran')"
+    says 2 "$name" 'git ls-remote --exec "touch SCR/ran" SCR/r' "$(program --exec)"
+    says 2 "$name" 'git ls-remote --exe=x SCR/r' "$(program --exe=x)"
+    says 2 "$name" 'git ls-remote --upload x SCR/r' "$(program --upload)"
+    says 2 "$name" 'git ls-remote --u=x origin' "$(program --u=x)"
+    says 2 "$name" 'git ls-remote origin --upload-pack=x' "$(program --upload-pack=x)"
+    says 2 "$name" 'git --no-pager ls-remote -q --upload-pack=x origin' "$(program --upload-pack=x)"
+    says 2 "$name" 'git ls-remote -u x origin' "git ls-remote's option -u"
+    says 2 "$name" 'git ls-remote --sort v:refname origin' "git ls-remote's option --sort"
+    says 0 "$name" 'git log'
+    says 0 "$name" 'git ls-remote origin'
+    says 0 "$name" 'git ls-remote --heads origin'
+    says 0 "$name" 'git ls-remote -t --refs origin "v*"'
+    says 0 "$name" 'git ls-remote --get-url origin'
+    says 0 "$name" 'git ls-remote -q --exit-code --symref --sort=v:refname --branches origin main'
+    says 0 "$name" 'git ls-remote -o x --server-option=y origin'
+    says 0 "$name" 'git ls-remote SCR/r'
+done
+
 # The two craft reviewers may run openscad, found on the PATH by its name, .com or .exe too, never by its path, with
 # every output into the scratchpad or to stdout, which its --help names as -o -. With no -o it starts its window
 # instead, so that form is refused, and so are its options that write elsewhere or run a program, and an option this
