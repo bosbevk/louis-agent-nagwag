@@ -28,7 +28,9 @@ Nothing is built before its plan is approved. Six stops come first.
 ## Who writes which part
 
 Louis, 2026-12-19, of this skill: "yes but plan a feature must have this", and "send the design parts to the
-architects". The product manager leaves a named stub for every part below that another agent owns.
+architects". The product manager leaves a named stub for every part below that another agent owns: the part's heading,
+the facts it needs (what was read, the constraints, the steps it must cover), and a mark naming its owner, never its
+content.
 
 | Part of the plan | Written by |
 |---|---|
@@ -46,6 +48,12 @@ The agents are read-only and hand text back, and none dispatches another. Each i
 effort, and the model hook refuses a domain owner without both. The product manager fits the parts to Louis's
 picks. The main session saves each draft word for word in the planning repository and records his picks in his
 words with the date, and Louis reviews the plan before step 1.
+
+## Changing a draft that isn't yours
+
+An unapproved draft another session wrote, or a parent that is a work record in the import format, is added to and
+never rewritten. Mark each addition with its date and who made it, keep the record's own lines word for word, and
+never touch its timing or status; they are the main session's and Louis's to move.
 
 ## Research before you write it
 

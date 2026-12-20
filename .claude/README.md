@@ -119,9 +119,11 @@ Claude Code lets a call run when its hook fails any other way. A setting in fron
 for `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` with a plain value, and `env` and `export` are not on its list.
 One heredoc is let through, because it is the way an agent writes a file into its own folder: one whose delimiter is a
 single plain word quoted whole (`<<'EOF'`, `<<"EOF"` or `<<\EOF`), fed to `cat` or `tee` alone with one `>` or `>>`
-into the agent's own scratchpad folder, with nothing after its closing line but the line break. Bash expands nothing
-in such a body, so the guard never judges it and only reads the command line. Every other heredoc is refused: an
-unquoted delimiter, `<<-`, a second heredoc, anything after the closing line, or no closing line at all.
+with no stream number before it, into the agent's own scratchpad folder, with nothing after its closing line but the
+line break. Bash expands nothing in such a body, so the guard never judges it and only reads the command line. Every
+other heredoc is refused: an unquoted delimiter, `<<-`, a second heredoc or a here-string, a `$'` quote on its command
+line, a stream number before the `>` (which sends the body somewhere other than the file), anything after the closing
+line, or no closing line at all.
 `test-read-only-agents.sh` holds its cases, the commands it must let run and the ones it must refuse, for each agent it
 judges.
 
@@ -133,9 +135,11 @@ is git changing git's state, and `gh`, which reaches GitHub with Louis's whole t
 form. A command that spells git passes only as one plain git call of its own: the whole command is git, with nothing
 in front of it but `MSYS_NO_PATHCONV`, `LC_ALL` or `LANG` set to a plain value, and no `;`, `&&`, `|`, redirection,
 `$( )` or wrapper such as `env` or `bash -c`. The one heredoc the read-only guard lets through, a quoted plain-word
-delimiter fed to `cat` or `tee` alone with one `>` or `>>`, is read differently here: this guard reads only its command
-line for `git` and `gh`, never the body, so a file that talks about git or GitHub can be written. Every other heredoc
-is read whole, as before. A git call's subcommand must be one on the read-only guard's read list, such as
+delimiter fed to `cat` or `tee` alone with one `>` or `>>`, is read differently here, and only when its file is in the
+agent's own scratchpad folder. Then the guard reads only the words of its command line for `git` and `gh`, never the
+body nor the file's name, so a file that talks about git or GitHub can be written, while git or gh as the command is
+still refused. A heredoc into any other file, or from a call that names no agent or no scratchpad, is read whole, as
+before. A git call's subcommand must be one on the read-only guard's read list, such as
 `status`, `diff`, `log` or `show`, plus `stash list`, `worktree list` and the reading forms of `branch`, `tag`,
 `remote` and `config`. After `branch` or `tag` every word is checked against its listing forms, so
 `git branch -v -D x` is refused although `-v` alone would list. `remote` takes `-v` and nothing after it, `config` may
@@ -145,7 +149,8 @@ reviewer may also run exactly `git checkout --detach` and a commit, only inside 
 that names git is refused with a note to read git from Bash, where the guard can parse it. The guard ends with code 2
 when it fails itself, `test-agent-git-read-only.sh` holds its cases, and it stops an honest slip, not a command written
 to hide git. The read-only guard keeps its own copy of the read list, and the two are held identical. Both judge a
-word by the same lines, so an unquoted `$`, brace or wildcard is refused in a builder's command too.
+word by the same lines, so an unquoted `$`, brace or wildcard is refused in a builder's command too. The agent's own
+folder is judged by the same lines in both, and the git guard's suite holds them identical.
 
 `agent-write-paths.sh`, the path guard, holds each builder to the files of its own craft. It runs before every call of
 Claude Code's Write and Edit tools and of Rider's four tools that write: `reformat_file`, `rename_refactoring`,

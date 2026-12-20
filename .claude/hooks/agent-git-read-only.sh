@@ -16,11 +16,16 @@
 # variable needs no rule of its own. Each such refusal says to run git as a command of its own.
 #
 # One heredoc is read otherwise. A Bash heredoc whose delimiter is one plain word quoted whole, as <<'EOF', <<"EOF" or
-# <<\EOF, fed to cat or tee alone with one > or >> and nothing after its closing line, is data bash never expands or
-# runs, so only its command line is read for git and gh, and a body that quotes git, GitHub or gh passes. Any other
-# heredoc is read whole, as every command is. read_heredoc and check_heredoc_feed decide it, the same lines as the
-# read-only guard's. Where the file goes is not this hook's to judge: the read-only guard holds its agents to their own
-# folder.
+# <<\EOF, fed to cat or tee alone with one > or >> into the agent's own folder of the session's scratchpad,
+# <scratchpad>/agents/<agent>/, with nothing after its closing line, is data bash never expands or runs, so only its
+# command line, without the file it writes, is read for git and gh: a body that quotes git, GitHub or gh passes, and so
+# does a file whose name holds one, while git or gh as the command never does, since only cat or tee may take it. The
+# scratchpad is the one Claude Code names in scratchpad_dir, read as the read-only guard reads it, and a call that names
+# none, or carries no agent_type, has no own folder. Any other heredoc is read whole, as every command is: one into any
+# other file, the hooks and settings git and Claude Code run among them; one whose command line holds a $' quote, which
+# bash reads otherwise than a plain one; and one whose command line this check can't read to its end. read_heredoc,
+# check_heredoc_feed, read_scratchpad_dir, place_own_folder, in_own_folder and git_bash_path decide it, the same lines
+# as the read-only guard's.
 #
 # A plain git call's words are judged only as bash will hand them to git. A $ outside single quotes, an unquoted brace,
 # wildcard or parenthesis, an unquoted # or ~ that starts a word, a carriage return, or a backslash before a line break
@@ -72,9 +77,11 @@ fetchers="code-reviewer boundary-reviewer plan-reviewer"
 # The exact names that hold g, i and t but aren't git, removed before a command is read for git.
 not_git=".gitignore .gitattributes .githooks .github github.com githubusercontent.com agent-git-read-only.sh"
 
-# The agent, in lower case, since Claude Code resolves an agent's name without regard to case.
+# The agent, in lower case, since Claude Code resolves an agent's name without regard to case, and whether the call
+# named one, since only a named agent has a folder of its own.
 agent="agent with no agent_type"
-if [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then agent="${BASH_REMATCH[1],,}"; fi
+typed=false
+if [[ "$raw" =~ \"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then agent="${BASH_REMATCH[1],,}"; typed=true; fi
 
 trap 'echo "Refused: the git check of the $agent failed to run (.claude/hooks/agent-git-read-only.sh), so the command is refused." >&2; exit 2' ERR
 # -E carries the trap into every function, so a command that fails inside one refuses the call too.
@@ -168,12 +175,13 @@ check_shell_char() {
 }
 
 # Split a command into words and operators, the way the shell does: quotes keep their contents together, and a
-# $( ), a backquote or a ( ) starts a command of its own, so it ends the one before as a ; does.
+# $( ), a backquote or a ( ) starts a command of its own, so it ends the one before as a ; does. A command it can't read
+# to its end, through an open quote, ( or backquote, it marks in unread, for its caller to judge.
 cut() { flush; tokens+=(";"); kinds+=(o); }
 flush() { if $have; then tokens+=("$word"); kinds+=(w); fi; word=""; have=false; }
 tokenize() {
     local s="$1" n=${#1} k=0 quote="" stack="" c op
-    tokens=(); kinds=(); word=""; have=false; expansion=""
+    tokens=(); kinds=(); word=""; have=false; expansion=""; unread=false
     while [ $k -lt $n ]; do
         c="${s:k:1}"
         check_shell_char "$c" "$quote" "$have" "${s:k+1:1}"
@@ -222,7 +230,7 @@ tokenize() {
         fi
         k=$((k + 1))
     done
-    [ -z "$quote" ] && [ -z "$stack" ] || refuse "a command this check can't read to its end"
+    [ -z "$quote" ] && [ -z "$stack" ] || unread=true
     flush
 }
 
@@ -233,13 +241,13 @@ name_of() { name="${1//\\//}"; name="${name##*/}"; name="${name,,}"; name="${nam
 # # that starts a word, where bash's comment begins; its delimiter is one plain word quoted whole, as 'EOF', "EOF" or
 # \EOF, so bash expands nothing in its body; and its body is every line after, up to the line that is exactly the
 # delimiter, which ends the command but for one line break. It puts the command line, with the heredoc taken out, in
-# here_line, left empty when the first line holds no <<, and names in here_fault what this check doesn't read: a
-# delimiter not quoted, whose body bash expands, <<-, a second heredoc or a here-string beside it, a delimiter beyond a
-# plain word, a command line bash carries on to the next line or one with a comment after the heredoc, no closing line,
-# or a line after it. The body is never judged, since bash hands it over as written. read-only-agents.sh holds the same
-# lines.
+# here_line, left empty when the first line holds no <<, and names in here_fault what this check doesn't read: a $'
+# quote, inside which bash reads \' as a quote where this check would read its end, a delimiter not quoted, whose body
+# bash expands, <<-, a second heredoc or a here-string beside it, a delimiter beyond a plain word, a command line bash
+# carries on to the next line or one with a comment after the heredoc, no closing line, or a line after it. The body is
+# never judged, since bash hands it over as written. read-only-agents.sh holds the same lines.
 read_heredoc() {
-    local s="$1" first rest after word body k=0 c quote="" at=-1 count=0 carried=false commented=false
+    local s="$1" first rest after word body k=0 c quote="" at=-1 count=0 carried=false commented=false ansi=false
     local quoted_word="^('([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\"|\\\\([A-Za-z_][A-Za-z0-9_]*))(.*)\$"
     local apart='^[[:blank:];|&<>]'
     here_line=""
@@ -254,6 +262,8 @@ read_heredoc() {
             k=$((k + 1))
         elif [ "$quote" = '"' ]; then
             [ "$c" != '"' ] || quote=""
+        elif [ "$c" = '$' ] && [ "${first:k+1:1}" = "'" ]; then
+            ansi=true
         elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
             quote="$c"
         elif [ "$c" = '#' ] && [[ $k -eq 0 || "${first:k-1:1}" == [[:blank:]\;\|\&\<\>\(\)] ]]; then
@@ -270,6 +280,10 @@ read_heredoc() {
         k=$((k + 1))
     done
     [ $at -ge 0 ] || return 0
+    if $ansi; then
+        here_fault="a heredoc's command line with a \$' quote, inside which bash reads \\' as a quote, not its end"
+        return 0
+    fi
     if [ $count -gt 1 ]; then
         here_fault="more than one heredoc, or a here-string beside one"
         return 0
@@ -350,6 +364,125 @@ check_heredoc_feed() {
         *) here_fault="a heredoc fed to ${words:-nothing}, where only cat or tee alone, with no option, may take it"; return 0 ;;
     esac
     [ -n "$here_target" ] || here_fault="a heredoc fed to $words with no > or >> into a file"
+}
+
+# The agent's own folder of the session's scratchpad, spelled as Git Bash spells a path, and as Claude Code wrote it;
+# both empty until it is read below, and when Claude Code named none this check can place.
+own=""
+own_shown=""
+
+# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, and no slash at the end. Two
+# slashes in a row stay, so a UNC path, \\host\share, never matches a folder on a drive. read-only-agents.sh holds the
+# same lines.
+git_bash_path() {
+    local p="${1//\\//}"
+    if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
+    while [ ${#p} -gt 1 ] && [ "${p: -1}" = / ]; do p="${p%/}"; done
+    path="${p,,}"
+}
+
+# A part of a path made only of dots and spaces, such as . or .., or .. with a space after it, which Windows trims, so
+# a word check can't tell where it leads.
+dot_part='/[. ]*\.[. ]*/'
+
+# Claude Code's scratchpad_dir, into named, decoded, or left empty unless it is a field of the call's own object, given
+# once, as a string whose only escapes are \\ and \". The input is walked a token at a time, so a field inside
+# tool_input, or a command's own text, can't pose as it. Inside a string \\ and \" are set aside first as bytes JSON
+# never carries raw, so every quote left opens or closes a string. read-only-agents.sh holds the same lines.
+read_scratchpad_dir() {
+    local bs=$'\x01' q=$'\x02' rest stack="" expect=value key="" c s body lit count=0 kind="" value=""
+    named=""
+    [[ "$raw" != *"$bs"* && "$raw" != *"$q"* ]] || return 0
+    rest="${raw//\\\\/$bs}"
+    rest="${rest//\\\"/$q}"
+    while [ -n "$rest" ]; do
+        c="${rest:0:1}"
+        case "$c" in
+            ' ' | $'\t' | $'\n' | $'\r') rest="${rest:1}" ;;
+            '{' | '[')
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                [ -n "$stack" ] || [ "$c" = '{' ] || return 0
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                stack+="$c"
+                if [ "$c" = '{' ]; then expect=key_or_end; else expect=value_or_end; fi
+                rest="${rest:1}" ;;
+            '}' | ']')
+                case "$c${stack: -1}$expect" in
+                    '}{key_or_end' | '}{comma_or_end' | '][value_or_end' | '][comma_or_end') ;;
+                    *) return 0 ;;
+                esac
+                stack="${stack%?}"
+                expect=comma_or_end
+                rest="${rest:1}" ;;
+            ',')
+                [ "$expect" = comma_or_end ] && [ -n "$stack" ] || return 0
+                if [ "${stack: -1}" = '{' ]; then expect=key; else expect=value; fi
+                rest="${rest:1}" ;;
+            ':')
+                [ "$expect" = colon ] || return 0
+                expect=value
+                rest="${rest:1}" ;;
+            '"')
+                s="${rest:1}"
+                [[ "$s" == *'"'* ]] || return 0
+                body="${s%%\"*}"
+                rest="${s:${#body}+1}"
+                case "$expect" in
+                    key | key_or_end)
+                        # A field of the call's own spelt in an escape could hide a second scratchpad_dir.
+                        if [ "$stack" = '{' ] && [[ "$body" == *'\'* || "$body" == *"$bs"* || "$body" == *"$q"* ]]; then
+                            return 0
+                        fi
+                        key="$body"
+                        expect=colon ;;
+                    value | value_or_end)
+                        if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then
+                            count=$((count + 1)); kind=string; value="$body"
+                        fi
+                        expect=comma_or_end ;;
+                    *) return 0 ;;
+                esac ;;
+            *)
+                # true, false, null or a number.
+                lit="${rest%%[!A-Za-z0-9.+-]*}"
+                [[ "$lit" =~ ^(true|false|null|-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?)$ ]] || return 0
+                case "$expect" in value | value_or_end) ;; *) return 0 ;; esac
+                if [ "$stack" = '{' ] && [ "$key" = scratchpad_dir ]; then count=$((count + 1)); kind=other; fi
+                expect=comma_or_end
+                rest="${rest:${#lit}}" ;;
+        esac
+    done
+    [ -z "$stack" ] && [ "$expect" = comma_or_end ] && [ "$count" -eq 1 ] && [ "$kind" = string ] || return 0
+    [[ "$value" != *'\'* && "$value" != *"$q"* ]] || return 0
+    named="${value//$bs/\\}"
+}
+
+# The agent's own folder of the scratchpad named, into own, spelled by git_bash_path, and into own_shown, as Claude
+# Code wrote it with forward slashes; both stay empty unless the scratchpad is written with a drive letter, ends in
+# scratchpad and holds no ~, $, wildcard, brace or part of dots. read-only-agents.sh holds the same lines.
+place_own_folder() {
+    local p="${named//\\//}" last
+    [[ "$p" =~ ^[A-Za-z]:/ ]] || return 0
+    case "$p" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 0 ;; esac
+    [[ ! "/$p/" =~ $dot_part ]] || return 0
+    while [ "${p: -1}" = / ]; do p="${p%/}"; done
+    last="${p##*/}"
+    [ "${last,,}" = scratchpad ] || return 0
+    git_bash_path "$p"
+    own="$path/agents/$agent"
+    own_shown="$p/agents/$agent/"
+}
+
+# Whether a path is strictly below the agent's own folder of the scratchpad, so not the folder itself, the scratchpad
+# or its agents folder. A $, a ~ or a wildcard could reach past it, and so could a brace, which the shell turns into
+# words this check never read, .. among them, or a part of dots. read-only-agents.sh holds the same lines.
+in_own_folder() {
+    [ -n "$own" ] || return 1
+    local p="${1//\\//}"
+    case "$p" in *'~'* | *'$'* | *'*'* | *'?'* | *'['* | *'{'* | *'}'*) return 1 ;; esac
+    [[ ! "/$p/" =~ $dot_part ]] || return 1
+    git_bash_path "$p"
+    [[ "$path" == "$own"/?* ]]
 }
 
 # git's options and subcommands that only read: a copy of read-only-agents.sh's check_git, check_git_option,
@@ -454,18 +587,30 @@ check_ls_remote() {
     done
 }
 
-# A Bash heredoc whose delimiter is quoted, fed to cat or tee alone with one > or >>, is data bash hands over as written
-# and never runs, so only its command line is read for git and gh from here on. Any other heredoc is read whole, as
-# every command is.
-scanned="$command"
-if [ "$tool" = Bash ]; then
+# A Bash heredoc whose delimiter is quoted, fed to cat or tee alone with one > or >> into the agent's own folder of the
+# scratchpad, is data bash hands over as written and never runs, so only its command line, without the file it writes,
+# is read for git and gh from here on: the words of the command line, the operator and its file left out, which can
+# only be cat or tee. Any other heredoc is read whole, as every command is: one into any other file, one from a call
+# with no agent or no scratchpad named, and one whose command line this check can't read to its end.
+set_heredoc_aside() {
+    local k
     read_heredoc "$command"
-    if [ -n "$here_line" ] && [ -z "$here_fault" ]; then
-        tokenize "$here_line"
-        check_heredoc_feed
-        [ -n "$here_fault" ] || scanned="$here_line"
-    fi
-fi
+    [ -n "$here_line" ] && [ -z "$here_fault" ] || return 0
+    tokenize "$here_line"
+    ! $unread || return 0
+    check_heredoc_feed
+    [ -z "$here_fault" ] && $typed || return 0
+    read_scratchpad_dir
+    place_own_folder
+    in_own_folder "$here_target" || return 0
+    scanned=""
+    for ((k = 0; k < ${#tokens[@]}; k++)); do
+        if [ "${kinds[k]}" = o ]; then k=$((k + 1)); continue; fi
+        scanned+="${tokens[k]} "
+    done
+}
+scanned="$command"
+[ "$tool" != Bash ] || set_heredoc_aside
 
 # Between two letters of a name, what a shell drops: a quote, a backslash or a backtick. The names that aren't git
 # go first.
@@ -496,6 +641,7 @@ if ! [[ "$text" =~ $gitish ]] && [[ "$text" != *"\$'"* ]]; then exit 0; fi
 
 # It spells git, so it must be one plain git call: words only, with nothing in front of git but the three settings.
 tokenize "$scanned"
+! $unread || refuse "a command this check can't read to its end"
 for ((t = 0; t < ${#tokens[@]}; t++)); do
     [ "${kinds[t]}" = w ] || refuse_alone "a command with ${tokens[t]} in it"
 done
@@ -511,9 +657,10 @@ name_of "${tokens[settings]}"
 [ -z "$expansion" ] || refuse "$expansion"
 args=("${tokens[@]:settings+1}")
 
-# A path as Git Bash spells it, in lower case: forward slashes, a drive letter as /c, one slash between parts and
-# none at the end.
-git_bash_path() {
+# A path as Git Bash spells it, in lower case, with its slashes collapsed: forward slashes, a drive letter as /c, one
+# slash between parts and none at the end. The worktree's check alone uses it; git_bash_path, above, keeps two slashes
+# in a row, as the own folder's check needs.
+collapsed_path() {
     local p="${1//\\//}"
     while [[ "$p" == *//* ]]; do p="${p//\/\//\/}"; done
     if [[ "$p" =~ ^([A-Za-z]):(/.*)?$ ]]; then p="/${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; fi
@@ -531,8 +678,8 @@ in_own_worktree() {
     here="${here//\\\\//}"
     here="${here//\\\///}"
     [ -n "$here" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] || return 1
-    git_bash_path "$here"; here="$path"
-    git_bash_path "$CLAUDE_PROJECT_DIR"; project="$path"
+    collapsed_path "$here"; here="$path"
+    collapsed_path "$CLAUDE_PROJECT_DIR"; project="$path"
     [[ "$here" == /* && "$project" == /* ]] || return 1
     case "$here/" in */./* | */../*) return 1 ;; esac
     case "$here/" in "$project"/.claude/worktrees/?*/*) return 0 ;; esac

@@ -35,13 +35,20 @@ escape() {
     printf '%s' "$s"
 }
 
-# Every Bash command a case lets run, kept for the contract at the end, which hands it to bash.
+# Every Bash command a case lets run, and the agent that gave it, kept for the contracts at the end, which hand it to
+# bash.
 passing=()
+passing_who=()
 
-# The hook's input: the command as a JSON string, the cwd, and the agent's fields, agent_type only when it has one.
+# The scratchpad Claude Code names in every call, scratchpad_dir; a case that empties pad gives none.
+pad="$scratch"
+
+# The hook's input: the command as a JSON string, the cwd, the agent's fields, agent_type only when it has one, and the
+# scratchpad.
 json() {
     local cmd="$1" tool="$2" who="$3" cwd="$4" agent=',"agent_id":"a1"'
     [ "$who" = untyped ] || agent+=",\"agent_type\":\"$who\""
+    [ -z "$pad" ] || agent+=",\"scratchpad_dir\":\"$pad\""
     printf '{"session_id":"t","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"command":"%s","description":"a case"}%s}' \
         "$(escape "$cwd")" "$tool" "$(escape "$cmd")" "$agent"
 }
@@ -79,7 +86,7 @@ expect() {
         alone) want=2; words="$alone" ;;
         elsewhere) want=2; words="$elsewhere" ;;
     esac
-    [ "$want" != 0 ] || passing+=("$cmd")
+    if [ "$want" = 0 ]; then passing+=("$cmd"); passing_who+=("$who"); fi
     judge "$want" "$words" "$(json "$cmd" Bash "$who" "$cwd")" "$who in ${cwd##*\\}: $cmd"
 }
 expect_ps() { judge "$2" "$powershell" "$(json "$3" PowerShell "$1" "$worktree")" "$1, PowerShell: $3"; }
@@ -249,16 +256,36 @@ expect software-engineer 0 'LC_ALL=C LANG=en_US.UTF-8 git status'
 expect software-engineer 0 'git diff --stat'
 expect software-engineer 0 'git -C x log -1'
 
-# A heredoc whose delimiter is quoted whole, fed to cat or tee alone with one > or >>, is data bash never runs, so only
-# its command line is read for git and gh, and a body that names them passes. Any other heredoc is read whole, as
-# before: an unquoted one, one fed to a shell or a pipe, one whose command line bash carries on to the next line, one
-# with no closing line or a line after it, so git or gh in it is refused, and so is a command line that spells either.
+# A heredoc whose delimiter is quoted whole, fed to cat or tee alone with one > or >> into the agent's own folder of the
+# scratchpad, is data bash never runs, so only its command line, without the file it writes, is read for git and gh:
+# a body that names them passes, and so does a file whose name holds either. Any other heredoc is read whole, as
+# before, so git or gh in it is refused: one into any other file, the hooks and settings git and Claude Code run among
+# them, or into another agent's folder, or from a call that names no scratchpad or no agent; an unquoted one, one fed to
+# a shell, a pipe or git, one with a stream number before its >, one whose command line bash carries on to the next
+# line, one with no closing line or a line after it. And git or gh as the command is refused.
 note=$'Run `git add .` and git commit, on GitHub, with gh pr create and GH_TOKEN, a digit\n$(git push)\n'
 said=$'Run git add . on GitHub, a digit\n'
+pushed=$'#!/bin/sh\ngit push origin HEAD\n'
+for who in ${sample% untyped}; do
+    own="$scratch/agents/${who,,}"
+    expect "$who" 0 "cat > $own/N7.md <<'EOF'"$'\n'"${note}EOF"
+    expect "$who" 0 "tee >> $own/N7.md <<\"EOF\""$'\n'"${note}EOF"$'\n'
+    expect "$who" 0 "cat <<\\EOF > $own/plans/N7.md"$'\n'"${note}EOF"
+    expect "$who" 0 "cat > $own/git-notes.md <<'EOF'"$'\n'"hi"$'\n'"EOF"
+    expect "$who" 0 "cat > '$own/gh/N7 draft.md' <<'EOF'"$'\n'"${note}EOF"
+    expect "$who" alone "cat <<\\EOF > docs/N7.md"$'\n'"${said}EOF"
+    expect "$who" alone "cat > docs/git-notes.md <<'EOF'"$'\n'"hi"$'\n'"EOF"
+    for target in .githooks/pre-commit .claude/hooks/x.sh .claude/settings.json "$scratch/agents/someone-else/N7.md" \
+        "$own" "$own/../x/N7.md" "$scratch/N7.md" "$own/\$X" "$own/*.md"; do
+        expect "$who" alone "cat > $target <<'EOF'"$'\n'"${pushed}EOF"
+    done
+    expect "$who" alone "cat 1> $own/N7.md <<'EOF'"$'\n'"${said}EOF"
+    expect "$who" alone "git > $own/N7.md <<'EOF'"$'\n'"${said}EOF"
+    expect_gh "$who" Bash "gh > $own/N7.md <<'EOF'"$'\n'"hi"$'\n'"EOF"
+done
+expect untyped alone "cat > $scratch/agents/untyped/N7.md <<'EOF'"$'\n'"${said}EOF"
+pad='' expect software-engineer alone "cat > $scratch/agents/software-engineer/N7.md <<'EOF'"$'\n'"${said}EOF"
 for who in $sample; do
-    expect "$who" 0 "cat > $scratch/agents/x/N7.md <<'EOF'"$'\n'"${note}EOF"
-    expect "$who" 0 "tee >> $scratch/agents/x/N7.md <<\"EOF\""$'\n'"${note}EOF"$'\n'
-    expect "$who" 0 "cat <<\\EOF > docs/N7.md"$'\n'"${note}EOF"
     expect "$who" alone "cat > $scratch/N7.md <<EOF"$'\n'"${said}EOF"
     expect "$who" alone "bash <<'EOF'"$'\n'"${said}EOF"
     expect "$who" alone "cat <<'EOF' | bash"$'\n'"${said}EOF"
@@ -272,6 +299,26 @@ for who in $sample; do
     expect "$who" alone "cat > .git/config <<'EOF'"$'\n'"[core]"$'\n'"EOF"
     expect_gh "$who" Bash "cat > x <<EOF"$'\n'"the session runs gh pr create"$'\n'"EOF"
     expect_gh "$who" Bash "gh api x > y <<'EOF'"$'\n'"hi"$'\n'"EOF"
+done
+
+# A heredoc whose command line this check can't read to its end, through an open ( or backquote, is read whole, as
+# every command is: one that spells no git passes unread, as bash refuses it as a syntax error and runs nothing, and
+# one that spells git is refused as a command this check can't read.
+expect software-engineer 0 "cat > x( <<'EOF'"$'\n'"hi"$'\n'"EOF"
+expect software-engineer 0 'echo $(cat <<'"'EOF'"$'\n'"hi"$'\n'"EOF"
+expect software-engineer 0 'echo `cat <<'"'EOF'"$'\n'"hi"$'\n'"EOF"
+expect software-engineer 2 "cat > x( <<'EOF'"$'\n'"git add ."$'\n'"EOF"
+
+# Bash reads a $' quote otherwise than a plain one, \' inside it standing for a quote, so read_heredoc never takes a
+# command line that holds one, and such a heredoc is read whole: here this check reads a quote that never ends, and
+# refuses it as a command it can't read. It gets that far only because the hook reads every command with a $' in it as
+# one that spells git, at the end of its gitish check, and that rule alone refuses $'\147it' push, git spelt in the
+# quote's escapes, and the heredoc whose $'\' hides the line after it, ;$'\147it' push, which bash runs.
+for who in software-engineer technical-writer; do
+    expect "$who" alone "\$'\\147it' push"
+    expect "$who" 2 "cat > a\$'\\'<<'EOF'"$'\n'"';git push"$'\n'"EOF"
+    expect "$who" 2 "cat > a\$'\\'<<'EOF'"$'\n'"';\$'\\147it' push"$'\n'"EOF"
+    expect "$who" alone "cat > $scratch/agents/$who/a\$'x' <<'EOF'"$'\n'"${said}EOF"
 done
 expect software-engineer 0 'cat .gitattributes && ls .githooks'
 expect software-engineer 0 'curl -s https://github.com/x https://raw.githubusercontent.com/y'
@@ -304,7 +351,7 @@ done
 # passes: upload-pack leaves out the settings of the repository it serves, as git's own security note says.
 program() { echo "git ls-remote $1, which names a program for it to run"; }
 says() {
-    [ "$1" != 0 ] || passing+=("$3")
+    if [ "$1" = 0 ]; then passing+=("$3"); passing_who+=("$2"); fi
     judge "$1" "$4" "$(json "$3" Bash "$2" "$worktree")" "$2: $3"
 }
 for who in $sample; do
@@ -412,10 +459,13 @@ for who in mechanical-reviewer electronics-reviewer; do
 done
 
 # Both guards let the same git through: check_git and the functions it calls are the same lines in each, their message
-# aside, which each guard's refuse holds, so a door closed in one is closed in the other. They read a word, and a
-# heredoc, by the same lines too, so a heredoc body one guard takes as data is data to the other.
+# aside, which each guard's refuse holds, so a door closed in one is closed in the other. They read a word, a heredoc
+# and the agent's own folder of the scratchpad by the same lines too. Each still splits a command line its own way, so
+# what holds one way only is held by test-read-only-agents.sh: a heredoc the read-only guard lets through, this hook
+# reads by its command line alone too.
 read_only_hook="$(dirname "$hook")/read-only-agents.sh"
-for f in check_shell_char read_heredoc check_heredoc_feed check_git check_git_option check_listing check_ls_remote; do
+for f in check_shell_char read_heredoc check_heredoc_feed read_scratchpad_dir place_own_folder in_own_folder \
+    git_bash_path check_git check_git_option check_listing check_ls_remote; do
     total=$((total + 1))
     mine=$(sed -n "/^$f() {\$/,/^}\$/p" "$hook")
     theirs=$(sed -n "/^$f() {\$/,/^}\$/p" "$read_only_hook")
@@ -523,6 +573,37 @@ $script" 2>&1)
     planted=$(cd "$states/planted" && X=-delete HOME=/c/planted bash -c "$script" 2>&1)
     if [ "$plain" != "$planted" ] || [[ "$plain" != *'[=end=]' ]]; then
         echo "WRONG: bash hands over other words in another shell state: $command ($plain, then $planted)"
+        wrong=$((wrong + 1))
+    fi
+done
+
+# The heredocs: every case the hook lets run that writes a heredoc into the agent's own folder is handed to bash, in a
+# folder of its own put in the own folder's place, with PATH empty, so no program runs but the stand-in cat and tee,
+# shell functions that say how many words they got and copy their input to the file. Bash must give them no word and
+# say nothing else, the file must hold the case's lines between its first and its last, byte for byte, and no other
+# file may appear. Only the stand-ins run, on the suite's own case text.
+stand_in='cat() { printf "args=%s\n" "$#" >&2; local x; IFS= read -r -d "" x; printf "%s" "$x"; }; tee() { cat "$@"; }'
+for ((p = 0; p < ${#passing[@]}; p++)); do
+    command="${passing[p]}"
+    own="$scratch/agents/${passing_who[p],,}"
+    first="${command%%$'\n'*}"
+    [[ "$first" == *'<<'* && "$first" == *"$own/"* && "$command" == *$'\n'* ]] || continue
+    total=$((total + 1))
+    run="$states/heredoc"
+    rm -rf "$run"
+    mkdir "$run"
+    if [[ "$first" =~ "$own"/(.+)/ ]]; then mkdir -p "$run/${BASH_REMATCH[1]}"; fi
+    rest="${command#*$'\n'}"
+    rest="${rest%$'\n'}"
+    want=""
+    if [[ "$rest" == *$'\n'* ]]; then want="${rest%$'\n'*}"$'\n'; fi
+    heard=$(cd "$run" && env -i PATH=/nonexistent "$BASH" --norc --noprofile -c "$stand_in
+${first//"$own"/$run}${command#"$first"}" </dev/null 2>&1)
+    written=$(cd "$run" && find . -type f)
+    got=""
+    if [ -n "$written" ] && [[ "$written" != *$'\n'* ]]; then got="$(cat "$run/$written"; printf x)"; fi
+    if [ "$heard" != "args=0" ] || [ "$got" != "${want}x" ]; then
+        echo "WRONG: bash hands this heredoc's program other words or another body: $command ($heard; files: $written)"
         wrong=$((wrong + 1))
     fi
 done
