@@ -17,8 +17,7 @@ not check*, *Louis's picks* with the date and his words, and last *Resolved*.
 
 ## When the brief says to read in place, with no fetch
 
-A reviewer under the read-only guard can't run `git fetch`. When the brief says to read the change in place, the base
-is the commit's own parent, `<commit>^`, and the review says so in its opening paragraph: the change is the commit's
+When the brief says to read the change in place, with no fetch, the base is the commit's own parent, `<commit>^`, and the review says so in its opening paragraph: the change is the commit's
 own diff, not its distance from `origin/main`, and what a later commit on the branch did to it is not read.
 
 ## Before a merge

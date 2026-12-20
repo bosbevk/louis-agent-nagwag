@@ -7,14 +7,22 @@
 
 here="$(cd "$(dirname "$0")" && pwd)"
 
-# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
-# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
-# "command not found" among them fails the suite.
+# The suite's own errors go to a file and are shown on the stderr they were taken from, kept as stream 3, once, when
+# the suite ends, at its last line or part-way. bash only reports a command it can't find, such as a helper called
+# before it is defined, and runs on, so the case it was given never runs and is never counted; a "command not found"
+# among them fails the suite.
 errors="$(mktemp)"
+
+# Shows the suite's errors not yet shown on the saved stderr, then removes their file.
+show_errors() {
+    cat "$errors" >&3 2>/dev/null
+    rm -f "$errors"
+}
+trap 'show_errors' EXIT
 exec 3>&2 2>"$errors"
 
 scratch="$(mktemp -d)"
-trap 'rm -rf "$scratch"; rm -f "$errors"' EXIT
+trap 'show_errors; rm -rf "$scratch"' EXIT
 repo="$scratch/repo"
 mkdir -p "$repo/.claude/hooks" "$repo/.githooks" "$scratch/other/.githooks"
 cp "$here/refuse-claude-lines.sh" "$repo/.claude/hooks/"
@@ -109,12 +117,14 @@ total=$((total + 1))
 got=$(printf '%s' "$commit" | bash "$repo/.claude/hooks/refuse-claude-lines.sh" 2>/dev/null; echo $?)
 [ "$got" = "2" ] || { echo "WRONG: wanted 2, got $got: commit-msg gone"; wrong=$((wrong + 1)); }
 
-# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
-exec 2>&3 3>&-
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it. The file is emptied
+# after, so the exit shows nothing twice.
+exec 2>&3
 cat "$errors" >&2
 if grep -q 'command not found' "$errors"; then
     echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
     wrong=$((wrong + 1))
 fi
+: > "$errors"
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

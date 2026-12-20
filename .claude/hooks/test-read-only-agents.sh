@@ -16,11 +16,18 @@ wrong=0
 export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 total=0
 
-# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
-# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
-# "command not found" among them fails the suite.
+# The suite's own errors go to a file and are shown on the stderr they were taken from, kept as stream 3, once, when
+# the suite ends, at its last line or part-way. bash only reports a command it can't find, such as a helper called
+# before it is defined, and runs on, so the case it was given never runs and is never counted; a "command not found"
+# among them fails the suite.
 errors="$(mktemp)"
-trap 'rm -f "$errors"' EXIT
+
+# Shows the suite's errors not yet shown on the saved stderr, then removes their file.
+show_errors() {
+    cat "$errors" >&3 2>/dev/null
+    rm -f "$errors"
+}
+trap 'show_errors' EXIT
 exec 3>&2 2>"$errors"
 
 # The agents the hook judges beside the investigator, as Claude Code names them.
@@ -1052,7 +1059,7 @@ raw 0 'not a call at all'
 # fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
 # The main session's call still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken" "$errors"' EXIT
+trap 'show_errors; rm -f "$broken"' EXIT
 printf 'enable -n return\n' > "$broken"
 for c in 'git log' 'cat a' 'date +%F'; do
     total=$((total + 1))
@@ -1085,7 +1092,7 @@ fi
 # -delete and a, which a wildcard would match. A word the guard reads as written comes out the same in both, and a
 # comment would drop the last word, =end=. Only printf runs, on the suite's own case text.
 states="$(mktemp -d)"
-trap 'rm -f "$broken" "$errors"; rm -rf "$states"' EXIT
+trap 'show_errors; rm -f "$broken"; rm -rf "$states"' EXIT
 mkdir "$states/plain" "$states/planted"
 : > "$states/planted/-delete"
 : > "$states/planted/a"
@@ -1151,12 +1158,14 @@ ${first//"$own"/$run}${command#"$first"}" </dev/null 2>&1)
     fi
 done
 
-# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
-exec 2>&3 3>&-
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it. The file is emptied
+# after, so the exit shows nothing twice.
+exec 2>&3
 cat "$errors" >&2
 if grep -q 'command not found' "$errors"; then
     echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
     wrong=$((wrong + 1))
 fi
+: > "$errors"
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

@@ -82,7 +82,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
-| An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding |
+| An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
 
 ## The list it keeps
 
@@ -97,7 +97,8 @@ A guard is probed by feeding its hook the call as JSON on its standard input, an
 never by running the command it judges. The reviewer runs under the same guards, so expect them to refuse a probe
 that spells git or holds `$'`. Writing the `g` as `\u0067` in the JSON works only against the git guard, which
 decodes it itself; the read-only guard does not. A probe of both hooks builds the word with `printf` instead. Say in
-the report which way each probe was written. A probe the guard refuses is not a finding about the change.
+the report which way each probe was written. A probe the guard refuses is not a finding about the change. The hook suites take about ten minutes together, so start
+them in the background, with their output in a file in your own folder, before reading the change.
 
 ## The lifecycle
 

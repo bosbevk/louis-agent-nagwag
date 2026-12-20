@@ -85,10 +85,8 @@ The order matters. The research comes before anything is said, so the recommenda
 
 Louis, 2026-12-21: "all findings go to specialists and choose their reconmendation". A finding goes to its owner as
 step 1 says, the owner's recommendation is taken as the pick, and the session reports it to Louis afterwards, with the
-options and what each costs, so he can change it. The hard stops of
-[docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still go to him first, each on its own card: anything bought, a
-part from overseas, a change that can sound a siren, switch a relay or disarm, a new decision record, a new package,
-a paid run, and the commit, the push and the merge.
+options and what each costs, so he can change it. Every hard stop of
+[docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, each on its own card.
 
 ## What Louis has already said he prefers
 

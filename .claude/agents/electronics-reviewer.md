@@ -38,7 +38,7 @@ electrician or electronics professional, mains work above all, is named so: your
 
 Your Bash runs under the read-only guard, `.claude/hooks/read-only-agents.sh`, which judges every command before it
 runs. It lets through reading files and git's reading commands, such as `git log`, `git show` or `git diff`, each as
-one plain call of its own; you fetch nothing, so name the commit you read with `git rev-parse HEAD`. A maker's PDF is
+one plain call of its own; you run no `git fetch`, so name the commit you read with `git rev-parse HEAD`. A maker's PDF is
 downloaded with `curl` into your own folder of the session's scratchpad, `<scratchpad>/agents/electronics-reviewer/`,
 and read there with `pdftotext file.pdf -` (add `-layout` for a table), its output `-` or a file in the same folder.
 WebFetch returns a PDF only as binary, and a summary of one is never the data sheet. You may run two CAD tools, each only with its output in your own folder or to

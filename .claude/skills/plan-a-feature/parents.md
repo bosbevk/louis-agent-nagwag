@@ -29,8 +29,10 @@ bench step that proves the part is done.
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the
-hardware it applies to, never a child's id. Ids are renumbered when a parent is cut again, and a part is still what
-it was.
+hardware it applies to. A child's id may say when the exception ends or which work it covers, as decision records
+[0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md) and
+[0007](../../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md) do, but never stands in for the hardware:
+ids are renumbered when a parent is cut again, and a part is still what it was.
 
 ## Long runs on hardware
 

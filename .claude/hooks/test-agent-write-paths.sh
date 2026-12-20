@@ -10,11 +10,18 @@ hook="$(cd "$(dirname "$0")" && pwd)/agent-write-paths.sh"
 wrong=0
 total=0
 
-# The suite's own errors go to a file and are shown again at the end. bash only reports a command it can't find, such
-# as a helper called before it is defined, and runs on, so the case it was given never runs and is never counted; a
-# "command not found" among them fails the suite.
+# The suite's own errors go to a file and are shown on the stderr they were taken from, kept as stream 3, once, when
+# the suite ends, at its last line or part-way. bash only reports a command it can't find, such as a helper called
+# before it is defined, and runs on, so the case it was given never runs and is never counted; a "command not found"
+# among them fails the suite.
 errors="$(mktemp)"
-trap 'rm -f "$errors"' EXIT
+
+# Shows the suite's errors not yet shown on the saved stderr, then removes their file.
+show_errors() {
+    cat "$errors" >&3 2>/dev/null
+    rm -f "$errors"
+}
+trap 'show_errors' EXIT
 exec 3>&2 2>"$errors"
 
 # The project folder as the hook's environment names it, the same folder as a path in a call spells it, and the
@@ -421,7 +428,7 @@ fi
 # fails: without the trap reaching in, the function ran on past it and refused for a reason of its own, or passed.
 # The main session's call still passes, before any function runs.
 broken="$(mktemp)"
-trap 'rm -f "$broken" "$errors"' EXIT
+trap 'show_errors; rm -f "$broken"' EXIT
 printf 'enable -n return\n' > "$broken"
 for case in "technical-writer docs/x.md" "software-engineer src/A.cs" "code-reviewer $scratch/agents/code-reviewer/review.md" \
     "product-manager $scratch/agents/product-manager/plan-draft.md"; do
@@ -441,12 +448,14 @@ total=$((total + 1))
 got=$(printf '%s' "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$repo/src/A.cs\"}}" | BASH_ENV="$broken" bash "$hook" 2>/dev/null; echo $?)
 [ "$got" = 0 ] || { echo "WRONG: wanted 0, got $got: the main session, with return switched off"; wrong=$((wrong + 1)); }
 
-# The suite's own errors, shown again, and a command bash couldn't find among them fails it.
-exec 2>&3 3>&-
+# The suite's own errors, shown again, and a command bash couldn't find among them fails it. The file is emptied
+# after, so the exit shows nothing twice.
+exec 2>&3
 cat "$errors" >&2
 if grep -q 'command not found' "$errors"; then
     echo "WRONG: the suite called a command it doesn't have, so a case it was given never ran (its errors are above)"
     wrong=$((wrong + 1))
 fi
+: > "$errors"
 echo "$total cases, $wrong wrong"
 [ "$wrong" -eq 0 ]

@@ -41,9 +41,10 @@ Trace each requirement to a drawing reference and a proposed bench observation w
 Where editable schematic sources exist, request an electrical rules check with the project settings.
 Record exceptions. A clean drawing does not establish physical performance.
 
-Name no signal with a word the system already uses: armed, siren, relay or disarm. A net called `SIREN_EN` reads as the
-siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.
-Grep the schematic for the four words before the handover.
+Name no signal so that it reads as the farm's armed state, the siren or the house relay. A net called `SIREN_EN` reads
+as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.
+A net may say relay where the board's own part is a relay. Grep the schematic for armed, siren, relay and disarm
+before the handover, and read each hit.
 
 KiCad leaves `.kicad_prl` files in the project folder. Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to
 the project folder, so an unset `C` stops the command instead of widening it.

@@ -54,9 +54,9 @@ Never run a command in the background, but for one hook suite that runs past abo
 Never run one that reads its input, such as `python -` with no heredoc or a
 bare `cat`. Give every shell call a timeout. Change code with Edit and Write, never with a script.
 
-The platform moves a call that runs past about 175 seconds to the background whatever you intend, so a long run, such
+The platform moves a call that runs past about 180 seconds to the background whatever you intend, so a long run, such
 as the hook suites, goes through a script in your own scratchpad folder that writes its output to a file there. A
-hook suite that runs past about 180 seconds may run in the background that way: wait for its notice that it ended,
+hook suite may run in the background that way: wait for its notice that it ended,
 then read the file, and never trust the call's own reply for a run that long. Name each output file without the word
 "git", because the git guard reads the word in a command, even inside a file name. Run `git` and `dotnet test` as
 separate calls, never joined with `&&`.
