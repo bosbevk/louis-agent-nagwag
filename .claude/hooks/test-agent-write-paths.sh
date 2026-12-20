@@ -16,11 +16,11 @@ export CLAUDE_PROJECT_DIR='C:\Users\louis\RiderProjects\louis-agent-nagwag'
 repo='C:/Users/louis/RiderProjects/louis-agent-nagwag'
 scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
 
-# The agents: the four builders and the implementer, the two reviewers that write a review file, and agents with no
-# row in the table.
-builders="software-engineer technical-writer mechanical-engineer electronics-engineer implementer"
+# The agents: the four builders, the two reviewers that write a review file, and agents with no row in the table,
+# the retired implementer among them.
+builders="software-engineer technical-writer mechanical-engineer electronics-engineer"
 reviewers="code-reviewer boundary-reviewer"
-others="general-purpose Explore investigator plan-reviewer"
+others="general-purpose Explore investigator plan-reviewer implementer"
 everyone="$builders $reviewers $others"
 
 escape() {
@@ -73,7 +73,7 @@ edit() { expect "$1" "$2" "$3" Edit "$(file_input "$4")"; }
 # Every path in the repository, with the agents that may write it; none for a path nobody may write. The longest
 # folder decides, so docs/projects/ is the software engineer's although docs/ is the technical writer's, and
 # hardware/eye/electronics/ the electronics engineer's although hardware/eye/ is the mechanical engineer's.
-se="software-engineer implementer"
+se="software-engineer"
 table="
 src/Nagwag.Storage/DurableWriter.cs|$se
 tests/Nagwag.Rules.Tests/RepositoryFiles.cs|$se
@@ -93,15 +93,15 @@ Nagwag.slnx|$se technical-writer
 docs/CLAUDE.md|technical-writer
 docs/adr/0020-each-craft-builds-its-own.md|technical-writer
 .claude/agents/software-engineer.md|technical-writer
-.claude/agents/technical-writer.md|technical-writer implementer
+.claude/agents/technical-writer.md|technical-writer
 .claude/skills/do-a-step/SKILL.md|technical-writer
 .claude/rules/repo-map.md|technical-writer
 .codex/agents/software-engineer.toml|technical-writer
-.codex/agents/technical-writer.toml|technical-writer implementer
+.codex/agents/technical-writer.toml|technical-writer
 .agents/skills/do-a-step/SKILL.md|technical-writer
 hardware/eye/guides/assembly.md|technical-writer
 film/script.md|technical-writer
-.claude/README.md|technical-writer implementer
+.claude/README.md|technical-writer
 CLAUDE.md|technical-writer
 AGENTS.md|technical-writer
 README.md|technical-writer
@@ -149,6 +149,15 @@ edit technical-writer 2 "$(written_by software-engineer)" "$repo/docs/projects/N
 edit mechanical-engineer 2 "$(written_by electronics-engineer)" "$repo/hardware/eye/electronics/eye.kicad_sch"
 edit electronics-engineer 2 "$(written_by mechanical-engineer)" "$repo/hardware/eye/parts.md"
 edit code-reviewer 2 "$(written_by software-engineer)" "$repo/src/Nagwag.Storage/DurableWriter.cs"
+
+# The implementer is retired and writes nothing, the software engineer's paths and the writer's files it once kept
+# too, while the software engineer still writes them.
+for path in src/A.cs tests/A.cs .claude/hooks/x.sh Nagwag.slnx .claude/agents/technical-writer.md .claude/README.md; do
+    write implementer 2 "$no_row" "$repo/$path"
+    edit implementer 2 "$no_row" "$repo/$path"
+done
+write software-engineer 0 "" "$repo/src/A.cs"
+write software-engineer 0 "" "$repo/.claude/hooks/x.sh"
 
 # A path spelt with back slashes or in another case is the same path. Git Bash's /c/ is refused, for its owner too,
 # as a name Claude Code's tools may resolve another way.
@@ -216,7 +225,7 @@ for who in $reviewers; do
     write "$who" 2 "$outside" "C:/Users/louis/RiderProjects/louis-agent/AppData/Local/Temp/claude/y.md"
     write "$who" 0 "" "$scratch/sub/dir/x.md"
 done
-for who in general-purpose investigator; do
+for who in general-purpose investigator implementer; do
     write "$who" 2 "$no_row" "$scratch/notes.md"
 done
 
@@ -228,7 +237,8 @@ for tool in rename_refactoring safe_delete move_type_to_namespace; do
     rider software-engineer 0 "" "$tool" '{"filePath":"src/Nagwag.Storage/DurableWriter.cs","symbolName":"A","newName":"B"}'
     rider software-engineer 0 "" "$tool" "{\"filePath\":\"$repo/src/A.cs\",\"symbolName\":\"A\"}"
     rider software-engineer 0 "" "$tool" '{"filePath":"src\\Nagwag.Storage\\DurableWriter.cs","symbolName":"A"}'
-    rider implementer 0 "" "$tool" '{"symbolName":"A","filePath":"tests/X.cs","typeName":"A","targetNamespace":"B"}'
+    rider software-engineer 0 "" "$tool" '{"symbolName":"A","filePath":"tests/X.cs","typeName":"A","targetNamespace":"B"}'
+    rider implementer 2 "$no_row" "$tool" '{"symbolName":"A","filePath":"tests/X.cs","typeName":"A","targetNamespace":"B"}'
     rider software-engineer 2 "$(written_by technical-writer)" "$tool" '{"filePath":"docs/adr/0020.md","symbolName":"A"}'
     rider mechanical-engineer 2 "$(written_by software-engineer)" "$tool" '{"filePath":"src/A.cs","symbolName":"A"}'
     rider software-engineer 2 "$unplaced" "$tool" '{"filePath":"../louis-agent/src/A.cs","symbolName":"A"}'
@@ -246,7 +256,7 @@ for tool in rename_refactoring safe_delete move_type_to_namespace; do
 done
 rider software-engineer 0 "" reformat_file '{"files":["src/A.cs","tests/B.cs"]}'
 rider software-engineer 0 "" reformat_file '{"files" : [ "src/A.cs" , "tests\\B.cs" ] ,"rootFolder":"C:/Users/louis/RiderProjects/louis-agent-nagwag"}'
-rider implementer 0 "" reformat_file '{"files":["src/A.cs"]}'
+rider implementer 2 "$no_row" reformat_file '{"files":["src/A.cs"]}'
 rider software-engineer 0 "" reformat_file '{"files":[]}'
 rider software-engineer 2 "$(written_by technical-writer)" reformat_file '{"files":["src/A.cs","docs/adr/0020.md"]}'
 rider technical-writer 2 "$(written_by software-engineer)" reformat_file '{"files":["docs/adr/0020.md","src/A.cs"]}'

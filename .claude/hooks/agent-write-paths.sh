@@ -39,36 +39,33 @@ raw="$(cat)"
 [[ "$raw" =~ \"agent_type\"[[:space:]]*: ]] || exit 0
 
 # The agents with a row in the table, on one line.
-writers="software-engineer technical-writer mechanical-engineer electronics-engineer code-reviewer boundary-reviewer implementer"
+writers="software-engineer technical-writer mechanical-engineer electronics-engineer code-reviewer boundary-reviewer"
 
-# Who writes what: a folder ends with /, a file doesn't, and the agents follow. The implementer keeps the software
-# engineer's paths and three of the writer's files until step 17 of NCL6 deletes it.
+# Who writes what: a folder ends with /, a file doesn't, and the agents follow.
 paths='
-src/ software-engineer implementer
-tests/ software-engineer implementer
-.claude/hooks/ software-engineer implementer
-.githooks/ software-engineer implementer
-.github/ software-engineer implementer
-docs/projects/ software-engineer implementer
-.claude/settings.json software-engineer implementer
-Directory.Build.props software-engineer implementer
-Directory.Packages.props software-engineer implementer
-nuget.config software-engineer implementer
-.editorconfig software-engineer implementer
-.gitattributes software-engineer implementer
-.gitignore software-engineer implementer
-Nagwag.slnx software-engineer technical-writer implementer
+src/ software-engineer
+tests/ software-engineer
+.claude/hooks/ software-engineer
+.githooks/ software-engineer
+.github/ software-engineer
+docs/projects/ software-engineer
+.claude/settings.json software-engineer
+Directory.Build.props software-engineer
+Directory.Packages.props software-engineer
+nuget.config software-engineer
+.editorconfig software-engineer
+.gitattributes software-engineer
+.gitignore software-engineer
+Nagwag.slnx software-engineer technical-writer
 docs/ technical-writer
 .claude/agents/ technical-writer
-.claude/agents/technical-writer.md technical-writer implementer
 .claude/skills/ technical-writer
 .claude/rules/ technical-writer
 .codex/ technical-writer
-.codex/agents/technical-writer.toml technical-writer implementer
 .agents/ technical-writer
 hardware/*/guides/ technical-writer
 film/ technical-writer
-.claude/README.md technical-writer implementer
+.claude/README.md technical-writer
 CLAUDE.md technical-writer
 AGENTS.md technical-writer
 README.md technical-writer

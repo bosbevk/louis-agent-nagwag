@@ -139,10 +139,9 @@ film/                          # the product film's script, its pages and the sc
                                # engineers; the craft reviewers, mechanical and electronics,
                                # beside the code, boundary and plan reviewers; the investigator;
                                # the read-only specialists, product manager, two architects, AI,
-                               # test, embedded and field engineers; and, until step 17 of NCL6,
-                               # the implementer), hooks/ (the commit guard, the model hook,
-                               # the read-only guard, the git guard and the path guard, each
-                               # with its cases) and settings.json, README.md
+                               # test, embedded and field engineers), hooks/ (the commit guard,
+                               # the model hook, the read-only guard, the git guard and the path
+                               # guard, each with its cases) and settings.json, README.md
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message

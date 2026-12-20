@@ -24,8 +24,7 @@ public static class AgentRosterCheck
         List<string> suite = AgentRoster.ShellList(root, ModelSuite, "owners")
             .Concat(AgentRoster.ShellList(root, ModelSuite, "reviewers")).ToList();
         List<string> table = AgentRoster.OwnerRoles(root);
-        List<string> everyAgentButTheImplementer = agents.Where(name => name != ImplementerExceptions.Name).ToList();
-        List<string> owners = everyAgentButTheImplementer.Except(NotOwners).ToList();
+        List<string> owners = agents.Except(NotOwners).ToList();
 
         List<string> problems = [];
         problems.AddRange(Named(ModelHook, hook, agents));
@@ -34,7 +33,7 @@ public static class AgentRosterCheck
         problems.AddRange(Named(PathGuard, AgentRoster.ShellList(root, PathGuard, "writers"), agents));
         problems.AddRange(Named(GitGuard, AgentRoster.ShellList(root, GitGuard, "fetchers"), agents));
         problems.AddRange(Named(AgentRoster.OwnersFile, table, agents));
-        problems.AddRange(Missing(ModelHook, hook, everyAgentButTheImplementer));
+        problems.AddRange(Missing(ModelHook, hook, agents));
         problems.AddRange(Missing(ModelSuite, suite, hook.Except([Investigator]).ToList()));
         problems.AddRange(Unexpected(ModelSuite, suite, hook.Except([Investigator]).ToList()));
         problems.AddRange(Missing(AgentRoster.OwnersFile, table, owners));

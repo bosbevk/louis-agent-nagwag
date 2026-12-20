@@ -139,12 +139,12 @@ Five more ways of working, in his words:
   web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line
   before every batch of work, saying what it does.
-- **The main session orchestrates.** Use [specialist routing](../.claude/skills/route-specialist-work/SKILL.md)
-  for substantive work. Agents return to the main session without delegating. Louis, 2026-12-12: "you will never implement the code
-  but hand it off to the implementer". Each step's code goes to `.claude/agents/implementer.md`, always passing the
-  model and effort: the plan's *Which model does which work*; with none, Sonnet medium for a step the plan spells
-  out, Opus high for a limit, a state's check, the gate, a driver's protection, storage, concurrency, a boundary or
-  a hard test, and Fable only on his word. You brief it, check its diff, rerun the touched tests, and show the step.
+- **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([decision
+  record 0020](adr/0020-each-craft-builds-its-own-files.md)): each step goes to its craft's builder, code, hooks and CI
+  to the software engineer, docs, skills, rules and agents to the technical writer, `hardware/` to the mechanical and
+  electronics engineers, and no agent delegates. Pass Opus high or Sonnet medium, by the plan's *Which model does which
+  work*, else Sonnet for a step it spells out and Opus for a limit, a state's check, the gate, a driver's protection,
+  storage, concurrency, a boundary or a hard test. Brief it, check its diff, rerun the touched tests, show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.

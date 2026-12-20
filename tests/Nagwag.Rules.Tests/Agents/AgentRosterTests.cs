@@ -22,7 +22,7 @@ public sealed class AgentRosterTests
     public void TheRepositorysLists_Agree() =>
         Assert.That(AgentRosterCheck.FindProblems(RepositoryFiles.FindRoot()), Is.Empty);
 
-    /// <summary>A tree whose lists all match has nothing to report, and the implementer's exceptions pass.</summary>
+    /// <summary>A tree whose lists all match has nothing to report.</summary>
     [Test]
     public void ATreeThatMatches_HasNoProblem()
     {
@@ -69,29 +69,31 @@ public sealed class AgentRosterTests
             Does.Contain(".claude/hooks/agent-model-by-difficulty.sh: no list of agents found"));
     }
 
-    /// <summary>The implementer is accepted in the path guard's list, and missing from the model hook's.</summary>
+    /// <summary>The retired implementer, still named in the path guard once its file is gone, is named.</summary>
     [Test]
-    public void TheImplementer_IsAcceptedInThePathGuardAndMissingFromTheHook()
+    public void TheImplementerInThePathGuard_IsNamed()
     {
         var tree = new PlantedAgents();
-        tree.Write(_base);
-
-        Assert.That(tree.Hook, Does.Not.Contain(ImplementerExceptions.Name));
-        Assert.That(tree.Writers, Does.Contain(ImplementerExceptions.Name));
-        Assert.That(AgentRosterCheck.FindProblems(_base), Is.Empty);
-    }
-
-    /// <summary>The implementer in the Owners table is named.</summary>
-    [Test]
-    public void TheImplementerInTheTable_IsNamed()
-    {
-        var tree = new PlantedAgents();
-        tree.Table.Add(ImplementerExceptions.Name);
+        tree.Writers.Add("implementer");
         tree.Write(_base);
 
         Assert.That(
             AgentRosterCheck.FindProblems(_base),
-            Does.Contain(".claude/skills/route-specialist-work/SKILL.md: implementer is not expected"));
+            Does.Contain(".claude/hooks/agent-write-paths.sh: implementer is not an agent file"));
+    }
+
+    /// <summary>The implementer's file, left with no line in the model hook, is named like any other agent's.</summary>
+    [Test]
+    public void TheImplementerMissingFromTheHook_IsNamed()
+    {
+        var tree = new PlantedAgents();
+        tree.Agents.Add("implementer");
+        tree.Codex.Add("implementer");
+        tree.Write(_base);
+
+        Assert.That(
+            AgentRosterCheck.FindProblems(_base),
+            Does.Contain(".claude/hooks/agent-model-by-difficulty.sh: implementer is missing"));
     }
 
     /// <summary>A name in a guard's list that has no agent file is named.</summary>

@@ -18,12 +18,12 @@ scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
 
 # The agents: the builders, the reviewers, and the others, untyped standing for a call with an agent_id and no
 # agent_type, as a fork's might be.
-builders="implementer software-engineer technical-writer mechanical-engineer electronics-engineer"
+builders="software-engineer technical-writer mechanical-engineer electronics-engineer"
 reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
 others="Explore general-purpose untyped"
 everyone="$builders $reviewers $others"
 fetchers="code-reviewer boundary-reviewer plan-reviewer"
-sample="implementer software-engineer code-reviewer plan-reviewer Explore general-purpose untyped"
+sample="software-engineer technical-writer code-reviewer plan-reviewer Explore general-purpose untyped"
 
 escape() {
     local s="$1"
@@ -87,7 +87,7 @@ raw 0 - 'not json at all'
 raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
 raw 0 - '{"tool_name":"Bash","tool_input":{"command":"git add \q"}}'
 raw 0 - '{"tool_name":"PowerShell","tool_input":{"command":"git commit -m x"}}'
-raw 0 - '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"implementer\" \"agent_id\":\"a1\" && git commit -m x"}}'
+raw 0 - '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"software-engineer\" \"agent_id\":\"a1\" && git commit -m x"}}'
 
 # Every agent, named or not, on a list or not: git that changes git's state is refused, and git status and a command
 # that spells no git pass.
@@ -217,37 +217,37 @@ for who in $sample; do
     expect "$who" 0 'bash -c "\$a\$b status"'
 done
 
-# The same, in the forms the implementer's guard let through or refused for another reason before: git beside a cd, a
-# pipe, a second line, a substitution, a subshell or a heredoc, and a word that only holds g, i and t.
-expect implementer alone 'cd C:/Users/louis/RiderProjects/louis-agent-nagwag && git status --short 2>&1'
-expect implementer alone 'git log --oneline -5 | head'
-expect implementer alone $'git log -1\ngit status'
-expect implementer alone 'grep -rn "git add" docs'
-expect implementer alone 'ls .git && echo digit'
-expect implementer alone 'echo "$(git rev-parse HEAD)"'
-expect implementer alone 'echo `git status`'
-expect implementer alone '(git status)'
-expect implementer alone $'cat <<EOF\ngit add y\nEOF'
-expect implementer alone 'cd x && git add y'
-expect implementer alone 'git status; git add y'
-expect implementer alone 'echo "$(git add y)"'
-expect implementer alone 'bash -c "git add y"'
-expect implementer alone 'ls | xargs git add'
-expect implementer alone 'find . -name x -exec git add {} ;'
-expect implementer alone 'GIT_DIR=x git commit -m y'
-expect implementer alone '"$GIT" status'
-expect implementer 2 "g''it add y"
-expect implementer 2 '"C:/Program Files/Git/cmd/git.exe" add y'
-expect implementer 2 'C:\\Program\ Files\\Git\\cmd\\git.EXE add y'
-expect implementer 0 '"C:/Program Files/Git/cmd/git.exe" status'
-expect implementer 0 'LC_ALL=C LANG=en_US.UTF-8 git status'
-expect implementer 0 'git diff --stat'
-expect implementer 0 'git -C x log -1'
-expect implementer 0 'cat .gitattributes && ls .githooks'
-expect implementer 0 'curl -s https://github.com/x https://raw.githubusercontent.com/y'
-expect implementer 0 'for f in a b; do bash "$f"; done'
-expect implementer 0 'echo "$HOME" > out.txt'
-expect Implementer 2 'git add .'
+# The same, in the forms a guard easily lets through or refuses for another reason: git beside a cd, a pipe, a
+# second line, a substitution, a subshell or a heredoc, and a word that only holds g, i and t.
+expect software-engineer alone 'cd C:/Users/louis/RiderProjects/louis-agent-nagwag && git status --short 2>&1'
+expect software-engineer alone 'git log --oneline -5 | head'
+expect software-engineer alone $'git log -1\ngit status'
+expect software-engineer alone 'grep -rn "git add" docs'
+expect software-engineer alone 'ls .git && echo digit'
+expect software-engineer alone 'echo "$(git rev-parse HEAD)"'
+expect software-engineer alone 'echo `git status`'
+expect software-engineer alone '(git status)'
+expect software-engineer alone $'cat <<EOF\ngit add y\nEOF'
+expect software-engineer alone 'cd x && git add y'
+expect software-engineer alone 'git status; git add y'
+expect software-engineer alone 'echo "$(git add y)"'
+expect software-engineer alone 'bash -c "git add y"'
+expect software-engineer alone 'ls | xargs git add'
+expect software-engineer alone 'find . -name x -exec git add {} ;'
+expect software-engineer alone 'GIT_DIR=x git commit -m y'
+expect software-engineer alone '"$GIT" status'
+expect software-engineer 2 "g''it add y"
+expect software-engineer 2 '"C:/Program Files/Git/cmd/git.exe" add y'
+expect software-engineer 2 'C:\\Program\ Files\\Git\\cmd\\git.EXE add y'
+expect software-engineer 0 '"C:/Program Files/Git/cmd/git.exe" status'
+expect software-engineer 0 'LC_ALL=C LANG=en_US.UTF-8 git status'
+expect software-engineer 0 'git diff --stat'
+expect software-engineer 0 'git -C x log -1'
+expect software-engineer 0 'cat .gitattributes && ls .githooks'
+expect software-engineer 0 'curl -s https://github.com/x https://raw.githubusercontent.com/y'
+expect software-engineer 0 'for f in a b; do bash "$f"; done'
+expect software-engineer 0 'echo "$HOME" > out.txt'
+expect Software-Engineer 2 'git add .'
 
 # The rest of git's state-changing commands, and branch, tag, remote and config, which pass only when every word after
 # them is one of their reading forms, so a reading option first doesn't carry a writing one in after it.
@@ -260,12 +260,12 @@ for cmd in 'git add --dry-run -- x' 'git stash' 'git stash push -m x' 'git stash
     'git branch -v --edit-description' 'git branch -v --del x' 'git branch -vD x' 'git remote -v remove origin' \
     'git remote -v update' 'git remote -v add x url' 'git remote --verbose rename a b' 'git tag -l -d v1' \
     'git config -l --unset x' 'git diff --ext-diff' 'git log --output=f'; do
-    expect implementer 2 "$cmd"
+    expect software-engineer 2 "$cmd"
 done
 for cmd in 'git branch -v' 'git branch -vv' 'git branch -a' 'git branch -r' 'git branch --list "feat*"' \
     'git branch --show-current' 'git branch --contains HEAD' 'git remote -v' 'git tag -l "v*"' \
     'git config --get user.email' 'git config --list' 'git stash list' 'git worktree list'; do
-    expect implementer 0 "$cmd"
+    expect software-engineer 0 "$cmd"
 done
 
 # git ls-remote passes only with its reading options. --upload-pack names the program git runs to list the refs, and
@@ -298,7 +298,7 @@ for who in $sample; do
 done
 
 # git from PowerShell is refused for every agent, and a PowerShell command that spells no git passes.
-for who in implementer software-engineer general-purpose untyped; do
+for who in software-engineer technical-writer general-purpose untyped; do
     expect_ps "$who" 0 'dotnet test x'
     expect_ps "$who" 0 'Get-Content .github/workflows/ci.yml'
     expect_ps "$who" 0 'Get-ChildItem .githooks'
@@ -346,10 +346,10 @@ for who in $sample; do
 done
 
 # A call this hook can't read is refused.
-raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash"'
-raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'
-raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"echo \"open && git add y"}}'
-raw 2 implementer '{"agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"\u0067it add y"}}'
+raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash"'
+raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'
+raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"echo \"open && git add y"}}'
+raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"\u0067it add y"}}'
 raw 2 'agent with no agent_type' '{"agent_id":"a1","tool_name":"Bash"}'
 
 echo "$total cases, $wrong wrong"

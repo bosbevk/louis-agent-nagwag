@@ -451,7 +451,7 @@ raw 2 '{"agent_type":"test-engineer","tool_name":"PowerShell","tool_input":{"com
 
 # Every agent it doesn't judge passes at once: the builders, the reviewers it leaves to the other guards, Claude Code's
 # own agents, and names that only hold a judged one.
-for name in implementer software-engineer technical-writer electronics-engineer mechanical-engineer code-reviewer \
+for name in software-engineer technical-writer electronics-engineer mechanical-engineer code-reviewer \
     boundary-reviewer plan-reviewer Explore general-purpose ai-engineer-x x-ai-engineer reviewer; do
     raw 0 "{\"agent_type\":\"$name\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm x\"}}"
 done

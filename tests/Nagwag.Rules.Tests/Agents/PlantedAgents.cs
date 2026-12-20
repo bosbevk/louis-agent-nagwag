@@ -9,18 +9,16 @@ public sealed class PlantedAgents
     /// <summary>The agent files in .claude/agents/.</summary>
     public List<string> Agents { get; } =
     [
-        "investigator", "product-manager", "software-engineer", "code-reviewer", "plan-reviewer", "mechanical-reviewer",
-        "implementer"
+        "investigator", "product-manager", "software-engineer", "code-reviewer", "plan-reviewer", "mechanical-reviewer"
     ];
 
     /// <summary>The Codex pairings in .codex/agents/.</summary>
     public List<string> Codex { get; } =
     [
-        "investigator", "product-manager", "software-engineer", "code-reviewer", "plan-reviewer", "mechanical-reviewer",
-        "implementer"
+        "investigator", "product-manager", "software-engineer", "code-reviewer", "plan-reviewer", "mechanical-reviewer"
     ];
 
-    /// <summary>The model hook's list of agents it judges, the implementer left out as it is accepted.</summary>
+    /// <summary>The model hook's list of agents it judges.</summary>
     public List<string> Hook { get; } =
     [
         "investigator", "product-manager", "software-engineer", "code-reviewer", "plan-reviewer", "mechanical-reviewer"
@@ -35,8 +33,8 @@ public sealed class PlantedAgents
     /// <summary>The read-only guard's list.</summary>
     public List<string> ReadOnly { get; } = ["investigator", "product-manager", "mechanical-reviewer"];
 
-    /// <summary>The path guard's list of writers, the implementer accepted.</summary>
-    public List<string> Writers { get; } = ["software-engineer", "code-reviewer", "implementer"];
+    /// <summary>The path guard's list of writers.</summary>
+    public List<string> Writers { get; } = ["software-engineer", "code-reviewer"];
 
     /// <summary>The reviewers the git guard lets fetch main.</summary>
     public List<string> Fetchers { get; } = ["code-reviewer", "plan-reviewer"];
