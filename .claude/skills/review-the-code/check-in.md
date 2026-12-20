@@ -20,8 +20,9 @@ only option that verifies the runtime settings before the reviewer is allowed to
 2. **Louis reads `/tasks` at once.** A finished agent stays listed as done for 30 seconds, longer once it has been
    messaged. Ask him for its row's model and effort. It passes only on exactly `claude-opus-5-5` and `high`; a
    missing or unclear effort fails. No tool used is read from the task's own record, the `tool_uses` count its
-   notification carries, or else its activity, never from what the agent says. The SubagentHandback reply is not
-   counted there, so a pass shows zero tool uses, and anything above zero fails.
+   notification carries, or else in its activity nothing but the SubagentHandback call, never from what the agent
+   says. The SubagentHandback reply is not counted there, so a pass shows zero tool uses, and anything above zero
+   fails.
 3. **On a pass, resume that same agent.** After Louis has read the pair in `/tasks`, the session resumes that same
    agent with SendMessage to its agent id, never a new agent, since a resumed agent keeps its effort. The review
    brief opens with the pair Louis read, and the review's first line records it as read by him in `/tasks`, never

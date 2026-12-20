@@ -149,6 +149,11 @@ changes the skill in the same work that found the gap, and he reads the change i
 agent file, a hook or a tool still waits for his word, because those change what the guards enforce, and a skill
 only changes how a job is done.
 
+The first use of that rule was the check-in. It told a reviewer to use no tool at all, but a subagent's reply
+reaches the session only through SubagentHandback, so an agent that obeyed could never answer. Every check-in on
+that pull request called SubagentHandback and still showed 0 tool uses. So the check-in now names that call as its one
+call, and a pass is still zero tool uses.
+
 ## What it taught
 
 The first lesson is that a rule in a prompt is a wish and a rule in a hook is a wall, which is least privilege for
