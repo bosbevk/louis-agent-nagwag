@@ -34,9 +34,12 @@
 # unquoted # or ~ that starts a word, each of which bash expands or drops first, are refused, and so are a carriage
 # return and a backslash before a line break or at the end; quoted in single quotes each is passed as written. Inside
 # double quotes a backslash is dropped only before ", \ or $, as bash drops it, so a\..\x keeps its backslashes and its
-# parts of dots; outside any quote it keeps the next character and is dropped. Unquoted digits written straight
-# against < or > name the stream the redirection takes, never a word. check_shell_char judges each character, the same
-# lines as the git guard's. A program that reads a word otherwise than its place suggests is read as it reads it:
+# parts of dots; outside any quote it keeps the next character and is dropped. One to nine unquoted digits written
+# straight against < or > name the stream the redirection takes, never a word; a longer run is refused, since bash
+# hands a number past an int to the program as a word. Only bash's operators ; | && || > >> >& &> >| < and <<< are
+# read, each written apart from the next: a run written together, such as |>, which bash reads as a pipe and then a
+# redirection that starts the next command, is refused. check_shell_char judges each character, the same lines as
+# the git guard's. A program that reads a word otherwise than its place suggests is read as it reads it:
 # uniq and xxd write their last word when anything but an option stands before it, so only options may; rg reads a --
 # given as an option's value and reads on, so every word of it is judged; bash's printf sets a variable with -v, so it
 # takes no option; and curl fills a # in a file's name from the address and turns a { or [ in an address into several
@@ -277,7 +280,8 @@ check_shell_char() {
 
 # Split the command into words and operators, the way the shell does: quotes keep their contents together, a
 # backslash inside double quotes is dropped only before ", \ or $, and each character is judged by check_shell_char
-# first. Unquoted digits written straight against < or > are the stream the redirection names, so they are no word.
+# first. One to nine unquoted digits written straight against < or > are the stream the redirection names, so they are
+# no word, and a longer run is refused. A run of operator characters is one token here, judged whole below.
 tokens=()
 kinds=()
 word=""
@@ -309,7 +313,11 @@ while [ $i -lt $n ]; do
             $'\n') flush; tokens+=(";"); kinds+=(o) ;;
             [0-9]) word+="$c"; have=true ;;
             ';' | '|' | '&' | '<' | '>')
-                if $have && $digits && [[ "$c" == [\<\>] ]]; then word=""; have=false; fi
+                if $have && $digits && [[ "$c" == [\<\>] ]]; then
+                    [ ${#word} -le 9 ] ||
+                        refuse "the number $word written against $c, which bash hands to the program as a word once it passes an int"
+                    word=""; have=false
+                fi
                 flush
                 op="$c"
                 while [ $((i + 1)) -lt $n ] && [[ "${command:i+1:1}" == [\;\|\&\<\>] ]]; do
@@ -785,20 +793,17 @@ for ((t = 0; t < ${#tokens[@]}; t++)); do
         ';' | '|' | '&&' | '||')
             check_segment "${segment[@]}"
             segment=() ;;
-        *)
-            if [[ "$tok" == *'>'* ]]; then
-                target="${tokens[t+1]:-}"
-                if [[ "$tok" == *'&' && "$target" =~ ^[0-9-]$ ]] || [ "$target" = "/dev/null" ] || in_own_folder "$target"; then
-                    :
-                else
-                    refuse "a redirection to ${target:-nothing}"
-                fi
-                t=$((t + 1))
-            elif [ "$tok" = '<' ] || [ "$tok" = '<<<' ]; then
-                t=$((t + 1))
+        '>' | '>>' | '>&' | '&>' | '>|')
+            target="${tokens[t+1]:-}"
+            if [[ "$tok" == '>&' && "$target" =~ ^[0-9-]$ ]] || [ "$target" = "/dev/null" ] || in_own_folder "$target"; then
+                :
             else
-                refuse "the operator $tok, such as a command sent to the background"
-            fi ;;
+                refuse "a redirection to ${target:-nothing}"
+            fi
+            t=$((t + 1)) ;;
+        '<' | '<<<') t=$((t + 1)) ;;
+        '&') refuse "the operator &, which sends a command to the background" ;;
+        *) refuse "the operator run $tok, which this check doesn't read; it reads only ; | && || > >> >& &> >| < and <<<, each written apart from the next" ;;
     esac
 done
 check_segment "${segment[@]}"

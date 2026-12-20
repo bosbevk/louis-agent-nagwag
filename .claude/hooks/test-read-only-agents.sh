@@ -748,6 +748,43 @@ says 0 investigator 'cat a 2>&1'
 says 0 investigator 'uniq -c a 2>/dev/null'
 says 0 investigator 'echo x > OWN/a'
 
+# bash reads a number as the stream only while it fits an int, and hands a longer one to the program as a word, so
+# only one to nine digits name the stream, and a longer run written against < or > is refused.
+toolong() { echo "the number $1 written against $2, which bash hands to the program as a word once it passes an int"; }
+says 2 investigator 'uniq docs/CLAUDE.md 99999999999>/dev/null' "$(toolong 99999999999 '>')"
+says 2 investigator 'xxd -r -p OWN/p.hex 99999999999>/dev/null' "$(toolong 99999999999 '>')"
+says 2 investigator 'cat a 1234567890<docs/x' "$(toolong 1234567890 '<')"
+says 0 investigator 'uniq -c a 123456789>/dev/null'
+says 0 investigator 'cat a 2>/dev/null'
+
+# Only bash's own operators are read, each written apart. A run written together, such as |>, is a control operator
+# and then a redirection to bash, which starts the next command, so it is refused, whatever follows it.
+together() { echo "the operator run $1, which this check doesn't read"; }
+says 2 investigator 'cat docs/CLAUDE.md |>/dev/null bash x.sh' "$(together '|>')"
+says 2 product-manager 'cat docs/CLAUDE.md |>&1 node x.js' "$(together '|>&')"
+says 2 software-architect 'echo a > OWN/x.sh ;>&1 bash OWN/x.sh' "$(together ';>&')"
+for name in investigator $judged; do
+    says 2 "$name" 'cat a &&>/dev/null bash x' "$(together '&&>')"
+    says 2 "$name" 'cat a ||>/dev/null bash x' "$(together '||>')"
+    says 2 "$name" 'cat a ;>/dev/null bash x' "$(together ';>')"
+    says 2 "$name" 'cat a |>/dev/null cat b' "$(together '|>')"
+    says 2 "$name" 'cat a 2>&|cat b' "$(together '>&|')"
+    says 2 "$name" 'cat a |& cat b' "$(together '|&')"
+    says 2 "$name" 'cat a &>> OWN/x' "$(together '&>>')"
+    says 0 "$name" 'cat a | head'
+    says 0 "$name" 'cat a > OWN/x'
+    says 0 "$name" 'cat a >> OWN/x'
+    says 0 "$name" 'cat a 2>&1 | head'
+    says 0 "$name" 'cat a 2>&1|head'
+    says 0 "$name" 'cat a && cat b'
+    says 0 "$name" 'cat a || cat b'
+    says 0 "$name" 'cat a; cat b'
+    says 0 "$name" 'cat a &> OWN/x'
+    says 0 "$name" 'cat a >| OWN/x'
+    says 0 "$name" 'cat a 2>/dev/null'
+    says 0 "$name" 'cat <<< a'
+done
+
 # rg reads every word as an option or a value, a -- too, since -e -- takes -- as its pattern and reads on, so every
 # word is judged, whatever stands before it.
 says 2 investigator 'rg -e -- --hostname-bin=pwd --hyperlink-format=default x .' \
