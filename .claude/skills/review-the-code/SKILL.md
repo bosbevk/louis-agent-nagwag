@@ -39,7 +39,6 @@ wrong, what is missing and what is good. Seven stops come first.
    `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it.
 3. **Read what the change answers to** in the Nagwag GitHub issue, its linked plan or fix evidence,
    Louis's picks in the thread and the commit messages.
-
 4. **Read the rules that apply, that day**: `.claude/rules/design-rules.md`, the rules file of each kind of file
    the change touches (`.claude/README.md` has the table), each of Nagwag's records in `docs/adr/` that the change
    comes near, and each of the framework's ADRs those name, on louis-agent's `origin/main`.
@@ -105,8 +104,8 @@ The rules are in the files step 4 reads, and the review quotes them from there.
 
 ## What is run
 
-A review that only reads misses what a test would say. Run these on the branch, and put each result in the review
-with its numbers.
+A review that only reads misses what a test would say. Run 1 to 3 on the branch; 4 comes in the brief. Put each
+result in the review with its numbers.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
@@ -114,7 +113,8 @@ with its numbers.
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. A pull request's `ci.yml` check comes in your brief, from the session's `gh pr checks`; mark it "from the session".
+4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it
+   passed, at which commit and why not if it failed, marked "from the session"; none goes under *Could not check*.
 
 A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
