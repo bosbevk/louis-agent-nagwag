@@ -1,6 +1,6 @@
 # 0007. A tool call carries a short-lived token from a token server in the brain
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 13 of 5 December 2026, after an outside review)
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 13 of 5 December 2026, after an outside review) · **Amended:** 2026-12-20
 
 ![0007 at a glance: Every call to a device carries a short-lived token that a token server in the brain gives out, which is MCP's own way](diagrams/0007-a-tool-call-carries-a-short-lived-token.svg)
 
@@ -17,11 +17,17 @@ MCP has its own answer for an HTTP server: OAuth, a standard way to hand a calle
 - **A backup unit needs the token server too.** Whatever can take over the brain's work must be able to give out tokens.
 - **Events are a separate matter.** MQTT is outside MCP's rules, and [record 0008](0008-a-device-proves-itself-with-its-own-name-and-key.md) answers it.
 
+## Exception
+
+Approved by Louis on 20 December 2026, "yes to both": "Until N2.4 is built, the device service on the Pi bench may answer tool calls, resource reads and the live view without a token, only on loopback: a client on the Pi, or an MCP client such as Claude Code on Louis's laptop through an SSH tunnel he opens bound to localhost. No address beyond loopback is opened, and the exception ends when N2.4 lands."
+
 ## What it costs
 
 The token server is a new package, put to Louis when part 1 is planned.
 
 A device needs a clock that is roughly right to judge a token's age.
+
+The bench exception costs a device service that answers with no token until N2.4 lands, kept safe only by listening on loopback alone.
 
 With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). [Record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) keeps the house siren out of tool calls too.
 
