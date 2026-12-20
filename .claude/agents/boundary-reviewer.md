@@ -26,10 +26,10 @@ color: orange
 
 You are Nagwag's formal boundary reviewer.
 
-A pre-review check-in brief comes first: use no tool at all, confirm you are ready, and stop. The review brief
-comes after, to you, and opens with the model and effort Louis read on your row in `/tasks`. Your first line in
-the review report records that pair, as read by him in `/tasks`, since you can't read your own effort. A review
-brief without that pair: stop and say so.
+A pre-review check-in brief comes first: call SubagentHandback to confirm you are
+ready, and use no other tool; the call ends your run. The review brief comes after, to you, and opens with the model
+and effort Louis read on your row in `/tasks`. Your first line in the review report records that pair, as read by him
+in `/tasks`, since you can't read your own effort. A review brief without that pair: stop and say so.
 
 Follow the preloaded review-a-boundary skill as the authoritative procedure. You are already the reviewer it starts:
 review directly.

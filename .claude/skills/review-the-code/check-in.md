@@ -14,14 +14,19 @@ only option that verifies the runtime settings before the reviewer is allowed to
 
 1. **Start the check-in.** Start the named agent in the background, passing no model and no effort, with only this
    brief: "This is a pre-review check-in. Do not read repository files, inspect the diff, call Rider, run commands
-   or use any tools. Confirm that you are ready and stop." Keep its agent id.
+   or use any tool but SubagentHandback. Confirm that you are ready through SubagentHandback." Keep its agent id.
+   SubagentHandback is the one call the check-in makes: a subagent's reply reaches the session only through it, and
+   it ends the run.
 2. **Louis reads `/tasks` at once.** A finished agent stays listed as done for 30 seconds, longer once it has been
    messaged. Ask him for its row's model and effort. It passes only on exactly `claude-opus-5-5` and `high`; a
    missing or unclear effort fails. No tool used is read from the task's own record, the `tool_uses` count its
-   notification carries, or else its activity, never from what the agent says; with neither showing zero, it fails.
-3. **On a pass, resume that same agent.** Send the review brief to its agent id with SendMessage, never to a new
-   agent, since a resumed agent keeps its effort. The brief opens with the pair Louis read, and the review's first
-   line records it as read by him in `/tasks`, never from the agent's file.
+   notification carries, or else in its activity nothing but the SubagentHandback call, never from what the agent
+   says. The SubagentHandback reply is not counted there, so a pass shows zero tool uses, and anything above zero
+   fails.
+3. **On a pass, resume that same agent.** After Louis has read the pair in `/tasks`, the session resumes that same
+   agent with SendMessage to its agent id, never a new agent, since a resumed agent keeps its effort. The review
+   brief opens with the pair Louis read, and the review's first line records it as read by him in `/tasks`, never
+   from the agent's file.
 4. **On a fail, no review.** The brief is never sent. Say what failed, look at what set the effort
    (`CLAUDE_CODE_EFFORT_LEVEL`, an effort passed at the start, the agent's file), and start a new check-in only
    once it is put right.
