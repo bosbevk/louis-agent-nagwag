@@ -168,6 +168,7 @@
     <File Path=".claude/skills/design-a-circuit/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
+    <File Path=".claude/skills/write-a-skill/header-fields.md" />
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />
   </Folder>

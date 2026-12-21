@@ -34,8 +34,8 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    started, ask Louis for a fresh thread. If he wants it reviewed here anyway, say so in the file's first paragraph,
    and run the pre-mortem twice as hard.
 4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to its owner on its
-   own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken; a hard stop goes to Louis. A gap
-   that changes the scope is never closed in the review.
+   own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken; a hard stop, or a change to a
+   tool, an agent file or a hook, goes to Louis. A gap that changes the scope is never closed in the review.
 5. **Proofreading comes before gaps.** A plan that contradicts itself has to be read right before you can say what
    it lacks.
 

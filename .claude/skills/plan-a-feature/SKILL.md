@@ -41,8 +41,8 @@ content.
 | *Concepts*, and how the plan reads | technical-writer |
 
 Each design choice a part raises goes to its owner on its own with `/put-a-finding`, and the owner's pick is taken
-and reported to Louis; only a hard stop goes to him on a card (rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md)).
-The model table follows rule 3 of that file and its model line under "The main session orchestrates".
+and reported to Louis; only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, by rule
+10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md); the model table follows its rule 3 and its model line under "The main session orchestrates".
 
 The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an
 effort, and the model hook refuses a domain owner without both. The product manager fits the parts to the

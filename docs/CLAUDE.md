@@ -43,8 +43,9 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
     for a design choice, a limit, a state, storage, concurrency, a boundary, hardware or a part; Fable only on his
     word; named with why in the line that starts it. Take its pick (Louis, 2026-12-21: "all findings go to
     specialists and choose their reconmendation"), and tell Louis after what was found, picked and changed; a point
-    left open for him goes back to the owner. No owner's pick approves a hard stop: it goes to him with three options
-    by `/put-a-finding`, and waits. A mechanical call (a local variable's name, a test's wording) is not a finding.
+    left open for him goes back to the owner. No owner's pick approves a hard stop or a change to a tool, an agent
+    file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three options, and waits. A
+    mechanical call (a local variable's name, a test's wording) is not a finding.
 11. **Look up the pattern, then weigh three options.** A design choice is never the session's call and never the
     first pattern that comes to mind: its owner looks up the patterns that fit and weighs three options, each naming
     its pattern in plain words, with the sources and its pick, taken as rule 10 says.
@@ -105,8 +106,7 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
   review, by `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way.
   A boundary is also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
   [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
-  [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and
-  [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
+  [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
 - **A new package.** Three options first, with what speaks for and against each.
 - **A new decision record, or a new rule in one.** Propose it in a few lines and wait.
 - **A commit.** Show the step first, and wait for his ok.
@@ -168,7 +168,7 @@ Use [the index](../.claude/README.md) for scoped rules.
 
 | Group | Job | Skill |
 |---|---|---|
-| Plan | A choice the plan or the brief doesn't settle takes its owner's pick, or goes to Louis with three options on a hard stop | `/put-a-finding` |
+| Plan | A choice the plan or the brief doesn't settle takes its owner's pick, or goes to Louis on a hard stop or a tool, agent file or hook change | `/put-a-finding` |
 | Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
 | Plan | A plan is written, changed or finished, by the product manager and each part's owner | `/plan-a-feature` |
 | Plan | A plan is reviewed before Louis approves it | `/review-a-plan` |

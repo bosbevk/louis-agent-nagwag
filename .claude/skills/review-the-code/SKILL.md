@@ -38,14 +38,18 @@ wrong, what is missing and what is good. Seven stops come first.
 2. **Say what is reviewed**: the commit, the branch or the pull request, its base, and what is left out. Run
    `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it. When the brief says to read in place with no fetch, the
    base is the commit's own parent, and the review says so ([review-file.md](review-file.md#when-the-brief-says-to-read-in-place-with-no-fetch)).
+   Read each file at the reviewed commit, `git show <sha>:<path>`, never the live checkout, and name any edit that
+   appears in the checkout during the review as outside it.
 3. **Read what the change answers to** in the Nagwag GitHub issue, its linked plan or fix evidence,
-   Louis's picks in the thread and the commit messages.
+   the picks in the thread, Louis's and each owner's, and the commit messages.
 4. **Read the rules that apply, that day**: `.claude/rules/design-rules.md`, the rules file of each kind of file
    the change touches (`.claude/README.md` has the table), each of Nagwag's records in `docs/adr/` that the change
    comes near, and each of the framework's ADRs those name, on louis-agent's `origin/main`.
 5. **Pass one, the design.** Read the whole change once for what it does (*What pass one asks*).
 6. **Pass two, every line.** Read each changed file whole, not only its changed lines, and hold it to the rules
-   (*What pass two checks*). Open every name the change calls, in the code or the package.
+   (*What pass two checks*). Open every name the change calls, in the code or the package. When it changes a rule
+   in `docs/CLAUDE.md`, grep `.claude/agents/` and `.codex/agents/` for the rule's old words: a sentence it made false
+   is a finding.
 7. **Run what proves it** (*What is run*).
 8. **Rank the findings**, write the review file, run its checks, and hand it over.
 

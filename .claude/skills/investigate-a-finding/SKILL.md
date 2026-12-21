@@ -20,8 +20,9 @@ come first.
    the work on the pick.
 4. **The owner's pick is taken, and a hard stop stays his** (rules 10 and 11 of
    [docs/CLAUDE.md](../../../docs/CLAUDE.md)). The answer recommends, the session takes that pick and reports it to
-   him, and only a hard stop goes on a card that waits for his tap. Run as a subagent, it posts no card: it hands the
-   answer back, and the session that asked takes the pick or posts the card (*Handing it over*).
+   him, and only a hard stop, or a change to a tool, an agent file or a hook, goes on a card that waits for his tap.
+   Run as a subagent, it posts no card: it hands the answer back, and the session that asked takes the pick or posts
+   the card (*Handing it over*).
 5. **A probe never touches a real siren, relay or armed state.** It uses a pretend device or a throwaway, as
    decision records [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014] guard what can reach them.
 6. **Say what could not be read.** An unpushed branch, a page the proxy refuses, a doc that is silent: say so,
@@ -125,8 +126,8 @@ A recommendation that rests on one layer only is half an answer. When the layers
 
 Post the answer in plain words: the pick, then why, then what was checked, then the paste block, then the sources.
 The pick is taken under his standing rule of 2026-12-21, and one line says what follows: the paste block goes to
-Rider, and the pick goes under the plan's *Approved during the build*. Only a hard stop gets a card, with
-`request_decision` (where the session has no such tool, the same options as a numbered list at the end of the
+Rider, and the pick goes under the plan's *Approved during the build*. Only a hard stop, or a tool, an agent file
+or a hook changed (stop 4), gets a card, with `request_decision` (where the session has no such tool, the same options as a numbered list at the end of the
 reply, then wait): the options as Louis put them (corrected where a claim was false), each with its pro and its
 con, the recommended one marked, and the same line follows his tap. The skills line closes the reply.
 
@@ -154,8 +155,8 @@ its agent file loads.
 Evidence that reaches it after its report, a run the session made, goes back as a short addendum
 that names the report it extends and says what it settles and what it doesn't. The session that asked takes the
 owner's pick under his standing rule of 2026-12-21 ([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point
-left open "for Louis" back to the owner for its pick. Only a hard stop goes to him on a card, and it is still his
-pick even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
+left open "for Louis" back to the owner for its pick. Only a hard stop, or a tool, an agent file or a hook changed,
+goes to him on a card, and it is still his pick even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
 another's pick, a second gap, the three options an owner gives or why it can't, the commit or tag each answer names,

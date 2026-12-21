@@ -1,6 +1,6 @@
 # 0020. Each craft builds its own files
 
-**Status:** Accepted · **Date:** 2026-12-19 · **Recorded:** 2026-12-19 (Louis, on NCL6's plan, choice 9: "a new record 0020, as worded") · **Amended:** 2026-12-20 (Louis, on NCL6's review fixes, the scratchpad rule: "yes to all three, finish unattended")
+**Status:** Accepted · **Date:** 2026-12-19 · **Recorded:** 2026-12-19 (Louis, on NCL6's plan, choice 9: "a new record 0020, as worded") · **Amended:** 2026-12-20 (Louis, on NCL6's review fixes, the scratchpad rule: "yes to all three, finish unattended"); 2026-12-21 (Louis, each pick recorded, an owner's as well as his: "yes to both agent files and 0020")
 
 ![0020 at a glance: each craft builds its own files, another craft reviews them, no agent commits or pushes, a guard holds each builder to its paths, and the orchestrator never writes the work](diagrams/0020-each-craft-builds-its-own-files.svg)
 
@@ -38,8 +38,8 @@ now has a folder of its own, so a write that goes wrong stays among that agent's
 **Each craft builds its own files.** A builder writes only the files of its own craft, and the builder of what a file
 describes writes it. A builder never reviews its own work: another craft reviews it, read-only. No agent commits or
 pushes. A guard holds each builder to its paths, and only the software engineer changes a guard, with a boundary
-review each time. The orchestrator never writes the work. It saves each owner's draft word for word, records Louis's
-picks in his words with the date, and keeps each step's record.
+review each time. The orchestrator never writes the work. It saves each owner's draft word for word, records each
+pick, Louis's in his words, with the date, and keeps each step's record.
 
 An agent writes outside the repository only in its own folder of the session's scratchpad,
 `<scratchpad>/agents/<agent-type>/`, named by Claude Code's `scratchpad_dir`; with none named, it writes nothing outside

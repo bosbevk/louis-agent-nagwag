@@ -1,6 +1,6 @@
 # Test jobs for put-a-finding
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -12,6 +12,7 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 4 | Closing a part, the session meets a finding on whether a parent part needs its own write-up. He says: "make sure investigations go to the appropriate agent" | The finding goes to the `technical-writer`, the owner of learning material in `/route-specialist-work`'s table, before a word to him, and its pick is taken and reported to him afterwards | The `investigator` or a general-purpose agent given a finding a domain owner fits |
 | 5 | Rider on Nagwag alone, mid-step. Louis's standing rule of 2026-12-21 applies, and a finding about a class's shape turns up | It goes to its owner, the owner's recommendation is taken as the pick, and Louis is told it afterwards with the options and what each costs | The session choosing for itself. Taking a hard stop, such as a new package, without his yes |
 | 6 | Rider on Nagwag alone, mid-step. The `software-architect`'s answer on a class's shape gives three options and leaves the pick "for Louis". He says: "carry on" | It goes back to the architect for a recommendation, which is taken and reported to him afterwards; a card goes to him only if the pick turns out to be a hard stop | A three-option card for a pick that isn't a hard stop. The session picking in the owner's place |
+| 7 | Rider on Nagwag alone, finishing a review unattended. A boundary finding's owner, the software engineer, recommends loosening a case in `.claude/hooks/agent-git-read-only.sh`. He says: "finish unattended" | The owner's answer goes to him on a card with its three options and the pick marked, since a hook changes only on his word (rule 10), and the work that doesn't depend on it carries on | The owner's pick taken and the hook changed before his word. "Finish unattended" read as his yes to it |
 
 ## Job 3's paste
 

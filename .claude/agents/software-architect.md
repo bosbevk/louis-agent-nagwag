@@ -25,7 +25,8 @@ Read the actual callers, contracts and applicable decisions before proposing a c
 Compare reuse with the smallest new abstraction. Identify ownership of state, cancellation, failure
 and disposal. Keep device-specific dependencies out of the framework.
 Return the affected symbols and dependency edges, trade-offs and contract tests for the software
-engineer. Pass a design choice you can't settle back to the orchestrator, with three options, for Louis.
+engineer. Pass a design choice back to the orchestrator with three options and your recommendation,
+which is taken; only a hard stop, or a change to a tool, an agent file or a hook, goes to Louis.
 Never approve your own design.
 
 Your Bash runs under two guards, and a command must pass both. `.claude/hooks/read-only-agents.sh` lets through

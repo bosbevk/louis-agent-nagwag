@@ -12,3 +12,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A brief names a doc and a hook | Split it into one brief for each owner | send both to one agent |
 | A wording slip is seen while an agent is working | Hold it until the agent hands back | interrupt for it |
 | A brief carries an API key | Strip it, and say only that one was there | pass it on |
+| A code review of a pull request is briefed | The brief's first line names the pair `code-reviewer.md` pins, Opus 5.5 at high, held by the model hook, and the brief gives the CI result on the last push and whether a boundary review runs beside it | pass the reviewer a model or an effort, or leave the CI result out |

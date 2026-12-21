@@ -71,8 +71,10 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    changed copy of the code in your own scratchpad folder, made to fail, then remove the copy: a third way, beside a
    stub and a reproduction.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
-   everything green. After adding cases to a shell suite, such as a hook's, check that its case count rose by the
-   number added.
+   everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
+   why, and check it did: a suite may count more than its cases. The git guard's suite counts each case, then one more
+   for each new passing Bash case that spells git with no operator in it (its contract) and for each passing heredoc
+   into the agent's own folder.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,

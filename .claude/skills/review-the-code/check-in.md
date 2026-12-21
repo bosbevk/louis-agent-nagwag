@@ -25,8 +25,10 @@ only option that verifies the runtime settings before the reviewer is allowed to
    fails.
 3. **On a pass, resume that same agent.** After Louis has read the pair in `/tasks`, the session resumes that same
    agent with SendMessage to its agent id, never a new agent, since a resumed agent keeps its effort. The review
-   brief opens with the pair Louis read, and the review's first line records it as read by him in `/tasks`, never
-   from the agent's file.
+   brief's first line names the pair the agent's file pins, Opus 5.5 at high, which holds because the model hook
+   refuses a reviewer started with any pair of its own, and the pair Louis read; the review's first line records
+   the pair as read by him in `/tasks`, never from the agent's file. The brief also gives the pull request's CI
+   result on its last push, with its commit, and whether a boundary review runs beside it.
 4. **On a fail, no review.** The brief is never sent. Say what failed, look at what set the effort
    (`CLAUDE_CODE_EFFORT_LEVEL`, an effort passed at the start, the agent's file), and start a new check-in only
    once it is put right.
