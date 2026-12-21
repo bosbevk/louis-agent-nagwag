@@ -9,14 +9,28 @@ wiring and the electrical review are in [the wiring and electrical review](elect
 The bench camera start and the assembly order are in [Connect the bench camera](guides/connect-the-bench-camera.md)
 and [Assemble the Eye](guides/assemble-the-eye.md).
 
+**The ring of four 850 nm stars is the held design.** The Eye's night light is now
+[the infrared illuminator](electronics/ir-driver/README.md): forty 5 mm 940 nm LEDs in four aimed groups of ten, on a
+9 x 15 cm protoboard with four LM317s in TO-220 packages, each giving off about 0.3 W. It is drawn and reviewed, and
+it is not built or bought. This page keeps the star ring's facts for the record, because the casing it describes
+(the face, the pockets, the clamp bars, the disc and the lens ring) is real and was printed against. Where this page
+says "the ring", "the stars" or "the clamp bars", it means that held design, not the illuminator.
+
+**How the illuminator mounts is not designed yet.** Nothing on this page says how the four LED groups, the
+protoboard and the TO-220 regulators sit in the housing, where their heat goes, or how the faceplate's holders aim
+each group. Those fits, and any print for them, wait for the illuminator to be built and its bench checks to be read.
+The star pockets, clamp bars and backing plates below are not a mounting for it, and nothing here should be read as
+one.
+
 ## Housing and star parts for dry fitting
 
-The exploded view below describes the 850 nm star build; its shopping lists are in the parts lists.
+The exploded view below describes the 850 nm star build, which is held; its shopping lists are in the parts lists.
 
 ![The Eye pulled apart: disc and lens ring in front, face with its pockets and clamp bars, body, and the lid with the Pi](pictures/exploded.png)
 
-**850 nm is for unpowered fit checks only.** The hold on purchases for the powered design is in the
-[electrical review](electronics/wiring-and-electrical-review.md#electrical-review-before-integration). On 2026-12-14 Louis chose
+**850 nm is for unpowered fit checks only, and its parts are held.** The hold on the ring's power parts is in the
+[electrical review](electronics/wiring-and-electrical-review.md#electrical-review-before-integration), and the held
+parts are listed in [the electrical parts list](electronics/parts.md#the-held-850-nm-parts). On 2026-12-14 Louis chose
 **design B, the black mirror**: a disc of infrared-transmitting black acrylic
 over the whole face that hides the LEDs the way Arlo-class cameras do, while the lens, the PIR dome and the
 thermal bay stay open through cut-outs. The casing prints and assembles without the disc, so the bench
@@ -289,4 +303,4 @@ Sources: the .scad header; PiShop's 940 nm kit listing; Raspberry Pi camera docu
 (https://help.prusa3d.com/en/article/asa_1809); Prusa PETG guide (https://help.prusa3d.com/article/petg_2059).
 
 ---
-[Docs index](../../docs/README.md) · Related: [mechanical parts](parts.md), [electrical parts](electronics/parts.md), [wiring and electrical review](electronics/wiring-and-electrical-review.md), [the guides](guides/README.md), [the drawings](drawings/drawings.md)
+[Docs index](../../docs/README.md) · Related: [the infrared illuminator](electronics/ir-driver/README.md), [mechanical parts](parts.md), [electrical parts](electronics/parts.md), [wiring and electrical review](electronics/wiring-and-electrical-review.md), [the guides](guides/README.md), [the drawings](drawings/drawings.md)

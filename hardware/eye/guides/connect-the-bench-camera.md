@@ -47,9 +47,13 @@ Add only the lights next. Use one 940 nm emitter in each of the four holders. Fo
 [the wiring doc](../electronics/wiring-and-electrical-review.md#wire-four-ir-leds-from-the-pis-5-v-pins), which wires the four IR LEDs from the Pi's 5 V pins. Start with the top two
 emitters and leave the sensors unplugged for this test.
 
-Leave the other connectors empty and the 850 nm stars, the LDD driver and the buck voltage converter disconnected,
-with the integrated enclosure unpowered. The reason, and what each needs checked first, is in
-[the electrical review](../electronics/wiring-and-electrical-review.md#electrical-review-before-integration).
+Leave the other connectors empty and the integrated enclosure unpowered. The Eye's real night light is
+[the infrared illuminator](../electronics/ir-driver/README.md): forty 940 nm LEDs on a 24 V pack. It is drawn and
+reviewed but not built, so it isn't part of this guide, and its bench checks come first. Its harness takes pin 4 (5 V)
+and pin 14 (ground) of the Pi's header, so the four desk-demo LEDs on pins 4 and 6 come off before that harness is
+fitted, as [the electrical review](../electronics/wiring-and-electrical-review.md#electrical-review-before-integration)
+says. The earlier 850 nm stars, the LDD driver and the buck voltage converter belong to the held ring and stay
+disconnected. What each needs checked first is in that review too.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [Eye guides](README.md), [Assemble the Eye](assemble-the-eye.md)
