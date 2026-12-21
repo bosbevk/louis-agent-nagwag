@@ -1,3 +1,5 @@
+// Not used: the Eye has no infrared light. Kept as a reference; buy and build nothing here.
+// This carrier held a 940 nm emitter of the dropped infrared ring: print none.
 // Nagwag Eye 940 nm desk carrier v0.5. Front on bed, +X out along
 // the pocket wire slot. Omit both star clamps and backing plates.
 part = "carrier"; // [carrier, fit]

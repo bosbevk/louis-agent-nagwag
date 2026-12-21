@@ -1,14 +1,14 @@
 {
   "kind": "cards",
   "title": "The Eye drawings at a glance",
-  "caption": "The camera section, six drawing sheets and the 940 nm carrier drawing.",
+  "caption": "The camera section, six drawing sheets and the 940 nm carrier drawing, which is not used.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Engineering drawings", "look": "highlight", "text": "Reference: dimensions, tolerances and checks." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Camera section", "text": "The v0.5.1 camera dimensions." },
         { "id": "c1", "icon": "chip", "title": "Six sheets", "text": "Front, rear, two sections, side and exploded." },
-        { "id": "c2", "icon": "home", "title": "Carrier drawing", "text": "The single centred 940 nm emitter carrier." }
+        { "id": "c2", "icon": "home", "title": "Carrier drawing", "text": "Not used: the 940 nm emitter carrier." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]

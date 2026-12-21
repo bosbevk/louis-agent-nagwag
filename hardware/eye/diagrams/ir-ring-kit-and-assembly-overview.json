@@ -1,10 +1,10 @@
 {
   "kind": "cards",
   "title": "The casing doc at a glance",
-  "caption": "The held star-ring casing, the 940 nm carriers, the casing's versions, print plans and fit checks.",
+  "caption": "The first casing, a reference: the dropped star ring and 940 nm carriers, the versions, print plans and fit checks.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "The Eye casing", "look": "highlight", "text": "Reference: geometry, print plans and fit checks." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "The Eye casing", "look": "highlight", "text": "Reference: the first casing; infrared parts not used." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Housing parts", "text": "Exploded view, the dome and the disc." },
         { "id": "c1", "icon": "chip", "title": "Carriers and versions", "text": "Six print-and-fit steps and the versions to 0.4.7." },

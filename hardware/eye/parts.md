@@ -2,23 +2,26 @@
 
 ![The mechanical parts list at a glance: the printer and filament, cooling, screws, glue and the cut acrylic](diagrams/parts-overview.svg)
 
-This is a reference: the parts that go into or onto the Eye's printed casing (version 0.4.3), which holds the
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. Every infrared part on
+> this page (the 850 nm stars' aluminium plates, the clamp-bar screws and the infrared-transmitting disc) is a record
+> only. The Eye's light is [the white light](electronics/parts.md#the-white-light).
+
+This is a reference: the parts that go into or onto the first printed casing (version 0.4.3), which holds the
 camera, a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the Pi with its audio on the lid.
-The casing was drawn for a ring of four 850 nm LED stars, and that ring is held; the night light is now
-[the infrared illuminator](electronics/ir-driver/README.md). It lists the casing's mechanical parts: the printer and filament Louis already has,
-the passive cooling, the screws, the glue and the cut acrylic, with each price read on the shop's own page on the
-date beside it. Nothing here is ordered; Louis buys.
+That casing was drawn for a ring of four 850 nm LED stars. A new housing is being designed, so the first housing's
+shape is a reference too: it records what was printed and checked, and no size or shape of the new housing follows
+from it. The page lists the first casing's mechanical parts: the printer and filament Louis already has, the passive
+cooling, the screws, the glue and the cut acrylic, with each price read on the shop's own page on the date beside it.
+Nothing here is ordered; Louis buys, and this page is not a list to buy the new housing from.
 
-**The 850 nm ring and its power parts are held.** The electrical parts (the Pi, camera, sensors, audio, and the
-illuminator's own list) and the held 850 nm stars, driver and supply are in
-[the electrical parts list](electronics/parts.md). The illuminator's lines, which came to R904.94 including VAT before
-delivery on 20 and 21 December 2026, are on its own page and aren't repeated here, so it is bought from one list.
+**The electrical parts are on their own page.** The Pi, the standard Camera Module 3, the white light, the sensors and
+the audio are in [the electrical parts list](electronics/parts.md). The 850 nm stars, their driver and supply, and
+[the infrared illuminator](electronics/ir-driver/README.md), are marked there as not used.
 
-**How the illuminator mounts is not designed yet.** The cooling and screw rows below were worked out for the star
-ring: the 20 x 20 x 2 aluminium plates sit behind the stars and the two clamp bars take six of the M3 x 8 screws. The
-illuminator has no stars, and how its four LED groups, its protoboard and its TO-220 regulators (about 0.3 W each)
-mount in the housing, and where their heat goes, hasn't been designed. Don't buy plates or extra screws for it yet. Whichever LED is picked, the holders must aim by its half-angle: 10°
-either side for the 850 nm L-7113SF7BT and 15° either side for the 940 nm L-53F3BT.
+**How the white light mounts is not designed yet.** The cooling and screw rows below were worked out for the star
+ring: the 20 x 20 x 2 aluminium plates sat behind the stars and the two clamp bars took six of the M3 x 8 screws. The
+Eye has no stars, and where its white LEDs, their driver and the heat they give off sit in the new housing hasn't been
+designed. Don't buy plates or extra screws for it.
 
 ## Already his (the printer and filament)
 
@@ -29,9 +32,9 @@ either side for the 850 nm L-7113SF7BT and 15° either side for the 940 nm L-53F
 | Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
 |---|---|---|---|---|---|
 | Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
-| Held with the star ring: aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+| Not used (the star ring is dropped): aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
 
-The plates and the RS rows below belong to the held ring. RS is no longer a shop Nagwag buys from, since record 0001's
+The plates and the RS rows below belonged to the star ring, which is not used. RS is no longer a shop Nagwag buys from, since record 0001's
 amendment of 20 December 2026 allows only `.co.za` shops that ship from South Africa
 ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)), so the RS prices stay only as a record.
 
@@ -63,7 +66,7 @@ judgement, not a page's.
 | M2 x 6 | 4 | camera board to its bosses | 1.7 mm |
 | M2 x 6 | 2 | PIR board, upright, to the face | 1.7 mm |
 | M2.5 x 8 | 4 | Pi Zero to the lid standoffs | 2.05 mm |
-| M3 x 8 | 6 | the two clamp bars, three each (held with the star ring) | 2.5 mm |
+| M3 x 8 | 6 | the two clamp bars, three each (not used: the star ring is dropped) | 2.5 mm |
 | M3 x 12 | 4 | lid to the body's rear pilots | 2.5 mm |
 | M3 x 16, black button head | 4 | face and disc to the body, the visible four | 2.5 mm |
 
@@ -93,11 +96,11 @@ https://www.checkers.co.za/product/pro-glue-instant-super-glue-5g-10274189EA
 Checkers had no silicone confirmed neutral-cure on 2026-12-16; Bostik Home Silicone Clear is acetoxy
 by Bostik's own page ("a clear, one-part acetoxy silicone") and is not used near the boards.
 
-## Cut acrylic (two pieces, from the DXF files beside this list)
+## Cut acrylic (two pieces, from the DXF files beside this list; the first housing only)
 
 | Piece | File | Size | Sheet |
 |---|---|---|---|
-| The black-mirror disc | `disc.dxf` | 116 dia from 3 mm sheet, 8 contours | IR-transmitting black acrylic; no SA shop confirmed to stock the IR grade yet (Stixo asked), a clear disc proves the geometry meanwhile |
+| The black-mirror disc | `disc.dxf` | 116 dia from 3 mm sheet, 8 contours | Not used: IR-transmitting black acrylic, for the dropped infrared ring; buy none. The first housing printed a dummy, and a clear disc proved the geometry |
 | The lens window | `window.dxf` | 22 dia from 2 mm clear sheet | Ordinary clear acrylic (cast or extruded both fine here) |
 
 Cutting, near Malmesbury (read 2026-12-16): CK Signs Design and Laser, Rozenburg Farm, laser-cuts
@@ -115,4 +118,4 @@ capetown@stixo.co.za). Not priced: the sheet and the cutting, quote first.
 The electrical items not priced or not verified (delivery, hookup wire, the adapter's polarity) are in [the electrical parts list](electronics/parts.md#not-priced-or-not-verified).
 
 ---
-[Docs index](../../docs/README.md) · Related: [the infrared illuminator](electronics/ir-driver/README.md), [electrical parts](electronics/parts.md), [the casing and its checks](ir-ring-kit-and-assembly.md), [the guides](guides/README.md)
+[Docs index](../../docs/README.md) · Related: [the infrared illuminator, not used](electronics/ir-driver/README.md), [electrical parts](electronics/parts.md), [the casing and its checks](ir-ring-kit-and-assembly.md), [the guides](guides/README.md)
