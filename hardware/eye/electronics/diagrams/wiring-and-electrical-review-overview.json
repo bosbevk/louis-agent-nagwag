@@ -1,14 +1,14 @@
 {
   "kind": "cards",
   "title": "The Eye's wiring and electrical review at a glance",
-  "caption": "The 940 nm desk demo's wiring, the PIR and radar pin plan, and the review the 850 nm ring must pass before it is powered.",
+  "caption": "The 940 nm desk demo's wiring, the PIR and radar pin plan, and the review the infrared illuminator must pass before it is powered.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "Wiring and electrical review", "look": "highlight", "text": "Reference with wiring steps; the 850 nm ring stays unpowered." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "Wiring and electrical review", "look": "highlight", "text": "Reference with wiring steps; the illuminator stays unpowered until reviewed." } ] },
       { "cards": [
         { "id": "c0", "icon": "chip", "title": "Four-LED wiring", "text": "Pins 4 and 6, two 330 ohm resistors." },
         { "id": "c1", "icon": "search", "title": "PIR and radar pins", "text": "Pins 2, 9, 16 and 18, verified before use." },
-        { "id": "c2", "icon": "shield", "title": "Electrical review", "text": "Driver, control, heat and power checks." }
+        { "id": "c2", "icon": "shield", "title": "Electrical review", "text": "The illuminator's cutoff, heat, exposure and power; the 850 nm ring held." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]

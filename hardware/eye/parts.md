@@ -3,13 +3,21 @@
 ![The mechanical parts list at a glance: the printer and filament, cooling, screws, glue and the cut acrylic](diagrams/parts-overview.svg)
 
 This is a reference: the parts that go into or onto the Eye's printed casing (version 0.4.3), which holds the
-camera, four 850 nm LED stars behind a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the
-Pi with its audio on the lid. It lists the casing's mechanical parts: the printer and filament Louis already has,
+camera, a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the Pi with its audio on the lid.
+The casing was drawn for a ring of four 850 nm LED stars, and that ring is held; the night light is now
+[the infrared illuminator](electronics/ir-driver/README.md). It lists the casing's mechanical parts: the printer and filament Louis already has,
 the passive cooling, the screws, the glue and the cut acrylic, with each price read on the shop's own page on the
 date beside it. Nothing here is ordered; Louis buys.
 
-**Hold the 850 nm power parts.** The electrical parts (the Pi, camera, sensors, stars, driver, supply and audio)
-and the hold on the 850 nm power parts are in [the electrical parts list](electronics/parts.md).
+**The 850 nm ring and its power parts are held.** The electrical parts (the Pi, camera, sensors, audio, and the
+illuminator's own list) and the held 850 nm stars, driver and supply are in
+[the electrical parts list](electronics/parts.md). The illuminator's lines, which came to R904.94 including VAT before
+delivery on 20 and 21 December 2026, are on its own page and aren't repeated here, so it is bought from one list.
+
+**How the illuminator mounts is not designed yet.** The cooling and screw rows below were worked out for the star
+ring: the 20 x 20 x 2 aluminium plates sit behind the stars and the two clamp bars take six of the M3 x 8 screws. The
+illuminator has no stars, and how its four LED groups, its protoboard and its TO-220 regulators (about 0.3 W each)
+mount in the housing, and where their heat goes, hasn't been designed. Don't buy plates or extra screws for it yet.
 
 ## Already his (the printer and filament)
 
@@ -20,7 +28,11 @@ and the hold on the 850 nm power parts are in [the electrical parts list](electr
 | Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
 |---|---|---|---|---|---|
 | Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
-| Aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+| Held with the star ring: aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
+
+The plates and the RS rows below belong to the held ring. RS is no longer a shop Nagwag buys from, since record 0001's
+amendment of 20 December 2026 allows only `.co.za` shops that ship from South Africa
+([decision record 0001](../../docs/adr/0001-three-standing-rules.md)), so the RS prices stay only as a record.
 
 Two honest notes. First, the heatsink: measure from the TOP OF THE PROCESSOR PACKAGE to the lowest
 thing under the stacked ReSpeaker pHAT before buying it. The 8.5 mm header gap is a reading, not a
@@ -50,7 +62,7 @@ judgement, not a page's.
 | M2 x 6 | 4 | camera board to its bosses | 1.7 mm |
 | M2 x 6 | 2 | PIR board, upright, to the face | 1.7 mm |
 | M2.5 x 8 | 4 | Pi Zero to the lid standoffs | 2.05 mm |
-| M3 x 8 | 6 | the two clamp bars, three each | 2.5 mm |
+| M3 x 8 | 6 | the two clamp bars, three each (held with the star ring) | 2.5 mm |
 | M3 x 12 | 4 | lid to the body's rear pilots | 2.5 mm |
 | M3 x 16, black button head | 4 | face and disc to the body, the visible four | 2.5 mm |
 
@@ -102,4 +114,4 @@ capetown@stixo.co.za). Not priced: the sheet and the cutting, quote first.
 The electrical items not priced or not verified (delivery, hookup wire, the adapter's polarity) are in [the electrical parts list](electronics/parts.md#not-priced-or-not-verified).
 
 ---
-[Docs index](../../docs/README.md) · Related: [electrical parts](electronics/parts.md), [the casing and its checks](ir-ring-kit-and-assembly.md), [the guides](guides/README.md)
+[Docs index](../../docs/README.md) · Related: [the infrared illuminator](electronics/ir-driver/README.md), [electrical parts](electronics/parts.md), [the casing and its checks](ir-ring-kit-and-assembly.md), [the guides](guides/README.md)

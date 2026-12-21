@@ -282,6 +282,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">Housing and star parts, the 940 nm carriers, the casing's versions, print plans and fit checks.</tspan>
+    <tspan class="note-rest">The held star-ring casing, the 940 nm carriers, the casing's versions, print plans and fit checks.</tspan>
   </text>
 </svg>

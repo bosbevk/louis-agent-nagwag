@@ -2,12 +2,12 @@
   "kind": "flow",
   "type": "activity",
   "title": "Assemble the Eye: the steps",
-  "caption": "Bond the optics, fit the stars and clamp bars, screw in the camera, fit the PIR, radar and thermal plug, dry-route the harness, dry-fit the lid's parts, then screw the face and the lid to the body.",
+  "caption": "Bond the optics, fit the desk-demo carriers (or the held stars and clamp bars), screw in the camera, fit the PIR, radar and thermal plug, dry-route the harness, dry-fit the lid's parts, then screw the face and the lid to the body.",
   "flow": {
     "direction": "down",
     "nodes": [
       { "id": "s1", "label": "1. Bond the rim, lens ring\nand window; let it cure", "icon": "box", "tone": "blue", "shape": "terminal" },
-      { "id": "s2", "label": "2. Stars into pockets,\nclamp bars on", "icon": "chip", "tone": "green" },
+      { "id": "s2", "label": "2. Desk-demo carriers, or the\nheld stars and clamp bars", "icon": "chip", "tone": "green" },
       { "id": "s3", "label": "3. Camera on its\nfour bosses", "icon": "search", "tone": "green" },
       { "id": "s4", "label": "4. PIR, radar and\nthermal plug", "icon": "chip", "tone": "green" },
       { "id": "s5", "label": "5. Dry-route the harness\nand the ribbon", "icon": "folder", "tone": "green" },
