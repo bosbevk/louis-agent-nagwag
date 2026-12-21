@@ -14,7 +14,7 @@ Nagwag's own tool draws from it. Four stops come first.
 3. **Never commit one without the other.** The JSON and its SVG go in the same commit, after `--check` passes.
 4. **A picture that draws wrong is never patched here.** The drawing is the framework's released packages, so a
    fault in it is fixed in louis-agent and released as a new version, and that version is taken here
-   ([decision record 0015][n0015]). Put it to Louis with `/put-a-finding`.
+   ([decision record 0015][n0015]). Send it to its owner with `/put-a-finding`.
 
 ## The four steps
 
@@ -125,7 +125,7 @@ the doc had.
 ## Handing it over
 
 Show Louis the JSON, the SVG looked at, and the `--check` line, with the step that changed it. A picture that draws
-wrong, or a kind or a field the tool refuses, goes to him as a finding, never worked round.
+wrong, or a kind or a field the tool refuses, goes to its owner as a finding (`/put-a-finding`), never worked round.
 
 ## An example
 

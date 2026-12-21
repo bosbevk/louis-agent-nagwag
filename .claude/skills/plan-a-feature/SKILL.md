@@ -10,7 +10,7 @@ Nothing is built before its plan is approved. Six stops come first.
 1. **The main session never writes a plan.** It orchestrates (Louis, 2026-12-19: "planning must go to the correct
    agent", "you do not plan", "certain parts of planning must go to other agents"). The product manager drafts it,
    and each part another agent owns goes to that owner (*Who writes which part*). The main session never writes
-   the work. It saves each owner's draft word for word, records Louis's picks in his words with the date, and
+   the work. It saves each owner's draft word for word, records each pick with the date, Louis's in his words, and
    shows the plan to Louis.
 2. **Research before you write it.** A plan written from memory is a guess. The part below says what to look
    up. Nothing in a plan is assumed.
@@ -40,14 +40,14 @@ content.
 | What a hardware builder may and may not do, and a hardware part's bench proof | mechanical-engineer for printed parts, electronics-engineer for circuits |
 | *Concepts*, and how the plan reads | technical-writer |
 
-Each design choice a part raises goes to Louis on its own with `/put-a-finding`, after its owner has researched it
-(rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md)). The model table follows rule 3 of that file and its model
-line under "The main session orchestrates".
+Each design choice a part raises goes to its owner on its own with `/put-a-finding`, and the owner's pick is taken
+and reported to Louis; only a hard stop goes to him on a card (rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md)).
+The model table follows rule 3 of that file and its model line under "The main session orchestrates".
 
 The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an
-effort, and the model hook refuses a domain owner without both. The product manager fits the parts to Louis's
-picks. The main session saves each draft word for word in the planning repository and records his picks in his
-words with the date, and Louis reviews the plan before step 1.
+effort, and the model hook refuses a domain owner without both. The product manager fits the parts to the
+picks. The main session saves each draft word for word in the planning repository and records each pick with the
+date, Louis's in his words, and Louis reviews the plan before step 1.
 
 ## A draft that isn't yours, and a parent's extra parts
 
@@ -87,14 +87,14 @@ Do this first, and write the plan from what you found. Each writer does it for i
   - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
     own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
-  .NET guidance. Where there is a choice among them, it goes to Louis with
-  [`/put-a-finding`](../put-a-finding/SKILL.md) before the plan is written.
+  .NET guidance. Where there is a choice among them, it goes to its owner with
+  [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken before the plan is written.
 - **How a tool or a part really behaves**, when the plan rests on one: a package, a platform, an API, a board, a
   sensor, a price, a limit. Read its own documentation or its maker's data sheet on the web that day, and link the
   page. Then plan a first step that proves it, and say the plan stops there if it doesn't hold.
 - **How others solved it**, for anything new to this repo. Look for two or three who built the same thing, and
   say what each did and what it cost them.
-- **What a mockup or a brief leaves open.** Each gap is a finding for Louis, not a detail for the build.
+- **What a mockup or a brief leaves open.** Each gap is a finding for its owner, not a detail for the build.
 - **An older draft, for its ideas only.** A draft written before the code moved names files, types and counts that
   may be gone. Take its ideas, and every path, type and count from today's code, opened that day. The plan's
   *Context* says the draft was stale where it was.
@@ -149,11 +149,12 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
 6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". An
    architect's open point is not his, and goes in its own *Open points for an architect* ([parents.md](parents.md)).
-7. **Your answers.** Each pick Louis made while the plan was drafted, in his words, with its date.
+7. **Your answers.** Each pick made while the plan was drafted, with its date: Louis's in his words, and each owner's
+   pick taken under his standing rule.
 8. **Approved during the build.** Empty at first.
 9. **Sources.** Every page and file read, with the day it was read, and a line for evidence kept on Louis's machine.
 
-A design choice the plan would have to make is put to Louis before the plan is written, with `/put-a-finding`, after its owner has researched it.
+A design choice the plan would have to make goes to its owner before the plan is written, with `/put-a-finding`, and its pick is taken.
 
 ## The records that go with it
 

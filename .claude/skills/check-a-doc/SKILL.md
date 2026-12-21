@@ -11,10 +11,10 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
 1. **The code is the truth, and the bench for hardware.** A claim is checked by reading the code that does it, or
    the record of what the bench showed, never from memory, a summary or another doc. A doc that disagrees is what
    changes.
-2. **Never change code to match a doc.** Code that looks wrong is a finding for Louis (`/put-a-finding`), or a fix
-   through `/fix-a-bug` on his word.
-3. **It only reports.** No doc, record or code is changed here. The fixes are listed in the claims table, and on
-   Louis's picks they go to `/write-the-docs`.
+2. **Never change code to match a doc.** Code that looks wrong is a finding for its owner (`/put-a-finding`), or a
+   fix through `/fix-a-bug` on Louis's word.
+3. **It only reports.** No doc, record or code is changed here. The fixes are listed in the claims table, and once
+   picked they go to `/write-the-docs`.
 4. **Not built is not false.** A doc of a design not built yet is checked against the design, not against code
    that isn't there. Its unbuilt claims are "Not built yet", never "Doc wrong".
 5. **Say what could not be checked.** A claim you could not find, or could not run, is marked so, never passed
@@ -78,8 +78,9 @@ What no test holds is checked by hand, and the report says each holds
 
 ## Handing it over
 
-Show Louis the claims table, the count of each verdict, and the findings, each on its own with three options
-(`/put-a-finding`). On his picks, the doc fixes go through `/write-the-docs`, one doc area to a pull request, through
+Show Louis the claims table, the count of each verdict, and the findings, each sent to its owner on its own
+(`/put-a-finding`) and shown with the pick taken. On those picks, the doc fixes go through `/write-the-docs`, one doc
+area to a pull request, through
 [`/ship-it`](../ship-it/SKILL.md).
 
 ## An example

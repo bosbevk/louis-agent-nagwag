@@ -85,8 +85,9 @@ The order matters. The research comes before anything is said, so the recommenda
 
 Louis, 2026-12-21: "all findings go to specialists and choose their reconmendation". A finding goes to its owner as
 step 1 says, the owner's recommendation is taken as the pick, and the session reports it to Louis afterwards, with the
-options and what each costs, so he can change it. Every hard stop of
-[docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, each on its own card.
+options and what each costs, so he can change it. A point the owner leaves open "for Louis" goes back to the owner for
+its pick. Every hard stop of [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, each on its
+own card with the three options, since no owner's pick can approve one.
 
 ## What Louis has already said he prefers
 
@@ -100,12 +101,12 @@ Offer these first, where they fit.
   in South Africa, and every device tool has a pretend twin ([decision record 0001][n0001]). An option that breaks
   one says so, and a part from overseas is never the plan.
 
-## After his pick
+## After the pick
 
 - **Name the pick** in the commit and in the explanation of the step, with what it was chosen over. The class's
   `<remarks>` say what the code is and why, never who picked it or what lost ([the framework's ADR 0050][f0050]).
 - **If it changes an approved plan**, add it under the plan's *Approved during the build*, with the date and his
-  words.
+  words, or the owner's pick taken under his standing rule.
 - **If later work must follow it**, it wants a decision record. Propose it in a few lines, the rule and its reason,
   and wait for his yes. No record is written without it.
 

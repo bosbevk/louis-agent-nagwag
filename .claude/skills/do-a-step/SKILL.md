@@ -11,9 +11,9 @@ A step is one commit with its test, small enough for Louis to review in about te
 2. **The test comes first, and you see it fail.** It fails on an assertion, not on a compile error. Keep the
    failing output. The step is shown with it, and it is told there and in the pull request, never in a comment in
    the test: no "written first", no "failed on the red run" ([the framework's ADR 0050][f0050]).
-3. **A choice the plan doesn't settle stops the step.** Put it to Louis with
-   [`/put-a-finding`](../put-a-finding/SKILL.md); run as a builder, hand it back to the session that started
-   you, which puts it. Nothing that depends on the choice is built first.
+3. **A choice the plan doesn't settle stops the step.** Send it to its owner with
+   [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken; run as a builder, hand it back to the session
+   that started you, which sends it. Nothing that depends on the choice is built first.
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
    byte-identical ([the framework's ADR 0054][f0054]).
@@ -30,7 +30,7 @@ Capture this in the step's existing record without adding a reporting task.
 
 - **The step in the plan**: what it builds, its test, and the types its namespace map names. Hold each name you
   are about to write, the plan's too, to [the framework's ADR 0126][f0126] and ask whether a reader would know what
-  it is without looking it up. A doubtful one goes to Louis as a finding before it is written, never quietly
+  it is without looking it up. A doubtful one goes to its owner as a finding before it is written, never quietly
   renamed. If the plan, the step, or a file or folder it names isn't in the repository, stop and say what is
   missing. Never make up a stand-in to work on.
 - **The code the step touches**, and how the repo solved the nearest problem.
@@ -110,7 +110,7 @@ code's inside "without changing its observable behavior", so the tests already t
 must pass before and after, unchanged. When it is shown, name those tests and what they assert, and say that no
 new one was written. Logic that only moves, into a new class too, stays held by them. A refactor that adds logic the
 old code didn't have, or changes what a caller sees, is not pure: that part gets its test first. If no test holds
-the behaviour that moves, say so before moving it, and put it to Louis with `/put-a-finding`.
+the behaviour that moves, say so before moving it, and send it to its owner with `/put-a-finding`.
 
 The shared fakes and how a test project is added are in the framework's [Write and run tests][guide], which
 [tests.md](../../rules/tests.md) names part by part.
@@ -154,7 +154,7 @@ both be wrong (PR #43's outside review, whose `LightsSwitch` was in the drivers 
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to its domain's owner, the investigator when none fits (rule 10), before it reaches Louis. What an answer
-lists under *Found on the way* goes out the same way as a finding of its own, before any card (N2.2.1.2.4's step 3,
+lists under *Found on the way* goes out the same way as a finding of its own, before any pick (N2.2.1.2.4's step 3,
 2026-12-12, where one finding led on to seven more). Entries that only touch the step's own tests, its bench or a
 test fake, and change no behaviour of the code, are gathered into one investigation per round, each still its own
 finding with its own pick.

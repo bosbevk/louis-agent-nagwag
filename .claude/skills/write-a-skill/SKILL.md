@@ -184,10 +184,10 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 ## Handing it over
 
 Show Louis the whole file, the research it rests on with links, and which jobs real work tried, and how.
-A choice the research doesn't settle, such as which of two skills a job belongs to, goes to him on its own, with
-three options and the one you recommend. When the job turns out not to be a new skill, because it is a hard stop or
-another skill covers it, hand that over the same way, with the draft text for where it does go. On his word it is
-committed on its own.
+A choice the research doesn't settle, such as which of two skills a job belongs to, goes to its owner on its own
+(`/put-a-finding`), and its pick is taken; another skill that covers the job goes the same way, with the draft
+text for where it does go. A job that is a hard stop goes to him with three options and the draft text for
+`docs/CLAUDE.md`, and waits. On his word it is committed on its own.
 
 ## References
 

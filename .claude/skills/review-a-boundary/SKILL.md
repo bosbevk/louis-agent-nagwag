@@ -154,8 +154,9 @@ limits*, and *Could not check*.
 ## Handing it over
 
 Post the report with a few plain lines: how many findings block the merge, and the one that matters most,
-explained as a friend would. A choice goes to Louis on its own card through
-[`/put-a-finding`](../put-a-finding/SKILL.md). The fixes go to the thread that built the work.
+explained as a friend would. A choice goes to its owner on its own through
+[`/put-a-finding`](../put-a-finding/SKILL.md), and to Louis on a card when it decides what can sound a siren, switch
+a relay or disarm, a hard stop. The fixes go to the thread that built the work.
 
 ## An example
 

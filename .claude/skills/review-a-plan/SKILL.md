@@ -33,9 +33,9 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    read fails (the plan reviewer of N2.2.1.2.2, 2026-12-08). Where no agent can be
    started, ask Louis for a fresh thread. If he wants it reviewed here anyway, say so in the file's first paragraph,
    and run the pre-mortem twice as hard.
-4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to Louis on its own
-   through [`/put-a-finding`](../put-a-finding/SKILL.md). A gap that changes the scope is never closed in the
-   review.
+4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to its owner on its
+   own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken; a hard stop goes to Louis. A gap
+   that changes the scope is never closed in the review.
 5. **Proofreading comes before gaps.** A plan that contradicts itself has to be read right before you can say what
    it lacks.
 
@@ -128,7 +128,7 @@ plan's author would rather not hear.
 It is never in the repo. In a project thread it goes beside the plan in the project's files,
 `/mnt/project-files/plans/{id}/{id}-review-{date}.md`. In Rider, which has no project files, it goes in the
 session's scratchpad, outside `agents/`: *A. Out of step* is posted with the file's path, and *B. Gaps* stays in the file, each gap
-going to Louis on its own. It talks, as every doc here does, and opens with one paragraph:
+going to its owner on its own. It talks, as every doc here does, and opens with one paragraph:
 what was read, at which commit, which names were checked in the code, and whether it reviews its own thread's plan.
 
 Then two sections, in this order. *A. Out of step* is pass one's findings, numbered, each with where it is and the
@@ -136,8 +136,8 @@ fix, most of them mechanical. *B. Gaps* is pass two's, numbered, each with what 
 ways with the pattern each follows, the recommended one and why, and whether it changes the scope. Then *The
 pre-mortem*, and *Could not check*: each thing the review could not confirm, and the step or person that would.
 
-As Louis picks, each pick is added under *Louis's picks*, with its date and his words, so the one file stays the
-record a later thread reads.
+As each pick is made, it is added under *The picks*, with its date and whose it is, his in his words, so the one
+file stays the record a later thread reads.
 
 ## Checks before it is shown
 
@@ -153,8 +153,9 @@ record a later thread reads.
 Post *A* and the review file's path with a few lines: how many findings are out of step, how many gaps, and the
 one gap that matters most. The mechanical fixes of *A* are made on Louis's word, as one change, by the agent that owns each part of the plan
 (`/plan-a-feature`, *Who writes which part*), never by the main session. Each gap in *B*
-then goes to him on its own through `/put-a-finding`, the one that changes the most first. A plan already approved
-takes each pick under *Approved during the build*, with the date and his words.
+then goes to its owner on its own through `/put-a-finding`, the one that changes the most first, and a hard stop to
+him on a card. A plan already approved takes each pick under *Approved during the build*, with the date, and his
+words or the owner's pick.
 
 ## An example
 
@@ -172,7 +173,7 @@ project's files.
 
 - [`/plan-a-feature`](../plan-a-feature/SKILL.md), the shape a plan must have, and
   [`/put-a-finding`](../put-a-finding/SKILL.md) and [`/investigate-a-finding`](../investigate-a-finding/SKILL.md),
-  how a gap is researched and goes to Louis
+  how a gap is researched and goes to its owner
 - [The design rules](../../rules/design-rules.md), [the docs rules](../../rules/docs.md),
   [the map](../../rules/repo-map.md) and [docs/CLAUDE.md](../../../docs/CLAUDE.md), rules 3, 7 and 8 and the hard stops
 - Decision records [0001][n0001], [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014]
