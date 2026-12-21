@@ -30,3 +30,9 @@ or left and his words. A finding with no row means no merge.
 A second review fills the first review's *Resolved* table and adds no table of its own. It adds a row for each of its
 own findings, and a row for each finding of another review it was shown too, marked with the review it came from, so
 one table answers for the whole merge.
+
+## What a review of an amended record or a dropped page checks
+
+An amended record is compared with the words Louis approved, sentence by sentence: a sentence the approval doesn't
+hold is a blocker, however sensible it reads. A page marked "not used" or retired is searched for a buying line left
+live (a shop link, a price, "order") and any is a finding. The review's pass two points here, since `SKILL.md` is full.

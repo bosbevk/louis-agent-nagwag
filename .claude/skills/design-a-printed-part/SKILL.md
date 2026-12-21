@@ -15,6 +15,9 @@ Design or correct a printed part and verify fit. Record the result in the existi
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
 3. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
+4. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
+   says it is a plan. A part that is replaced is marked retired on its page, with what replaced it, never deleted.
+   Check a moving part at its ends and its corners, the reach of a screwdriver and the order of assembly.
 
 ## Check service access
 

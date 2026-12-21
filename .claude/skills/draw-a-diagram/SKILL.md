@@ -44,6 +44,7 @@ a kind you have not written in this session.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
    touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
+   The agent that draws the JSON cannot look at the SVG, so the session renders it and looks at it before the picture ships.
 
 ## A picture in `hardware/`
 

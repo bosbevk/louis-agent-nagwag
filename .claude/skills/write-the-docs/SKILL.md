@@ -38,6 +38,7 @@ Nagwag's docs are in `docs/`. Six stops come first.
 4. **Draft** it, the whole thing, without polishing.
 5. **Edit** it against the sentence rules, one pass for each column of the table. Read it aloud.
 6. **Check** it (the list below): facts, pictures, links and anchors, by hand.
+   Beside each sentence of a decision record that runs ahead of the code, write "Not built yet" and what builds it.
 7. **Show it** before and after, with the facts list ticked off.
 
 ## The four kinds, and the shape of each
