@@ -129,7 +129,9 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
 hardware/                      # a folder for each device, eye/ today: its .scad sources, cut/ and
-                               # drawings/ and pictures/, guides/ (its how-tos), electronics/ (its
+                               # drawings/ and pictures/, guides/ (its how-tos), bench/ (one folder
+                               # for each bench or live run, yyyy-MM-dd-slug, with its index README),
+                               # electronics/ (its
                                # wiring guide, pictures and review); and pictures/ (concepts, the
                                # measured layout); print/ and scripts/, the first housing's files and
                                # the old Python, kept only as a record, written by nobody

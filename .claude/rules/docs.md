@@ -92,6 +92,8 @@ the records, links, and how big a file that Claude loads may be.
   circuit KiCad's schematic, checked by `kicad-cli sch erc`. A picture that has no source today is redrawn from one
   only when its doc is next touched. Each file in `hardware/` has one writer, the longest folder that holds it
   ([`/draw-a-diagram`][draw]).
+- **A bench run's README is a record**, a table in `hardware/<device>/bench/<run>/` ([`/test-on-the-bench`][bench]),
+  so it is exempt from the overview-picture rule.
 - **A project's docs move with its code** (Louis, 2026-11-13): a step that changes a project checks that project's
   design doc and how-to, and changes what the step made untrue. A picture that no longer shows the code is changed
   in its JSON and redrawn with the diagram tool, never by hand.
@@ -169,6 +171,7 @@ how-to), and the file it left keeps one line with the link. When each file is lo
 
 [covers]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/projects/README.md#each-doc-covers
 [draw]: ../skills/draw-a-diagram/SKILL.md
+[bench]: ../skills/test-on-the-bench/SKILL.md
 [f0013]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0013-documentation-structure.md
 [f0050]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0050-summaries-like-a-person.md
 [f0074]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0074-the-folders-say-what-ships.md

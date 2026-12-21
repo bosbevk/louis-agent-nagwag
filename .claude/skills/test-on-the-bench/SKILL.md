@@ -32,6 +32,50 @@ in from the bench:
 - The longest the line can sit high and the longest it can sit low in normal use, and what the code does at each.
 - How it behaves at power-up, before the code has set the pin.
 
+## Bench and live-driver evidence is committed, one folder per run
+
+Louis, 2026-12-21: "all testting photos and results must be put in a folder structured and commited".
+
+It lives at `hardware/<device>/bench/<yyyy-MM-dd>-<slug>/`, the date being the run's start in UTC and the slug the
+part and what was tried (`2026-12-21-pir-radar-live`). `hardware/<device>/bench/README.md` is the index, a table with
+one row per run: folder, parts, plan step, revision, verdict.
+
+A run folder holds:
+
+- `README.md`, a record and not a story: a table. It names the plan step and the repository commit under test, the
+  unit, OS and firmware, the build or composition setting, the wiring revision, and the instruments with their
+  calibration status. It gives the conditions, the clock reference (UTC), the operator, and the start and end in UTC
+  written with `Z`. Its headings are *Unit*, *Instruments*, *Cases* and *Not measured*. The case table has one row
+  per acceptance case: id, stimulus, expected, observed, evidence file, and a verdict that is exactly `Passed`,
+  `Failed`, `Inconclusive` or `Not run`. A row says `Passed` only with an observation and an evidence file, and a
+  case that was only simulated says `Not run` and names the twin test. *Not measured* says what was not measured and
+  which revision must be retested.
+- `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
+  Times are UTC with `Z`, and an unknown reading is left empty, never 0.
+- `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
+  difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
+  cases compared.
+- `photos/`, and `logs/` for run files and the service log. Each case's README row names the files that prove it.
+
+Photo and file names are lowercase with no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
+`pir-trigger-1m_20261221T103005Z_both.jpg`. The 2026-12-20 baseline keeps the camera's own names, as the record.
+
+Size: a photo is a JPEG or PNG of at most 3 MB, so set the capture size at the camera and don't edit afterwards. A log
+over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak log, stays on the Pi or on Louis's
+machine, and the run README records its name, size, sha256 and counts. Over about 25 MB of new evidence in one run, or
+about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
+
+Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
+EXIF location data; stills with a person other than Louis, unless he says yes.
+
+A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
+differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run
+folder stays as the evidence. A step with a bench case commits its run folder on the same push as the step.
+
+The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
+So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand
+([tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
+
 ## Checks
 
 If uncertainty crosses the limit, mark inconclusive. Explain every twin mismatch or leave a linked investigation. Keep adverse results.
@@ -52,3 +96,4 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
 
 [n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0018]: ../../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
