@@ -12,7 +12,7 @@ A record of a hand-run look at what the bench Eye's NoIR camera sees in colour a
 | Start (UTC) | 2026-12-20T19:34:39Z (colour-test) |
 | End (UTC) | 2026-12-20T20:43:56Z (ir-uncovered) |
 | Operator | Louis |
-| Photo files | 3 in photos/; a fourth, ir-blocked, is withheld (see below) |
+| Photo files | 4 in photos/ |
 
 ## Unit
 
@@ -43,7 +43,7 @@ Indoors in the evening, with a kitchen counter in view. In colour-test the room 
 | C1 colour in visible light | Room lit | The camera returns a colour still | A colour still of the counter, sink and a pink feeder. A blue and purple cast sits on the white cables, which a NoIR module with no infrared-cut filter would be expected to give; that reason is not tested here. | `colour-test.jpg` | Passed |
 | C2 infrared on | An infrared source on, which one not recorded | A usable monochrome picture lit by infrared | A monochrome still, strongly overexposed: the walls and cabinets are washed to white, the dark counter and a door gap keep detail. Exposure was not controlled, so how well the camera copes with the source is not shown. | `ir-on.jpg` | Inconclusive |
 | C3 infrared source uncovered | Not recorded what was uncovered | A monochrome picture under infrared, to compare with the blocked one | A monochrome still, dark: a wall at the left, a lit stretch of wall and a door frame at the right, some dim detail. What the camera was pointed at differs from C1 and C2, so it is not a like-for-like comparison. | `ir-uncovered.jpg` | Inconclusive |
-| C4 infrared source blocked | Not recorded what blocked it | A darker picture than C3 if the source is what lights the scene | One still was taken, ir-blocked. It is withheld from this repository because the wall it shows carries a frame of small photographs of people. Its content is not used for a verdict here. | withheld | Inconclusive |
+| C4 infrared source blocked | Not recorded what blocked it | A darker picture than C3 if the source is what lights the scene | A monochrome still, very dark: the left two thirds are near black, and a dimly lit wall with a dark pillar and a framed collage of small photographs of people is at the right. Louis agreed on 2026-12-21 to the photographs on the wall being committed. It is darker than C3 in the left half, but the view differs from C3, so the comparison is not like for like. | `ir-blocked.jpg` | Inconclusive |
 
 ## Capture times from the pictures' metadata
 
@@ -51,7 +51,7 @@ Indoors in the evening, with a kitchen counter in view. In colour-test the room 
 | --- | --- | --- |
 | `colour-test.jpg` | 21:34:39 | 19:34:39Z |
 | `ir-on.jpg` | 21:38:34 | 19:38:34Z |
-| ir-blocked (withheld) | 22:41:47 | 20:41:47Z |
+| `ir-blocked.jpg` | 22:41:47 | 20:41:47Z |
 | `ir-uncovered.jpg` | 22:43:56 | 20:43:56Z |
 
 The file names carry no time and the order on disk is not the order of capture, so the metadata above is the only record of when each was taken.
