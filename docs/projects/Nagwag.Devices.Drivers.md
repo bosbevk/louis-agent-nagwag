@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports, the radar's watch, which judges its health from its frames and its line, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 
@@ -18,15 +18,18 @@ The tests run the very driver that will ship, on Windows and in CI, long before 
 The presence radar needs its own care of another kind: what it reports comes as bytes on a serial port, and a
 broken frame must never be read as an empty room. So the library also holds the reader of the radar's report frames.
 The heat sensor, the PIR beside the radar, can fail by its line sticking high, which would look like someone there
-for ever, so the library holds a watch over that line too.
+for ever, so the library holds a watch over that line too. And a radar that falls quiet, sends garbage or contradicts
+its own output line can't be trusted to say the room is empty, so a second watch judges the radar's health from its
+frames and its line.
 
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; and the presence
-sensor's limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`. The story below walks through the
-port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its
-history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety
-loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
-reader and the heat sensor's watch. The table after them is the place to look things up.
+sensor's limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`. The
+story below walks through the port, then the pretend hardware that fills it and the contract tests every hardware must
+pass, then the driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its
+health, the marker, its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its
+stop. Then come the radar's frame reader, the heat sensor's watch and the radar's watch. The table after them is the
+place to look things up.
 
 ## How it works
 
@@ -485,6 +488,51 @@ read by eye at 3 to 5 s.
 
 The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
 
+### 19. The radar's health
+
+The LD2410C has two ways of saying someone is there: its report frames on the serial port, which its maker's protocol
+sends about ten times a second, and its output line, high while it sees someone. `RadarWatch`, in `Presence/Radar/`,
+is told each frame that passed the reader's checks, how many frames the reader refused since it was last told, and
+each read of the line, each with the time it happened. From them it answers two questions: is the radar healthy, and
+does it say someone is there.
+
+The radar is unavailable for one of four faults, checked in this order. A frame from its own noise detection, newer
+than its last good frame, is `hardware_fault`: the radar is busy measuring the empty room, so it isn't watching it, and
+the frame passed every check, so it isn't a bad reading. A run of `RefusedRunToFault` refused frames since its last
+good one is `bad_readings`. With not one good frame yet, or none younger than `StaleAge`, the radar is `no_response`,
+unless a frame was refused within that age after it had sent good ones: then it is talking and nothing it says passes,
+which is `bad_readings`. Before its first good frame it is always `no_response`, whatever was refused, since a reader
+joining the stream mid-frame refuses the frame it joined. Last, when its line and its fresh frames have said different
+things, one someone and the other nobody, for longer than `CrossCheckBound`, it is `bad_readings` too. A last good
+frame exactly the stale age old has gone stale, a refusal exactly that old has left the span, and a disagreement
+exactly the bound long is still fine.
+
+A fault, once shown, holds. The watch keeps it, and the radar answers it, until `GoodFramesToRecover` good frames
+arrive in a row with no fault showing, each agreeing with the line. A refused frame, a frame at odds with the line or a
+new fault starts that count again, and a new fault takes the old one's place. The radar starts as if silent, so it
+comes up on the same count of good frames it recovers on. Its line alone never makes it ok: with no good frame, a line
+high still answers `no_response`. A frame of the noise detection never counts as a good one. It doesn't keep the radar
+heard, and it never reads as nobody, so whoever the last good frame saw still stands while that frame is fresh.
+
+Every frame, refusal and read of the line gives back what it changed, a `PresenceCause`: `RadarSilent`,
+`RadarFramesRefused`, `RadarNoiseDetection` or `RadarCrossCheckFailed` when the fault it shows changes, and
+`RadarRecovered` when the fault clears. Each change is given once, for the driver to note to its `IPresenceJournal`
+once it has let the watch go. A fault that time alone brings, such as a silence, is answered by a health check at once,
+and given back by the next frame, refusal or read of the line the watch is told.
+
+Someone is there when the radar's last good frame, while younger than the stale age, sees someone moving or still, or
+when its line was last read high. The answer is a `RadarSighting`. When the frame sees someone, its distance is the
+frame's detection distance in metres, a measured number even at 0, which `RadarReport` gives as `DetectionMetres`.
+When only the line says so and no fresh frame measured how far, the sighting has no distance at all. Nobody there is
+not detected at 0. The contract's `RadarReading` always carries a distance, so nothing turns a sighting into one yet.
+
+Its numbers come from `PresenceLimits`: `StaleAge` and `CrossCheckBound`, each refused unless it is longer than one
+`LinesPeriod`, and `RefusedRunToFault` and `GoodFramesToRecover`, each refused below one. `PresenceLimits.Provisional`
+calls the radar silent after 2 s, about twenty reports missed, garbled after 10 refused frames in a row, back after 10
+good ones in a row, and at odds with its line after 2 s. Those numbers stand until the bench measures the radar. Like
+the heat sensor's, the watch holds one lock around each of its methods, none of which waits on anything, and it is
+pure logic: it opens no port, reads no line and starts no loop, so it is tested on a fake clock alone.
+
 ## Structure
 
 | File | What it holds |
@@ -521,13 +569,15 @@ The watch is pure logic: it reads no line itself and starts no loop, so it is te
 | `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
 | `Presence/Radar/Reports/RadarFrameReader.cs` | The radar's bytes in, its checked reports out: `Read(arrived)`, `RefusedCount` and `CountOf(refusal)` |
 | `Presence/Radar/Reports/ReportFrameLayout.cs` | Where each byte of the basic report frame sits and what it must hold; `FindStartRefusal`, `FindRefusal`, `ReportOf` and `CountHeaderStartAtEnd` |
-| `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, and `IsOk` |
+| `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
-| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch` and `FaultWindow`; `Provisional`, the values until the bench times the PIR |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover` and `CrossCheckBound`; `Provisional`, the values until the bench times the PIR and measures the radar |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, `Report()` and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
-| `Presence/Notes/PresenceCause.cs` | What the watch found: `Fault`, `Cleared` or `Latched` |
+| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)` and `ObserveOut(high, at)`, each giving back what changed, `Report(now)` and `Sighting(now)` |
+| `Presence/Radar/RadarSighting.cs` | Whether the radar says someone is there, `Detected`, and how far, `Metres`, none when only its line says so |
+| `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `Fault`, `Cleared` or `Latched`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
 
@@ -673,8 +723,24 @@ no response and adds no fault, and a failed read starts the bound again; that th
 that the bound, the hold, the count and the window each come from the limits given, two limits giving two behaviours.
 `FaultWindowTests` holds that three faults inside the window fill it, that one exactly a window old no longer counts,
 and that faults further apart than the window never fill it. `PresenceLimitsTests`, in `Presence/Hardware/`, holds
-that a stuck bound of two periods or less is refused while one just over is kept, that a period, hold or window of
-nothing and a count of zero are refused, each naming its limit, and that the provisional limits hold together.
+that a stuck bound of two periods or less is refused while one just over is kept, that a stale age or a cross-check
+bound of one period or less is refused while one just over is kept, that a period, hold or window of nothing and a
+count of faults, refused frames or good frames of zero are refused, each naming its limit, and that the provisional
+limits hold together.
+
+The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the
+watch gave. `RadarWatchTests` holds that a radar with not one good frame gives no response, whatever its line or a
+refusal says; that it comes up on the count of good frames and not one sooner; that with nothing refused it is silent
+once its last good frame is the stale age old and not a tick before, and the next thing it is told notes it; that a
+refusal within the stale age makes that bad readings, and one exactly that old no longer does; that a run of refused
+frames is bad readings and a good frame starts the run again; that a noise detection frame is a hardware fault held
+until the count of good frames; that such a frame never reads as nobody and never keeps the radar heard; that the line
+and the frames disagreeing for the bound is fine and a tick longer is bad readings; that a refused frame or one at odds
+with the line starts the count again; that each change is given once; that someone is there when the frames or the
+line say so, at the frame's distance, even 0, and at no distance when only the line says so; that a line high with the
+frames stale is someone at no distance while the radar stays unavailable; that a refused count below none is refused;
+and that the stale age, the refused run, the count to recover and the cross-check bound each come from the limits
+given, two limits giving two behaviours.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
@@ -687,7 +753,9 @@ the pretend lights state is provisional until part 7 picks the LED and its drive
 measures them. The radar's frame reader reads and checks the basic report frames, but nothing feeds it yet: no
 driver uses it, and no serial port is opened. The heat sensor's watch finds a stuck line, clears and latches, but
 nothing reads the line into it yet: no driver uses it, and nothing writes to the presence journal. Its numbers are
-provisional until the bench times the PIR. What comes next is in [the work log](../work-log.md).
+provisional until the bench times the PIR. The radar's watch judges the radar's health and says whether someone is
+there, but nothing feeds it frames or reads its line yet, and its numbers are provisional until the bench measures the
+radar. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

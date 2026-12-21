@@ -4,7 +4,8 @@ namespace Nagwag.Devices.Drivers.Presence.Notes;
 
 /// <summary>
 /// What the watch over a part of the presence sensor found, as a code the program can log in its own words: the heat
-/// sensor's line stuck high, its fault cleared, or its faults locking it out.
+/// sensor's line stuck high, cleared or locked out, or the radar gone quiet, garbled, busy or at odds with its line,
+/// and back again.
 /// </summary>
 public enum PresenceCause
 {
@@ -15,5 +16,20 @@ public enum PresenceCause
     [WireName("cleared")] Cleared,
 
     /// <summary>Too many heat sensor faults within the window: locked out until the service restarts.</summary>
-    [WireName("latched")] Latched
+    [WireName("latched")] Latched,
+
+    /// <summary>The radar sent no good frame within the stale age, and nothing it sent was refused.</summary>
+    [WireName("radar_silent")] RadarSilent,
+
+    /// <summary>The radar's frames were refused: a run of them, or some while no good one came.</summary>
+    [WireName("radar_frames_refused")] RadarFramesRefused,
+
+    /// <summary>The radar is busy with its own noise detection, so it isn't watching the room.</summary>
+    [WireName("radar_noise_detection")] RadarNoiseDetection,
+
+    /// <summary>The radar's line and its frames said different things for longer than the bound.</summary>
+    [WireName("radar_cross_check_failed")] RadarCrossCheckFailed,
+
+    /// <summary>The radar sent enough good frames in a row, agreeing with its line, so its fault cleared.</summary>
+    [WireName("radar_recovered")] RadarRecovered
 }

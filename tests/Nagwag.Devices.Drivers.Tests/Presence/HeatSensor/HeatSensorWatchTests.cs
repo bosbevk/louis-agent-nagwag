@@ -310,7 +310,7 @@ public sealed class HeatSensorWatchTests
     private static PresenceLimits Limits(TimeSpan? stuckHighBound = null, TimeSpan? clearingHold = null,
         int faultsToLatch = 3, TimeSpan? faultWindow = null) =>
         new(TimeSpan.FromMilliseconds(500), stuckHighBound ?? S(10), clearingHold ?? S(30), faultsToLatch,
-            faultWindow ?? Window);
+            faultWindow ?? Window, S(2), 5, 3, S(2));
 
     /// <summary>The heat sensor unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>

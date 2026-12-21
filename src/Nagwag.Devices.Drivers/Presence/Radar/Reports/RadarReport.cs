@@ -19,6 +19,15 @@ public sealed record RadarReport(
     int StillEnergy,
     int DetectionCentimetres)
 {
+    private const double CentimetresPerMetre = 100;
+
     /// <summary>Whether the radar is watching the room, not busy with its own noise detection.</summary>
     public bool IsOk => TargetState <= RadarTargetState.MovingAndStill;
+
+    /// <summary>Whether the radar sees someone, moving or still.</summary>
+    public bool SeesSomeone => TargetState is RadarTargetState.Moving or RadarTargetState.Still
+        or RadarTargetState.MovingAndStill;
+
+    /// <summary>The distance the radar detects at, in metres; a measured distance, even 0.</summary>
+    public double DetectionMetres => DetectionCentimetres / CentimetresPerMetre;
 }
