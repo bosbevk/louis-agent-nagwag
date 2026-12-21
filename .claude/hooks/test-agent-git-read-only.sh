@@ -584,6 +584,42 @@ judge 2 'this PowerShell command spells git, or GitHub, at "git"' \
     "$(json 'Invoke-WebRequest https://www.pishop.co.za/digital; git status' PowerShell software-engineer "$worktree")" \
     'PowerShell: digital; git status'
 
+# A backslash or a backtick followed by letters or digits is an escape a program can decode, as printf, echo -e and
+# PowerShell decode \n, \012, \x0a or `n, into a line break or a space, so it counts before the g as a quote does: its
+# letters are never joined into git's word. A word after one that runs into git, as C:\tools\legit does, counts again,
+# and an escape with no git after it still passes.
+for who in $sample; do
+    expect "$who" alone "printf 'x\\ngit commit -am y' | bash"
+    expect "$who" alone "printf 'x\\tgit push' | sh"
+    expect "$who" alone "printf 'x\\012git push' | sh"
+    expect "$who" alone "echo -e 'x\\x0agit push' | bash"
+    expect "$who" alone "printf 'x\\u000agit push' | bash"
+    expect "$who" alone "printf 'a\\tdigital\\n'"
+    expect "$who" 0 "printf 'a\\tdata\\n'"
+    expect_ps "$who" 2 'Invoke-Expression "echo x`ngit commit -am y"'
+    expect_ps "$who" 2 'iex "x`rgit push"'
+    expect_ps "$who" 2 'iex "x`0git push"'
+    expect_ps "$who" 2 'Get-Content C:\tools\kicad\legit.txt'
+    expect_ps "$who" 0 'Write-Output "a`tdata"'
+done
+says 2 software-engineer "printf 'x\\ngit commit -am y' | bash" "spells git at \"'x\\ngit\""
+says 2 software-engineer "sh -c \"\$(printf 'x\\ngit push')\"" "spells git at \"'x\\ngit\""
+judge 2 'this PowerShell command spells git, or GitHub, at "x`ngit"' \
+    "$(json 'Invoke-Expression "echo x`ngit commit -am y"' PowerShell software-engineer "$worktree")" \
+    'PowerShell: echo x`ngit'
+
+# PowerShell's own `u{..} escape spells any letter while the command is parsed, as bash's $' quote does, so a
+# PowerShell command that holds one is refused, whether it spells git or a check mark; a u{ with no backtick passes.
+for who in $sample; do
+    expect_ps "$who" 2 '& "`u{67}it" status'
+    expect_ps "$who" 2 '& "`u{67}it" commit -m x'
+    expect_ps "$who" 2 'Write-Output "`u{2713}"'
+    expect_ps "$who" 2 "& \"\`u{67}it\" status # \$'x'"
+    expect_ps "$who" 0 'Write-Output "u{2713}"'
+done
+judge 2 'this PowerShell command holds a `u{ escape at ""`u{67}it"", whose code can spell git' \
+    "$(json '& "`u{67}it" status' PowerShell software-engineer "$worktree")" 'PowerShell: `u{67}it status'
+
 # A call this hook can't read is refused.
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash"'
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'

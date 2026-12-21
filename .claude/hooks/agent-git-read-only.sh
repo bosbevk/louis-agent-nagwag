@@ -38,12 +38,15 @@
 # with only quotes, backslashes or backticks between them and no letter or digit right before the g, or holds $'. A
 # letter right before the g is joined by bash into the same word, so digital, digit, legit and Logitech spell no git;
 # a quote, a backslash or a backtick before it, or a $ and one digit, which bash can turn into a word of its own or
-# into nothing, still count. A letter after it counts too, since gitk and git-upload-pack run git's own programs. So
-# headless-git.exe commit, which runs git, spells it, and so does a command that names GitHub or GITHUB_PACKAGES_, the
-# feed's two settings, which is never a plain git call. Every refusal of a command that spells git ends by naming
-# where, in the word around its first git, or its first $', at most twelve characters either side. A command that
-# spells no git and names no gh, such as dotnet test, passes before it is read at all, even one whose program is named
-# by a variable, such as $a$b status: that is a name built while the command runs, one of the limits below.
+# into nothing, still count. So does a backslash or a backtick followed by letters or digits, an escape such as \n,
+# \012 or `n that printf, echo -e or PowerShell decodes into a line break or a space, whose letters never join git's
+# word, so C:\tools\legit counts as well. A letter after it counts too, since gitk and git-upload-pack run git's own
+# programs. So headless-git.exe commit, which runs git, spells it, and so does a command that names GitHub or
+# GITHUB_PACKAGES_, the feed's two settings, which is never a plain git call. Every refusal of a command that spells
+# git ends by naming where, in the word around its first git, or a PowerShell command's first `u{, or its first $', at
+# most twelve characters either side. A command that spells no git and names no gh, such as dotnet test, passes before
+# it is read at all, even one whose program is named by a variable, such as $a$b status: that is a name built while the
+# command runs, one of the limits below.
 #
 # Two exceptions join git's reading forms, each only as the whole command with nothing in front. The reviewers in
 # fetchers may run exactly git fetch origin main, which moves only origin/main. The plan reviewer may run exactly
@@ -51,7 +54,8 @@
 # is inside $CLAUDE_PROJECT_DIR/.claude/worktrees/<name>, where Claude Code makes its worktree, the two compared as Git
 # Bash spells a path, since it must never move the main checkout or any other; its git -C is refused. A PowerShell
 # command that spells git, read the same way, so that digital passes there too, is refused, since git is read from
-# Bash, where this hook can parse it; so is one that names GitHub, git-credential-manager or headless-git.exe.
+# Bash, where this hook can parse it; so is one that names GitHub, git-credential-manager or headless-git.exe, and one
+# that holds `u{, PowerShell's escape for any letter, as a $' quote is bash's.
 #
 # gh is refused for every agent this hook judges, from Bash or PowerShell, in every form, a reading one too: it signs
 # in with Louis's whole GitHub token, which no agent holds, so the session runs anything that needs GitHub, a restore
@@ -59,10 +63,13 @@
 # its name, as gh.exe or at the end of a path, with only quotes, backslashes or backticks between the two letters, or a
 # word that starts gh_, such as GH_TOKEN, which gh reads before its stored token.
 #
-# It stops an honest slip, not a command built to hide git: a script file the agent wrote, a program that runs git
-# itself, a program's name built while the command runs or found by a wildcard (g?.exe, gi?.exe), a token a program
-# reads from the machine's credential store, text decoded and piped into a shell, and a setting made in an earlier call
-# all get past it. A main session started with --agent carries an agent_type too, so its git is judged.
+# It stops an honest slip, not a command built to hide git, and these get past it: a script file the agent wrote; a
+# program that runs git itself, such as scalar, which Git for Windows ships, or a front end with a letter before git in
+# its name, such as lazygit, legit or jgit; a program's name built while the command runs, as x=ygit; ${x#y}, ${x:1},
+# set -- on a chosen IFS and PowerShell's ("ygit").Substring(1) build it, or found by a wildcard (g?.exe, gi?.exe); a
+# token a program reads from the machine's credential store; text decoded and piped into a shell, such as
+# printf '\x67it' | sh, whose escape spells the g itself; and a setting made in an earlier call. A main session started
+# with --agent carries an agent_type too, so its git is judged.
 #
 # Claude Code hands the call over as JSON on standard input, and blocks it only when the hook ends with code 2; any
 # other failure would let the call run. So every path out of this script that isn't a clear pass ends with code 2.
@@ -633,8 +640,10 @@ done
 # git as a word bash could run: g, i and t with only what a shell drops between them, and no letter or digit right
 # before the g, since bash joins that letter into the same word, as in digital or legit, and no such word is git. A
 # letter after it still counts, since gitk, git-upload-pack and GitHub start that way. A $ and one digit right before
-# it count too, since bash turns $1 into a word of its own, or into nothing.
-gitish="(^|[^a-z0-9]|\\\$[0-9])g${between}i${between}t"
+# it count too, since bash turns $1 into a word of its own, or into nothing; and so does a backslash or a backtick
+# followed by letters or digits, an escape such as \n, \012 or `n, which printf, echo -e or PowerShell decodes into a
+# line break or a space, so its letters never join git's word.
+gitish="(^|[^a-z0-9]|\\\$[0-9]|[\`\\\\][a-z0-9]+)g${between}i${between}t"
 
 # Where the command spells git, put in snippet for a refusal to name: the word around it, at most twelve characters
 # either side, from the command as written. It is given where the place starts in the text and how long it is.
@@ -652,7 +661,9 @@ place_spelling() {
 }
 
 # Whether the command spells git, in spells, and where, in spelled, which every refusal from here on ends with: its
-# first git, or else its first $', whose escapes can spell git.
+# first git; or else, in a PowerShell command, its first `u{, the escape PowerShell turns into any letter as it parses
+# the command, as bash does a $' quote, and which the PowerShell branch below refuses; or else its first $', whose
+# escapes can spell git.
 spells=""
 if [[ "$text" =~ $gitish ]]; then
     before="${BASH_REMATCH[1]}"
@@ -661,6 +672,10 @@ if [[ "$text" =~ $gitish ]]; then
     place_spelling $((${#prefix} + ${#before})) $((${#found} - ${#before}))
     spells=git
     spelled=" The command counts as git because it spells git at \"$snippet\"."
+elif [ "$tool" = PowerShell ] && [[ "$text" == *'`u{'* ]]; then
+    prefix="${text%%'`u{'*}"
+    place_spelling ${#prefix} 3
+    spells=escape
 elif [[ "$text" == *"\$'"* ]]; then
     prefix="${text%%"\$'"*}"
     place_spelling ${#prefix} 2
@@ -678,6 +693,10 @@ fi
 if [ "$tool" = PowerShell ]; then
     if [ "$spells" = git ]; then
         echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command spells git, or GitHub, at \"$snippet\". Run git from Bash, as a command of its own; the session that started you stages and commits, and runs anything that needs GitHub." >&2
+        exit 2
+    fi
+    if [ "$spells" = escape ]; then
+        echo "Refused: the $agent reads git only from the Bash tool, where .claude/hooks/agent-git-read-only.sh can check it, and this PowerShell command holds a \`u{ escape at \"$snippet\", whose code can spell git. Write the character itself, and run git from Bash, as a command of its own." >&2
         exit 2
     fi
     exit 0
