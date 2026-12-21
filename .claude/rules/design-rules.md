@@ -95,9 +95,10 @@ join this list when Louis picks what the app and the wall display show.
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, and gives a verdict code checks,
-  "too dark to tell" its own answer, and acts in a second turn; a change that makes the Eye notice less takes Louis's
-  yes, never while an area is armed and never during an event; the sensors can wake the house and never keep it
-  asleep: [record 0006][n0006].
+  "too dark to tell" its own answer that counts as "cannot judge" and sounds the siren in an armed area, as a setting
+  on by default that only Louis turns off, never while an area is armed and never during an event, and acts in a
+  second turn; a change that makes the Eye notice less takes Louis's yes, never while an area is armed and never
+  during an event; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls: [record 0007][n0007].
 - A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
@@ -112,7 +113,9 @@ join this list when Louis picks what the app and the wall display show.
   timer: [record 0012][n0012].
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
 - The brain orders the house siren and only the siren's board switches it, within its own limits; the board also
-  starts it when the brain can't judge, and neither stops the other: [record 0014][n0014].
+  starts it when the brain can't judge, and neither stops the other; "too dark to tell" is a way of saying it can't
+  judge and the only one with a setting, kept on the board, on by default and on when unreadable, and with it off the
+  board doesn't start the siren for that answer and Louis gets a message instead, and nothing else changes: [record 0014][n0014].
 - The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
   released as a new version first: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
@@ -121,7 +124,10 @@ join this list when Louis picks what the app and the wall display show.
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
   and its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light
-  goes dark on entering Watching, and on Recovery and Fault as settings: [record 0017][n0017].
+  goes dark on entering Watching, and on Recovery and Fault as settings; it may turn itself to keep a person in its
+  picture, a direction saying where to look and never who is there, and once a picture has found a person only a
+  picture ends the visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of
+  sight: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and

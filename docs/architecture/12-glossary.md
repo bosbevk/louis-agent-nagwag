@@ -11,7 +11,7 @@
 | The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
 | The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
 | The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
-| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors, and one ordinary white light in its moving ball to see by in the dark, with a strong light on top of its body added last as N7.10. Neither light is built. There is no separate spotlight unit |
+| Nagwag: Eye | Our own camera. Its moving ball holds the camera, one normal white light and, fitted last, the thermal sensor, all looking the same way (Louis, 21 December 2026: "yes all three in the ball"). It also has one tracking radar that wakes it and points it (the LD2450), a PIR, sound sensors, and a strong light on top of its body added last as N7.10. The PIR's driver is in the code. Not built: the ball with its light and thermal sensor, the LD2450 and the top light. There is no separate spotlight unit. Today's radar driver is for the LD2410C |
 | The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |
 | A device service | The C# program in a device that offers its tools and publishes its events |
 | A pretend device, an emulator | A program that offers a device's tools with no hardware |
@@ -23,6 +23,8 @@
 | MQTT 5 | The messaging standard an event travels over |
 | A verdict | The typed record the agent returns after its first turn: what it concluded, and the level |
 | A level | How serious an event is: a person at the gate, or a person over the gate |
+| The wake rule | A camera's own setting for what wakes it: its radar and its PIR both notice (the default), or either. Today either wakes it |
+| Out of sight | One way a visit ends, once a picture has found a person: clear pictures of the last place, both sides and every place the radar points to show nobody, twice. A quiet sensor never ends it. Not built yet |
 | An area | A named part of the property, such as the gate or the yard, armed and disarmed on its own |
 | Armed, disarmed, fault | The state of an area. A fault means the state could not be read, and counts as armed |
 | The final word | The last message a camera gets about its event. Pick 23 lists them as refused, handled with no alarm, alarm sounded or missed. The plan proposes "alarm ended" for the third, which waits for Louis |

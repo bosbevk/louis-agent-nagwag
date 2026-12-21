@@ -90,7 +90,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 
 ## What pass two checks
 
-The rules are in the files step 4 reads, and the review quotes them from there.
+The rules are in the files step 4 reads, and the review quotes them from there. An amended record or a page marked not used is also checked as [review-file.md](review-file.md#what-a-review-of-an-amended-record-or-a-dropped-page-checks) says.
 
 | Kind of file | Look for | Where the rule is |
 |---|---|---|

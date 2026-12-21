@@ -1,6 +1,6 @@
 # 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
 
-**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set)
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended")
 
 ![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, action) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see, or the heat sensor's quiet alone, is never evidence that nobody is there](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
 
@@ -35,6 +35,27 @@ Louis, 21 December 2026, "yes to all five", the record words as one set. These f
 - **An event keeps its settings.** The settings in force when an event was made stay its own for the whole event, and a later change to a setting does not alter them, as its stamp never changes. This is the same rule 0017 already applies to the armed state. Not built yet: no event carries settings today.
 - **The Eye's light goes dark on entering Watching, Recovery and Fault.** Watching always. Recovery and Fault each follow a setting, on by default and able to be turned off ("yes the light can go off then", "but again this is settings"). Watching is built. Not built yet: Recovery and Fault, and their settings (NCL7 steps 5 and 7).
 - **A caller may light the Eye in Verification, Tracking, Interaction and Alert.** Today a caller may light it in Verification alone. This changes Louis's pick of 12 December 2026, "Only Watching", whose reason was that the light couldn't be seen. Not built yet: NCL7 step 6.
+
+### Two more rules, amended 2026-12-21
+
+Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended". Turning by itself:
+
+> "From Detection through Verification, Tracking and Interaction the camera may turn itself to keep a person in its picture, by
+> the direction its radar gives and by its last picture, until a caller aims it or the state ends. A direction says where to
+> look. It never says who is there, and no direction never says that nobody is."
+
+And the end of a visit:
+
+> "Once a picture has found a person, only the picture ends the visit. The radar or the heat sensor going quiet never does. The
+> person is out of sight when clear pictures of the last place, of both sides and of every place the radar points to show nobody,
+> twice; the siren's board passes that on, and the visit ends as out of sight, with where and when they were last seen. Too dark,
+> no answer, or a camera that can't turn is not out of sight: somebody may still be there. The camera then holds the visit for a set
+> time, goes back to watching and says that it doesn't know whether they left. Neither ending says that nobody is there, neither
+> ends an alarm, and the next movement is a new event."
+
+The second replaces the reading, in the Decision above, under which the radar's quiet ends such a visit, one where a picture has found a person, and it bounds the visit that *What it costs* left open for N2.2.1.7. Those older words stay as history.
+
+Not built yet: the camera does not turn itself towards a person, and nothing follows or ends a visit by a picture. By itself it only sweeps in Watching and turns home in Recovery. Today rows 10 and 11 of `TransitionTable` still move Tracking and Interaction to Recovery when the presence it reads is gone or the target leaves. Turning by itself is N2.8, following and the end of a visit are N2.8 and N2.9, and the real radar that gives a direction is N7.11. "Too dark" and the siren's part are in [record 0006](0006-what-nagwag-may-do-alone.md) and [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md).
 
 ## What it costs
 

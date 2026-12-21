@@ -78,3 +78,15 @@ resource unsaid.
 *Sources* may list evidence that is not in any repository, such as a photo, a meter reading or a log kept on his
 machine. Give it one line saying what it is and that it stays there, so the plan never links a path no one else can
 open.
+
+## Step numbers a child already uses
+
+Before a step is inserted in a plan, search the records and the other plans for the step numbers of every child, since
+a child may already carry the number and an inserted step then shifts what a record names (`grep -rn "step 6" docs/adr
+docs/work-log.md`, and the same in the planning repository).
+
+## A long plan, and a long Verification
+
+A plan of any length opens with a "read this first" line that says what it settles and where its open points are. A
+*Verification* section that grows past a screen or two becomes a page of its own, linked from the plan, with the
+done-when kept in the plan itself.

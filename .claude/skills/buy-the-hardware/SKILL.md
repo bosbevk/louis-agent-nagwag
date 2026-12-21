@@ -34,12 +34,12 @@ they decide when a part ships.
 | Shop | How it can be read |
 |---|---|
 | Communica (communica.co.za) | Its search endpoint works, and its search prices leave out VAT. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't |
-| PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL) |
+| PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL). Its Laser page has camera stands |
 | Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
 | A marketplace such as Fruugo | It may ship from overseas. Read the shipping origin on the listing, and a part that ships from abroad is out under [decision record 0001][n0001] |
 | DIYElectronics (diyelectronics.co.za) | Refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. Its search page showed prices, not stock |
-| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its product page source carries a stock count, which the rendered page may hide. It closes over December, so a page can be stale |
+| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its stock is on its product page, and the source carries a stock count which the rendered page may hide. It closes over December, so a page can be stale |
 | Make Electronics, Durban (make.net.za) | A product page opened on 2026-12-21 and showed the price including VAT, a stock count and "Durban Stock". It closes for the year on 22 December and reopens on 6 January |
 | Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages and searches opened. Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
 | ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
@@ -47,9 +47,9 @@ they decide when a part ships.
 | Micro Robotics (robotics.org.za) | Not a `.co.za` or `.net.za` domain, so out under [decision record 0001][n0001]. It also answered 403 |
 | RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 | Leobot (leobot.net) | Neither `.co.za` nor `.net.za`, so out, however good the stock |
-| Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). It carries other sellers' listings, so read on the listing that it ships from stock in South Africa. A page can hold several sellers: take the offer that says "In stock" with a local centre (CPT, JHB or DBN), and "Ships in 14 - 16 work days from global seller" is from overseas and out |
+| Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
 
-A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
+A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
 missing from a listing is "not stated", and the part is not counted as the one wanted.
 
 When one shop page gives two figures for a part, name both and use the lower. When a listing contradicts itself in
@@ -63,7 +63,7 @@ A shop that can't be read is said so in the write-up, never priced from memory.
 
 Louis, 2026-12-21: "look for all parts if they are also at takealot, or compatible ones. what I mean is always include
 the takealot link and another shop". Every part row carries a Takealot link and the link of one other shop, and says
-"none found" where there is none. A compatible part in place of the exact one says what differs.
+"none found" where there is none, in every list of parts. A compatible part in place of the exact one says what differs.
 
 ## Check the order quantity
 

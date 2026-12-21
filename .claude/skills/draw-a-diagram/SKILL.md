@@ -41,7 +41,7 @@ a kind you have not written in this session.
    the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
    arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
-4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
+4. **Check it.** The session renders the SVG and looks at it; an agent that draws one says it has not been looked at. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
    writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
    touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
 

@@ -32,8 +32,9 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 This is a proposal, never an order. The camera is decided. The heat sensor and the motors are proposals. The white
 light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
 totals below are left as they were, only as a record, and they are out of date until the new list follows.
-Everything here comes from a `.co.za` shop. The new housing's printed parts, filament, screws, seals and window are
-the mechanical engineer's, and its own list comes with its design. The page
+A part may come from a shop on a `.co.za` or `.net.za` domain, or from Takealot, and only when it ships from South
+Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
+filament, screws, seals and window are the mechanical engineer's, and its own list comes with its design. The page
 [the mechanical parts list](../parts.md) is now only the first casing's record and tells nobody to buy, so no part
 there is in any sum here.
 
@@ -301,10 +302,16 @@ projects. A ball-shaped head with these two motors inside looks the same from ou
 
 ## Telling left from right
 
-The motion sensor and the radar only wake the agent, and the agent finds the side by looking. So no tracking radar, no
-second motion sensor and no sonar is on any list. A radar that tracks people, such as Hi-Link's LD2450, gives each
-person's place to 6 m and could come back as an idea, but no `.co.za` shop we could read had one that ships from South
-Africa.
+One radar does two jobs here. Hi-Link's LD2450, a radar that tracks people, wakes the Eye beside the motion sensor and
+says where to point the camera. By its maker's manual it gives the place of what it follows, to 6 m. That place says
+where to look and never who is there, and a radar that sees nothing never means that nobody is there. It takes the place
+of the LD2410C he already has, so the Eye never carries two radars. No second motion sensor and no sonar is on any list.
+
+The LD2450 isn't bought yet and nothing of it is built. It is work item N7.11 in
+[the work log](../../../docs/work-log.md), which starts after it is bought.
+
+*Decided in:* [decision record 0017](../../../docs/adr/0017-the-camera-keeps-its-own-operating-state.md), as amended on
+21 December 2026.
 
 ## Audio still to buy (prices read 2026-12-16)
 
@@ -478,8 +485,8 @@ its own light sensor decides and not the Eye. And at 114 x 86 x 86 mm it doesn't
 
 Before the illuminator, the Eye's light was to be a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, run
 from a 12 V plug pack that also fed the Pi through a buck converter. That design isn't used. Its stars and driver were
-priced at RS South Africa, and since 20 December 2026 record 0001 lets a part come only from a shop on a `.co.za`
-domain that ships from South Africa, which rules RS out
+priced at RS South Africa, and record 0001 lets a part come only from a shop on a `.co.za` or `.net.za` domain, or from
+Takealot, and only when it ships from South Africa, which rules RS out
 ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The 12 V pack, its socket and the buck
 converter belonged to that same design, so they are held with it. Keep any of these
 parts already to hand, and the integrated assembly, unpowered until
