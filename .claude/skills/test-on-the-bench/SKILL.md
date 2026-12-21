@@ -57,8 +57,9 @@ A run folder holds:
   cases compared.
 - `photos/`, and `logs/` for run files and the service log. Each case's README row names the files that prove it.
 
-Photo and file names are lowercase with no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
-`pir-trigger-1m_20261221T103005Z_both.jpg`. The 2026-12-20 baseline keeps the camera's own names, as the record.
+Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
+`pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
+its `T` and `Z`. The 2026-12-20 baseline keeps the camera's own names, as the record.
 
 Size: a photo is a JPEG or PNG of at most 3 MB, so set the capture size at the camera and don't edit afterwards. A log
 over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak log, stays on the Pi or on Louis's
