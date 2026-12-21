@@ -1,15 +1,17 @@
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Emulators.Tests.Presence.Rigs;
 
 namespace Nagwag.Devices.Emulators.Tests.Presence;
 
 /// <summary>
 /// What every presence sensor keeps, whatever is in front of it: a reading in time with both halves, no distance when
 /// the radar sees nothing, nothing read or checked for a caller that gave up and still answering after, its two
-/// parts' health in order, and the radar's reach as its maker declares it. It runs on the pretend sensor, and the
-/// real driver joins as another rig.
+/// parts' health in order, and the radar's reach as its maker declares it. It runs on the pretend sensor and on the
+/// real driver over the pretend lines and radar.
 /// </summary>
 [TestFixture(typeof(PretendEmptyRoomRig))]
 [TestFixture(typeof(PretendSomeoneThereRig))]
+[TestFixture(typeof(PresenceSensorDriverRig))]
 public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new()
 {
     /// <summary>How long a read may take: the device service's presence read deadline, as it is by default.</summary>
@@ -22,9 +24,9 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
     [Test]
     public async Task AReading_AnswersInTime_WithBothHalves()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
 
-        var reading = await sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
+        var reading = await rig.Sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
 
         Assert.Multiple(() =>
         {
@@ -40,9 +42,9 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
     [Test]
     public async Task ARadarThatSeesNothing_GivesNoDistance()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
 
-        var reading = await sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
+        var reading = await rig.Sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
 
         Assert.That(reading.Radar,
             Has.Property(nameof(RadarReading.Detected)).True.Or.Property(nameof(RadarReading.Metres)).EqualTo(0.0));
@@ -50,28 +52,28 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
 
     /// <summary>A read whose caller has already given up reads nothing, and says so as a cancellation.</summary>
     [Test]
-    public void AReadAlreadyCancelled_ReadsNothing()
+    public async Task AReadAlreadyCancelled_ReadsNothing()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
         var givenUp = new CancellationToken(canceled: true);
 
-        var reading = async () => await sensor.ReadAsync(givenUp).WaitAsync(ReadDeadline);
+        var reading = async () => await rig.Sensor.ReadAsync(givenUp).WaitAsync(ReadDeadline);
 
-        Assert.That(reading, Throws.InstanceOf<OperationCanceledException>());
+        await Assert.ThatAsync(reading, Throws.InstanceOf<OperationCanceledException>());
     }
 
     /// <summary>A read cancelled by its caller leaves the sensor reading: the next read answers in time.</summary>
     [Test]
-    public void AfterACancelledRead_TheNextReadAnswers()
+    public async Task AfterACancelledRead_TheNextReadAnswers()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
         var givenUp = new CancellationToken(canceled: true);
-        var cancelled = async () => await sensor.ReadAsync(givenUp).WaitAsync(ReadDeadline);
-        Assert.That(cancelled, Throws.InstanceOf<OperationCanceledException>());
+        var cancelled = async () => await rig.Sensor.ReadAsync(givenUp).WaitAsync(ReadDeadline);
+        await Assert.ThatAsync(cancelled, Throws.InstanceOf<OperationCanceledException>());
 
-        var next = async () => await sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
+        var next = async () => await rig.Sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
 
-        Assert.That(next, Throws.Nothing);
+        await Assert.ThatAsync(next, Throws.Nothing);
     }
 
     /// <summary>
@@ -81,37 +83,37 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
     [Test]
     public async Task Health_AnswersEachPartOnce_InTheContractsOrder()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
 
-        var health = await sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
+        var health = await rig.Sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
 
         Assert.That(health.Select(part => part.Part), Is.EqualTo(IPresenceSensor.Parts));
     }
 
     /// <summary>A health check whose caller has already given up checks nothing, and ends as a cancellation.</summary>
     [Test]
-    public void AHealthCheckAlreadyCancelled_ChecksNothing()
+    public async Task AHealthCheckAlreadyCancelled_ChecksNothing()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
         var givenUp = new CancellationToken(canceled: true);
 
-        var check = async () => await sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
+        var check = async () => await rig.Sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
 
-        Assert.That(check, Throws.InstanceOf<OperationCanceledException>());
+        await Assert.ThatAsync(check, Throws.InstanceOf<OperationCanceledException>());
     }
 
     /// <summary>A health check cancelled by its caller leaves the sensor checking: the next answers in time.</summary>
     [Test]
-    public void AfterACancelledHealthCheck_TheNextOneAnswers()
+    public async Task AfterACancelledHealthCheck_TheNextOneAnswers()
     {
-        var sensor = new TRig().Sensor;
+        await using var rig = new TRig();
         var givenUp = new CancellationToken(canceled: true);
-        var cancelled = async () => await sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
-        Assert.That(cancelled, Throws.InstanceOf<OperationCanceledException>());
+        var cancelled = async () => await rig.Sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
+        await Assert.ThatAsync(cancelled, Throws.InstanceOf<OperationCanceledException>());
 
-        var next = async () => await sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
+        var next = async () => await rig.Sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
 
-        Assert.That(next, Throws.Nothing);
+        await Assert.ThatAsync(next, Throws.Nothing);
     }
 
     /// <summary>
@@ -120,6 +122,10 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
     /// </summary>
     /// <seealso href="https://www.hlktech.net/index.php?id=1095">Hi-Link, the HLK-LD2410C's page: the farthest sensing distance can reach 5 meters</seealso>
     [Test]
-    public void TheRadarsReach_IsFiveMetres() =>
-        Assert.That(new TRig().Sensor.RadarReachMetres, Is.EqualTo(5.0));
+    public async Task TheRadarsReach_IsFiveMetres()
+    {
+        await using var rig = new TRig();
+
+        Assert.That(rig.Sensor.RadarReachMetres, Is.EqualTo(5.0));
+    }
 }

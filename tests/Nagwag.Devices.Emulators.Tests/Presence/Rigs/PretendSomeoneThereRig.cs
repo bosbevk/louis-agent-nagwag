@@ -1,7 +1,7 @@
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Presence;
 
-namespace Nagwag.Devices.Emulators.Tests.Presence;
+namespace Nagwag.Devices.Emulators.Tests.Presence.Rigs;
 
 /// <summary>
 /// The pretend presence sensor with someone in front of it: the radar sees them three and a half metres off, and the
@@ -20,4 +20,7 @@ public sealed class PretendSomeoneThereRig : IPresenceRig
 
     /// <inheritdoc />
     public IPresenceSensor Sensor { get; }
+
+    /// <summary>The pretend sensor runs nothing, so there is nothing to let go.</summary>
+    public ValueTask DisposeAsync() => default;
 }

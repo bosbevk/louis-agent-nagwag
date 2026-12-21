@@ -1,0 +1,13 @@
+using Nagwag.Devices.Contract.Presence;
+
+namespace Nagwag.Devices.Emulators.Tests.Presence.Rigs;
+
+/// <summary>
+/// A presence sensor set up on a bench for the contract's tests, whatever it senses: the pretend sensor in a scene a
+/// test chose, or the real driver over the pretend lines and radar. Each test lets its rig go, so a driver's loops end.
+/// </summary>
+public interface IPresenceRig : IAsyncDisposable
+{
+    /// <summary>The sensor under test, seen only through the contract.</summary>
+    IPresenceSensor Sensor { get; }
+}

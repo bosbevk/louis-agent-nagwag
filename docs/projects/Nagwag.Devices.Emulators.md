@@ -283,12 +283,16 @@ and that once failed each fails its call naming itself and the reason: the therm
 someone and set it only degraded, and the speaker keeping nothing as said.
 
 `PresenceSensorContract`, in `Presence/`, is what every presence sensor keeps, written against the contract's
-`IPresenceSensor` alone, so the same tests can run on the real driver. It is one generic fixture over a rig that gives
-it the sensor, and it runs today on two rigs of the pretend sensor: `PretendEmptyRoomRig`, the sensor as it is made,
-and `PretendSomeoneThereRig`, which senses someone three and a half metres off and warm. Whatever is in front of the
-sensor, it holds that a read answers within a second, the device service's presence read deadline by default, with
-both the radar's and the heat sensor's reading, and that a radar that sees nothing reads exactly 0 metres, never an
-empty distance. A read whose caller
+`IPresenceSensor` alone, so the same tests run on the pretend sensor and on the real driver. It is one generic fixture
+over a rig that gives it the sensor, and every test lets its rig go when it ends, so a driver's loops stop. The rigs
+live in `Presence/Rigs/`, and there are three. `PretendEmptyRoomRig` is the pretend sensor as it is made, and
+`PretendSomeoneThereRig` the pretend sensor sensing someone three and a half metres off and warm. The third,
+`PresenceSensorDriverRig`, is the drivers' real `PresenceSensorDriver` over two pretend lines and the pretend radar
+port, started as the device service starts it, within the provisional limits on the real clock. Both its lines are low
+and no frame is ever sent, so nobody is there and its radar stays unheard. Whatever is in front of the sensor, the
+contract holds that a read answers within a second, the device service's presence read deadline by default, with both
+the radar's and the heat sensor's reading. It holds that a radar's reading either says someone is there or is exactly
+0 metres, never a distance it didn't measure. A read whose caller
 has already given up reads nothing and ends as a cancellation, and the next read still answers in time. A health
 check answers within five seconds, the service's check deadline by default, for the radar and then the heat sensor,
 each once, whatever each one's condition; one whose caller has already given up checks nothing and ends as a
