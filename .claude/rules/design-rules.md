@@ -98,7 +98,10 @@ join this list when Louis picks what the app and the wall display show.
   "too dark to tell" its own answer that counts as "cannot judge" and sounds the siren in an armed area, as a setting
   on by default that only Louis turns off, never while an area is armed and never during an event, and acts in a
   second turn; a change that makes the Eye notice less takes Louis's yes, never while an area is armed and never
-  during an event; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
+  during an event; the camera itself may notice less for one reason no caller or AI can ask for, also in an armed area
+  and during an event: too warm, it takes fewer pictures (about one in ten seconds at the slowest), keeps pointing
+  where its radar last saw the person, tells Louis and still stops at its limit as a fault, and none of it ever means that
+  nobody is there; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls: [record 0007][n0007].
 - A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
