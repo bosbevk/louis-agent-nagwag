@@ -205,23 +205,26 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <text class="pic-group" x="880" y="14" text-anchor="end">Overview</text>
     <rect class="mrq-rule" x="0" y="26" width="896" height="1" rx="0" />
     <g class="crd-cards" transform="translate(0 38)">
-      <rect class="crd-rail-glow" x="19.8" y="150" width="856.5" height="8" rx="0" />
-      <rect class="crd-rail" x="19.8" y="153.3" width="856.5" height="1.5" rx="0" />
+      <rect class="crd-rail-glow" x="-3.2" y="150" width="902.4" height="8" rx="0" />
+      <rect class="crd-rail" x="-3.2" y="153.3" width="902.4" height="1.5" rx="0" />
       <path class="crd-line" d="M448 138V154" />
       <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M103.8 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M103.8 154V186" />
-      <path class="crd-line" d="M333.3 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M333.3 154V186" />
-      <path class="crd-line" d="M562.8 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M562.8 154V186" />
-      <path class="crd-line" d="M792.3 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M792.3 154V186" />
+      <path class="crd-line" d="M80.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M80.8 154V186" />
+      <path class="crd-line" d="M264.4 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M264.4 154V186" />
+      <path class="crd-line" d="M448 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M448 154V186" />
+      <path class="crd-line" d="M631.6 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M631.6 154V186" />
+      <path class="crd-line" d="M815.2 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M815.2 154V186" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="103.8" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="333.3" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="562.8" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="792.3" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="80.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="264.4" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="448" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="631.6" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="815.2" cy="154" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
@@ -232,8 +235,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Electrical parts list</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">Reference: parts, prices, shops and stock, nothing ordered.</text>
-      <rect class="mrq-glass" x="0" y="186" width="207.5" height="163" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="mrq-glass" x="0" y="186" width="161.6" height="163" rx="14" />
+      <rect class="mrq-edge" x="28" y="185.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
@@ -241,40 +244,54 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="crd-name" x="64" y="227" text-anchor="start">Already his</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Pi, camera, sensors, LED</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">kits, resistors, supply.</text>
-      <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="163" rx="14" />
-      <rect class="mrq-edge" x="257.5" y="185.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="247.5" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(255.5 212) scale(0.75)">
+      <text class="crd-name" x="18" y="262" text-anchor="start">Already his</text>
+      <text class="pic-text" x="18" y="290" text-anchor="start">Pi, camera, sensors,</text>
+      <text class="pic-text" x="18" y="308" text-anchor="start">LED kits, resistors,</text>
+      <text class="pic-text" x="18" y="326" text-anchor="start">supply.</text>
+      <rect class="mrq-glass" x="183.6" y="186" width="161.6" height="163" rx="14" />
+      <rect class="mrq-edge" x="211.6" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="201.6" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(209.6 212) scale(0.75)">
         <path d="M6.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
         <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z" />
       </g>
-      <text class="crd-name" x="293.5" y="227" text-anchor="start">Still to buy</text>
-      <text class="pic-text" x="247.5" y="262" text-anchor="start">The infrared light, on its</text>
-      <text class="pic-text" x="247.5" y="280" text-anchor="start">own page, and the audio.</text>
-      <rect class="mrq-glass" x="459" y="186" width="207.5" height="163" rx="14" />
-      <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(485 212) scale(0.75)">
+      <text class="crd-name" x="201.6" y="262" text-anchor="start">Still to buy</text>
+      <text class="pic-text" x="201.6" y="290" text-anchor="start">The infrared light,</text>
+      <text class="pic-text" x="201.6" y="308" text-anchor="start">on its own page, and</text>
+      <text class="pic-text" x="201.6" y="326" text-anchor="start">the audio.</text>
+      <rect class="mrq-glass" x="367.2" y="186" width="161.6" height="163" rx="14" />
+      <rect class="mrq-edge" x="395.2" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="385.2" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(393.2 212) scale(0.75)">
+        <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+        <path d="M21 21l-6 -6" />
+      </g>
+      <text class="crd-name" x="431.2" y="227" text-anchor="start">Proposed</text>
+      <text class="pic-text" x="385.2" y="262" text-anchor="start">850 nm LEDs in place</text>
+      <text class="pic-text" x="385.2" y="280" text-anchor="start">of the light's 940</text>
+      <text class="pic-text" x="385.2" y="298" text-anchor="start">nm ones.</text>
+      <rect class="mrq-glass" x="550.8" y="186" width="161.6" height="163" rx="14" />
+      <rect class="mrq-edge" x="578.8" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="568.8" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(576.8 212) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="crd-name" x="523" y="227" text-anchor="start">Held</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">The 850 nm ring's RS parts</text>
-      <text class="pic-text" x="477" y="280" text-anchor="start">and its 12 V power.</text>
-      <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="163" rx="14" />
-      <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(714.5 212) scale(0.75)">
+      <text class="crd-name" x="614.8" y="227" text-anchor="start">Held</text>
+      <text class="pic-text" x="568.8" y="262" text-anchor="start">The 850 nm ring's RS</text>
+      <text class="pic-text" x="568.8" y="280" text-anchor="start">parts and its 12 V</text>
+      <text class="pic-text" x="568.8" y="298" text-anchor="start">power.</text>
+      <rect class="mrq-glass" x="734.4" y="186" width="161.6" height="163" rx="14" />
+      <rect class="mrq-edge" x="762.4" y="185.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="752.4" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(760.4 212) scale(0.75)">
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 9h.01" />
         <path d="M11 12h1v4h1" />
       </g>
-      <text class="crd-name" x="706.5" y="262" text-anchor="start">Not priced or</text>
-      <text class="crd-name" x="706.5" y="283" text-anchor="start">verified</text>
-      <text class="pic-text" x="706.5" y="311" text-anchor="start">Delivery, wire, the pack's</text>
-      <text class="pic-text" x="706.5" y="329" text-anchor="start">polarity.</text>
+      <text class="crd-name" x="752.4" y="262" text-anchor="start">Not priced or</text>
+      <text class="crd-name" x="752.4" y="283" text-anchor="start">verified</text>
+      <text class="pic-text" x="752.4" y="311" text-anchor="start">Delivery, wire, the</text>
+      <text class="pic-text" x="752.4" y="329" text-anchor="start">pack's polarity.</text>
     </g>
     <rect class="mrq-rule" x="0" y="413" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -288,9 +305,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="485">
-    <tspan class="note-rest">What Louis already has, the infrared light's own list, the audio still to buy, the held 850 nm parts, and what is not</tspan>
+    <tspan class="note-rest">What Louis already has, the infrared light's own list, the audio still to buy, the 850 nm LEDs proposed for the</tspan>
   </text>
   <text class="notes" x="38" y="502">
-    <tspan class="note-rest">priced or not verified.</tspan>
+    <tspan class="note-rest">light, the held 850 nm parts, and what is not priced or not verified.</tspan>
   </text>
 </svg>

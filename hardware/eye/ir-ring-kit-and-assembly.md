@@ -20,7 +20,8 @@ says "the ring", "the stars" or "the clamp bars", it means that held design, not
 protoboard and the TO-220 regulators sit in the housing, where their heat goes, or how the faceplate's holders aim
 each group. Those fits, and any print for them, wait for the illuminator to be built and its bench checks to be read.
 The star pockets, clamp bars and backing plates below are not a mounting for it, and nothing here should be read as
-one.
+one. Whichever LED is picked, the holders must aim by its half-angle: 10° either side for the 850 nm L-7113SF7BT
+(20° full beam) and 15° either side for the 940 nm L-53F3BT (30° full beam).
 
 ## Housing and star parts for dry fitting
 
@@ -28,7 +29,9 @@ The exploded view below describes the 850 nm star build, which is held; its shop
 
 ![The Eye pulled apart: disc and lens ring in front, face with its pockets and clamp bars, body, and the lid with the Pi](pictures/exploded.png)
 
-**850 nm is for unpowered fit checks only, and its parts are held.** The hold on the ring's power parts is in the
+**The 850 nm star ring is for unpowered fit checks only, and its parts are held.** (The 850 nm 5 mm L-7113SF7BT LEDs
+that [the electrical parts list](electronics/parts.md#the-850-nm-leds-for-the-illuminator) proposes for the illuminator
+are a different part, not approved or bought, and this sentence is not about them.) The hold on the ring's power parts is in the
 [electrical review](electronics/wiring-and-electrical-review.md#electrical-review-before-integration), and the held
 parts are listed in [the electrical parts list](electronics/parts.md#the-held-850-nm-parts). On 2026-12-14 Louis chose
 **design B, the black mirror**: a disc of infrared-transmitting black acrylic

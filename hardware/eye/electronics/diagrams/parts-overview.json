@@ -1,17 +1,18 @@
 {
   "kind": "cards",
   "title": "The Eye's electrical parts at a glance",
-  "caption": "What Louis already has, the infrared light's own list, the audio still to buy, the held 850 nm parts, and what is not priced or not verified.",
+  "caption": "What Louis already has, the infrared light's own list, the audio still to buy, the 850 nm LEDs proposed for the light, the held 850 nm parts, and what is not priced or not verified.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Electrical parts list", "look": "highlight", "text": "Reference: parts, prices, shops and stock, nothing ordered." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Already his", "text": "Pi, camera, sensors, LED kits, resistors, supply." },
         { "id": "c1", "icon": "tag", "title": "Still to buy", "text": "The infrared light, on its own page, and the audio." },
+        { "id": "c4", "icon": "search", "title": "Proposed", "text": "850 nm LEDs in place of the light's 940 nm ones." },
         { "id": "c3", "icon": "shield", "title": "Held", "text": "The 850 nm ring's RS parts and its 12 V power." },
         { "id": "c2", "icon": "info", "title": "Not priced or verified", "text": "Delivery, wire, the pack's polarity." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c2" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c2" } ]
   }
 }

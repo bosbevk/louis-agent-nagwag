@@ -17,7 +17,8 @@ delivery on 20 and 21 December 2026, are on its own page and aren't repeated her
 **How the illuminator mounts is not designed yet.** The cooling and screw rows below were worked out for the star
 ring: the 20 x 20 x 2 aluminium plates sit behind the stars and the two clamp bars take six of the M3 x 8 screws. The
 illuminator has no stars, and how its four LED groups, its protoboard and its TO-220 regulators (about 0.3 W each)
-mount in the housing, and where their heat goes, hasn't been designed. Don't buy plates or extra screws for it yet.
+mount in the housing, and where their heat goes, hasn't been designed. Don't buy plates or extra screws for it yet. Whichever LED is picked, the holders must aim by its half-angle: 10°
+either side for the 850 nm L-7113SF7BT and 15° either side for the 940 nm L-53F3BT.
 
 ## Already his (the printer and filament)
 
