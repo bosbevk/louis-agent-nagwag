@@ -1,10 +1,10 @@
 {
   "kind": "cards",
   "title": "The Eye infrared illuminator",
-  "caption": "Dropped on 21 December 2026 and kept as a record. Either switch alone leaves every LED unpowered, and the watchdog drops the first one when the heartbeat stops.",
+  "caption": "Not used, kept as a reference. Either switch alone leaves every LED unpowered, and the watchdog drops the first one when the heartbeat stops.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "Revision B.2, a record", "look": "highlight", "text": "Infrared was dropped on 21 December 2026. Nothing here is to be bought or built." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "Revision B.2, not used", "look": "highlight", "text": "The Eye has no infrared light. Kept as a reference; buy and build nothing here." } ] },
       { "cards": [
         { "id": "power", "icon": "box", "title": "J1 receives 24 V", "text": "A fuse, a reverse diode and a surge clamp, then two high-side switches in series." },
         { "id": "pi", "icon": "tag", "title": "J2 talks to the Pi", "text": "The watchdog and latch hold the first switch; the request and the watchdog together hold the second." },

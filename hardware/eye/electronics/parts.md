@@ -4,23 +4,23 @@ This is a reference: the Eye's electrical parts, what Louis already has and what
 on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The page starts with what he has
 and what is still to buy, with one total. Then it takes the new camera, the white light, the heat sensor, the motors,
 the audio and the temperature probe one at a time, and says what each holder has to fit. The infrared parts come after
-that, as a record only: **Louis dropped infrared on 21 December 2026, so nothing infrared is to be bought or built.**
+that, as a reference only: **the Eye has no infrared light, so buy and build nothing infrared.**
 The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in
 [the mechanical parts list](../parts.md), the wiring and the electrical review are in
 [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in
 [the guides](../guides/README.md).
 
-![The electrical parts at a glance: what is already his, the camera picked, the white light, heat sensor and motors proposed, the audio still to buy, and the infrared parts kept only as a record](diagrams/parts-overview.svg)
+![The electrical parts at a glance: what is already his, the camera, the white light, the heat sensor, the motors and the audio still to buy, and the infrared parts that aren't used](diagrams/parts-overview.svg)
 
 ## Already his (PiShop order and Takealot, 2026-12-14)
 
 | What he has | Notes |
 | --- | --- |
 | Pi Zero 2 WH with the acrylic kit and 64 GB card | the Eye's Pi |
-| Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable | broken (Louis, 2026-12-21), and [the new camera](#the-replacement-camera) takes its place; the cable is kept |
+| Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable | broken, and [the new camera](#the-replacement-camera) takes its place; the cable is kept |
 | HC-SR501 PIR, LD2410C radar | |
-| Two 940 nm 5 mm LED kits | infrared, so no longer used |
-| Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair was for the infrared desk demo; the 1 kΩ pair is for the later, verified sensor outputs |
+| Two 940 nm 5 mm LED kits | infrared, not used |
+| Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair belongs to the infrared desk demo and isn't used; the 1 kΩ pair is for the later, verified sensor outputs |
 | The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | |
 
 The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 kg black PETG) he already has are in
@@ -28,17 +28,17 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 
 ## Still to buy, all of it
 
-This is a proposal, never an order. Louis picked the camera, and the audio was already on his list. The white light, the
-heat sensor and the motors are the electronics engineer's proposals. Everything here comes from a `.co.za` shop. The
+This is a proposal, never an order. The camera is decided. The white light, the heat sensor and the motors are
+proposals. Everything here comes from a `.co.za` shop. The
 printed parts, filament, screws, seals and window are the mechanical engineer's, in
 [the mechanical parts list](../parts.md), so they are in no sum here.
 
 | Needed | Price inc VAT |
 |---|---|
-| [The camera](#the-replacement-camera), picked | R495.90 |
-| [The white light](#the-white-light), with its 24 V pack and temperature probe | R1,037.37 |
+| [The camera](#the-replacement-camera), decided | R495.90 |
+| [The white light](#the-white-light), with its 24 V pack and two temperature probes | R1,072.73 |
 | [The sound](#audio-still-to-buy-prices-read-2026-12-16) | R460.09 |
-| **Needed, before delivery** | **R1,993.36** |
+| **Needed, before delivery** | **R2,028.72** |
 
 | Optional | Price inc VAT |
 |---|---|
@@ -46,18 +46,18 @@ printed parts, filament, screws, seals and window are the mechanical engineer's,
 | [The motors](#turning-the-camera), their angle reader and 5 V converter; they also need the white light's 24 V pack | R495.80 |
 | **Optional, before delivery** | **R2,166.32** |
 
-Everything together comes to **R4,159.68** before delivery. It can be bought in stages. The camera alone gets the bench
+Everything together comes to **R4,195.04** before delivery. It can be bought in stages. The camera alone gets the bench
 going again. The light comes next, because without it the new camera sees nothing at night.
 
 ## The replacement camera
 
-The old camera broke on 21 December 2026, when it was being unscrewed. **Louis picked the standard Camera Module 3 in
-its place the same day**, and he orders it himself. Both prices were read on PiShop's own pages that day.
+The Eye's camera is **the standard Camera Module 3**, in place of the broken NoIR Wide. Both prices were read on
+PiShop's own pages on 21 December 2026.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
 |---|---|---|---|---|---|
-| Raspberry Pi Camera Module 3, standard lens (picked) | PiShop | 1 | R495.90 | "261 In Stock" | https://www.pishop.co.za/store/raspberry-pi-camera-module-3-standard-76-lens |
-| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, his choice, in no total) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
+| Raspberry Pi Camera Module 3, standard lens | PiShop | 1 | R495.90 | "261 In Stock" | https://www.pishop.co.za/store/raspberry-pi-camera-module-3-standard-76-lens |
+| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, only if wanted, in no total) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
 
 The shop calls it the 76° camera, which is corner to corner. It sees 66° across and 41° up and down, where the Wide saw
 102° by 67°. Its board, its four holes and its lens centre are the same in Raspberry Pi's drawings of the
@@ -72,79 +72,125 @@ The Eye's own white light is its only light, so it has to do two jobs: show that
 proposal is **four 3 W white LEDs, each behind a 45° lens**, all on one ready-made driver. That is four LEDs where the
 infrared light had forty.
 
-By calculation, the camera should tell that a person is there out to about 15 m straight ahead and 11 m at the edges of
-its picture. It should show a face to about 5 m ahead and 3 m at the edges, if the person stands still or moves slowly.
-At 2 m the person is lit very brightly. All of this is worked out, not measured, and the bench has the last word.
+By calculation, the camera should tell that a person is there out to about 13 m straight ahead and 9 m at the edges of
+its picture. It should show a face to about 4 m ahead and just under 3 m at the edges, if the person stands still or
+moves slowly. At 2 m the person is lit very brightly. All of this is worked out, not measured, and the bench has the
+last word.
 
 | | Bare 5 W LED | Two 3 W with lenses | **Four 3 W with lenses** |
 |---|---|---|---|
-| Light on a person at 2 m, straight ahead | about 28 lux | about 89 lux | **about 178 lux** |
-| At 5 m | about 4.5 lux | about 14 lux | **about 28 lux** |
-| At 10 m | about 1.1 lux | about 3.6 lux | **about 7 lux** |
-| Someone is there, ahead and at the edge of the picture | 6 m, just under 6 m | 11 m, 8 m | **15 m, 11 m** |
-| A face, ahead and at the edge | 2 m, under 2 m | 3.4 m, 2.4 m | **4.9 m, 3.4 m** |
+| Light on a person at 2 m, straight ahead | about 26 lux | about 62 lux | **about 124 lux** |
+| At 5 m | about 4 lux | about 10 lux | **about 20 lux** |
+| At 10 m | about 1 lux | about 2.5 lux | **about 5 lux** |
+| Someone is there, ahead and at the edge of the picture | 6 m, 5 m | 9 m, 6 m | **13 m, 9 m** |
+| A face, ahead and at the edge | under 2 m both | 2.9 m, 2 m | **4.1 m, 2.9 m** |
 | Power it takes | about 4 W | about 5 W | **about 10 W** |
-| Heat it leaves in the housing | about 3 W | about 3.3 W | **about 6.5 W** |
+| Heat it leaves in the housing | about 3 W | about 4.5 W | **about 9 W** |
 
-The reach uses two yardsticks. A CCTV guide asks for at least
-[3 lux](https://i-pro.com/products_and_solutions/en/node/120911) to detect people, and a lighting maker asks for
-[30 lux on the face](https://dwwindsor.com/articles/how-tos/how-to-light-for-cctv-and-facial-recognition) to recognise
-one. The camera itself has enough pixels at those distances: about 340 for each metre at 10 m, where
+The shop gives two brightnesses for the same 3 W LED: 230 to 250 lumens in its description, and 160 to 180 in the page's
+title. No maker's sheet settles it, so every sum here starts from the lowest, 160 lumens. If 230 is the true one, a
+person shows at about 15 m and a face at about 5 m. The bare 5 W LED is taken at its shop's lowest, 400 lumens. Of the
+light, 30% is taken as lost in the lens, the window and the warm LED, which is our assumption.
+
+The reach uses two yardsticks, and neither was made for this camera. For a person it is 3 lux, which is
+[one camera maker's](https://i-pro.com/products_and_solutions/en/surveillance/faq-list/en120911) lowest light for its own
+cameras' built-in motion detection. It says nothing about ours, so it is only a starting point. For a face it is a
+lighting maker's [30 lux on the face](https://dwwindsor.com/articles/how-tos/how-to-light-for-cctv-and-facial-recognition).
+The camera has enough pixels at those distances: about 340 for each metre at 10 m, where
 [250 is the level for identifying a stranger](https://whitepapers.axis.com/en/pixel-density-based-on-iec-62676-4-2014).
-So light sets the limit, not the lens. The sums take the shop's lowest figure of 230 lumens for each LED and loses 30% of
-it in the lens, the window and the warm LED. The four LEDs lean out in pairs, 16° left and 16° right, to fill the
-camera's 66°. A camera that turns would need them fanned wider, and then the middle drops to about 11 m for a person and
-3.4 m for a face.
+So light sets the limit, not the lens.
+
+The four LEDs lean out in pairs, 16° left and 16° right, to fill the camera's 66°. A camera that turns behind a fixed
+light would need them fanned at about 17° and 51° to each side, and then the middle drops to about 9 m for a person and
+2.8 m for a face.
 
 **More reach costs heat quickly.** Light fades with the square of the distance, so twice the reach takes four times the
-LEDs, the power and the heat. Reaching 30 m would need about sixteen of these LEDs and about 40 W, which no small closed
-housing gets rid of.
+LEDs, the power and the heat. Reaching 30 m would need about twenty-two of these LEDs and about 55 W, which no small
+closed housing gets rid of.
 
-**It can only burn in bursts.** The camera's own limit is 50 °C. By calculation, a closed plastic housing of 120 by
-60 mm warms by about 5 °C for every watt left on inside it, and the Pi uses some of that room already. On a 25 °C night
-that allows the light about a third of the time, and on a 30 °C night about a fifth. A minute for each event is fine and
-all night isn't. The LEDs need a metal plate of roughly 100 g, best with its back to the outside air.
+**It can only burn in bursts, and on a hot night not at all.** Raspberry Pi's [brief for the
+camera](https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf) allows 0 to 50 °C. By
+calculation, a closed plastic housing of 120 by 60 mm warms by about 5 °C for every watt left on inside it, and the
+Pi alone uses about 13 °C of that room if it draws 2.5 W, which is assumed. So the light is stopped when the air at
+the camera reaches 48 °C.
+
+| Outside | How much of the time the light can be on |
+|---|---|
+| 25 °C | about a fifth |
+| 30 °C | about a tenth |
+| 35 °C and warmer | not at all |
+
+From about 36 °C outside, the Pi's own heat takes the camera to its 50 °C with the light off. That needs a cooler
+housing, not a dimmer light. A minute for each event fits a mild night, and a hot one allows less. The LEDs need a metal
+plate of roughly 100 g, best with its back to the outside air.
+
+**A second probe watches the camera.** The probe and the 60 °C switch on the LED plate can't tell how warm the air at
+the camera is. So a bare DS18B20 sits beside the camera, on the same wire to the Pi as the plate's probe, which takes
+no new pin. The light's driver in our software puts the light out at 48 °C there, and lets a new command light it
+once that probe is under 45 °C. Both numbers are starting points for the bench. The camera chip may report a
+temperature of its own, but only while it takes pictures and with no stated accuracy, so it is a cross-check at most.
 
 ### What drives it
 
-There were two ways to do it, compared as if nothing had been drawn yet. One keeps the infrared circuit's whole
+There are two ways to do it, compared as if nothing had been drawn yet. One keeps the infrared circuit's whole
 protection and hangs the new LEDs on it. The other is a simpler circuit made for this light.
 
 | | Keep the infrared circuit's protection | **A simpler new circuit** |
 |---|---|---|
-| Goes dark when the software hangs | watchdog, latch, two switches in series | **watchdog on one switch, and the driver's own off pin on the command** |
+| Goes dark when the software hangs | watchdog, latch, two switches in series | **watchdog, latch, one switch and the driver's own off pin** |
+| Stays dark after a hang | the latch, until a new command | **the latch, until a new command** |
 | Limits the current | the LED driver | **the LED driver** |
-| Limits heat with no software | needs the 60 °C switch added | **a 60 °C switch on the LED plate, in the light's own supply** |
-| Logic chips | three | **one** |
-| Light comes back by itself after a hang | no, it waits for a new command | **only if the software still holds its command on** |
-| Parts, with the same LEDs, pack and 60 °C switch | R1,085.28 | **R1,037.37** |
+| Limits heat with no software | needs the 60 °C switch added, and a way for it to clear the latch | **a 60 °C switch on the LED plate, which also clears the latch** |
+| Logic chips | three | **two** |
+| Parts, with the same LEDs, pack, probes and 60 °C switch | about R1,108 | **R1,072.73** |
 
-**The simpler one is the pick.** The price hardly differs. What it saves is chips, wires to the Pi and things that can
-go wrong. A light stuck on is the fault to fear, and with infrared nobody would see it. White
-light stuck on is seen at once, and the 60 °C switch cuts it when the plate gets hot, whether or not any software runs. It keeps [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md):
-the driver and its hardware guard against heat and current, and the watchdog's heartbeat still comes only from a
-completed pass of the safety loop. It isn't drawn yet, and nothing is built before the drawing is reviewed.
+**The simpler one is proposed.** The price hardly differs, and it saves a chip, a power switch and the wiring between
+them. It uses the off pin the LED driver already has as its second way to go dark.
+
+**The light must stay dark until a new command.** The 60 °C switch closes again by itself at 45 °C, and a heartbeat can
+come back after a hang. Without a latch, either one would relight the LEDs while an old command was still held on.
+[Decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md) doesn't allow that: clearing a
+protection never restarts anything by itself. So the drawing has to hold these:
+
+| The drawing must | Shown on the bench by |
+|---|---|
+| Set the latch only on a new rising edge of the command, and only while the heartbeat is alive and the 60 °C switch is closed | holding the command on through a start: the light stays dark |
+| Clear the latch when the heartbeat stops, the inhibit goes low, the 60 °C switch opens, or the 5 V or the 24 V is lost | doing each one with the command held on, then undoing it: the light stays dark until a new command |
+| Hold both the switch and the driver's off pin dark whenever the latch is clear | forcing the switch on by hand: the off pin alone keeps it dark |
+| Let the watchdog hold the off pin dark by itself too, whatever the latch says | forcing the latch on by hand, then stopping the heartbeat |
+| Go dark on an open wire or an unplugged Pi | pulling each wire in turn |
+| Make the heartbeat only from a completed pass of the safety loop | stopping the loop while the service runs on |
+
+A latch in the hardware does this with no software running. A latch in our C# driver alone wouldn't hold if the service
+had stopped, and a one-time heat fuse never relights but says nothing about a hang and ends the light for good. The
+driver still keeps its own record of a trip, as it does for the lights today. One double fault stays open: a latch stuck
+on together with a plate too hot would let the light come and go with the 60 °C switch. The latch's read-back on GPIO25
+is how the software sees that and pulls the inhibit.
+
+None of this is drawn yet, so nothing here shows that the light keeps record 0004. The drawing and the bench have to.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
 |---|---|---|---|---|---|
-| 3 W white LED on a star board, WW-E201WL1-W4, 230 to 250 lumens at 700 mA, 3.0 to 3.4 V (4 and 1 spare) | Rabtron | 5 | R35.00 each, R175.00 | 102 | https://www.rabtron.co.za/high-power-leds/4508-3w-high-power-led-white-160180lm.html |
+| 3 W white LED on a star board, WW-E201WL1-W4, 160 to 250 lumens at 700 mA by the shop's two figures, 3.0 to 3.4 V (4 and 1 spare) | Rabtron | 5 | R35.00 each, R175.00 | 102 | https://www.rabtron.co.za/high-power-leds/4508-3w-high-power-led-white-160180lm.html |
 | 45° lens in a black holder, WSD-LS111445 (4 and 1 spare) | Rabtron | 5 | R11.50 each, R57.50 | 66 | https://www.rabtron.co.za/high-power-led-lenses-optics/7383-high-power-led-lens-45-deg.html |
 | Mean Well LDD-700H LED driver, 700 mA | Rabtron | 1 | R120.75 | 1 | https://www.rabtron.co.za/700ma-led-drivers/10662-led-driver-mean-well-ldd-700h.html |
 | 60 °C thermal switch, opens at 60 °C and closes again at 45 °C, KSD-60 | Communica | 1 | R36.22 | available | https://www.communica.co.za/products/ksd-60 |
 | 24 V 2.5 A pack | Communica | 1 | R322.00 | available, 2026-12-20 | https://www.communica.co.za/products/psu-swmdt-24v-2-5a |
-| DS18B20 probe and INA219 current sensor | PiShop | 1 each | R34.90 and R28.90 | 54 and 13 | [probe](https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras), [current sensor](https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power) |
-| The small parts, in the next table | Communica | | R262.10 | available, 2026-12-20 and 21 | |
-| **Total, before delivery** | | | **R1,037.37** | | |
+| DS18B20 probe for the LED plate, and INA219 current sensor | PiShop | 1 each | R34.90 and R28.90 | 54 and 13 | [probe](https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras), [current sensor](https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power) |
+| DS18B20, bare, for the air at the camera | PiShop | 1 | R21.90 | 643 | https://www.pishop.co.za/store/ds18b20-temperature-sensor-to-92 |
+| The small parts, in the next table | Communica | | R275.56 | available, 2026-12-20 and 21 | |
+| **Total, before delivery** | | | **R1,072.73** | | |
 
 | Part | Its job | Qty | Price inc VAT | Link |
 |---|---|---|---|---|
 | 74HCT4538E, with a 16-pin socket | the watchdog that makes it dark when the heartbeat stops | 1 each | R8.49 and R2.42 | [chip](https://www.communica.co.za/products/74hct4538e), [socket](https://www.communica.co.za/products/std16p-icsoc) |
+| 74HCT74E, with a 14-pin socket | the latch that keeps it dark until a new command | 1 each | R6.84 and R2.47 | [chip](https://www.communica.co.za/products/74hct74e), [socket](https://www.communica.co.za/products/std14p-icsoc) |
 | IRF9540 MOSFET | the switch in the light's supply (1 and 1 spare) | 2 | R51.75 | [irf9540](https://www.communica.co.za/products/irf9540) |
-| 2N7000 transistor | works the switch and the driver's off pin (3 and 1 spare) | 4 | R9.66 | [2n7000](https://www.communica.co.za/products/2n7000) |
+| 2N7000 transistor | works the switch and the driver's off pin (4 and 1 spare) | 5 | R12.08 | [2n7000](https://www.communica.co.za/products/2n7000) |
 | BZX79C15V zener | guards the switch's gate (2 and 1 spare) | 3 | R1.90 | [bzx79c15v](https://www.communica.co.za/products/bzx79c15v) |
 | 1,5KE 30CA surge clamp | takes a spike on the 24 V (1 and 1 spare) | 2 | R12.08 | [1-5ke-30ca](https://www.communica.co.za/products/1-5ke-30ca) |
 | 1N5822 diode | guards against a swapped plus and minus | 1 | R4.26 | [1n5822](https://www.communica.co.za/products/1n5822) |
-| 1N4148 diode | read-back (1 and 1 spare) | 2 | R1.15 | [1n4148](https://www.communica.co.za/products/1n4148) |
+| 1N4148 diode | the latch's read-back, and what may clear the latch (4 and 1 spare) | 5 | R2.88 | [1n4148](https://www.communica.co.za/products/1n4148) |
 | 2.2 µF 100 V film capacitor | sets the watchdog's time (5 and 1 spare) | 6 | R77.28 | [2-2uf-100vpb22-emb](https://www.communica.co.za/products/2-2uf-100vpb22-emb) |
 | 100 nF capacitor | steadies each chip's supply (5 and 1 spare) | 6 | R12.77 | [x7r0104k52t](https://www.communica.co.za/products/x7r0104k52t) |
 | 100 µF 63 V and 10 µF 63 V capacitors | steady the 24 V and the 5 V | 1 each | R2.74 and R0.69 | [100uf](https://www.communica.co.za/products/100uf-63vr), [10uf](https://www.communica.co.za/products/10uf-63vr) |
@@ -154,7 +200,7 @@ completed pass of the safety loop. It isn't drawn yet, and nothing is built befo
 | 40-way pin header | cut up for the Pi's wires and the sensor board | 1 | R6.90 | [708401](https://www.communica.co.za/products/708401) |
 | Protoboard, 9 × 15 cm | carries the circuit; it can be cut down | 1 | R27.00 | [bmt-d-s-protoboard-9x15cm](https://www.communica.co.za/products/bmt-d-s-protoboard-9x15cm) |
 | 330 Ω 1 W resistor | the bench's dummy load, before any LED | 4 | R4.14 | [cfr100j-330r](https://www.communica.co.za/products/cfr100j-330r) |
-| **These small parts together** | | | **R262.10** | |
+| **These small parts together** | | | **R275.56** | |
 
 The small parts can still change when the circuit is drawn. **Rabtron is closed until 4 January 2027**, and it had one
 driver left. If that one goes, the light waits for new stock, because no other shop we could read lists it.
@@ -162,8 +208,13 @@ driver left. If that one goes, the light waits for new stock, because no other s
 [Mean Well's sheet](https://www.meanwell.com/Upload/PDF/LDD-H/LDD-H-SPEC.PDF) lets the driver take 9 to 56 V and asks
 for 3 V more going in than the LEDs need. Four LEDs in a row need 12 to 13.6 V, so the 24 V pack has room to spare,
 while a 12 V pack could only run two. The driver's off pin counts as on when nothing is connected to it, so the circuit
-has to pull it low by itself. The LEDs' minus side must not touch the pack's minus, so the current sensor moves to the
-driver's input.
+has to pull it low by itself. The LEDs' minus side must not touch the pack's minus.
+
+**The current sensor goes in the driver's minus wire**, between the driver's input minus and the pack's minus.
+[TI's sheet for the INA219](https://www.ti.com/lit/ds/symlink/ina219.pdf) (SBOS448G) allows at most 26 V on its two sensing
+pins. In the plus wire it would sit at the pack's 24 V, and the surge clamp only starts to act at about 30 V and can let
+41.4 V through, so nothing would protect it there. In the minus wire it sees about 0.05 V. Nothing else may join the
+driver's input minus to the pack's minus, or current would pass the sensor by.
 
 **What it can't do.** Everyone can see it, so it gives the Eye away and can dazzle someone at 2 m. Rain, dust and moths
 close to the lens will glow, so the light needs its own clear windows and a wall between them and the camera. The
@@ -173,9 +224,9 @@ proper sheet matters more than price, Rabtron's
 one to look at. Eye safety hasn't been assessed, and a qualified person has to do that before the light is lit near
 people.
 
-**What the bench must show:** a still and a walking person at 2, 5, 10 and 15 m; the plate, LED, driver and camera
-temperatures in the closed housing; the light going dark on a stopped heartbeat, an unplugged Pi and a hot plate; and
-what rain does to the picture.
+**What the bench must show:** on a dummy load first, then a still and a walking person at 2, 5, 10 and 15 m; the
+plate, LED, driver and camera temperatures in the closed housing, with the air at the camera beside them; every row of
+the drawing's table above; and what rain does to the picture.
 
 ## Seeing heat
 
@@ -193,7 +244,7 @@ and doesn't replace it. It isn't bought.
 | Power | 5 V, 61 mA | 3.3 or 5 V, under 23 mA |
 | Board | 65 by 30.5 mm | 28 by 16 mm |
 
-**The pick is the 80 by 62.** For R170.62 more, a person is still a shape at 10 m and not two or three warm dots, and
+**The 80 by 62 is proposed.** For R170.62 more, a person is still a shape at 10 m and not two or three warm dots, and
 that comes closer to the white light's reach. The smaller one is the way back if only the first 5 m matter, or if the
 sensor has to be tiny.
 
@@ -214,7 +265,7 @@ night and a hot one.
 ## Turning the camera
 
 The narrower camera can look left, middle and right on two small motors, one for turning and one for nodding. This is
-for later. The pick is **two DFRobot 9 g metal servos that report their own angle**, because the software has to know
+for later. The proposal is **two DFRobot 9 g metal servos that report their own angle**, because the software has to know
 where the camera points and has to say so when it doesn't. An ordinary hobby servo can't tell it that.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
@@ -246,8 +297,7 @@ Africa.
 
 ## Audio still to buy (prices read 2026-12-16)
 
-His order screenshot (2026-12-16) shows none of the audio made it into the PiShop order, so the four audio parts
-moved here from "already his".
+None of the four audio parts is bought yet.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
 |---|---|---|---|---|---|
@@ -270,8 +320,8 @@ judgement, not a page's. So verify the speaker's connector and pinout before wir
 |---|---|---|---|---|---|
 | Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (on the white LEDs' metal plate) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
-This probe tells the software how warm the white light's plate is. It is counted once, in
-[the white light](#the-white-light)'s list.
+This probe tells the software how warm the white light's plate is. A second, bare one reads the air at the camera. Both
+are counted once, in [the white light](#the-white-light)'s list.
 
 The housing items (the disc, the screws, glue and foam) are in [the mechanical parts list](../parts.md).
 The dome is not in that list: it is left for now, and [the mechanical assembly doc](../ir-ring-kit-and-assembly.md)
@@ -286,6 +336,8 @@ each one. A size that no source gives is measured on the part itself.
 |---|---|---|---|---|
 | Camera Module 3 | 25 by 23.862 mm | four of 2.2 mm, 21 by 12.5 mm apart | ribbon at the top edge, on the back | Raspberry Pi's drawing |
 | White LED star | not given | six edge notches | solder pads on the front, plus and minus on opposite sides | Rabtron's picture |
+| DS18B20 probe, on the LED plate | 6 by 30 mm steel tip, 91 cm lead | none | lead at one end | PiShop's page |
+| DS18B20, bare | a TO-92 case, size not given | none; held in the air beside the camera, off the LED plate | three legs | PiShop's page |
 | 45° lens | 22 mm across, 14.5 mm tall | none | | Rabtron's page |
 | LDD-700H driver | 31.8 by 20.3 by 12.2 mm | none, it solders to the board by its pins | pins underneath | Mean Well's sheet |
 | KSD-60 thermal switch | 30 by 15.8 by 11.9 mm | a fixed bracket, spacing not given | two flat tabs; its face sits on the LED plate | Communica's page |
@@ -296,26 +348,26 @@ each one. A size that no source gives is measured on the part itself.
 
 ## The infrared light
 
-> **A record only.** Louis dropped infrared on 21 December 2026. Nothing in this section is to be bought or built.
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
-The Eye's night light was to be [the infrared illuminator](ir-driver/README.md): forty Kingbright L-53F3BT 940 nm LEDs in
+This is the design of [the infrared illuminator](ir-driver/README.md): forty Kingbright L-53F3BT 940 nm LEDs in
 four aimed groups, four LM317 current sources, and a hardware cutoff that kept them dark unless the safety loop
 kept asking for light. Its own page holds its full parts list, each line with the schematic references it fills and
 its link, every part from a `.co.za` shop that ships from South Africa. On 20 and 21 December 2026 it came to
 R904.94 including VAT before delivery, plus the bench's supply, oscilloscope and multimeter. That sum
-is in no total now. The same board could have carried 850 nm LEDs instead, which was a proposal under
+is in no total here. The same board could have carried 850 nm LEDs instead, an idea set out under
 [The 850 nm LEDs for the illuminator](#the-850-nm-leds-for-the-illuminator).
 
 ## The 850 nm LEDs for the illuminator
 
-> **A record only.** Louis dropped infrared on 21 December 2026. Nothing in this section is to be bought or built.
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
 The night light could have been 850 nm, with parts from a `.co.za` shop. Communica lists Kingbright's L-7113SF7BT,
 a 5 mm 850 nm LED in the same package as the 940 nm L-53F3BT the [illuminator](ir-driver/README.md) is drawn with. By
 the two data sheets it can take that LED's place with no other part on the board changed. The switches, the watchdog,
 the current sources, the resistors and the 24 V pack all stay.
 
-This was a proposal, never an order. The swap still has to be drawn: the LEDs' value, the title and one note on the
+This is an idea, never an order. The swap still has to be drawn: the LEDs' value, the title and one note on the
 schematic change, and so does the illuminator's own page. The electronics reviewer checks that before anything is
 built from it.
 
@@ -408,10 +460,10 @@ its own light sensor decides and not the Eye. And at 114 x 86 x 86 mm it doesn't
 
 ## The held 850 nm parts
 
-> **A record only.** Louis dropped infrared on 21 December 2026. Nothing in this section is to be bought or built.
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
 Before the illuminator, the Eye's light was to be a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, run
-from a 12 V plug pack that also fed the Pi through a buck converter. That design was held, and it is now dropped with the rest of infrared. Its stars and driver were
+from a 12 V plug pack that also fed the Pi through a buck converter. That design isn't used. Its stars and driver were
 priced at RS South Africa, and since 20 December 2026 record 0001 lets a part come only from a shop on a `.co.za`
 domain that ships from South Africa, which rules RS out
 ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The 12 V pack, its socket and the buck
@@ -427,7 +479,7 @@ parts already to hand, and the integrated assembly, unpowered until
 | 12 V 2.55 A plug pack, 5.5x2.1 mm plug; Communica psu-swm-12v-2-55a-smf | Communica | 1 | R166.75 (taken) | not read | https://www.communica.co.za/products/psu-swm-12v-2-55a-smf |
 | Inline DC socket 2.1 mm with lead (takes the plug pack); Communica mj077-lead | Communica | 1 | R7.36 (taken) | not read | https://www.communica.co.za/products/mj077-lead |
 
-On 2026-12-14 these parts came to about R1,111 including VAT, before delivery; that sum is in no total now. RS
+On 2026-12-14 these parts came to about R1,111 including VAT, before delivery; that sum is in no total here. RS
 showed prices excluding VAT with the including price beside, PiShop says "Inc VAT", and Communica's feed shows no VAT
 words, so its prices were taken as excluding and multiplied by 1.15.
 
@@ -442,10 +494,10 @@ The acrylic sheet and its cutting, the hardware-store screws and the radar's foa
 [the mechanical parts list](../parts.md).
 
 Sources, all read on 21 December 2026 unless a line says otherwise: PiShop, DIYElectronics and Rabtron product pages;
-Communica's search feed; and the makers' sheets linked in each section. For the infrared record: the data sheets and pages
+Communica's search feed; and the makers' sheets linked in each section. For the infrared parts: the data sheets and pages
 linked in the 850 nm section, RS product pages, and the ILS PowerStar and Mean Well LDD data sheets linked in
 [the electrical review](wiring-and-electrical-review.md#the-held-850-nm-ring).
 
 ---
 
-[Docs index](../../../docs/README.md) · Related: [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the dropped infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the unused infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)

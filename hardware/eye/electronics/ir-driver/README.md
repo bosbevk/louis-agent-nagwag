@@ -1,13 +1,12 @@
 # Eye infrared illuminator, revision B.2
 
-> **A record only.** Louis dropped infrared on 21 December 2026. Nothing on this page is to be bought or built.
-> The page is kept because the white light that takes its place starts from the same
-> ideas: a watchdog, a current limit and a heat limit. That light is in [the parts list](../parts.md#the-white-light).
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. The Eye's light is
+> [the white light](../parts.md#the-white-light), which starts from the same ideas: a watchdog, a latch, a current limit
+> and a heat limit.
 
-This reference shows the Eye's infrared night light as it was drawn: forty 940 nm LEDs in
-four aimed groups, four simple current sources, and a cutoff that keeps every LED dark unless the device's own
-safety loop keeps asking for light. Every part of it comes from a South African shop's own stock. It is a draft, not
-built, powered or measured, and it was to stay unpowered until [its review](../wiring-and-electrical-review.md#electrical-review-before-integration) was done.
+This reference shows an infrared night light for the Eye as it is drawn: forty 940 nm LEDs in four aimed groups, four
+simple current sources, and a cutoff that keeps every LED dark unless the device's own safety loop keeps asking for
+light. Every part of it comes from a South African shop's own stock. It is a draft, not built, powered or measured.
 After the circuit, this page says what the software must do for the cutoff to hold, which Pi it was designed for,
 the parts to buy, the checks the bench must make, and then the earlier carrier, revision A, which is held because no
 South African shop stocks its parts.
@@ -217,10 +216,10 @@ label or sheet is read.
 
 ## The parts to buy
 
-> **Nothing here is to be bought.** Louis dropped infrared on 21 December 2026, so this list and its total are a record. The
-> white light takes a few of the same small parts, and [its own list](../parts.md#the-white-light) counts them.
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy nothing from this list, and its total is in no sum.
+> The white light takes some of the same small parts, and [its own list](../parts.md#the-white-light) counts them.
 
-This list was a proposal for Louis, never an order. Each line names the schematic references it fills, so it can be
+This list is what the drawing would take, never an order. Each line names the schematic references it fills, so it can be
 counted against the netlist. Prices include VAT and were read on Communica's and PiShop's own data on 20 and
 21 December 2026, every line listed as available. Delivery isn't published by either shop and comes on top.
 

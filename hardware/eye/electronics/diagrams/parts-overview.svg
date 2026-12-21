@@ -255,10 +255,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M6.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
         <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z" />
       </g>
-      <text class="crd-name" x="201.6" y="262" text-anchor="start">Camera, picked</text>
-      <text class="pic-text" x="201.6" y="290" text-anchor="start">The standard Camera</text>
-      <text class="pic-text" x="201.6" y="308" text-anchor="start">Module 3; he orders</text>
-      <text class="pic-text" x="201.6" y="326" text-anchor="start">it.</text>
+      <text class="crd-name" x="247.6" y="227" text-anchor="start">Camera</text>
+      <text class="pic-text" x="201.6" y="262" text-anchor="start">The standard Camera</text>
+      <text class="pic-text" x="201.6" y="280" text-anchor="start">Module 3, still to</text>
+      <text class="pic-text" x="201.6" y="298" text-anchor="start">buy.</text>
       <rect class="mrq-glass" x="367.2" y="186" width="161.6" height="181" rx="14" />
       <rect class="mrq-edge" x="395.2" y="185.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="385.2" y="204" width="34" height="34" rx="10" />
@@ -288,11 +288,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <g class="crd-icon" transform="translate(760.4 212) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="crd-name" x="752.4" y="262" text-anchor="start">Infrared,</text>
-      <text class="crd-name" x="752.4" y="283" text-anchor="start">dropped</text>
-      <text class="pic-text" x="752.4" y="311" text-anchor="start">Kept as a record;</text>
-      <text class="pic-text" x="752.4" y="329" text-anchor="start">nothing to buy or</text>
-      <text class="pic-text" x="752.4" y="347" text-anchor="start">build.</text>
+      <text class="crd-name" x="752.4" y="262" text-anchor="start">Infrared, not</text>
+      <text class="crd-name" x="752.4" y="283" text-anchor="start">used</text>
+      <text class="pic-text" x="752.4" y="311" text-anchor="start">Kept as a reference;</text>
+      <text class="pic-text" x="752.4" y="329" text-anchor="start">buy and build</text>
+      <text class="pic-text" x="752.4" y="347" text-anchor="start">nothing.</text>
     </g>
     <rect class="mrq-rule" x="0" y="431" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -306,9 +306,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="503">
-    <tspan class="note-rest">What Louis already has, the camera he picked, what is proposed for the light, the heat sensor and the motors, the</tspan>
+    <tspan class="note-rest">What Louis already has, the camera, what is proposed for the light, the heat sensor and the motors, the audio still</tspan>
   </text>
   <text class="notes" x="38" y="520">
-    <tspan class="note-rest">audio still to buy, and the infrared parts kept only as a record.</tspan>
+    <tspan class="note-rest">to buy, and the infrared parts that are not used.</tspan>
   </text>
 </svg>

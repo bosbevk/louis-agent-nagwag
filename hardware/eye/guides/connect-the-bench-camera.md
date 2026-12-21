@@ -1,13 +1,11 @@
 # Connect the bench camera
 
 > **How-to.** How to connect the Pi Zero 2 WH, its camera and its supply on a desk and take a first picture, for
-> someone who can already set up a Raspberry Pi. **Elsewhere:** the lights, sensors and power wiring are in
+> someone who can already set up a Raspberry Pi. **Elsewhere:** the sensors and power wiring are in
 > [the wiring doc](../electronics/wiring-and-electrical-review.md); the casing is in [Assemble the Eye](assemble-the-eye.md).
 
-> **Note, 2026-12-21.** The Eye's infrared light is dropped, and so is the separate spotlight. White LEDs built into
-> the Eye take their place, and they aren't designed yet. Don't buy or plug in any infrared part. The camera is now
-> the standard Camera Module 3, 76 degree; the NoIR Wide broke. The rest of this guide stays as it was until the new
-> housing is approved.
+> **Note.** The Eye has no infrared light and no separate spotlight. Fit no infrared part; the white LEDs that will
+> light the picture aren't designed yet. The camera is the standard Camera Module 3, 76 degree.
 
 ![Connect the bench camera at a glance: the Pi, the camera and its ribbon, the supply and the first picture](diagrams/connect-the-bench-camera-overview.svg)
 
@@ -15,7 +13,7 @@ Start in daylight on a clean, non-conductive surface. Set out the Pi Zero 2 WH, 
 installed, the standard Camera Module 3, the 200 mm Standard–Mini camera ribbon and a dedicated 5 V, 2.5 A micro-USB
 supply. You can take a first picture before printing the case.
 
-[Download the picture guide with parts and numbered connections](../electronics/Eye-one-supply-wiring-guide.pdf).
+[Download the picture guide with parts and numbered connections](../electronics/Eye-one-supply-wiring-guide.pdf). Only its camera and power pages apply. It lists the NoIR Wide and four 940 nm LEDs, and its LED pages are a record: wire none of them.
 
 ![The wall adapter cable goes into PWR IN. The wide ribbon end plugs into the camera and the narrow end into the Pi](../electronics/bench-camera-plugs.png)
 
