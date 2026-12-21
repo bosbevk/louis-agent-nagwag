@@ -4,9 +4,9 @@ namespace Nagwag.Devices.Emulators.Tests.Presence;
 
 /// <summary>
 /// What every presence sensor keeps, whatever is in front of it: a reading in time with both halves, no distance when
-/// the radar sees nothing, nothing read for a caller that gave up and still reading after, its two parts' health in
-/// order, and the radar's reach as its maker declares it. It runs on the pretend sensor, and the real driver joins as
-/// another rig.
+/// the radar sees nothing, nothing read or checked for a caller that gave up and still answering after, its two
+/// parts' health in order, and the radar's reach as its maker declares it. It runs on the pretend sensor, and the
+/// real driver joins as another rig.
 /// </summary>
 [TestFixture(typeof(PretendEmptyRoomRig))]
 [TestFixture(typeof(PretendSomeoneThereRig))]
@@ -83,6 +83,32 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
         var health = await sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
 
         Assert.That(health.Select(part => part.Part), Is.EqualTo(IPresenceSensor.Parts));
+    }
+
+    /// <summary>A health check whose caller has already given up checks nothing, and ends as a cancellation.</summary>
+    [Test]
+    public void AHealthCheckAlreadyCancelled_ChecksNothing()
+    {
+        var sensor = new TRig().Sensor;
+        var givenUp = new CancellationToken(canceled: true);
+
+        var check = async () => await sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
+
+        Assert.That(check, Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    /// <summary>A health check cancelled by its caller leaves the sensor checking: the next answers in time.</summary>
+    [Test]
+    public void AfterACancelledHealthCheck_TheNextOneAnswers()
+    {
+        var sensor = new TRig().Sensor;
+        var givenUp = new CancellationToken(canceled: true);
+        var cancelled = async () => await sensor.CheckHealthAsync(givenUp).WaitAsync(CheckDeadline);
+        Assert.That(cancelled, Throws.InstanceOf<OperationCanceledException>());
+
+        var next = async () => await sensor.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckDeadline);
+
+        Assert.That(next, Throws.Nothing);
     }
 
     /// <summary>

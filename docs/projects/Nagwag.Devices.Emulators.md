@@ -91,7 +91,9 @@ device service included, so a camera given no folder finds its own wherever it r
 0 metres, and nothing is warm. A test calls `Sense` with a `PresenceReading`, and from then on `ReadAsync` answers
 just that reading. Its radar reaches 5 metres, the farthest Hi-Link's own page for the
 [HLK-LD2410C](https://www.hlktech.net/index.php?id=1095) says the real one senses, and a reading a test sets further
-off is still answered as it was set.
+off is still answered as it was set. A radar that sees no one can't give a distance, so `Sense` refuses a reading
+that says no one is there at more than 0 metres, naming why; someone at 0 metres, no one at 0 metres and someone at a
+distance are all taken.
 
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
@@ -247,7 +249,8 @@ sensor, it holds that a read answers within a second, the device service's prese
 both the radar's and the heat sensor's reading, and that a radar that sees nothing reads 0 metres. A read whose caller
 has already given up reads nothing and ends as a cancellation, and the next read still answers in time. A health
 check answers within five seconds, the service's check deadline by default, for the radar and then the heat sensor,
-each once, whatever each one's condition. And the radar's reach is 5 metres, the farthest Hi-Link declares the
+each once, whatever each one's condition; one whose caller has already given up checks nothing and ends as a
+cancellation, and the next check still answers. And the radar's reach is 5 metres, the farthest Hi-Link declares the
 LD2410C senses, which the pretend radar and the real one both are.
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
