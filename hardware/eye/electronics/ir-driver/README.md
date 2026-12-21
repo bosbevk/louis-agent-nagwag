@@ -33,7 +33,8 @@ booting, stopped or unplugged reads as "dark". A Pi pin left as an input with it
 "dark" too, by calculation: the Eye's Pi Zero 2 W pulls up through 50 to 65 kΩ, which puts at most about 0.53 V on
 the logic's input, under the 0.8 V that a 74HCT reads as low for sure. The software still never leaves those three
 lines as inputs (*What the software must do*, below). The latch's signal is called EN_LATCH, and it has nothing to do
-with the farm's armed state, which only the siren's board owns.
+with the farm's armed state, which only the siren's board owns
+([decision record 0010](../../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md)).
 
 ## What protects the switches
 
@@ -83,12 +84,15 @@ Each of the four groups is one string of ten Kingbright L-53F3BT LEDs, fed by it
 source. TI's sheet gives the current as 1.25 V over the resistor between the regulator's output and its adjust pin,
 so 39 Ω holds each string at about 32 mA. A 47 Ω resistor gives about 27 mA instead, if the LEDs run too warm in the
 housing. Kingbright's sheet gives each LED a 940 nm peak, half its intensity at 30° from its centre line, 1.2 V
-typical and 1.6 V at most at 20 mA, and limits of 50 mA and 80 mW at 25 °C. Each string needs up to about 17 V, plus
-1.3 V across the resistor and the 3 V the LM317 needs between input and output. That leaves about 2.3 V to spare at
-24.0 V, about 1 V with the pack 5% low, and none at 10% low, where the strings simply dim. Each group is aimed at its
-own part of the camera's view, and the faceplate's holders set those angles.
+typical and 1.6 V at most at 20 mA, within ±0.1 V, and limits of 50 mA and 80 mW at 25 °C. Its curve of voltage
+against current is a picture that couldn't be read, so the sums here assume about 1.3 V per LED typical at 32 mA and
+1.75 V at worst: the 1.6 V maximum, its 0.1 V tolerance, and about 0.05 V more for the step from 20 to 32 mA. At
+worst a string of ten then needs about 17.5 V, plus up to 1.3 V across the resistor and the 3 V the LM317 needs
+between input and output, 21.8 V in all. That leaves about 2.2 V to spare at 24.0 V, about 1 V with the pack 5% low
+(22.8 V), and none at 10% low (21.6 V), where the strings simply dim. Each group is aimed at its own part of the
+camera's view, and the faceplate's holders set those angles.
 
-At 32 mA each LED takes about 42 mW, and at worst about 57 mW. The LEDs take about 1.7 W together, and each LM317
+At 32 mA each LED takes about 42 mW typical (1.3 V) and about 56 mW at worst (1.75 V). The LEDs take about 1.7 W together, and each LM317
 between 0.3 and 0.4 W in free air. That is far less heat than the stars of revision A needed, and no heatsink is
 drawn. It is also far less light. The sheet gives 30 mW/sr typical at 50 mA, with a minimum of 7, and the real reach
 is a bench result, never a promise of this page.
@@ -129,8 +133,7 @@ The heartbeat input reaches only the watchdog's trigger pin, and any rising edge
 can't tell where an edge came from. The cutoff therefore protects the LEDs from a stopped service only if every
 heartbeat edge is made by a pass of the safety loop that has just finished, and by nothing else. That rules out a
 timer of its own, a background task, a kernel LED trigger, PWM, a GPIO clock and a `config.txt` line on GPIO22, and
-it rules out a `config.txt` line holding GPIO27 high. Whether this becomes a rule in decision record 0004 is
-Louis's to decide.
+it rules out a `config.txt` line holding GPIO27 high.
 
 The driver keeps its pins in fixed roles. It always drives the command (GPIO27), the heartbeat (GPIO22) and the
 inhibit (GPIO26) as outputs, low unless it means otherwise, and never leaves them as inputs, with or without a pull.
@@ -212,29 +215,28 @@ counted against the netlist. Prices include VAT and were read on Communica's and
 | U1 | 74HCT4538E | Communica [74hct4538e](https://www.communica.co.za/products/74hct4538e) | 1 | R8.49 |
 | U2 | 74HCT74E | Communica [74hct74e](https://www.communica.co.za/products/74hct74e) | 1 | R6.84 |
 | U3 | 74HCT32E | Communica [74hct32e](https://www.communica.co.za/products/74hct32e) | 1 | R9.78 |
-| U1 | 16-pin IC socket | Communica STD16P ICSOC | 1 | R2.42 |
-| U2, U3 | 14-pin IC sockets | Communica STD14P ICSOC | 2 | R4.95 |
+| U1 | 16-pin IC socket | Communica [std16p-icsoc](https://www.communica.co.za/products/std16p-icsoc) | 1 | R2.42 |
+| U2, U3 | 14-pin IC sockets | Communica [std14p-icsoc](https://www.communica.co.za/products/std14p-icsoc) | 2 | R4.95 |
 | D1 | 1N5822 | Communica [1n5822](https://www.communica.co.za/products/1n5822) | 1 | R4.26 |
 | D4 | 1N4007 | Communica [1n4007f](https://www.communica.co.za/products/1n4007f) | 1 | R0.46 |
 | D6 | 1N4148 (1 and 1 spare) | Communica [1n4148](https://www.communica.co.za/products/1n4148) | 2 | R1.15 |
-| C2, C3, C6, C7, C8 | 100 nF X7R (5 and 1 spare) | Communica X7R0104K52T | 6 | R12.77 |
+| C2, C3, C6, C7, C8 | 100 nF X7R (5 and 1 spare) | Communica [x7r0104k52t](https://www.communica.co.za/products/x7r0104k52t) | 6 | R12.77 |
 | C1 | 100 µF 63 V | Communica [100uf-63vr](https://www.communica.co.za/products/100uf-63vr) | 1 | R2.74 |
 | C4 | 10 µF 63 V | Communica [10uf-63vr](https://www.communica.co.za/products/10uf-63vr) | 1 | R0.69 |
 | R1 to R13, R15 to R28, spares | MFR25F 1% resistors, listed below | Communica MFR25F, for example [mfr25f-2k7](https://www.communica.co.za/products/mfr25f-2k7) | 31 | R12.48 |
-| F1 | 1 A 5 × 20 mm quick-blow fuse (1 and 1 spare) | Communica 1A 5X20 F/B | 2 | R4.83 |
-| F1 | In-line 20 mm fuse holder | Communica FUSE I/L 20MM | 1 | R17.76 |
+| F1 | 1 A 5 × 20 mm quick-blow fuse (1 and 1 spare) | Communica [1a-5x20-f-b](https://www.communica.co.za/products/1a-5x20-f-b) | 2 | R4.83 |
+| F1 | In-line 20 mm fuse holder | Communica [fuse-i-l-20mm](https://www.communica.co.za/products/fuse-i-l-20mm) | 1 | R17.76 |
 | J1 | Two-way PCB screw terminal, 5.08 mm, 16 A 300 V | Communica [czm5-08-2e](https://www.communica.co.za/products/czm5-08-2e) | 1 | R3.80 |
 | J2, J4 | 40-way 2.54 mm single-row pin header, cut to 11 and 6 | Communica [708401](https://www.communica.co.za/products/708401) | 1 | R6.90 |
 | The pack | 24 V 2.5 A pack, its plug cut off for J1 | Communica [psu-swmdt-24v-2-5a](https://www.communica.co.za/products/psu-swmdt-24v-2-5a) | 1 | R322.00 |
-| The board | Double-sided protoboard, 9 × 15 cm | Communica BMT D/S PROTOBOARD 9X15CM | 1 | R27.00 |
-| J4 | INA219 current sensor breakout | PiShop | 1 | R28.90 |
-| U5, R14 | Waterproof DS18B20 probe, with its 4.7 kΩ resistor | PiShop | 1 | R34.90 |
+| The board | Double-sided protoboard, 9 × 15 cm | Communica [bmt-d-s-protoboard-9x15cm](https://www.communica.co.za/products/bmt-d-s-protoboard-9x15cm) | 1 | R27.00 |
+| J4 | INA219 current sensor breakout | PiShop [INA219 breakout](https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power) | 1 | R28.90 |
+| U5, R14 | Waterproof DS18B20 probe, with its 4.7 kΩ resistor | PiShop [DS18B20 probe](https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras) | 1 | R34.90 |
 | Bench | Dummy load: 330 Ω 1 W, 5% | Communica [cfr100j-330r](https://www.communica.co.za/products/cfr100j-330r) | 4 | R4.14 |
 | | **Total, before delivery** | | | **R904.94** |
 
-The bench also needs three tools that aren't priced, because Louis states what he already owns: a supply from 0 to
-40 V whose current limit can be set to 50 mA (confirm owned), an oscilloscope (confirm owned), and a multimeter
-(confirm owned). Any of them that he doesn't own is a separate purchase for him to decide.
+The bench also needs three tools, which aren't in the list or its total: a supply from 0 to 40 V whose current limit
+can be set to 50 mA, an oscilloscope, and a multimeter.
 
 The 31 resistors are three 2.7 kΩ (R6, R8, R10), ten 10 kΩ (R1, R2, R7, R9, R11, R12, R16, R17, R18, R21), four
 100 kΩ (R4, R15, R20, R27), four 220 Ω (R3, R19, R26, R28), one 1 MΩ (R5), one 15 kΩ (R13), four 39 Ω (R22 to R25)
@@ -282,7 +284,7 @@ below come first, in this order.
 | J3 open, before D5 is fitted | Bench supply limited to 50 mA in place of the pack, the light commanded on, ramped from 24 to 40 V | both gates within 20 V of their sources (the zeners hold them near 15 V); back at 24 V, the heartbeat stopped, dark |
 | J3 open, D5 fitted | The same supply, still limited to 50 mA, ramped until it reaches its limit, held for no more than 5 s | the rail held near 30 V by D5, both gates within 20 V; D5 still reads as a diode afterwards. No test blows the fuse on purpose |
 | Dummy load | Pi brown-out | dark, and the INA219's Calibration reads 0 afterwards |
-| LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 2.3 V of headroom worked out above |
+| LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 2.2 V of headroom worked out above |
 | LEDs | A meter in series once, against the INA219 | they agree |
 | LEDs | One group of ten lit and filmed before the other thirty are soldered | the controlled optical test decides whether 940 nm is bright enough |
 | LEDs | Thirty minutes lit in the housing | LED and LM317 temperatures, and the DS18B20's reading, set the heat trip |
