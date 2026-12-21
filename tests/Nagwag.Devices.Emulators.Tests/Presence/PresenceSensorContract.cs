@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Tests.Presence.Rigs;
+using NUnit.Framework.Constraints;
 
 namespace Nagwag.Devices.Emulators.Tests.Presence;
 
@@ -11,7 +12,9 @@ namespace Nagwag.Devices.Emulators.Tests.Presence;
 /// </summary>
 [TestFixture(typeof(PretendEmptyRoomRig))]
 [TestFixture(typeof(PretendSomeoneThereRig))]
-[TestFixture(typeof(PresenceSensorDriverRig))]
+[TestFixture(typeof(PresenceSensorDriverUnheardRadarRig))]
+[TestFixture(typeof(PresenceSensorDriverEmptyRoomRig))]
+[TestFixture(typeof(PresenceSensorDriverSomeoneThereRig))]
 public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new()
 {
     /// <summary>How long a read may take: the device service's presence read deadline, as it is by default.</summary>
@@ -36,18 +39,23 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
     }
 
     /// <summary>
-    /// A radar that sees nothing gives no distance: its reading is exactly 0 metres, never a distance it didn't
-    /// measure.
+    /// A radar gives only the distance its frames measured: exactly 0 metres when it sees nothing, the distance when
+    /// it hears someone, and none at all, never 0, when only its line says someone is there.
     /// </summary>
     [Test]
-    public async Task ARadarThatSeesNothing_GivesNoDistance()
+    public async Task ARadarsDistance_IsOnlyWhatItsFramesMeasured()
     {
         await using var rig = new TRig();
 
         var reading = await rig.Sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
 
-        Assert.That(reading.Radar,
-            Has.Property(nameof(RadarReading.Detected)).True.Or.Property(nameof(RadarReading.Metres)).EqualTo(0.0));
+        IResolveConstraint metres = reading.Radar switch
+        {
+            { Detected: false } => Is.EqualTo(0.0),
+            _ when rig.RadarIsHeard => Is.Not.Null,
+            _ => Is.Null
+        };
+        Assert.That(reading.Radar.Metres, metres);
     }
 
     /// <summary>A read whose caller has already given up reads nothing, and says so as a cancellation.</summary>

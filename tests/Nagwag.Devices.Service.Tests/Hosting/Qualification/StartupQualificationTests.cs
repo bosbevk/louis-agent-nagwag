@@ -22,10 +22,14 @@ public sealed class StartupQualificationTests
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long a test waits, in real time, for what happens off its own thread.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
     private FakeTimeProvider _time = null!;
     private FrameStore _frames = null!;
     private HealthRegister _register = null!;
     private RecordingLogger<StartupQualification> _log = null!;
+    private HeldLights? _hung;
 
     /// <summary>A fresh clock, register and log for each test.</summary>
     [SetUp]
@@ -36,9 +40,14 @@ public sealed class StartupQualificationTests
         _log = new RecordingLogger<StartupQualification>();
     }
 
-    /// <summary>The frame store's timer goes with it.</summary>
+    /// <summary>The frame store's timer goes with it, and lights a test left hung are let go.</summary>
     [TearDown]
-    public void TearDown() => _frames.Dispose();
+    public void TearDown()
+    {
+        _hung?.Release();
+        _hung = null;
+        _frames.Dispose();
+    }
 
     /// <summary>
     /// A driver that hangs is walked away from at the deadline, whether or not it honours its token: its part is held
@@ -51,6 +60,7 @@ public sealed class StartupQualificationTests
         var qualification = QualificationOf(lights);
 
         var running = qualification.RunAsync(CancellationToken.None);
+        await UntilAsync(() => lights.Asked.Count == 1, "The lights' qualification");
         _time.Advance(Deadline - TimeSpan.FromMilliseconds(1));
         var stillWaiting = !running.IsCompleted;
         _time.Advance(TimeSpan.FromMilliseconds(1));
@@ -113,15 +123,40 @@ public sealed class StartupQualificationTests
 
     /// <summary>One driver's hang doesn't delay another's qualification: they run side by side.</summary>
     [Test]
-    public void OneDriversHang_DoesntDelayAnothers()
+    public async Task OneDriversHang_DoesntDelayAnothers()
     {
-        var hung = new HeldLights();
+        _hung = new HeldLights();
         var quick = new HeldLights(held: false);
-        var qualification = QualificationOf(hung, quick);
+        var qualification = QualificationOf(_hung, quick);
 
         _ = qualification.RunAsync(CancellationToken.None);
+        await UntilAsync(() => qualification.HasQualified(quick), "The quick driver's qualification");
 
         Assert.That(quick.Asked, Is.EqualTo(new[] { "qualify", "qualified" }));
+    }
+
+    /// <summary>
+    /// A driver that blocks the thread that called it holds neither another driver nor the start: the other
+    /// qualifies, and at the deadline the blocked one is held as timed out and the start goes on.
+    /// </summary>
+    [Test]
+    public async Task ADriverThatBlocksItsThread_HoldsNeitherAnotherNorTheStart()
+    {
+        _hung = new HeldLights { BlocksItsThread = true };
+        var quick = new HeldLights(held: false);
+        var qualification = QualificationOf(_hung, quick);
+
+        var running = Task.Run(() => qualification.RunAsync(CancellationToken.None));
+        await UntilAsync(() => qualification.HasQualified(quick), "The quick driver's qualification");
+        _time.Advance(Deadline);
+        await running.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quick.Asked, Is.EqualTo(new[] { "qualify", "qualified" }));
+            Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.DriverTimedOut));
+            Assert.That(qualification.HasQualified(_hung), Is.False);
+        });
     }
 
     /// <summary>A fault a driver throws in qualification marks its part down, as every call's does.</summary>
@@ -161,4 +196,16 @@ public sealed class StartupQualificationTests
 
     /// <summary>One part's health as the register holds it now.</summary>
     private PartHealth HealthOf(DevicePart part) => _register.Parts.Single(health => health.Part == part);
+
+    /// <summary>Waits, in real time, until this holds, and fails naming what never came.</summary>
+    private static async Task UntilAsync(Func<bool> holds, string what)
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        while (!holds())
+        {
+            if (patience.IsCancellationRequested)
+                Assert.Fail($"{what} never came.");
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+    }
 }

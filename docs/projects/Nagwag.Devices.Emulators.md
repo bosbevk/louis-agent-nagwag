@@ -204,7 +204,9 @@ The presence sensor's two output lines are pretended at the wire as well. The he
 line while they sense someone, and the driver reads both through its `ISensorLine` port. `PretendSensorLine`, in
 `Presence/`, fills it: it reads low until a test calls `Set` with a level, and from then on reads that level. After
 `FailReads`, every read throws an `IOException`, as a pin that can't be read, until a test sets the line again.
-`Reads` counts every read, the failed ones included, so a test can wait for the driver's loop to have read it.
+After `HoldReads`, a read blocks its thread, as a pin that never answers, until `LetGo`; `HeldReads` counts the reads
+waiting there. `Reads` counts every read that ended, the failed ones included, so a test can wait for the driver's loop
+to have read it.
 
 ## Structure
 
@@ -220,7 +222,7 @@ This is the place to look things up.
 | `Presence/PretendRadarPort.cs` | The radar's serial port with no radar, filling `IRadarSerialPort`: each `OpenAsync` a fresh link; `OpenedAsync(number)`, `FailNextOpen()` and `Tries` |
 | `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
 | `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
-| `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()` and `Reads` |
+| `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -285,19 +287,29 @@ someone and set it only degraded, and the speaker keeping nothing as said.
 `PresenceSensorContract`, in `Presence/`, is what every presence sensor keeps, written against the contract's
 `IPresenceSensor` alone, so the same tests run on the pretend sensor and on the real driver. It is one generic fixture
 over a rig that gives it the sensor, and every test lets its rig go when it ends, so a driver's loops stop. The rigs
-live in `Presence/Rigs/`, and there are three. `PretendEmptyRoomRig` is the pretend sensor as it is made, and
-`PretendSomeoneThereRig` the pretend sensor sensing someone three and a half metres off and warm. The third,
-`PresenceSensorDriverRig`, is the drivers' real `PresenceSensorDriver` over two pretend lines and the pretend radar
-port, started as the device service starts it, within the provisional limits on the real clock. Both its lines are low
-and no frame is ever sent, so nobody is there and its radar stays unheard. Whatever is in front of the sensor, the
-contract holds that a read answers within a second, the device service's presence read deadline by default, with both
-the radar's and the heat sensor's reading. It holds that a radar's reading either says someone is there or is exactly
-0 metres, never a distance it didn't measure. A read whose caller
-has already given up reads nothing and ends as a cancellation, and the next read still answers in time. A health
-check answers within five seconds, the service's check deadline by default, for the radar and then the heat sensor,
-each once, whatever each one's condition; one whose caller has already given up checks nothing and ends as a
-cancellation, and the next check still answers. And the radar's reach is 5 metres, the farthest Hi-Link declares the
-LD2410C senses, which the pretend radar and the real one both are.
+live in `Presence/Rigs/`, and there are five. `PretendEmptyRoomRig` is the pretend sensor as it is made, and
+`PretendSomeoneThereRig` the pretend sensor sensing someone three and a half metres off and warm.
+
+The other three are the drivers' real `PresenceSensorDriver`, each in a `PresenceSensorDriverScene`: the driver over
+two pretend lines and the pretend radar port, started as the device service starts it, within the provisional limits
+on the real clock. In `PresenceSensorDriverUnheardRadarRig` no frame ever comes, the radar's own line is high and the
+heat sensor's is low, so someone is there at no distance. In `PresenceSensorDriverEmptyRoomRig` the radar's frames see
+nobody and both lines are low. In `PresenceSensorDriverSomeoneThereRig` the frames measure someone moving a metre and a
+half off and both lines are high. Those last two send their frame ten times a second, and the scene is given to the
+test only once the radar answers ok.
+
+Whatever is in front of the sensor, the contract holds that a read answers within a second, the device service's
+presence read deadline by default, with both the radar's and the heat sensor's reading. It holds that a radar's
+distance is only what its frames measured: exactly 0 metres when nobody is there, a number when its frames see
+someone, and none at all when only its line does. A read whose caller has already given up reads nothing and ends as a
+cancellation, and the next read still answers in time. A health check answers within five seconds, the service's check
+deadline by default, for the radar and then the heat sensor, each once, whatever each one's condition; one whose
+caller has already given up checks nothing and ends as a cancellation, and the next check still answers. And the
+radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses, which the pretend radar and the real one
+both are.
+
+`PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
+the line's level, and that reads after that pass at once.
 
 `PretendRadarFramesTests`, in `Presence/`, reads the pretend radar's frames back with the drivers' own
 `RadarFrameReader`. It holds that two reports built into frames are read back whole and in order with nothing refused,

@@ -39,6 +39,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             var changes = new List<PresenceCause>();
             Settle(at, changes);
 
+            // Time with no fresh frame counts toward no bound, so a disagreement from before a silence starts again.
+            if (!IsFresh(at)) _disagreeingSince = null;
+
             _noiseIsNewest = !report.IsOk;
             if (report.IsOk)
             {
@@ -77,9 +80,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     public IReadOnlyList<PresenceCause> ObserveOut(bool high, long at) => TakeOut(high, at);
 
     /// <summary>
-    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault, no disagreement with the
-    /// frames and no sighting by the line, and a fault of the line's own held, its count toward clearing started
-    /// again. Gives back what changed, the start of a spell of failed reads among it, once a spell.
+    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault and no sighting by itself,
+    /// a disagreement already running still judged at its bound, and a line fault held, its count toward clearing
+    /// started again. Gives back what changed, the start of a spell of failed reads among it, once a spell.
     /// </summary>
     public IReadOnlyList<PresenceCause> ObserveOutUnreadable(long at) => TakeOut(null, at);
 
@@ -143,6 +146,8 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         // refuses what it joined.
         if (_lastGood is null) return PresenceCause.RadarSilent;
         if (!IsFresh(at)) return WasRefusedWithin(at) ? PresenceCause.RadarFramesRefused : PresenceCause.RadarSilent;
+
+        // A running disagreement is judged whether or not the line still reads, so a line that fails can't hide it.
         if (_disagreeingSince is { } since && time.GetElapsedTime(since, at) > limits.CrossCheckBound)
             return PresenceCause.RadarCrossCheckFailed;
         return null;
@@ -154,6 +159,8 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         lock (_gate)
         {
             var changes = new List<PresenceCause>();
+
+            // What the time alone changed is settled before the new level is taken, as a frame's is.
             Settle(at, changes);
 
             // A failed read after the start or a good read begins a spell, noted once, not at every failed read.
@@ -206,9 +213,15 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         changes.Add(PresenceCause.RadarRecovered);
     }
 
-    /// <summary>Starts or ends the line's disagreement with a fresh frame; with either unknown, none runs.</summary>
+    /// <summary>
+    /// Starts or ends the line's disagreement with a fresh frame; only a line that read and agrees ends one, and with
+    /// no fresh frame none runs.
+    /// </summary>
     private void UpdateAgreement(long at)
     {
+        // A failed read leaves a running disagreement's start where it was, so failures can never hide one.
+        if (_out is null && IsFresh(at)) return;
+
         if (IsFresh(at) && _out is { } high && _lastGood is { } frame && frame.SeesSomeone != high)
             _disagreeingSince ??= at;
         else

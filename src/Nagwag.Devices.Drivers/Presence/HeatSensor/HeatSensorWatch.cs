@@ -7,8 +7,8 @@ namespace Nagwag.Devices.Drivers.Presence.HeatSensor;
 
 /// <summary>
 /// Watches the heat sensor's line read by read: a line stuck high past its bound is a fault, which clears once a
-/// check has shown it and the line has read low for the clearing hold, and enough faults inside the window lock the
-/// sensor out until the service restarts.
+/// check has shown it and the line has read low for the clearing hold, enough faults inside the window lock the
+/// sensor out until the service restarts, and a line not read for its stale age gives no response.
 /// </summary>
 internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
 {
@@ -19,6 +19,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
 
     // Whether the last read failed, so the next failure belongs to the same spell; the start is not one.
     private bool _failing;
+    private long _lastReadAt;
     private long _lastLow;
     private long _lowSince;
     private bool _faulted;
@@ -46,6 +47,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             var wasLow = _readable && !_reading.Detected;
             _readable = true;
             _failing = false;
+            _lastReadAt = at;
             _reading = new HeatReading(high);
 
             if (_latched) return [];
@@ -69,33 +71,33 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         }
     }
 
-    /// <summary>The health as it stands, which a read may look at without it counting as shown.</summary>
-    public PartHealth Health
+    /// <summary>The health at that time, which a read may look at without it counting as shown.</summary>
+    public PartHealth HealthAt(long now)
     {
-        get
-        {
-            lock (_gate)
-                return Current();
-        }
+        lock (_gate)
+            return Current(now);
     }
 
-    /// <summary>The health a check answers, which also counts as the current fault having been shown.</summary>
-    public PartHealth Report()
+    /// <summary>The health a check answers now, which also counts as the current fault having been shown.</summary>
+    public PartHealth Report(long now)
     {
         lock (_gate)
         {
             // Only a stuck spell waits to be shown before it may clear; the others hold whatever is shown.
-            var health = Current();
+            var health = Current(now);
             if (health.Reason == PartReason.BadReadings) _shown = true;
             return health;
         }
     }
 
-    /// <summary>The health as it stands now.</summary>
-    private PartHealth Current()
+    /// <summary>The health at that time.</summary>
+    private PartHealth Current(long now)
     {
         if (_latched) return Unavailable(PartReason.ProtectionLockout);
         if (!_readable) return Unavailable(PartReason.NoResponse);
+
+        // A read that never came back leaves the last good one to age, so a hung line is silence, never ok for ever.
+        if (time.GetElapsedTime(_lastReadAt, now) >= limits.HeatLineStaleAge) return Unavailable(PartReason.NoResponse);
         return _faulted ? Unavailable(PartReason.BadReadings) : PartHealth.Ok(DevicePart.HeatSensor);
     }
 
@@ -110,11 +112,11 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         if (_faults.IsFull)
         {
             _latched = true;
-            return [PresenceCause.Latched];
+            return [PresenceCause.HeatSensorLockedOut];
         }
 
         _faulted = true;
-        return [PresenceCause.Fault];
+        return [PresenceCause.HeatSensorStuckHigh];
     }
 
     /// <summary>A read of the line low: clears a shown fault once the line has read low for the whole hold.</summary>
@@ -126,7 +128,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
 
         _faulted = false;
         _shown = false;
-        return [PresenceCause.Cleared];
+        return [PresenceCause.HeatSensorRecovered];
     }
 
     /// <summary>The heat sensor unavailable for that reason.</summary>

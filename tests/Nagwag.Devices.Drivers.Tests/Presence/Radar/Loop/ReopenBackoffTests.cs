@@ -48,7 +48,7 @@ public sealed class ReopenBackoffTests
     /// <summary>Limits that hold together, with the first and the longest wait given.</summary>
     private static PresenceLimits Limits(TimeSpan first, TimeSpan longest) =>
         new(TimeSpan.FromMilliseconds(500), S(10), S(30), 3, TimeSpan.FromHours(24), S(2), 5, 3, S(8), S(5), first,
-            longest);
+            longest, S(2), S(6));
 
     /// <summary>A span of seconds.</summary>
     private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);

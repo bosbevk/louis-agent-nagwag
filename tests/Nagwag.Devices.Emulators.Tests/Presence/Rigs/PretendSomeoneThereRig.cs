@@ -21,6 +21,9 @@ public sealed class PretendSomeoneThereRig : IPresenceRig
     /// <inheritdoc />
     public IPresenceSensor Sensor { get; }
 
+    /// <summary>The pretend sensor's radar answers as heard, with the distance it was set to.</summary>
+    public bool RadarIsHeard => true;
+
     /// <summary>The pretend sensor runs nothing, so there is nothing to let go.</summary>
     public ValueTask DisposeAsync() => default;
 }

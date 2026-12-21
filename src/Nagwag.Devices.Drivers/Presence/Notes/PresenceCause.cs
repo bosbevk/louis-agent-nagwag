@@ -4,19 +4,19 @@ namespace Nagwag.Devices.Drivers.Presence.Notes;
 
 /// <summary>
 /// What the watch over a part of the presence sensor found, as a code the program can log in its own words: the heat
-/// sensor's line stuck high, cleared, locked out or unreadable, or the radar gone quiet, garbled, busy, at odds with
-/// its line or its line unreadable, and back again.
+/// sensor's line stuck high, recovered, locked out or unreadable, or the radar gone quiet, garbled, busy, at odds
+/// with its line or its line unreadable, and recovered.
 /// </summary>
 public enum PresenceCause
 {
     /// <summary>The heat sensor's line stayed high past its bound: a fault, counted toward the lockout.</summary>
-    [WireName("fault")] Fault,
+    [WireName("heat_sensor_stuck_high")] HeatSensorStuckHigh,
 
-    /// <summary>The heat sensor's line read low for the whole clearing hold, so its fault cleared.</summary>
-    [WireName("cleared")] Cleared,
+    /// <summary>The heat sensor's line read low for the clearing hold after a shown fault, so it recovered.</summary>
+    [WireName("heat_sensor_recovered")] HeatSensorRecovered,
 
     /// <summary>Too many heat sensor faults within the window: locked out until the service restarts.</summary>
-    [WireName("latched")] Latched,
+    [WireName("heat_sensor_locked_out")] HeatSensorLockedOut,
 
     /// <summary>The heat sensor's line couldn't be read, so it gives no response until a read works again.</summary>
     [WireName("heat_sensor_line_unreadable")]

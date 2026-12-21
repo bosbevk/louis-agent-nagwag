@@ -14,7 +14,7 @@ public sealed class PartCalls(HealthRegister register, OverdueCalls overdue)
     /// <summary>
     /// Runs a driver's call for these parts within a deadline, and gives back what it answers. A call that misses it,
     /// or is refused while an earlier one to the same parts still runs past its own, marks the parts down as
-    /// driver_timed_out until a later check answers for them.
+    /// driver_timed_out until a later check answers for them; a fault it gives later still marks its part down.
     /// </summary>
     public async Task<TResult> RunAsync<TResult>(
         IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<TResult>> call, TimeSpan deadline,
@@ -22,7 +22,9 @@ public sealed class PartCalls(HealthRegister register, OverdueCalls overdue)
     {
         try
         {
-            return await RunAsync(parts, token => overdue.RunAsync(parts, call, deadline, token), cancellationToken);
+            // The fault is settled inside the flight, on the driver's own task, so a fault that comes after the caller
+            // left, or after the deadline, still marks its part down.
+            return await overdue.RunAsync(parts, token => RunAsync(parts, call, token), deadline, cancellationToken);
         }
         catch (DriverTimedOutException)
         {

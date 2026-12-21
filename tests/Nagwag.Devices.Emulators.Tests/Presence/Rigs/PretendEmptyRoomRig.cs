@@ -9,6 +9,9 @@ public sealed class PretendEmptyRoomRig : IPresenceRig
     /// <inheritdoc />
     public IPresenceSensor Sensor { get; } = new PretendPresenceSensor();
 
+    /// <summary>The pretend sensor's radar answers as heard, its health ok.</summary>
+    public bool RadarIsHeard => true;
+
     /// <summary>The pretend sensor runs nothing, so there is nothing to let go.</summary>
     public ValueTask DisposeAsync() => default;
 }

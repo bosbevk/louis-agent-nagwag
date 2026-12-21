@@ -19,6 +19,7 @@ public sealed class PresenceSensorDriverTests
     private static readonly TimeSpan LinesPeriod = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan StuckHighBound = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan HeatLineStaleAge = TimeSpan.FromSeconds(2);
     private static readonly RadarReport Nobody = new(RadarTargetState.None, 0, 0, 0, 0, 0);
     private static readonly RadarReport SomeoneAt150 = new(RadarTargetState.Moving, 150, 60, 0, 0, 150);
     private static readonly PartHealth RadarOk = PartHealth.Ok(DevicePart.Radar);
@@ -27,15 +28,24 @@ public sealed class PresenceSensorDriverTests
     private static readonly PartHealth RadarUnheard =
         new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
 
+    private static readonly PartHealth HeatUnheard =
+        new(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse);
+
     private Bench _bench = null!;
 
     /// <summary>A fresh driver for each test, not yet started.</summary>
     [SetUp]
     public void MakeTheBench() => _bench = new Bench(new PretendRadarPort());
 
-    /// <summary>Lets the driver go, so its loops end.</summary>
+    /// <summary>Lets go of any read or write a test left held, then lets the driver go, so its loops end.</summary>
     [TearDown]
-    public async Task DisposeTheDriverAsync() => await _bench.Driver.DisposeAsync();
+    public async Task DisposeTheDriverAsync()
+    {
+        _bench.Pir.LetGo();
+        _bench.RadarOut.LetGo();
+        _bench.Journal.LetGo();
+        await _bench.Driver.DisposeAsync();
+    }
 
     /// <summary>
     /// Before the radar sends a frame its line alone says someone is there, at no distance, while its health stays
@@ -80,11 +90,13 @@ public sealed class PresenceSensorDriverTests
         await _bench.Driver.QualifyAsync(CancellationToken.None);
 
         _bench.Clock.Advance(StuckHighBound + LinesPeriod);
-        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.Fault));
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.HeatSensorStuckHigh));
         var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
 
-        Assert.That((_bench.Journal.Notes, health[1]), Is.EqualTo((
-            new[] { new PresenceNote(DevicePart.HeatSensor, PresenceCause.Fault) },
+        // The radar's link, silent all that time, may be noted lost beside it, so only the heat sensor's notes count.
+        var heatNotes = _bench.Journal.Notes.Where(note => note.Part == DevicePart.HeatSensor);
+        Assert.That((heatNotes, health[1]), Is.EqualTo((
+            new[] { new PresenceNote(DevicePart.HeatSensor, PresenceCause.HeatSensorStuckHigh) },
             new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings))));
     }
 
@@ -202,6 +214,76 @@ public sealed class PresenceSensorDriverTests
     }
 
     /// <summary>
+    /// A heat sensor read that never comes back leaves its last good read to age: at the stale age the sensor gives no
+    /// response, thrown once at the next read, and the read let go brings it back.
+    /// </summary>
+    [Test]
+    public async Task AHeatSensorReadThatHangs_GivesNoResponse_AtTheStaleAge()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        var before = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        _bench.Pir.HoldReads();
+
+        // The loop's tick runs on the thread that moves the clock, so it blocks there, in the held read.
+        var ticking = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
+        await LightsBench.EventuallyAsync(() => _bench.Pir.HeldReads == 1);
+        _bench.Clock.Advance(HeatLineStaleAge);
+        var onset = Assert.ThrowsAsync<PartFailedException>(() => _bench.Driver.ReadAsync(CancellationToken.None));
+        var unheard = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        _bench.Pir.LetGo();
+        await ticking.WaitAsync(LightsBench.Wait);
+        var back = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+
+        Assert.That((before, onset?.Part, onset?.Reason, unheard, back),
+            Is.EqualTo((HeatOk, DevicePart.HeatSensor, PartReason.NoResponse, HeatUnheard, HeatOk)));
+    }
+
+    /// <summary>
+    /// A journal that hangs on the radar line's note, after a good read of the heat sensor's line, holds the loop, and
+    /// the heat sensor's last good read ages into no response all the same.
+    /// </summary>
+    [Test]
+    public async Task AJournalThatHangs_LeavesTheHeatSensorToAge()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        _bench.Journal.HoldWrites();
+        _bench.RadarOut.FailReads();
+
+        var ticking = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.RadarLineUnreadable));
+        var whileHeld = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        _bench.Clock.Advance(HeatLineStaleAge);
+        var aged = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        _bench.Journal.LetGo();
+        await ticking.WaitAsync(LightsBench.Wait);
+
+        Assert.That((whileHeld, aged), Is.EqualTo((HeatOk, HeatUnheard)));
+    }
+
+    /// <summary>
+    /// A start given up while it read the lines starts no loop, and the heat sensor's one good read ages into no
+    /// response, never ok for ever.
+    /// </summary>
+    [Test]
+    public async Task AStartGivenUpDuringItsRead_LeavesTheHeatSensorToAge()
+    {
+        _bench.RadarOut.HoldReads();
+        using var givingUp = new CancellationTokenSource();
+        var start = Task.Run(() => _bench.Driver.QualifyAsync(givingUp.Token));
+        await LightsBench.EventuallyAsync(() => _bench.RadarOut.HeldReads == 1);
+
+        await givingUp.CancelAsync();
+        _bench.RadarOut.LetGo();
+        var ended = await StatusOfAsync(start);
+        var atOnce = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        _bench.Clock.Advance(HeatLineStaleAge);
+        var aged = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+
+        Assert.That((ended, atOnce, aged, _bench.Pir.Reads, _bench.Port.Tries),
+            Is.EqualTo((TaskStatus.Canceled, HeatOk, HeatUnheard, 1, 0)));
+    }
+
+    /// <summary>
     /// The stop ends both loops and closes the link, a read held past its token included: after it, no line is read
     /// and the port is not opened again.
     /// </summary>
@@ -256,6 +338,13 @@ public sealed class PresenceSensorDriverTests
         Assert.That((_bench.Port.Tries, _bench.Pir.Reads), Is.EqualTo((0, 0)));
     }
 
+    /// <summary>How the task ended, waited for in real time, or how it stands when it never ends.</summary>
+    private static async Task<TaskStatus> StatusOfAsync(Task task)
+    {
+        await Task.WhenAny(task, Task.Delay(LightsBench.Wait));
+        return task.Status;
+    }
+
     /// <summary>Whether the read ended by throwing a part's failure.</summary>
     private static async Task<bool> ThrewAsync(Task<PresenceReading> read)
     {
@@ -278,7 +367,7 @@ public sealed class PresenceSensorDriverTests
     {
         private static readonly PresenceLimits Limits = new(LinesPeriod, StuckHighBound, TimeSpan.FromSeconds(30), 3,
             TimeSpan.FromHours(24), StaleAge, 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
+            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), HeatLineStaleAge, TimeSpan.FromSeconds(6));
 
         private readonly IRadarSerialPort _port;
 

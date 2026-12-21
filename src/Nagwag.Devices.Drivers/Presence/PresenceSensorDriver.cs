@@ -83,7 +83,8 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        IReadOnlyList<PartHealth> health = [_radar.Report(_time.GetTimestamp()), _heat.Report()];
+        var now = _time.GetTimestamp();
+        IReadOnlyList<PartHealth> health = [_radar.Report(now), _heat.Report(now)];
         KeepShownOk(health);
         return Task.FromResult(health);
     }
@@ -94,16 +95,27 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        var running = TakeTheStop();
-        await _stopping.CancelAsync();
+        var running = await SignalTheStopAsync();
         await running.WaitAsync(cancellationToken);
     }
 
     /// <summary>Signals the loops to end, without waiting on a link that may hang.</summary>
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync() => await SignalTheStopAsync();
+
+    /// <summary>
+    /// Marks the driver stopped and, at the first stop, cancels the loops' token; gives the loops to wait for.
+    /// </summary>
+    private async Task<Task> SignalTheStopAsync()
     {
-        TakeTheStop();
-        return new ValueTask(_stopping.CancelAsync());
+        var (running, first) = TakeTheStop();
+        if (!first) return running;
+
+        await _stopping.CancelAsync();
+
+        // The source goes once the loops that hold its token have ended, never under them; a hung link keeps it.
+        _ = running.ContinueWith(_ => _stopping.Dispose(), CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return running;
     }
 
     /// <summary>Whether this call is the one start, before any stop.</summary>
@@ -136,13 +148,17 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
         }
     }
 
-    /// <summary>Marks the driver stopped, so nothing starts after, and gives the loops to wait for.</summary>
-    private Task TakeTheStop()
+    /// <summary>
+    /// Marks the driver stopped, so nothing starts after, and gives the loops to wait for and whether this was the
+    /// first stop.
+    /// </summary>
+    private (Task Running, bool First) TakeTheStop()
     {
         lock (_gate)
         {
+            var first = !_stopped;
             _stopped = true;
-            return _running;
+            return (_running, first);
         }
     }
 
@@ -170,7 +186,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
         lock (_gate)
         {
             PartFailedException? onset = null;
-            foreach (var health in new[] { _radar.HealthAt(now), _heat.Health })
+            foreach (var health in new[] { _radar.HealthAt(now), _heat.HealthAt(now) })
             {
                 if (health.Reason is not { } reason)
                 {

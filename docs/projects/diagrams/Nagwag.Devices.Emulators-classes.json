@@ -150,7 +150,8 @@
         "name": "PretendSensorLine",
         "kind": "class",
         "members": [
-          "+Set(high), FailReads(), Reads"
+          "+Set(high), FailReads(), Reads",
+          "+HoldReads(), LetGo(), HeldReads"
         ]
       },
       {

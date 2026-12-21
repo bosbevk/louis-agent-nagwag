@@ -20,6 +20,9 @@ public sealed class RadarReaderLoopTests
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
     private static readonly TimeSpan FirstDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(4);
+
+    // Unlike every wait the reader takes, since the bench's clock finds a one-shot timer by its length.
+    private static readonly TimeSpan SilenceBound = TimeSpan.FromSeconds(6);
     private static readonly RadarReport Nobody = new(RadarTargetState.None, 0, 0, 0, 0, 0);
     private static readonly RadarReport SomeoneAt150 = new(RadarTargetState.Moving, 150, 60, 0, 0, 150);
     private Rig _rig = null!;
@@ -135,6 +138,49 @@ public sealed class RadarReaderLoopTests
             Is.EqualTo((new[] { true, true, true, true, true }, 6, 5)));
     }
 
+    /// <summary>
+    /// A link that brings no bytes for its silence bound is closed and noted lost with a timeout behind it, and a
+    /// fresh one is opened after the first delay.
+    /// </summary>
+    [Test]
+    public async Task ASilentLink_IsClosedAtItsBound_AndOpenedAgain()
+    {
+        _rig.Start();
+        var first = await _rig.OpenedAsync(1);
+        var silence = await _rig.Clock.OneShotMadeAsync(0, SilenceBound, LightsBench.Wait);
+
+        _rig.Clock.Advance(SilenceBound);
+        await LightsBench.EventuallyAsync(() => _rig.Journal.Notes.Count == 1);
+        var waited = await _rig.WaitsAsync(FirstDelay);
+        await _rig.OpenedAsync(2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((silence is not null, first.IsDisposed, waited), Is.EqualTo((true, true, true)));
+            Assert.That(_rig.Journal.Notes.Single(),
+                Has.Property("Cause").EqualTo(PresenceCause.RadarLinkLost)
+                    .And.Property("Failure").TypeOf<TimeoutException>());
+        });
+    }
+
+    /// <summary>Bytes that come start the silence bound again, so a link that speaks just in time stays open.</summary>
+    [Test]
+    public async Task BytesInTime_StartTheSilenceBoundAgain()
+    {
+        _rig.Start();
+        var link = await _rig.OpenedAsync(1);
+        await _rig.Clock.OneShotMadeAsync(0, SilenceBound, LightsBench.Wait);
+
+        _rig.Clock.Advance(SilenceBound - TimeSpan.FromSeconds(1));
+        _rig.SendNobody(link, 3);
+        await LightsBench.EventuallyAsync(() => _rig.Journal.Causes.Contains(PresenceCause.RadarRecovered));
+        _rig.Clock.Advance(TimeSpan.FromSeconds(1) + Tick);
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
+
+        Assert.That((link.IsDisposed, _rig.Port.Tries, _rig.Journal.Causes),
+            Is.EqualTo((false, 1, new[] { PresenceCause.RadarRecovered })));
+    }
+
     /// <summary>The stop ends a read that is waiting, closes its link, and notes nothing.</summary>
     [Test]
     public async Task TheStop_EndsAWaitingRead_ClosesTheLink_AndNotesNothing()
@@ -208,7 +254,8 @@ public sealed class RadarReaderLoopTests
     {
         private static readonly PresenceLimits Limits = new(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(10),
             TimeSpan.FromSeconds(30), 3, TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3,
-            TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5), FirstDelay, LongestDelay);
+            TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5), FirstDelay, LongestDelay, TimeSpan.FromSeconds(2),
+            SilenceBound);
 
         private Task _running = Task.CompletedTask;
         private int _waitsPassed;

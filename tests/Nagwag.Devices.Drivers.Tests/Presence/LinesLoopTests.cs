@@ -23,7 +23,7 @@ public sealed class LinesLoopTests
 
     private static readonly PresenceLimits Limits = new(Period, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), 3,
         TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6));
 
     private CancellationTokenSource _stopping = null!;
     private BenchClock _clock = null!;
@@ -87,34 +87,36 @@ public sealed class LinesLoopTests
         await AdvanceAndReadAsync(1);
         await AdvanceAndReadAsync(2);
 
-        Assert.That((_heat.Report(), _radar.Reading(_clock.GetTimestamp())), Is.EqualTo((
+        var now = _clock.GetTimestamp();
+        Assert.That((_heat.Report(now), _radar.Reading(now)), Is.EqualTo((
             new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse),
             new RadarReading(true, null))));
     }
 
     /// <summary>
     /// A radar line read high against frames that see nobody is a disagreement that faults the radar past its bound;
-    /// a line that can no longer be read ends that disagreement, so the radar stays ok and the heat sensor too.
+    /// a line that fails after one such read doesn't hide it, one that never read raises none, and the heat sensor
+    /// stays ok throughout.
     /// </summary>
-    [TestCase(true, PartCondition.Unavailable)]
-    [TestCase(false, PartCondition.Ok)]
-    public async Task ARadarLineThatCantBeRead_EndsOnlyItsDisagreement(bool readable, PartCondition radarCondition)
+    [TestCase(20, PartCondition.Unavailable)]
+    [TestCase(1, PartCondition.Unavailable)]
+    [TestCase(0, PartCondition.Ok)]
+    public async Task ARadarLineThatCantBeRead_NeitherRaisesNorHidesAFault(int goodReads, PartCondition radarCondition)
     {
         _radarOut.Set(true);
         for (var frame = 0; frame < 3; frame++)
             _radar.ObserveFrame(Nobody, _clock.GetTimestamp());
         Start();
-        await AdvanceAndReadAsync(1);
 
-        if (!readable) _radarOut.FailReads();
-        for (var read = 2; read <= 20; read++)
+        for (var read = 1; read <= 20; read++)
         {
+            if (read == goodReads + 1) _radarOut.FailReads();
             await AdvanceAndReadAsync(read);
             _radar.ObserveFrame(Nobody, _clock.GetTimestamp());
         }
 
         var now = _clock.GetTimestamp();
-        Assert.That((_radar.Report(now).Condition, _heat.Report()),
+        Assert.That((_radar.Report(now).Condition, _heat.Report(now)),
             Is.EqualTo((radarCondition, PartHealth.Ok(DevicePart.HeatSensor))));
     }
 
@@ -163,7 +165,8 @@ public sealed class LinesLoopTests
         await ReadsReachAsync(2);
         await AdvanceAndReadAsync(3);
 
-        Assert.That((_journal.Causes, _pir.Reads >= 3), Is.EqualTo((new[] { PresenceCause.Fault }, true)));
+        Assert.That((_journal.Causes, _pir.Reads >= 3),
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh }, true)));
     }
 
     /// <summary>Starts the loop, which has made its timer by the time this returns.</summary>

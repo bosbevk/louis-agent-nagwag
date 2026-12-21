@@ -82,7 +82,7 @@ internal sealed class RadarFeed
     internal static PresenceLimits Limits(TimeSpan? staleAge = null, int refusedRunToFault = 5,
         int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null) =>
         new(TimeSpan.FromMilliseconds(500), S(10), S(30), 3, TimeSpan.FromHours(24), staleAge ?? S(2),
-            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2), S(1), S(0.5), S(10));
+            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2), S(1), S(0.5), S(10), S(2), S(6));
 
     /// <summary>A span of seconds.</summary>
     internal static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);

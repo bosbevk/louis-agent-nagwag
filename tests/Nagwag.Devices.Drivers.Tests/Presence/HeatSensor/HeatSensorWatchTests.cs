@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Presence.Hardware;
@@ -14,6 +15,7 @@ public sealed class HeatSensorWatchTests
 {
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
     private static readonly TimeSpan Window = TimeSpan.FromHours(24);
+    private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(2);
     private static readonly PartHealth Ok = PartHealth.Ok(DevicePart.HeatSensor);
     private static readonly PartHealth BadReadings = Unavailable(PartReason.BadReadings);
     private static readonly PartHealth NoResponse = Unavailable(PartReason.NoResponse);
@@ -46,7 +48,8 @@ public sealed class HeatSensorWatchTests
         line.High(S(0.5));
         line.High(S(10) + Tick);
 
-        Assert.That((line.Noted, line.Report()), Is.EqualTo((new[] { PresenceCause.Fault }, BadReadings)));
+        Assert.That((line.Noted, line.Report()),
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh }, BadReadings)));
     }
 
     /// <summary>A line high for exactly the bound is not yet stuck.</summary>
@@ -76,7 +79,8 @@ public sealed class HeatSensorWatchTests
         line.Low(S(41));
 
         Assert.That((line.Noted, shown, beforeTheHold, line.Report()),
-            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared }, BadReadings, BadReadings, Ok)));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered }, BadReadings,
+                BadReadings, Ok)));
     }
 
     /// <summary>A fault no check has shown yet never clears, however long the line reads low.</summary>
@@ -93,8 +97,8 @@ public sealed class HeatSensorWatchTests
         line.Low(S(100.5));
 
         Assert.That((unshown, shown, line.Noted),
-            Is.EqualTo((new[] { PresenceCause.Fault }, BadReadings,
-                new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh }, BadReadings,
+                new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered })));
     }
 
     /// <summary>A fault a failed read hid from the check isn't shown, so it waits for a check that shows it.</summary>
@@ -113,8 +117,13 @@ public sealed class HeatSensorWatchTests
         line.Low(S(51));
 
         Assert.That((hidden, unshown, shown, line.Noted),
-            Is.EqualTo((NoResponse, new[] { PresenceCause.Fault, PresenceCause.HeatSensorLineUnreadable }, BadReadings,
-                new[] { PresenceCause.Fault, PresenceCause.HeatSensorLineUnreadable, PresenceCause.Cleared })));
+            Is.EqualTo((NoResponse, new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorLineUnreadable },
+                BadReadings,
+                new[]
+                {
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorLineUnreadable,
+                    PresenceCause.HeatSensorRecovered
+                })));
     }
 
     /// <summary>A high inside the hold starts the hold again from the next low.</summary>
@@ -133,7 +142,8 @@ public sealed class HeatSensorWatchTests
         line.Low(S(62));
 
         Assert.That((beforeTheNewHold, line.Noted),
-            Is.EqualTo((new[] { PresenceCause.Fault }, new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh },
+                new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered })));
     }
 
     /// <summary>A fault and its clearing are each given once, however many reads follow them.</summary>
@@ -151,7 +161,8 @@ public sealed class HeatSensorWatchTests
         line.Low(S(60));
         line.Low(S(90));
 
-        Assert.That(line.Noted, Is.EqualTo(new[] { PresenceCause.Fault, PresenceCause.Cleared }));
+        Assert.That(line.Noted,
+            Is.EqualTo(new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered }));
     }
 
     /// <summary>
@@ -176,8 +187,9 @@ public sealed class HeatSensorWatchTests
             Is.EqualTo((
                 new[]
                 {
-                    PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault, PresenceCause.Cleared,
-                    PresenceCause.Latched, PresenceCause.HeatSensorLineUnreadable
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorLockedOut, PresenceCause.HeatSensorLineUnreadable
                 }, Lockout, Lockout, Lockout)));
     }
 
@@ -195,8 +207,9 @@ public sealed class HeatSensorWatchTests
             Is.EqualTo((
                 new[]
                 {
-                    PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault, PresenceCause.Cleared,
-                    PresenceCause.Fault
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorStuckHigh
                 }, BadReadings)));
     }
 
@@ -255,7 +268,34 @@ public sealed class HeatSensorWatchTests
 
         Assert.That((afterTheGap, line.Noted),
             Is.EqualTo((new[] { PresenceCause.HeatSensorLineUnreadable },
-                new[] { PresenceCause.HeatSensorLineUnreadable, PresenceCause.Fault })));
+                new[] { PresenceCause.HeatSensorLineUnreadable, PresenceCause.HeatSensorStuckHigh })));
+    }
+
+    /// <summary>
+    /// A line whose last read was good but that has not been read since for the stale age gives no response, a tick
+    /// sooner it is still ok, and the next good read brings it back.
+    /// </summary>
+    [Test]
+    public void ALineNotReadForTheStaleAge_GivesNoResponse_UntilItIsReadAgain()
+    {
+        var line = new Line(Limits());
+        line.Low(S(0));
+
+        var oneTickShort = line.ReportAt(StaleAge - Tick);
+        var atTheAge = line.ReportAt(StaleAge);
+        line.Low(StaleAge + S(0.5));
+
+        Assert.That((oneTickShort, atTheAge, line.Report()), Is.EqualTo((Ok, NoResponse, Ok)));
+    }
+
+    /// <summary>A sensor locked out stays locked out however long its line goes unread.</summary>
+    [Test]
+    public void ALockedOutSensor_StaysLockedOut_PastTheStaleAge()
+    {
+        var line = new Line(Limits(faultsToLatch: 1));
+        line.Spell(S(20));
+
+        Assert.That(line.ReportAt(S(20) + StaleAge * 10), Is.EqualTo(Lockout));
     }
 
     /// <summary>The reading is the last level read, kept through a failed read, and nobody before any read.</summary>
@@ -283,7 +323,7 @@ public sealed class HeatSensorWatchTests
                 line.Low(S(0));
                 line.High(S(15));
             }),
-            Is.EqualTo((new[] { PresenceCause.Fault }, Array.Empty<PresenceCause>())));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh }, Array.Empty<PresenceCause>())));
 
     /// <summary>The clearing hold is the one given.</summary>
     [Test]
@@ -295,7 +335,8 @@ public sealed class HeatSensorWatchTests
                 line.Low(S(11));
                 line.Low(S(45));
             }),
-            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared }, new[] { PresenceCause.Fault })));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered },
+                new[] { PresenceCause.HeatSensorStuckHigh })));
 
     /// <summary>The count of faults that locks the sensor out is the one given.</summary>
     [Test]
@@ -305,8 +346,17 @@ public sealed class HeatSensorWatchTests
                 line.FaultAndClear(S(20));
                 line.Spell(S(100));
             }),
-            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault },
-                new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Latched })));
+            Is.EqualTo((
+                new[]
+                {
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorStuckHigh
+                },
+                new[]
+                {
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorLockedOut
+                })));
 
     /// <summary>The window the faults count in is the one given.</summary>
     [Test]
@@ -317,8 +367,28 @@ public sealed class HeatSensorWatchTests
                     line.FaultAndClear(S(20));
                     line.Spell(S(20) + TimeSpan.FromHours(2));
                 }),
-            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Latched },
-                new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault })));
+            Is.EqualTo((
+                new[]
+                {
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorLockedOut
+                },
+                new[]
+                {
+                    PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                    PresenceCause.HeatSensorStuckHigh
+                })));
+
+    /// <summary>The heat sensor's changes are logged under names that say which part and what happened to it.</summary>
+    [Test]
+    public void TheChanges_AreNamedForTheHeatSensor() =>
+        Assert.That(
+            new[]
+            {
+                PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered,
+                PresenceCause.HeatSensorLockedOut
+            }.Select(c => c.Wire()),
+            Is.EqualTo(new[] { "heat_sensor_stuck_high", "heat_sensor_recovered", "heat_sensor_locked_out" }));
 
     /// <summary>The same reads of the line under two limits, and what each watch gave.</summary>
     private static (PresenceCause[] First, PresenceCause[] Second) Both(PresenceLimits first, PresenceLimits second,
@@ -335,7 +405,7 @@ public sealed class HeatSensorWatchTests
     private static PresenceLimits Limits(TimeSpan? stuckHighBound = null, TimeSpan? clearingHold = null,
         int faultsToLatch = 3, TimeSpan? faultWindow = null) =>
         new(TimeSpan.FromMilliseconds(500), stuckHighBound ?? S(10), clearingHold ?? S(30), faultsToLatch,
-            faultWindow ?? Window, S(2), 5, 3, S(8), S(5), S(0.5), S(10));
+            faultWindow ?? Window, S(2), 5, 3, S(8), S(5), S(0.5), S(10), StaleAge, S(6));
 
     /// <summary>The heat sensor unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>
@@ -383,7 +453,14 @@ public sealed class HeatSensorWatchTests
         }
 
         /// <summary>The health a check answers now.</summary>
-        public PartHealth Report() => Watch.Report();
+        public PartHealth Report() => Watch.Report(_time.GetTimestamp());
+
+        /// <summary>The health a check answers at that time, with no read since the last.</summary>
+        public PartHealth ReportAt(TimeSpan at)
+        {
+            MoveTo(at);
+            return Report();
+        }
 
         /// <summary>A stuck spell: low just over the bound before, then high at the onset.</summary>
         public void Spell(TimeSpan onset)

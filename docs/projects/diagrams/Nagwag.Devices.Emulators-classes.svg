@@ -312,14 +312,15 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 1590H357" />
       <text class="cls-member" x="14" y="1608" text-anchor="start">OpenedAsync(number), FailNextOpen(), Tries</text>
       <text class="cls-member" x="14" y="1622" text-anchor="start">OpenAsync(token): a fresh link</text>
-      <rect class="cls-cover" x="0" y="1957" width="371" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="1957" width="371" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1975" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1993.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1985" text-anchor="start">PretendSensorLine</text>
-      <text class="pic-note" x="52" y="2001" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2021H357" />
-      <text class="cls-member" x="14" y="2039" text-anchor="start">Set(high), FailReads(), Reads</text>
+      <rect class="cls-cover" x="0" y="1950" width="371" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="1950" width="371" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="1968" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1986.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="1978" text-anchor="start">PretendSensorLine</text>
+      <text class="pic-note" x="52" y="1994" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2014H357" />
+      <text class="cls-member" x="14" y="2032" text-anchor="start">Set(high), FailReads(), Reads</text>
+      <text class="cls-member" x="14" y="2046" text-anchor="start">HoldReads(), LetGo(), HeldReads</text>
       <rect class="cls-cover" x="0" y="2162" width="371" height="110" rx="14" />
       <rect class="mrq-glass" x="0" y="2162" width="371" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="2180" width="28" height="28" rx="9" />

@@ -10,4 +10,7 @@ public interface IPresenceRig : IAsyncDisposable
 {
     /// <summary>The sensor under test, seen only through the contract.</summary>
     IPresenceSensor Sensor { get; }
+
+    /// <summary>Whether the radar's frames reach the sensor here, so a sighting carries what they measured.</summary>
+    bool RadarIsHeard { get; }
 }

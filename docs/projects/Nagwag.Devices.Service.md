@@ -144,16 +144,17 @@ what the controller does once the signal opens.
 
 Between the check and the signal, the service has its drivers prove themselves. A driver that must qualify before its
 part is used, today only the infrared lights', is an `IQualifies`, and `StartupQualification`, in
-`Hosting/Qualification/`, runs every such driver side by side, so one never waits for another. Each goes through
-`PartCalls`, so a fault it reports marks its part down at once, as every call's does, and the start goes on without
-that part. Each has a deadline, `Qualification:Deadline`, 10 seconds unless set, which `QualificationOptionsValidator`
-checks with `WaitLimits` as the service starts. The wait is on the device's clock, and the start stops waiting at the
-deadline whether or not the driver honours its token, since .NET's deadlines only cancel. A driver that misses it has
-its token cancelled, so a late success counts for nothing, and its parts held as `driver_timed_out` by the register
-until the program stops, as part 12 tells. Its attempt isn't left to run unseen: `StartupQualification` keeps it, logs
-it once as it is abandoned and once as it ends, finished too late or failed, and lets it go. A stop of the program,
-or the caller's cancellation, ends the wait. Only once every driver has qualified, failed or been held does the signal
-open, so the camera's work never starts before the lights know whether they may be used.
+`Hosting/Qualification/`, runs every such driver side by side, each on a thread of its own, so one never waits for
+another, not even for one that blocks the thread that called it. Each goes through `PartCalls`, so a fault it reports
+marks its part down at once, as every call's does, and the start goes on without that part. Each has a deadline,
+`Qualification:Deadline`, 10 seconds unless set, which `QualificationOptionsValidator` checks with `WaitLimits` as
+the service starts. The wait is on the device's clock, and the start stops waiting at the deadline whether or not the
+driver honours its token, since .NET's deadlines only cancel. A driver that misses it has its token cancelled, so a
+late success counts for nothing, and its parts held as `driver_timed_out` by the register until the program stops, as
+part 12 tells. Its attempt isn't left to run unseen: `StartupQualification` keeps it, logs it once as it is abandoned
+and once as it ends, finished too late or failed, and lets it go. A stop of the program, or the caller's cancellation,
+ends the wait. Only once every driver has qualified, failed or been held does the signal open, so the camera's work
+never starts before the lights know whether they may be used.
 
 The lights come in through `WithInfraredLights`, which takes a factory rather than a driver. The container calls it
 once the service's own parts exist, with a `LightsInputs`: the service's `ProtectionLog` for the driver's notes, the
@@ -706,8 +707,9 @@ still running past its deadline fences its parts: any other call with a deadline
 with the same exception, without reaching the driver, while calls for other parts run as usual. The call is left to
 end on its own; it is logged once as a warning when it misses its deadline and once when it finally ends, as
 information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`, and a refusal
-logs nothing. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so the
-lights' inhibit at the stop still runs while a check of the lights is overdue.
+logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason, though the
+caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so
+the lights' inhibit at the stop still runs while a check of the lights is overdue.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
 `driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
@@ -1767,8 +1769,8 @@ marks down. A fault for another part marks nothing, logs nothing, and reaches th
 answers `OwnedByCall` for the call's part twice over, the second time with the part already down, and `NotInCall` for
 another part, its parts as they were. With a deadline, `PartCallsTests` holds that a presence read past it marks the
 radar and the heat sensor down as `driver_timed_out`, that a read refused while it runs marks them down too, that once
-it ends a check answering ok brings them back, and that a call without a deadline, the lights' inhibit, still runs while
-a check of the lights is overdue.
+it ends a check answering ok brings them back, that a fault the driver gives after its caller left still marks its part
+down, and that a call without a deadline, the lights' inhibit, still runs while a check of the lights is overdue.
 
 The deadlines have tests of their own, in `Health/TimedOut/`, on a fake clock and over `DriverHold`, a gate a test holds
 a driver at, deaf to its token or blocking its thread. `OverdueCallsTests` holds that an answer within the deadline
@@ -1798,7 +1800,9 @@ for the radar and the heat sensor with one warning, and fifteen seconds of them 
 `StartupQualificationTests` holds, on a fake clock, that a driver that hangs, never honouring its token, is walked away
 from at the deadline and not a millisecond before, its token cancelled and its part held as timed out, with one warning;
 that released late it changes no health and its end is logged; that one that still qualifies late is owed its stop, its
-part still held; that one driver's hang doesn't delay another's; and that a fault in qualification marks its part down.
+part still held; that one driver's hang doesn't delay another's; that one that blocks the thread it is called on holds
+up neither another's nor the start, which goes on at the deadline; and that a fault in qualification marks its part
+down.
 `QualifiedStartTests` holds that a started service has qualified its lights, that a start refused at the address check
 asserts their inhibit and qualifies nothing, that a controller that fails still has the run inhibit and stop the lights
 while the run fails with its failure, and with both when the inhibit fails too, the controller's first; that a clean

@@ -39,6 +39,35 @@ public sealed class PresenceLimitsTests
         });
 
     /// <summary>
+    /// A heat sensor stale age no longer than two reads of the line could call a working line unheard when one read
+    /// comes a period late, while one just over it is kept.
+    /// </summary>
+    [Test]
+    public void AHeatLineStaleAgeOfTwoPeriodsOrLess_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(heatLineStaleAge: Period * 2),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("heatLineStaleAge"));
+            Assert.That(Limits(heatLineStaleAge: Period * 2 + Tick).HeatLineStaleAge, Is.EqualTo(Period * 2 + Tick));
+        });
+
+    /// <summary>
+    /// A silent link is dropped only after its silence has made the radar unheard, so a silence bound no longer than
+    /// the stale age is refused, while one just over it is kept.
+    /// </summary>
+    [Test]
+    public void ALinkSilenceBoundAtOrUnderTheStaleAge_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(staleAge: TimeSpan.FromSeconds(2), linkSilenceBound: TimeSpan.FromSeconds(2)),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("linkSilenceBound"));
+            Assert.That(
+                Limits(staleAge: TimeSpan.FromSeconds(2), linkSilenceBound: TimeSpan.FromSeconds(2) + Tick)
+                    .LinkSilenceBound,
+                Is.EqualTo(TimeSpan.FromSeconds(2) + Tick));
+        });
+
+    /// <summary>
     /// The radar keeps reporting someone for its no-one duration after they leave, so a cross-check bound no longer
     /// than that could call a departure a fault, while one just over it is kept.
     /// </summary>
@@ -106,7 +135,9 @@ public sealed class PresenceLimitsTests
                 provisional.CrossCheckBound > provisional.LinesPeriod,
                 provisional.CrossCheckBound > provisional.NoOneDuration,
                 provisional.ReopenFirstDelay > TimeSpan.Zero,
-                provisional.ReopenMaxDelay >= provisional.ReopenFirstDelay
+                provisional.ReopenMaxDelay >= provisional.ReopenFirstDelay,
+                provisional.HeatLineStaleAge > provisional.LinesPeriod * 2,
+                provisional.LinkSilenceBound > provisional.StaleAge
             },
             Is.All.True);
     }
@@ -115,10 +146,12 @@ public sealed class PresenceLimitsTests
     private static PresenceLimits Limits(TimeSpan? linesPeriod = null, TimeSpan? stuckHighBound = null,
         TimeSpan? clearingHold = null, int faultsToLatch = 3, TimeSpan? faultWindow = null, TimeSpan? staleAge = null,
         int refusedRunToFault = 5, int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null,
-        TimeSpan? noOneDuration = null, TimeSpan? reopenFirstDelay = null, TimeSpan? reopenMaxDelay = null) =>
+        TimeSpan? noOneDuration = null, TimeSpan? reopenFirstDelay = null, TimeSpan? reopenMaxDelay = null,
+        TimeSpan? heatLineStaleAge = null, TimeSpan? linkSilenceBound = null) =>
         new(linesPeriod ?? Period, stuckHighBound ?? TimeSpan.FromSeconds(10),
             clearingHold ?? TimeSpan.FromSeconds(30), faultsToLatch, faultWindow ?? TimeSpan.FromHours(24),
             staleAge ?? TimeSpan.FromSeconds(2), refusedRunToFault, goodFramesToRecover,
             crossCheckBound ?? TimeSpan.FromSeconds(8), noOneDuration ?? TimeSpan.Zero,
-            reopenFirstDelay ?? Period, reopenMaxDelay ?? TimeSpan.FromSeconds(10));
+            reopenFirstDelay ?? Period, reopenMaxDelay ?? TimeSpan.FromSeconds(10),
+            heatLineStaleAge ?? TimeSpan.FromSeconds(2), linkSilenceBound ?? TimeSpan.FromSeconds(6));
 }

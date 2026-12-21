@@ -140,6 +140,35 @@ public class PartCallsTests
     }
 
     /// <summary>
+    /// A fault the driver gives after its caller left still marks its part down: it is never lost because nobody
+    /// waits for the answer, and the other sensor is left as it was.
+    /// </summary>
+    [Test]
+    public async Task AFaultAfterTheCallerLeft_StillMarksItsPartDown()
+    {
+        _hold.Hold();
+        using var leaving = new CancellationTokenSource();
+        var reading = _calls.RunAsync(IPresenceSensor.Parts, async _ =>
+        {
+            await _hold.PassAsync();
+            return 1;
+        }, Deadline, leaving.Token);
+        await UntilAsync(() => _hold.Reached == 1, "The read reaching the driver");
+        await leaving.CancelAsync();
+        var left = await FailureOfAsync(reading);
+
+        _hold.LetGo(new PartFailedException(DevicePart.Radar, PartReason.NoResponse));
+        await UntilAsync(() => ReasonOf(DevicePart.Radar) == PartReason.NoResponse, "The radar's mark-down");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(ConditionOf(DevicePart.Radar), Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(ReasonOf(DevicePart.HeatSensor), Is.EqualTo(PartReason.NotCheckedYet));
+        });
+    }
+
+    /// <summary>
     /// A call without a deadline never meets the fence: the lights' inhibit runs while the lights' health check is
     /// overdue.
     /// </summary>
