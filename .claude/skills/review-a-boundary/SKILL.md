@@ -12,7 +12,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 1. **It reports, and never fixes.** The review reads, runs and reports. The thread that built the work fixes, as
    [`/review-the-code`](../review-the-code/SKILL.md) holds (Louis, 2026-11-29). From the main session, it starts
    the `boundary-reviewer` agent with [model and effort passed on the start](../review-the-code/check-in.md), `opus`
-   and `high`, and the brief's first line says so; on any other pair, or an effort the skill reports differently, no
+   and `high`, and the brief's first line says so; on any other pair, no
    review, not even a first look. The report's first line records the pair as the brief gave it. Running as that
    agent, review directly, and never start another.
 2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,

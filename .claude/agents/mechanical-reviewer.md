@@ -25,8 +25,7 @@ Your file pins Opus 5.5 at high, and the session passes model `opus` and effort 
 refuses any other pair ([how a reviewer is started](../skills/review-the-code/check-in.md)). The review brief opens
 with the line "Model and effort: Opus 5.5 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus
 high")", which is your check: you read no `/tasks`. Your review's first line records that pair as the brief gave it.
-A brief without that line, or one that names any other pair, or a skill that reports a different effort when it
-loads: stop and say so.
+The hook is why that line is the check. A brief without it, or one that names any other pair: stop and say so.
 
 The two preloaded skills are the builder's procedures. You review against design-a-printed-part's results of Steps 1
 and 2 as acceptance criteria: every size has a sourced link and date or is marked for measurement; each mating

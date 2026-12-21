@@ -60,11 +60,11 @@ what it ran on so Louis can see it was kept.
 
 | Where | The pair is read from | How it is set |
 |---|---|---|
-| The `code-reviewer` agent a building thread starts | The brief's first line, "Model and effort: Opus 5.5 at high effort, passed on the start", and the effort this skill reports when it loads | Passed as `opus` and `high` on the start ([how a reviewer is started](check-in.md)); the first line records the pair the brief gave |
+| The `code-reviewer` agent a building thread starts | The brief's first line, "Model and effort: Opus 5.5 at high effort, passed on the start", which the model hook backs | Passed as `opus` and `high` on the start ([how a reviewer is started](check-in.md)); the first line records the pair the brief gave |
 | A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
 | Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
 
-The effort when this skill loaded was `${CLAUDE_EFFORT}`, as old as the load: read it again after a switch. `opus`
+`opus`
 moves to the newest Opus, so after a switch check the model is Opus 5.5 by its name. If the pair can't be reached,
 say so and stop.
 
@@ -146,7 +146,7 @@ what each part says and how a review with no fetch is based are in [review-file.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, and where that was read: for the agent, the brief's first line and the effort the skill reported.
+- The first line names Opus 5.5 at high, and where that was read: for the agent, the brief's first line.
 - Every finding has its file and line, and its rule was read today where it is written.
 - Every record and ADR the design rules name for this kind of change is in *Checked*.
 - The build ran, and the checks by hand or the tests, or the review says why not.
