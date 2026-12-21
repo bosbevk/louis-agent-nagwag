@@ -224,7 +224,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 16l0 .01" />
       </g>
       <text class="pic-name" x="52" y="609" text-anchor="start">Nagwag.Devices.Service</text>
-      <text class="pic-name" x="52" y="625" text-anchor="start">runs in a camera and in the light</text>
+      <text class="pic-name" x="52" y="625" text-anchor="start">runs in a camera</text>
       <rect class="pic-panel" x="0" y="716" width="332" height="68" rx="10" />
       <rect class="pic-fill tone-green" x="16" y="736" width="28" height="28" rx="9" />
       <g class="pic-badge-icon" transform="translate(22 742) scale(0.6667)">

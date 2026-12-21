@@ -44,7 +44,7 @@
       },
       {
         "id": "service",
-        "label": "Nagwag.Devices.Service\nruns in a camera and in the light",
+        "label": "Nagwag.Devices.Service\nruns in a camera",
         "icon": "server",
         "tone": "green"
       },

@@ -1,6 +1,6 @@
 # 12. Glossary
 
-![The product's names: Orbi the wall disc, Eye the camera and Ray the spotlight](diagrams/12-glossary.svg)
+![The product's names: Orbi the wall disc and Eye the camera](diagrams/12-glossary.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
@@ -11,8 +11,7 @@
 | The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
 | The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
 | The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
-| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors |
-| Nagwag: Ray | Our own spotlight on a pan and tilt yoke |
+| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors, and a white light of its own to see by in the dark. The light is a proposal and is not built. There is no separate spotlight |
 | The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |
 | A device service | The C# program in a device that offers its tools and publishes its events |
 | A pretend device, an emulator | A program that offers a device's tools with no hardware |

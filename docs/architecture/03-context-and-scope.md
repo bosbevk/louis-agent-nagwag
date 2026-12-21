@@ -4,7 +4,7 @@
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
-Nagwag is the wall disc, the cameras and the light we build, the outside disc, the app, and the relay between farms. Everything else is outside it.
+Nagwag is the wall disc, the cameras we build (each is planned with a white light of its own, a proposal and not built yet), the outside disc, the app, and the relay between farms. Everything else is outside it.
 
 **The household** arms and disarms, asks the disc questions, and answers when Nagwag asks what to do. They reach it at the disc itself, at its keypad, and through the app.
 

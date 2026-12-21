@@ -43,12 +43,6 @@
         "tone": "green"
       },
       {
-        "id": "ray",
-        "label": "Nagwag: Ray, Pi Zero 2 WH\nNagwag.Devices.Service",
-        "icon": "server",
-        "tone": "green"
-      },
-      {
         "id": "disc",
         "label": "Outside disc, Pi Zero 2 W\nNagwag.Adapter",
         "icon": "box",
@@ -83,11 +77,6 @@
       {
         "from": "main",
         "to": "eye",
-        "word": "MCP"
-      },
-      {
-        "from": "main",
-        "to": "ray",
         "word": "MCP"
       },
       {

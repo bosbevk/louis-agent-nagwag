@@ -409,7 +409,7 @@ naming the area. A camera given no event flow is refused, and an interaction dis
 start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts first among the program's
 arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
-axis, even when another part that turns, standing in for a spotlight, is registered after it with a wider reach: each
+axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
 never the pan's, and a lopsided tilt such as -10 to 30 passing. `CameraOptionsTests` holds that an axis given one key
 keeps its default for the other, and the axis given none keeps both, where no `appsettings.json` is read, and that each

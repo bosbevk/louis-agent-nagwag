@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Service.Tests.Settings;
 
 /// <summary>
 /// The camera's ranges are checked each axis on its own, against the camera's own reach on that axis, even in a device
-/// that has another part that turns, such as a spotlight on its own mount, registered after the camera. Each refusal
+/// that has another part that turns, on its own mount, registered after the camera. Each refusal
 /// names its axis and that axis's own two keys.
 /// </summary>
 public class CameraOptionsValidatorTests
@@ -117,7 +117,7 @@ public class CameraOptionsValidatorTests
 
     /// <summary>
     /// The camera's validator from a container that holds the camera and, after it, a mount that turns -90 to 90,
-    /// both registered as aim mounts, the way a device with a camera and a spotlight would hold them.
+    /// both registered as aim mounts, the way a device with a camera and a second part that turns would hold them.
     /// </summary>
     private static IValidateOptions<CameraOptions> ValidatorBesideAWiderMount(ICamera camera)
     {
@@ -130,8 +130,7 @@ public class CameraOptionsValidatorTests
     }
 
     /// <summary>
-    /// A mount that turns further than the camera, standing in for the spotlight's; it is never turned, and its health
-    /// is never asked.
+    /// A mount that turns further than the camera's; it is never turned, and its health is never asked.
     /// </summary>
     private sealed class WiderMount : IAimMount
     {

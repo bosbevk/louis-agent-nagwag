@@ -6,7 +6,7 @@
 
 Four ideas carry the design. Each one answers a goal from the first page.
 
-**A device is a set of tools.** A camera, a light and an adapter are each a small server. The agent calls their tools the way it calls any tool: take a picture, aim the light, speak. They travel over MCP, the protocol the framework already speaks. So adding a device adds no new kind of code to the agent.
+**A device is a set of tools.** A camera and an adapter are each a small server. The agent calls their tools the way it calls any tool: take a picture, turn the camera, speak. They travel over MCP, the protocol the framework already speaks. So adding a device adds no new kind of code to the agent.
 
 **An event wakes the agent, and code looks first.** A device says what it noticed as a small message over MQTT 5. A filter in code passes an event only when the sensors' own numbers agree, so a windy night costs almost nothing. The agent judges every event that passes. The plan also proposes to gather one visitor's events into one incident, so the agent is woken once and again only when an event shows more. That would narrow record 0005, it is not accepted, and it waits for Louis's yes. [Record 0002](../adr/0002-tools-over-mcp-events-over-mqtt.md) and [record 0005](../adr/0005-a-filter-in-code-then-the-agent-judges.md) hold this.
 

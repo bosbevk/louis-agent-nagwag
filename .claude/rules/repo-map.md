@@ -43,7 +43,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # FlowLostException, the one loss a reader tries again;
                                # Qualification/IQualifies, a driver's proof at the start; and
                                # Time/UtcTimeConverter, which every time carries, written Z
-src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tools with no hardware (part 2);
+src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which aims at once,
                                # refuses past its reach of -35 to 35 on each axis, and takes the picture a
                                # test shows from Camera/Pictures, ten night pictures with
@@ -71,7 +71,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # connection, over System.IO.Ports; and InfraredLights/Hardware/, the lights'
                                # port ILightsHardware with its LightsLimits, over the
                                # contract's LightsReading and LightsOutput; and the lights'
-                               # driver, InfraredLightsDriver, with its sealed history
+                               # driver, InfraredLightsDriver (the Eye's white light is only a proposal,
+                               # and the code still has this infrared one), with its sealed history
                                # (History/), its notes (Notes/), its safety loop and
                                # watchdog (Loop/), the time the loop watched (Time/),
                                # its trips (Protection/) and its recommissioning
@@ -82,8 +83,8 @@ src/Nagwag.Evals               # the nights replayed, as eval files beside the i
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
 src/Nagwag.SirenBoard          # program: the broker, the filter, the event record, the armed state, the
                                # keypad and the siren (parts 4, 6, 13 and 15)
-src/Nagwag.Devices.Service     # program: the same tools on a real camera, spotlight or wall disc
-                               # (parts 2, 7, 8 and 13); today a web program serving the
+src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc
+                               # (parts 2, 7 and 13; part 8, the spotlight, is dropped); today a web program serving the
                                # camera's tools over MCP at /mcp, on loopback only, with its
                                # composition (Hosting/), with the start's qualification
                                # (Hosting/Qualification/), the orderly stop

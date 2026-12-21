@@ -27,13 +27,7 @@
             "id": "c1",
             "icon": "search",
             "title": "Eye",
-            "text": "Our own camera."
-          },
-          {
-            "id": "c2",
-            "icon": "play",
-            "title": "Ray",
-            "text": "Our own spotlight."
+            "text": "Our own camera, with a white light of its own proposed."
           }
         ]
       }
@@ -46,10 +40,6 @@
       {
         "from": "top",
         "to": "c1"
-      },
-      {
-        "from": "top",
-        "to": "c2"
       }
     ]
   }

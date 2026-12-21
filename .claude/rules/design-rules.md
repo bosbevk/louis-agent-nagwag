@@ -86,8 +86,8 @@ join this list when Louis picks what the app and the wall display show.
   twin built first; OpenSCAD `.scad` files are CAD source for printed parts, written by the mechanical engineer and
   never run by our software, and every tool that draws the docs stays C#: [record 0001][n0001].
 - Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
-- Our own camera runs one C# device service, and another maker's device sits behind a C# gateway of ours:
-  [record 0003][n0003].
+- Our own devices run one C# device service, the camera first, and another maker's device sits behind a C# gateway
+  of ours: [record 0003][n0003].
 - A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded;
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
   whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
