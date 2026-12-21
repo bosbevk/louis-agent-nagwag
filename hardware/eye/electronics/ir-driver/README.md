@@ -43,10 +43,12 @@ the supply does. A TVS diode across the supply (D5, a 1.5KE30CA) breaks down nea
 Even at its rated clamp of 41.4 V, each LM317 sees about 28 V between input and output with its string lit, inside
 TI's 40 V.
 
-What the TVS does next isn't certain. On a pack that can deliver 2.5 A it may carry enough current to blow the 1 A
-fuse, or it may overheat and fail short first. Either way the rail is held low and the LEDs stay dark: a shorted TVS
-holds the rail at zero until the fuse opens or the pack is unplugged. Which happens is not known until it is tried,
-so the bench ramps a current-limited supply, never the pack itself. The pack's normal output must stay below
+While D5 clamps, the rail sits near 30 V, and a lit string stays lit at its set current, because each LM317 keeps
+regulating. The rail goes low only once D5 fails short or F1 opens. What happens on a pack that can deliver 2.5 A
+isn't certain: D5 may carry enough current to blow the 1 A fuse, or it may overheat and fail short first, and a
+shorted D5 holds the rail at zero until the fuse opens or the pack is unplugged. Which comes first is not known, and
+it isn't tested on purpose, since a deliberate fuse-blow would stress D5 beyond anything the bench needs to learn.
+The bench ramps a supply held to 50 mA instead (*What the bench must check*). The pack's normal output must stay below
 the TVS's 25.6 V stand-off voltage, which the bench checks before the TVS is fitted.
 
 The Pi's 5 V wire is guarded too. If it breaks while the Pi still drives its lines high, those lines could feed the
@@ -70,7 +72,7 @@ Pi's end can't fix that: to keep the inputs reading correctly it would have to s
 24 V a few kilohms still pushes several milliamps into the Pi's pin.
 
 So the protection is keeping the wires apart. J2 sits alone on one edge of the protoboard as a 2.54 mm pin header,
-while the pack's lead (J1) and the four LED strings (J3) are soldered to pads on the opposite edge. The eleven harness
+while the pack's terminal block (J1) and the four LED strings (J3) sit at the opposite edge. The eleven harness
 wires run to the Pi in their own heat-shrink sleeve, never bundled or tied with the 24 V or LED wires. The one Pi-side
 wire that must reach the LED groups is the DS18B20 probe's. Only its own sheath stands between it and the strings,
 so the bench checks that sheath unpowered.
@@ -93,8 +95,16 @@ is a bench result, never a promise of this page.
 
 ## How it connects
 
-J1 takes the 24 V pack through an inline 2.1 mm socket on a lead. J3 carries the four strings to the faceplate, a
-positive and a return for each. J2 is the 11-wire harness to the Pi.
+J1 is a two-way screw terminal block rated 16 A and 300 V. The pack's plug is cut off and its two wires are landed in
+the block, the positive measured with a meter before the first power-up. No South African shop's listing for a
+2.1 mm socket states a voltage rating, and the one maker's sheet found for a similar inline socket, Multicomp's
+MJ-077N, rates it 12 V. The terminal block is rated well past 24 V, and it also takes the question of the plug's
+exact size away. J3 carries the four strings to the faceplate, a positive and a return for each. J2 is the 11-wire
+harness to the Pi.
+
+J4 is the INA219 breakout. It is soldered straight onto six pins cut from the same header strip as J2, with no
+socket, so the LED return passes through no extra contact. PiShop's page doesn't give the breakout's pin order, so
+it is read off the board itself and wired to J4's six signals.
 
 | J2 | Pi pin | Signal | What it does |
 | --- | --- | --- | --- |
@@ -124,7 +134,11 @@ Louis's to decide.
 
 The driver keeps its pins in fixed roles. It always drives the command (GPIO27), the heartbeat (GPIO22) and the
 inhibit (GPIO26) as outputs, low unless it means otherwise, and never leaves them as inputs, with or without a pull.
-It only ever reads the two read-backs, GPIO25 and GPIO6, as inputs and never drives them.
+It only ever reads the two read-backs, GPIO25 and GPIO6, as inputs and never drives them, and it reads both with the
+Pi's pull switched off. The board's own resistors pull each read-back low. The Pi's pull-up would hold GPIO25 near
+0.76 V with the latch clear on a Zero 2 W, close to its 0.9 V limit and past a Pi 4's or Pi 5's 0.8 V. A false
+"latch set" would hide Q1 failing on. The pull-down is no better on GPIO6, where it drags Q1's "on" reading under
+the Pi's high level. GPIO25 may use the pull-down, but never the pull-up.
 
 It checks what it reads back. When Q1's read-back (GPIO6) is high while the latch's read-back (GPIO25) is low, Q1 or
 its chain has failed on, and the driver refuses to light. Current flowing with the latch set and the command low
@@ -153,6 +167,19 @@ inputs' resistors.
 
 The output-high figures are the page's minimums under load. These pins carry only about 0.26 mA, so a real pin should
 sit nearer 3.3 V, which the bench measures.
+
+The two read-backs run the other way, from the board to the Pi, and the Pi's own pull can spoil them. RB, the latch's
+read-back on GPIO25, comes through D6 and 10 kΩ over 15 kΩ. SWRB, Q1's read-back on GPIO6, comes through 100 kΩ over
+10 kΩ and then 10 kΩ in series. The table shows, by calculation, what each reads against the Pi's own low and high
+limits, which is why the software reads both with the pull switched off.
+
+| Pi | RB, latch clear, Pi pull-up on | SWRB, Q1 off, Pi pull-up on | RB, latch set, no pull | SWRB, Q1 on, no pull | SWRB, Q1 on, Pi pull-down on |
+| --- | --- | --- | --- | --- | --- |
+| Zero 2 W (low under 0.9 V, high over 1.6 V) | 0.76 V, low but close | 0.91 V, unsure | about 2.6 V, high | 2.18 V, high | 1.58 V, unsure |
+| Pi 5 (low under 0.8 V, high over 2.0 V) | 0.95 V, unsure | 1.12 V, unsure | about 2.6 V, high | 2.18 V, high but close | 1.41 V, unsure |
+| Pi 4 (low under 0.8 V, high over 2.0 V) | 1.03 V, unsure | 1.21 V, unsure | about 2.6 V, high | 2.18 V, high but close | 1.38 V, unsure |
+
+SWRB's 2.18 V assumes the pack at 24.0 V, and it falls to about 2.07 V with the pack 5% low.
 
 ## Which parts set the limits
 
@@ -194,15 +221,20 @@ counted against the netlist. Prices include VAT and were read on Communica's and
 | C1 | 100 µF 63 V | Communica [100uf-63vr](https://www.communica.co.za/products/100uf-63vr) | 1 | R2.74 |
 | C4 | 10 µF 63 V | Communica [10uf-63vr](https://www.communica.co.za/products/10uf-63vr) | 1 | R0.69 |
 | R1 to R13, R15 to R28, spares | MFR25F 1% resistors, listed below | Communica MFR25F, for example [mfr25f-2k7](https://www.communica.co.za/products/mfr25f-2k7) | 31 | R12.48 |
-| F1 | 1 A 5 × 20 mm quick-blow fuse (1 and 3 for the bench) | Communica 1A 5X20 F/B | 4 | R9.66 |
+| F1 | 1 A 5 × 20 mm quick-blow fuse (1 and 1 spare) | Communica 1A 5X20 F/B | 2 | R4.83 |
 | F1 | In-line 20 mm fuse holder | Communica FUSE I/L 20MM | 1 | R17.76 |
-| J1 | Inline 2.1 mm socket on a lead | Communica [mj077-lead](https://www.communica.co.za/products/mj077-lead) | 1 | R7.36 |
+| J1 | Two-way PCB screw terminal, 5.08 mm, 16 A 300 V | Communica [czm5-08-2e](https://www.communica.co.za/products/czm5-08-2e) | 1 | R3.80 |
 | J2, J4 | 40-way 2.54 mm single-row pin header, cut to 11 and 6 | Communica [708401](https://www.communica.co.za/products/708401) | 1 | R6.90 |
-| The pack | 24 V 2.5 A pack, 2.1 mm plug, centre positive | Communica [psu-swmdt-24v-2-5a](https://www.communica.co.za/products/psu-swmdt-24v-2-5a) | 1 | R322.00 |
+| The pack | 24 V 2.5 A pack, its plug cut off for J1 | Communica [psu-swmdt-24v-2-5a](https://www.communica.co.za/products/psu-swmdt-24v-2-5a) | 1 | R322.00 |
 | The board | Double-sided protoboard, 9 × 15 cm | Communica BMT D/S PROTOBOARD 9X15CM | 1 | R27.00 |
 | J4 | INA219 current sensor breakout | PiShop | 1 | R28.90 |
 | U5, R14 | Waterproof DS18B20 probe, with its 4.7 kΩ resistor | PiShop | 1 | R34.90 |
-| | **Total, before delivery** | | | **R909.19** |
+| Bench | Dummy load: 330 Ω 1 W, 5% | Communica [cfr100j-330r](https://www.communica.co.za/products/cfr100j-330r) | 4 | R4.14 |
+| | **Total, before delivery** | | | **R904.94** |
+
+The bench also needs three tools that aren't priced, because Louis states what he already owns: a supply from 0 to
+40 V whose current limit can be set to 50 mA (confirm owned), an oscilloscope (confirm owned), and a multimeter
+(confirm owned). Any of them that he doesn't own is a separate purchase for him to decide.
 
 The 31 resistors are three 2.7 kΩ (R6, R8, R10), ten 10 kΩ (R1, R2, R7, R9, R11, R12, R16, R17, R18, R21), four
 100 kΩ (R4, R15, R20, R27), four 220 Ω (R3, R19, R26, R28), one 1 MΩ (R5), one 15 kΩ (R13), four 39 Ω (R22 to R25)
@@ -223,15 +255,17 @@ below come first, in this order.
 
 | When | Check | Passes when |
 | --- | --- | --- |
-| Unpowered | The pack's label, and its no-load voltage | near 24 V, centre positive, under 25.6 V, before D5 is fitted |
-| Unpowered | J1's socket lead, with a meter | its centre goes to F1 |
-| Unpowered | The 1.5KE30CA's and the 1N5822's leads in the protoboard's holes | each passes through and solders; otherwise the hole is opened or the part stands on its leads |
+| Unpowered | The pack's label, and its no-load voltage at its plug | near 24 V, centre positive, under 25.6 V, before D5 is fitted |
+| Unpowered | The pack's plug cut off, its positive wire found with the meter and landed in J1's terminal that goes to F1 | both screws tight, no stray strand, the wires hold a firm tug |
+| Unpowered | The 1.5KE30CA's, the 1N5822's and J1's pins in the protoboard's holes | each passes through and solders; otherwise the hole is opened or the part stands on its leads |
+| Unpowered | The INA219 breakout's printed pin names against J4's six signals | wired to match, soldered with no socket |
 | Unpowered | Pin order of the LM317s, the 2N7000s, the zeners' bands and the 74HCT74 (TI's page 3) | as drawn; each zener's band at its MOSFET's source |
 | Unpowered | The INA219's shunt | its value is written down (0.1 Ω assumed) |
 | Unpowered | +24V, +24V_SW and +24V_LED to each of J2's eleven pins | open |
 | Unpowered | REQ_S to GND | open (Q5 not shorted) |
 | Unpowered | The DS18B20's sheath to its own leads and to every LED lead | open |
 | Dummy load | Power-up with the Pi off | +24V_SW and +24V_LED at 0 V |
+| Dummy load | The pack switched on at the wall with the Pi off, a scope on +24V_LED | it stays under 10 V, below the roughly 12 V a string needs to light; any blip written down |
 | Dummy load | Lighting it | 30.4 to 33.7 mA per string; Q1's and Q3's gates about −12 V from their sources |
 | Dummy load | Heartbeat stopped, run cold and again warm | dark within 6 to 10 s |
 | Dummy load | Heartbeat back | dark until a new command edge |
@@ -240,9 +274,13 @@ below come first, in this order.
 | Dummy load | Q1 shorted: command low, then command high with the heartbeat stopped, then inhibit low with command high | Q1's read-back high with the latch's low; dark each time; REQ_S well above GND in the last |
 | Dummy load | Each of GPIO27, GPIO22 and GPIO26 as an input with its pull-up on | its logic input under 0.8 V, dark |
 | Dummy load | CMD_L and INH_L edges on a scope | under 500 ns from 10 to 90% |
-| Dummy load | 5 V wire open, GPIO22, 25, 26 and 27 driven high | +5V under 0.8 V, Q1 off (its output at 0 V), dark |
-| Dummy load | Latch set, the Pi reading GPIO25 | RB about 2.6 V |
-| Dummy load | A current-limited supply ramped to 40 V | both gates within 20 V of their sources, D5 conducting from about 30 V, dark; a fresh fuse after |
+| Dummy load | 5 V wire open, GPIO22, 25, 26 and 27 driven high | +5V under 0.8 V, EN_G under 0.1 V, Q1 off (its output at 0 V), dark |
+| Dummy load | Latch set, the Pi reading GPIO25 with no pull | RB about 2.6 V, reads high |
+| Dummy load | Latch clear, GPIO25 read with the Pi's pull-up on | reads low (about 0.76 V on the Zero 2 W) |
+| Dummy load | Q1 on, GPIO6 read with no pull | reads high (about 2.2 V) |
+| Dummy load | The Pi's ground wire, J2.2, opened: first with the light dark, then lit | nothing lights; a lit light goes dark within the watchdog's time; the Pi still runs afterwards |
+| J3 open, before D5 is fitted | Bench supply limited to 50 mA in place of the pack, the light commanded on, ramped from 24 to 40 V | both gates within 20 V of their sources (the zeners hold them near 15 V); back at 24 V, the heartbeat stopped, dark |
+| J3 open, D5 fitted | The same supply, still limited to 50 mA, ramped until it reaches its limit, held for no more than 5 s | the rail held near 30 V by D5, both gates within 20 V; D5 still reads as a diode afterwards. No test blows the fuse on purpose |
 | Dummy load | Pi brown-out | dark, and the INA219's Calibration reads 0 afterwards |
 | LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 2.3 V of headroom worked out above |
 | LEDs | A meter in series once, against the INA219 | they agree |
