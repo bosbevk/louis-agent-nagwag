@@ -102,9 +102,9 @@ Do this first, and write the plan from what you found. Each writer does it for i
 ## Where the plan goes
 
 Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
-Reuse the issue. Check reserved numbers in parent plans before taking the next N, NFX or NCL number.
-Label new issues nagwag and the work kind. Add them to Project 1. A one-step fix needs only its issue.
+Reuse the issue. Check parent plans for reserved numbers before taking the next N, NFX or NCL number. A one-step fix needs only its issue. Label new issues nagwag and the work kind. Add them to Project 1.
 The main session saves other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
+A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
 [`/ship-it`](../ship-it/SKILL.md).

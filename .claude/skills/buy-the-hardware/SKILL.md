@@ -48,6 +48,8 @@ or the shop is out.
 A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
 missing from a listing is "not stated", and the part is not counted as the one wanted.
 
+When one shop page gives two figures for a part, name both and use the lower.
+
 A shop that can't be read is said so in the write-up, never priced from memory.
 
 ## Check the order quantity

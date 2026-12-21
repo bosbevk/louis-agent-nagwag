@@ -18,7 +18,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    A data sheet's curves (intensity against current, angle or temperature) are read as pictures: open the page as an
    image, never from extracted text, which drops the plot and its axes. Check whether a viewing angle is given as
    full or half (2θ½ or θ½): extracted text shows a bare number and hides which, and a half angle read as a full one
-   gives a beam twice as wide or half as wide. Say which the sheet gives, and read values off the plot, since two
+   gives a beam half as wide, and a full angle read as a half one, twice as wide. Say which the sheet gives, and read values off the plot, since two
    revisions of one part's sheet can differ. Read the sheet version the shop links as well as the maker's newest,
    and name both.
 2. List interfaces by endpoint, connector, pin name, voltage domain, direction and permitted operating range.
@@ -30,8 +30,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
    Count every series drop from the supply to the load (a diode, a switch, a shunt), not only the load's own.
-   An optical sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
-   typical figure set against a limit.
+   An eye-exposure sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
+   typical figure set against a limit. A reach sum uses the sheet's minimum.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.
    For a hardware watchdog or interlock, name the exact code point that feeds it, read in the driver's code, such as
