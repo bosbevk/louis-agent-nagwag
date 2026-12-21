@@ -218,9 +218,9 @@ register's own are not checked yet, not fitted, not monitored and no driver, whi
 checks say, and driver timed out, when a driver didn't answer within the deadline the device service set. A
 driver's are no response, when the hardware didn't answer its driver, bad readings, position lost, overheated,
 hardware fault for any other fault the hardware reports, over current, a trip on too much current, and protection
-lockout, which holds a part off after repeated trips or lost evidence until a person recommissions it, or after an
-inhibit or a stop, which only a restart lifts. A reason
-added to the twelve has no owner until it is written in there. A
+lockout, which holds a part off after repeated trips, repeated faults or lost evidence until a person recommissions
+it or, where the part has no recommissioning yet, the device restarts, or after an inhibit or a stop, which only a
+restart lifts. A reason added to the twelve has no owner until it is written in there. A
 health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
 number that isn't one of the twelve: the constructor refuses each, naming `reason`. It refuses a part or a condition
 that is a number that isn't one of them as well, naming `part` or `condition`, so a health never holds what has no

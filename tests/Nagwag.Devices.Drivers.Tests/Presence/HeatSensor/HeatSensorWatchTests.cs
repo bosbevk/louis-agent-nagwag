@@ -1,0 +1,389 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Drivers.Presence.HeatSensor;
+using Nagwag.Devices.Drivers.Presence.Notes;
+
+namespace Nagwag.Devices.Drivers.Tests.Presence.HeatSensor;
+
+/// <summary>
+/// A heat sensor whose line sticks high past its bound is a fault, which clears only once a check has shown it and
+/// the line has read low for the hold, and enough faults inside the window lock the sensor out for good.
+/// </summary>
+public sealed class HeatSensorWatchTests
+{
+    private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
+    private static readonly TimeSpan Window = TimeSpan.FromHours(24);
+    private static readonly PartHealth Ok = PartHealth.Ok(DevicePart.HeatSensor);
+    private static readonly PartHealth BadReadings = Unavailable(PartReason.BadReadings);
+    private static readonly PartHealth NoResponse = Unavailable(PartReason.NoResponse);
+    private static readonly PartHealth Lockout = Unavailable(PartReason.ProtectionLockout);
+
+    /// <summary>A pulse that falls back low, with its low gap before the next, is a working sensor.</summary>
+    [Test]
+    public void APulseWithItsLowGap_StaysOk()
+    {
+        var line = new Line(Limits());
+
+        line.Low(S(0));
+        line.High(S(0.5));
+        line.High(S(4));
+        line.Low(S(4.5));
+        line.Low(S(7));
+        line.High(S(7.5));
+        line.High(S(11));
+
+        Assert.That((line.Noted, line.Report()), Is.EqualTo((Array.Empty<PresenceCause>(), Ok)));
+    }
+
+    /// <summary>A line high for longer than the bound since it was last read low is a fault.</summary>
+    [Test]
+    public void AHighPastTheBound_IsAFault()
+    {
+        var line = new Line(Limits());
+
+        line.Low(S(0));
+        line.High(S(0.5));
+        line.High(S(10) + Tick);
+
+        Assert.That((line.Noted, line.Report()), Is.EqualTo((new[] { PresenceCause.Fault }, BadReadings)));
+    }
+
+    /// <summary>A line high for exactly the bound is not yet stuck.</summary>
+    [Test]
+    public void AHighAtTheBound_StaysOk()
+    {
+        var line = new Line(Limits());
+
+        line.Low(S(0));
+        line.High(S(0.5));
+        line.High(S(10));
+
+        Assert.That((line.Noted, line.Report()), Is.EqualTo((Array.Empty<PresenceCause>(), Ok)));
+    }
+
+    /// <summary>Once shown, a fault clears when the line has read low for the whole hold, not a tick sooner.</summary>
+    [Test]
+    public void LowsClearAShownFault_AfterTheHold()
+    {
+        var line = new Line(Limits());
+        line.Spell(S(10) + Tick);
+        var shown = line.Report();
+
+        line.Low(S(11));
+        line.Low(S(41) - Tick);
+        var beforeTheHold = line.Report();
+        line.Low(S(41));
+
+        Assert.That((line.Noted, shown, beforeTheHold, line.Report()),
+            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared }, BadReadings, BadReadings, Ok)));
+    }
+
+    /// <summary>A fault no check has shown yet never clears, however long the line reads low.</summary>
+    [Test]
+    public void AFaultNoCheckHasShown_NeverClears()
+    {
+        var line = new Line(Limits());
+        line.Spell(S(10) + Tick);
+
+        line.Low(S(11));
+        line.Low(S(100));
+        var unshown = line.Noted.ToArray();
+        var shown = line.Report();
+        line.Low(S(100.5));
+
+        Assert.That((unshown, shown, line.Noted),
+            Is.EqualTo((new[] { PresenceCause.Fault }, BadReadings,
+                new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+    }
+
+    /// <summary>A fault a failed read hid from the check isn't shown, so it waits for a check that shows it.</summary>
+    [Test]
+    public void AFaultHiddenByAFailedRead_IsNotYetShown()
+    {
+        var line = new Line(Limits());
+        line.Spell(S(10) + Tick);
+        line.Unreadable(S(11));
+        var hidden = line.Report();
+
+        line.Low(S(12));
+        line.Low(S(50));
+        var unshown = line.Noted.ToArray();
+        var shown = line.Report();
+        line.Low(S(51));
+
+        Assert.That((hidden, unshown, shown, line.Noted),
+            Is.EqualTo((NoResponse, new[] { PresenceCause.Fault }, BadReadings,
+                new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+    }
+
+    /// <summary>A high inside the hold starts the hold again from the next low.</summary>
+    [Test]
+    public void AHighInsideTheHold_StartsItAgain()
+    {
+        var line = new Line(Limits());
+        line.Spell(S(10) + Tick);
+        line.Report();
+
+        line.Low(S(11));
+        line.High(S(31));
+        line.Low(S(32));
+        line.Low(S(62) - Tick);
+        var beforeTheNewHold = line.Noted.ToArray();
+        line.Low(S(62));
+
+        Assert.That((beforeTheNewHold, line.Noted),
+            Is.EqualTo((new[] { PresenceCause.Fault }, new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+    }
+
+    /// <summary>A fault and its clearing are each given once, however many reads follow them.</summary>
+    [Test]
+    public void EachChange_IsGivenOnce()
+    {
+        var line = new Line(Limits());
+
+        line.Spell(S(10) + Tick);
+        line.High(S(15));
+        line.High(S(20));
+        line.Report();
+        line.Low(S(21));
+        line.Low(S(51));
+        line.Low(S(60));
+        line.Low(S(90));
+
+        Assert.That(line.Noted, Is.EqualTo(new[] { PresenceCause.Fault, PresenceCause.Cleared }));
+    }
+
+    /// <summary>
+    /// The third fault inside the window locks the sensor out, given once as the lockout, and nothing after clears
+    /// it: not lows for an hour, not checks, not a failed read.
+    /// </summary>
+    [Test]
+    public void ThreeFaultsInsideTheWindow_LockItOut_ForGood()
+    {
+        var line = new Line(Limits());
+        line.FaultAndClear(S(20));
+        line.FaultAndClear(S(100));
+        line.Spell(S(200));
+        var latched = line.Report();
+
+        line.Low(S(201));
+        line.Low(S(3800));
+        var afterLows = line.Report();
+        line.Unreadable(S(3801));
+
+        Assert.That((line.Noted, latched, afterLows, line.Report()),
+            Is.EqualTo((
+                new[]
+                {
+                    PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault, PresenceCause.Cleared,
+                    PresenceCause.Latched
+                }, Lockout, Lockout, Lockout)));
+    }
+
+    /// <summary>Faults a whole window apart never lock it out: one exactly a window old no longer counts.</summary>
+    [Test]
+    public void FaultsAWindowApart_DontLockItOut()
+    {
+        var line = new Line(Limits());
+
+        line.FaultAndClear(S(20));
+        line.FaultAndClear(S(20) + Window);
+        line.Spell(S(20) + Window * 2);
+
+        Assert.That((line.Noted, line.Report()),
+            Is.EqualTo((
+                new[]
+                {
+                    PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault, PresenceCause.Cleared,
+                    PresenceCause.Fault
+                }, BadReadings)));
+    }
+
+    /// <summary>A line never read, or whose read failed, gives no response, and failed reads add no fault.</summary>
+    [Test]
+    public void AnUnreadableLine_GivesNoResponse_AndAddsNoFault()
+    {
+        var line = new Line(Limits());
+        var neverRead = line.Report();
+
+        line.Unreadable(S(1));
+        line.Unreadable(S(3600));
+        var unreadable = line.Report();
+        line.Low(S(3601));
+
+        Assert.That((line.Noted, neverRead, unreadable, line.Report()),
+            Is.EqualTo((Array.Empty<PresenceCause>(), NoResponse, NoResponse, Ok)));
+    }
+
+    /// <summary>A failed read ends what the watch knew of the line, so the bound runs again from the next.</summary>
+    [Test]
+    public void AFailedRead_StartsTheBoundAgain()
+    {
+        var line = new Line(Limits());
+
+        line.Low(S(0));
+        line.High(S(1));
+        line.Unreadable(S(5));
+        line.High(S(30));
+        var afterTheGap = line.Noted.ToArray();
+        line.High(S(40) + Tick);
+
+        Assert.That((afterTheGap, line.Noted),
+            Is.EqualTo((Array.Empty<PresenceCause>(), new[] { PresenceCause.Fault })));
+    }
+
+    /// <summary>The reading is the last level read, kept through a failed read, and nobody before any read.</summary>
+    [Test]
+    public void TheReading_IsTheLastLevelRead()
+    {
+        var line = new Line(Limits());
+        var levels = new List<bool> { line.Watch.Reading.Detected };
+
+        line.High(S(0));
+        levels.Add(line.Watch.Reading.Detected);
+        line.Unreadable(S(1));
+        levels.Add(line.Watch.Reading.Detected);
+        line.Low(S(2));
+        levels.Add(line.Watch.Reading.Detected);
+
+        Assert.That(levels, Is.EqualTo(new[] { false, true, true, false }));
+    }
+
+    /// <summary>The stuck bound is the one given: one line is stuck under a short bound, fine under a long.</summary>
+    [Test]
+    public void TheBound_ComesFromTheLimitsGiven() =>
+        Assert.That(Both(Limits(), Limits(stuckHighBound: S(20)), line =>
+            {
+                line.Low(S(0));
+                line.High(S(15));
+            }),
+            Is.EqualTo((new[] { PresenceCause.Fault }, Array.Empty<PresenceCause>())));
+
+    /// <summary>The clearing hold is the one given.</summary>
+    [Test]
+    public void TheHold_ComesFromTheLimitsGiven() =>
+        Assert.That(Both(Limits(), Limits(clearingHold: S(60)), line =>
+            {
+                line.Spell(S(10) + Tick);
+                line.Report();
+                line.Low(S(11));
+                line.Low(S(45));
+            }),
+            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared }, new[] { PresenceCause.Fault })));
+
+    /// <summary>The count of faults that locks the sensor out is the one given.</summary>
+    [Test]
+    public void TheCount_ComesFromTheLimitsGiven() =>
+        Assert.That(Both(Limits(), Limits(faultsToLatch: 2), line =>
+            {
+                line.FaultAndClear(S(20));
+                line.Spell(S(100));
+            }),
+            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault },
+                new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Latched })));
+
+    /// <summary>The window the faults count in is the one given.</summary>
+    [Test]
+    public void TheWindow_ComesFromTheLimitsGiven() =>
+        Assert.That(Both(Limits(faultsToLatch: 2), Limits(faultsToLatch: 2, faultWindow: TimeSpan.FromHours(1)),
+                line =>
+                {
+                    line.FaultAndClear(S(20));
+                    line.Spell(S(20) + TimeSpan.FromHours(2));
+                }),
+            Is.EqualTo((new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Latched },
+                new[] { PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault })));
+
+    /// <summary>The same reads of the line under two limits, and what each watch gave.</summary>
+    private static (PresenceCause[] First, PresenceCause[] Second) Both(PresenceLimits first, PresenceLimits second,
+        Action<Line> reads)
+    {
+        var one = new Line(first);
+        var other = new Line(second);
+        reads(one);
+        reads(other);
+        return ([.. one.Noted], [.. other.Noted]);
+    }
+
+    /// <summary>Limits that hold together, with any number changed.</summary>
+    private static PresenceLimits Limits(TimeSpan? stuckHighBound = null, TimeSpan? clearingHold = null,
+        int faultsToLatch = 3, TimeSpan? faultWindow = null) =>
+        new(TimeSpan.FromMilliseconds(500), stuckHighBound ?? S(10), clearingHold ?? S(30), faultsToLatch,
+            faultWindow ?? Window);
+
+    /// <summary>The heat sensor unavailable for that reason.</summary>
+    private static PartHealth Unavailable(PartReason reason) =>
+        new(DevicePart.HeatSensor, PartCondition.Unavailable, reason);
+
+    /// <summary>A span of seconds.</summary>
+    private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+
+    /// <summary>
+    /// The heat sensor's line on a fake clock: each read is taken at a time from the start, and every change the
+    /// watch gave is kept in order.
+    /// </summary>
+    private sealed class Line
+    {
+        private readonly FakeTimeProvider _time = new();
+        private readonly long _start;
+        private readonly PresenceLimits _limits;
+        private readonly List<PresenceCause> _noted = [];
+
+        /// <summary>A line watched under these limits, its clock at the start.</summary>
+        public Line(PresenceLimits limits)
+        {
+            _start = _time.GetTimestamp();
+            _limits = limits;
+            Watch = new HeatSensorWatch(limits, _time);
+        }
+
+        /// <summary>The watch under test.</summary>
+        public HeatSensorWatch Watch { get; }
+
+        /// <summary>Every change the watch gave so far.</summary>
+        public IReadOnlyList<PresenceCause> Noted => _noted;
+
+        /// <summary>Reads the line low at that time.</summary>
+        public void Low(TimeSpan at) => Read(false, at);
+
+        /// <summary>Reads the line high at that time.</summary>
+        public void High(TimeSpan at) => Read(true, at);
+
+        /// <summary>A read at that time that failed.</summary>
+        public void Unreadable(TimeSpan at)
+        {
+            MoveTo(at);
+            Watch.ObserveUnreadable();
+        }
+
+        /// <summary>The health a check answers now.</summary>
+        public PartHealth Report() => Watch.Report();
+
+        /// <summary>A stuck spell: low just over the bound before, then high at the onset.</summary>
+        public void Spell(TimeSpan onset)
+        {
+            Low(onset - _limits.StuckHighBound - Tick);
+            High(onset);
+        }
+
+        /// <summary>A stuck spell, shown by a check, then lows for the whole hold, which clear it.</summary>
+        public void FaultAndClear(TimeSpan onset)
+        {
+            Spell(onset);
+            Report();
+            Low(onset + S(1));
+            Low(onset + S(1) + _limits.ClearingHold);
+        }
+
+        /// <summary>Takes one read at that time, keeping what changed.</summary>
+        private void Read(bool high, TimeSpan at)
+        {
+            MoveTo(at);
+            _noted.AddRange(Watch.Observe(high, _time.GetTimestamp()));
+        }
+
+        /// <summary>Moves the clock to that time from the start.</summary>
+        private void MoveTo(TimeSpan at) => _time.Advance(at - _time.GetElapsedTime(_start));
+    }
+}

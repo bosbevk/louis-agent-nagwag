@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 
@@ -17,13 +17,16 @@ The tests run the very driver that will ship, on Windows and in CI, long before 
 
 The presence radar needs its own care of another kind: what it reports comes as bytes on a serial port, and a
 broken frame must never be read as an empty room. So the library also holds the reader of the radar's report frames.
+The heat sensor, the PIR beside the radar, can fail by its line sticking high, which would look like someone there
+for ever, so the library holds a watch over that line too.
 
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
-`InfraredLightsDriver`, with the history it keeps; and the radar's frame reader, `RadarFrameReader`. The story below
-walks through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then
-the driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the
-marker, its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Last
-comes the radar's frame reader. The table after it is the place to look things up.
+`InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; and the presence
+sensor's limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`. The story below walks through the
+port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its
+history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety
+loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
+reader and the heat sensor's watch. The table after them is the place to look things up.
 
 ## How it works
 
@@ -443,6 +446,45 @@ wrong data type, while the basic frames around it still come through.
 
 The reader is pure logic. It opens no port and keeps no clock, so it is tested on byte sequences alone.
 
+### 18. The heat sensor's stuck line
+
+The heat sensor is an HC-SR501 PIR with its jumper on single trigger. Set that way, a working one raises its line for
+its delay when it feels warmth move, then drops it and stays low for a while before it can trigger again, so its line
+can't stay high past its delay. A line that does has stopped telling the truth: a cut wire under the pull-up, or a
+board that has failed, reads high, and high means someone is there.
+
+`HeatSensorWatch`, in `Presence/HeatSensor/`, is told each read of the line, high or low, with the time it was read,
+and each read that failed. It keeps the time it last read the line low. When the line has been high for longer than
+`StuckHighBound` since then, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`. A
+high at exactly the bound is not yet a fault. The first read, and the first after a read that failed, start that time
+again, since the line may have done anything in the gap.
+
+A fault clears on its own, but only once a health check has shown it and the line has then read low without a break
+for `ClearingHold`. A high inside the hold starts it again from the next low. A check that saw the line unreadable
+didn't show the fault, so it doesn't count. That way every fault reaches whoever reads the health, however short it
+was.
+
+Each fault's start is counted in `FaultWindow`, which keeps the faults younger than `FaultWindow`'s span of time in
+`PresenceLimits`, and forgets one exactly that old. When `FaultsToLatch` faults fall inside it, the watch latches at
+that fault's start, and the heat sensor answers unavailable, `protection_lockout`, for good: no low, check or failed read
+clears it. The count lives only in memory, so a restart of the service is what lifts it. A line that can't be read
+answers `no_response`, and so does one never read; a failed read is no fault and adds nothing to the count.
+
+Every read gives back what it changed, a `PresenceCause`: `Fault`, `Cleared`, or `Latched` for the fault that latches,
+which is given as the latch alone. Each change is given once, however many reads follow it, so the driver can note it
+to its `IPresenceJournal` as a `PresenceNote` once it has let the watch go. The watch also keeps the last level read as
+its `Reading`, kept through a failed read, and nobody before the first. It holds one lock around each of its methods,
+none of which waits on anything.
+
+Its numbers come from the `PresenceLimits` it is given, checked when they are made: `LinesPeriod`, how often the lines
+are read, `StuckHighBound`, `ClearingHold`, `FaultsToLatch` and `FaultWindow`. Each is refused at zero, and the stuck
+bound unless it is longer than two periods. Its times are the clock's monotonic timestamps, which a change to the wall
+clock can't move. `PresenceLimits.Provisional` reads the lines every 0.5 s, calls a line stuck after 10 s, clears after
+30 s, and latches on the third fault in 24 hours. Those numbers stand until the bench times the PIR's delay, which was
+read by eye at 3 to 5 s.
+
+The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
+
 ## Structure
 
 | File | What it holds |
@@ -482,6 +524,12 @@ The reader is pure logic. It opens no port and keeps no clock, so it is tested o
 | `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, and `IsOk` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch` and `FaultWindow`; `Provisional`, the values until the bench times the PIR |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, `Report()` and `Reading` |
+| `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
+| `Presence/Notes/PresenceCause.cs` | What the watch found: `Fault`, `Cleared` or `Latched` |
+| `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
+| `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
 
 ## Tests
 
@@ -615,6 +663,19 @@ once; that a huge length is refused at once, without waiting for its bytes; that
 frame whose header fell inside it is reported, with nothing counted as out of sync; that a frame not yet whole waits
 and refuses nothing; and that the counts add up over a stream.
 
+The heat sensor's watch has its tests in `Presence/HeatSensor/`, on a fake clock, each asserting the whole list of
+changes the watch gave. `HeatSensorWatchTests` holds that a pulse with its low gap stays ok; that a line high past the
+bound is a fault and one at it is not; that a shown fault clears after the hold and not a tick sooner; that a fault no
+check has shown never clears, nor one a failed read hid from the check; that a high inside the hold starts it again;
+that each change is given once; that the third fault inside the window latches it as the lockout, which lows, checks
+and a failed read don't clear; that faults a whole window apart don't latch; that a line never read or unreadable gives
+no response and adds no fault, and a failed read starts the bound again; that the reading is the last level read; and
+that the bound, the hold, the count and the window each come from the limits given, two limits giving two behaviours.
+`FaultWindowTests` holds that three faults inside the window fill it, that one exactly a window old no longer counts,
+and that faults further apart than the window never fill it. `PresenceLimitsTests`, in `Presence/Hardware/`, holds
+that a stuck bound of two periods or less is refused while one just over is kept, that a period, hold or window of
+nothing and a count of zero are refused, each naming its limit, and that the provisional limits hold together.
+
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 ## Limits and plans
@@ -624,7 +685,9 @@ checks they are dark while they should be, trips or holds them on over-current a
 commit and stops in order. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
 measures them. The radar's frame reader reads and checks the basic report frames, but nothing feeds it yet: no
-driver uses it, and no serial port is opened. What comes next is in [the work log](../work-log.md).
+driver uses it, and no serial port is opened. The heat sensor's watch finds a stuck line, clears and latches, but
+nothing reads the line into it yet: no driver uses it, and nothing writes to the presence journal. Its numbers are
+provisional until the bench times the PIR. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
