@@ -7,7 +7,8 @@ namespace Nagwag.Devices.Drivers.Presence.Radar;
 
 /// <summary>
 /// Watches the radar by its frames and its line: gone quiet, garbled, busy with its noise detection or at odds with
-/// its line is a fault, which holds until enough good frames in a row; its line alone never makes it ok.
+/// its line is a fault, which holds until a check has shown it and enough good frames in a row have come; its line
+/// alone never makes it ok, and a lost link only starts that count again.
 /// </summary>
 internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
 {
@@ -23,6 +24,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
 
     // The radar starts unheard, so it needs the same run of good frames to come up as to recover from a fault.
     private PresenceCause? _fault = PresenceCause.RadarSilent;
+
+    // The fault a check last showed. The start's silence is never noted as a fault, so no check need show it.
+    private PresenceCause? _shownFault = PresenceCause.RadarSilent;
 
     /// <summary>Takes one frame that passed every check, and gives back what changed, for the driver to note.</summary>
     public IReadOnlyList<PresenceCause> ObserveFrame(RadarReport report, long at)
@@ -82,12 +86,34 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         }
     }
 
-    /// <summary>The health a check answers now, the fault the time alone brought included.</summary>
+    /// <summary>
+    /// Takes the loss of the radar's serial link, and gives back what changed, the loss itself included; how old its
+    /// last good frame grows, not the loss, decides whether it is quiet.
+    /// </summary>
+    public IReadOnlyList<PresenceCause> ObserveLinkLost(long at)
+    {
+        lock (_gate)
+        {
+            var changes = new List<PresenceCause>();
+            Settle(at, changes);
+
+            // Frames from before the loss and after it are not one unbroken run.
+            _goodRun = 0;
+            changes.Add(PresenceCause.RadarLinkLost);
+            return changes;
+        }
+    }
+
+    /// <summary>
+    /// The health a check answers now, the fault the time alone brought included; a fault it answers has been shown.
+    /// </summary>
     public PartHealth Report(long now)
     {
         lock (_gate)
         {
             if ((FaultAt(now) ?? _fault) is not { } fault) return PartHealth.Ok(DevicePart.Radar);
+
+            _shownFault = fault;
             return new PartHealth(DevicePart.Radar, PartCondition.Unavailable, ReasonFor(fault));
         }
     }
@@ -131,7 +157,10 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         changes.Add(fault);
     }
 
-    /// <summary>Counts a good frame toward clearing the held fault, if it agrees with the line.</summary>
+    /// <summary>
+    /// Counts a good frame toward clearing the held fault, if it agrees with the line; the fault clears only once a
+    /// check has shown it too.
+    /// </summary>
     private void CountTowardRecovery(long at, List<PresenceCause> changes)
     {
         if (_fault is null || FaultAt(at) is not null) return;
@@ -142,9 +171,10 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         }
 
         _goodRun++;
-        if (_goodRun < limits.GoodFramesToRecover) return;
+        if (_goodRun < limits.GoodFramesToRecover || _shownFault != _fault) return;
 
         _fault = null;
+        _shownFault = null;
         _goodRun = 0;
         changes.Add(PresenceCause.RadarRecovered);
     }

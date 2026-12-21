@@ -214,6 +214,7 @@ public sealed class RadarWatchTests
         radar.Out(false, S(3.5));
         radar.Frame(S(4), RadarTargetState.NoiseDetecting);
         radar.Frame(S(4.1), RadarTargetState.NoiseDetecting);
+        radar.Report(S(4.1));
         radar.Up(S(4.4));
         radar.Frames(S(4.5), S(4.6));
 
@@ -223,6 +224,136 @@ public sealed class RadarWatchTests
                 PresenceCause.RadarRecovered, PresenceCause.RadarSilent, PresenceCause.RadarNoiseDetection,
                 PresenceCause.RadarRecovered
             }));
+    }
+
+    /// <summary>
+    /// A fault holds through the count of good frames until a check has shown it, and the next good frame after the
+    /// check clears it.
+    /// </summary>
+    [Test]
+    public void AFault_HoldsUntilACheckHasShownIt()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+        radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
+
+        radar.Frames(S(1.2), S(1.3), S(1.4), S(1.5));
+        var shown = radar.Report(S(1.5));
+        var notedBeforeTheNext = radar.Noted.ToArray();
+        radar.Frame(S(1.6));
+
+        Assert.That((shown, notedBeforeTheNext, radar.Report(S(1.6)), radar.Noted),
+            Is.EqualTo((HardwareFault, new[] { PresenceCause.RadarRecovered, PresenceCause.RadarNoiseDetection },
+                Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarNoiseDetection, PresenceCause.RadarRecovered
+                })));
+    }
+
+    /// <summary>
+    /// A check that showed one fault doesn't count for the next: a new reason waits for its own check.
+    /// </summary>
+    [Test]
+    public void ANewReason_HoldsUntilACheckHasShownItToo()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+        radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
+        var shownNoise = radar.Report(S(1.1));
+
+        radar.Frame(S(1.15));
+        radar.Refused(5, S(1.2));
+        radar.Frames(S(1.3), S(1.4), S(1.5), S(1.6));
+        var shownRefusals = radar.Report(S(1.6));
+        radar.Frame(S(1.7));
+
+        Assert.That((shownNoise, shownRefusals, radar.Report(S(1.7)), radar.Noted),
+            Is.EqualTo((HardwareFault, BadReadings, Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarNoiseDetection,
+                    PresenceCause.RadarFramesRefused, PresenceCause.RadarRecovered
+                })));
+    }
+
+    /// <summary>A check that shows the radar quiet before anything else is told of it has shown that fault.</summary>
+    [Test]
+    public void ACheckThatShowsTheQuietFirst_HasShownIt()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+
+        var quiet = radar.Report(S(3));
+        radar.Up(S(3.4));
+
+        Assert.That((quiet, radar.Report(S(3.4)), radar.Noted),
+            Is.EqualTo((NoResponse, Ok,
+                new[] { PresenceCause.RadarRecovered, PresenceCause.RadarSilent, PresenceCause.RadarRecovered })));
+    }
+
+    /// <summary>
+    /// A lost link is noted and breaks the run of good frames a recovery counts, but is no fault of its own.
+    /// </summary>
+    [Test]
+    public void ALostLink_IsNoted_AndBreaksTheRecoveryRun()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+        radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
+        radar.Report(S(1.1));
+
+        radar.Frames(S(1.2), S(1.3));
+        radar.LinkLost(S(1.35));
+        var whileLost = radar.Report(S(1.35));
+        radar.Frames(S(1.4), S(1.5));
+        var twoAfter = radar.Report(S(1.5));
+        radar.Frame(S(1.6));
+
+        Assert.That((whileLost, twoAfter, radar.Report(S(1.6)), radar.Noted),
+            Is.EqualTo((HardwareFault, HardwareFault, Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarNoiseDetection, PresenceCause.RadarLinkLost,
+                    PresenceCause.RadarRecovered
+                })));
+    }
+
+    /// <summary>
+    /// A lost link changes no health: one whose frames come back inside the stale age never stopped the watching,
+    /// and one whose frames don't is quiet at the stale age, as any radar is.
+    /// </summary>
+    [Test]
+    public void ALostLink_ChangesNoHealth_TheStaleAgeDecides()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+
+        radar.LinkLost(S(1.2));
+        var lost = radar.Report(S(1.2));
+        radar.Frame(S(2.9));
+        var back = radar.Report(S(2.9));
+        radar.LinkLost(S(3));
+
+        Assert.That((lost, back, radar.Report(S(4.9) - Tick), radar.Report(S(4.9)), radar.Noted),
+            Is.EqualTo((Ok, Ok, Ok, NoResponse,
+                new[] { PresenceCause.RadarRecovered, PresenceCause.RadarLinkLost, PresenceCause.RadarLinkLost })));
+    }
+
+    /// <summary>
+    /// While the link is down, the last frame's someone stands until the stale age, and not a tick past it.
+    /// </summary>
+    [Test]
+    public void WhileTheLinkIsDown_TheLastFrame_IsNeverServedPastTheStaleAge()
+    {
+        var radar = new Feed(Limits());
+        radar.Up(S(1));
+        radar.Frame(S(1.1), RadarTargetState.Moving, 150);
+
+        radar.LinkLost(S(1.2));
+
+        Assert.That((radar.Sighting(S(3.1) - Tick), radar.Sighting(S(3.1))),
+            Is.EqualTo((new RadarSighting(true, 1.5), new RadarSighting(false, 0))));
     }
 
     /// <summary>
@@ -346,7 +477,7 @@ public sealed class RadarWatchTests
     private static PresenceLimits Limits(TimeSpan? staleAge = null, int refusedRunToFault = 5,
         int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null) =>
         new(TimeSpan.FromMilliseconds(500), S(10), S(30), 3, TimeSpan.FromHours(24), staleAge ?? S(2),
-            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2));
+            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2), S(1), S(0.5), S(10));
 
     /// <summary>The radar unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>
@@ -405,6 +536,9 @@ public sealed class RadarWatchTests
 
         /// <summary>One read of the radar's line at that time.</summary>
         public void Out(bool high, TimeSpan at) => _noted.AddRange(_watch.ObserveOut(high, MoveTo(at)));
+
+        /// <summary>The radar's serial link lost at that time.</summary>
+        public void LinkLost(TimeSpan at) => _noted.AddRange(_watch.ObserveLinkLost(MoveTo(at)));
 
         /// <summary>The health a check answers at that time.</summary>
         public PartHealth Report(TimeSpan at) => _watch.Report(MoveTo(at));

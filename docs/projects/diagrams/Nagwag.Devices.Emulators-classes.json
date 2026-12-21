@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort: each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks.",
   "classes": {
     "types": [
       {
@@ -111,6 +111,41 @@
         ]
       },
       {
+        "id": "pradarport",
+        "name": "PretendRadarPort",
+        "kind": "class",
+        "members": [
+          "+OpenedAsync(number), FailNextOpen(), Tries",
+          "+OpenAsync(token): a fresh link"
+        ]
+      },
+      {
+        "id": "radarPort",
+        "name": "IRadarSerialPort",
+        "kind": "interface",
+        "members": [
+          "+OpenAsync(token): IRadarConnection"
+        ]
+      },
+      {
+        "id": "pradarlink",
+        "name": "PretendRadarConnection",
+        "kind": "class",
+        "members": [
+          "+Send(bytes), FailRead(), Close()",
+          "+IgnoreCancellation(), Waiting, IsDisposed"
+        ]
+      },
+      {
+        "id": "radarLink",
+        "name": "IRadarConnection",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(buffer, token): count, none when closed",
+          "+DisposeAsync()"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -149,7 +184,10 @@
       { "from": "pthermal", "to": "phealth", "kind": "holds" },
       { "from": "pspeaker", "to": "phealth", "kind": "holds" },
       { "from": "pflow", "to": "flow", "kind": "implements" },
-      { "from": "plights", "to": "lightsPort", "kind": "implements" }
+      { "from": "plights", "to": "lightsPort", "kind": "implements" },
+      { "from": "pradarport", "to": "radarPort", "kind": "implements" },
+      { "from": "pradarlink", "to": "radarLink", "kind": "implements" },
+      { "from": "pradarport", "to": "pradarlink", "kind": "holds" }
     ]
   }
 }

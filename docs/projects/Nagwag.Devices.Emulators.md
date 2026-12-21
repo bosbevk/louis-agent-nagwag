@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow and the pretend lights' hardware, which fills the drivers' lights port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, and the pretend radar port, which fills the drivers' radar serial port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -17,9 +17,10 @@ device, with no hardware behind it. So a tool and its tests are proved on a lapt
 bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, a pretend
-event flow for the siren's board's word, and the pretend lights' hardware. The story below follows one pan of the
-camera, then a picture it takes, then the three others, each set by a test, the health each one answers, the flow,
-and last the lights' hardware. The table after it is the place to look things up.
+event flow for the siren's board's word, the pretend lights' hardware, and the pretend radar's serial port. The story
+below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, the health
+each one answers, the flow, the lights' hardware, and last the radar's serial port. The table after it is the place to
+look things up.
 
 ## How it works
 
@@ -169,17 +170,49 @@ output that is off may draw. The inhibit is never held or failed: it is a flag t
 lights again. Its limits are the drivers' `LightsLimits.Provisional`, reasoned values until part 7 measures the real
 LED and driver, with the LED's rating, 85 °C, from its data sheet.
 
+### 10. The radar's serial port, under the real reader
+
+The radar is pretended one level lower too, at the wire. The real LD2410C sends its reports as bytes on a serial port,
+and the presence sensor's driver in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) reads them with a reader loop
+that opens the port, reads it and opens it again after a loss. So what is pretended here is the port: the real reader
+loop reads it unchanged, and a link that splits frames, fails, closes or ignores its token is proved with no radar
+wired.
+
+`PretendRadarPort`, in `Presence/`, fills the drivers' `IRadarSerialPort`. Each open gives a fresh
+`PretendRadarConnection`, and a test waits for the one it wants with `OpenedAsync`, counting from one and only the
+opens that worked. `FailNextOpen` makes the next open throw an `IOException`, one more for each call, as a port that is
+gone, and `Tries` counts every open asked for, the failed ones included. An open whose caller has already given up
+opens nothing.
+
+A link reads what a test sends it with `Send`, one send to a read, so a frame sent in three pieces reaches the reader in
+three reads; a send longer than the reader's buffer fills it and keeps the rest for the next read. With nothing sent, a
+read waits, and `Waiting` is done the first time one has had to. After the bytes already sent, `FailRead` makes every
+read throw an `IOException`, as a link that broke, and `Close` makes a read give none, as the far end closing it, which
+is how a serial read says so. A waiting read ends with its token as a cancellation, unless a test called
+`IgnoreCancellation`: then only closing the link ends it. Closing it, by `DisposeAsync`, fails a read still waiting
+with an `ObjectDisposedException`. The real serial port on Linux fails a waiting read too when it is disposed, rather
+than cancelling it: the runtime's `SerialStream.Unix.cs` faults it with its file-not-open error, though that source
+doesn't show the error's exact type. `IsDisposed` says whether the link was closed, and a second close does nothing
+more.
+
+`PretendRadarFrames` builds the bytes a test sends: `Of(report)` gives the basic report frame the real radar sends for a
+`RadarReport`, laid out as section 2.3 of Hi-Link's serial protocol V1.07 says, and `Garbled(report)` the same frame
+with its check byte wrong, which the driver's reader refuses. So the pretend radar speaks the same wire as the real one.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, and PretendLightsHardware fills the drivers' ILightsHardware](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
 | `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
+| `Presence/PretendRadarPort.cs` | The radar's serial port with no radar, filling `IRadarSerialPort`: each `OpenAsync` a fresh link; `OpenedAsync(number)`, `FailNextOpen()` and `Tries` |
+| `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
+| `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -253,6 +286,12 @@ each once, whatever each one's condition; one whose caller has already given up 
 cancellation, and the next check still answers. And the radar's reach is 5 metres, the farthest Hi-Link declares the
 LD2410C senses, which the pretend radar and the real one both are.
 
+`PretendRadarFramesTests`, in `Presence/`, reads the pretend radar's frames back with the drivers' own
+`RadarFrameReader`. It holds that two reports built into frames are read back whole and in order with nothing refused,
+that the maker's own example of a basic report is, byte for byte, the frame its report builds, and that a garbled frame
+gives no report and is refused once, for its check byte. The pretend port and link are proved by the drivers' tests of
+the radar's reader loop, which run over them.
+
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
 that cancels stops waiting as its own cancellation, never as a loss. A read before the flow is open is refused. An
@@ -275,8 +314,10 @@ And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve v
 ## Limits and plans
 
 Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
-device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. What comes next
-is in [the work log](../work-log.md).
+one thing that waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader
+gives up. The device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. The
+pretend radar port is read only by the drivers' tests today, since no presence driver joins the reader loop to the
+sensor yet. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

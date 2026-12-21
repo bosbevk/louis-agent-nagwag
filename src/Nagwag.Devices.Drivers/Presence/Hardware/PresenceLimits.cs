@@ -2,8 +2,8 @@ namespace Nagwag.Devices.Drivers.Presence.Hardware;
 
 /// <summary>
 /// The limits of the fitted presence sensor, stated by the hardware that has them, so the service never picks them:
-/// how often its lines are read, how the heat sensor's faults are found, clear and latch, and when the radar counts
-/// as quiet, garbled, at odds with its line, or back.
+/// how often its lines are read, how the heat sensor's faults are found, clear and latch, when the radar counts as
+/// quiet, garbled, at odds with its line, or back, and how soon its lost link is opened again.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record PresenceLimits
@@ -14,18 +14,22 @@ public sealed record PresenceLimits
     /// </summary>
     // The lines are read at the service's present pace, under half the PIR's shortest high, so no pulse falls between
     // two reads; the stuck bound is twice the longest delay seen, a margin until a timed measurement replaces it. The
-    // radar is quiet after about twenty reports missed, garbled after about a second of refusals, back after about a
-    // second of good ones, and its line may lag its frames by up to four reads of it.
+    // radar is quiet after about twenty reports missed, garbled after about a second of refusals, and back after
+    // about a second of good ones. Its no-one duration is the maker's default of 5 s until the radar's own setting
+    // is read back, and its line and frames may disagree for that and 3 s more. Its lost link is opened again inside
+    // the stale age the first time, so a short drop is healed before it is called quiet, and at most every 10 s,
+    // well inside one health refresh.
     public static PresenceLimits Provisional { get; } = new(
         linesPeriod: TimeSpan.FromMilliseconds(500), stuckHighBound: TimeSpan.FromSeconds(10),
         clearingHold: TimeSpan.FromSeconds(30), faultsToLatch: 3, faultWindow: TimeSpan.FromHours(24),
         staleAge: TimeSpan.FromSeconds(2), refusedRunToFault: 10, goodFramesToRecover: 10,
-        crossCheckBound: TimeSpan.FromSeconds(2));
+        crossCheckBound: TimeSpan.FromSeconds(8), noOneDuration: TimeSpan.FromSeconds(5),
+        reopenFirstDelay: TimeSpan.FromMilliseconds(500), reopenMaxDelay: TimeSpan.FromSeconds(10));
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public PresenceLimits(TimeSpan linesPeriod, TimeSpan stuckHighBound, TimeSpan clearingHold, int faultsToLatch,
         TimeSpan faultWindow, TimeSpan staleAge, int refusedRunToFault, int goodFramesToRecover,
-        TimeSpan crossCheckBound)
+        TimeSpan crossCheckBound, TimeSpan noOneDuration, TimeSpan reopenFirstDelay, TimeSpan reopenMaxDelay)
     {
         if (linesPeriod <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(linesPeriod));
         if (clearingHold <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(clearingHold));
@@ -43,6 +47,15 @@ public sealed record PresenceLimits
         if (refusedRunToFault < 1) throw new ArgumentOutOfRangeException(nameof(refusedRunToFault));
         if (goodFramesToRecover < 1) throw new ArgumentOutOfRangeException(nameof(goodFramesToRecover));
 
+        // After someone leaves, the radar may keep reporting them for its no-one duration while its line has
+        // dropped, or the other way round, so only a disagreement longer than that is a fault.
+        if (noOneDuration < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(noOneDuration));
+        if (crossCheckBound <= noOneDuration) throw new ArgumentOutOfRangeException(nameof(crossCheckBound));
+
+        // A serial port may not close at once, so the link is never opened again without a wait.
+        if (reopenFirstDelay <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(reopenFirstDelay));
+        if (reopenMaxDelay < reopenFirstDelay) throw new ArgumentOutOfRangeException(nameof(reopenMaxDelay));
+
         LinesPeriod = linesPeriod;
         StuckHighBound = stuckHighBound;
         ClearingHold = clearingHold;
@@ -52,6 +65,9 @@ public sealed record PresenceLimits
         RefusedRunToFault = refusedRunToFault;
         GoodFramesToRecover = goodFramesToRecover;
         CrossCheckBound = crossCheckBound;
+        NoOneDuration = noOneDuration;
+        ReopenFirstDelay = reopenFirstDelay;
+        ReopenMaxDelay = reopenMaxDelay;
     }
 
     /// <summary>How often the driver reads the sensor's output lines.</summary>
@@ -80,4 +96,13 @@ public sealed record PresenceLimits
 
     /// <summary>How long the radar's line and its frames may say different things before it is a fault.</summary>
     public TimeSpan CrossCheckBound { get; }
+
+    /// <summary>How long the radar keeps reporting someone after they leave, as it is set to.</summary>
+    public TimeSpan NoOneDuration { get; }
+
+    /// <summary>How long the driver waits before it opens the radar's lost serial link again the first time.</summary>
+    public TimeSpan ReopenFirstDelay { get; }
+
+    /// <summary>The longest the driver waits between tries to open the radar's serial link again.</summary>
+    public TimeSpan ReopenMaxDelay { get; }
 }

@@ -30,6 +30,12 @@ public enum PresenceCause
     /// <summary>The radar's line and its frames said different things for longer than the bound.</summary>
     [WireName("radar_cross_check_failed")] RadarCrossCheckFailed,
 
+    /// <summary>
+    /// The radar's serial link was lost and is opened again: no fault of its own, since its frames' age decides that,
+    /// but it starts the run of good frames a recovery counts again.
+    /// </summary>
+    [WireName("radar_link_lost")] RadarLinkLost,
+
     /// <summary>The radar sent enough good frames in a row, agreeing with its line, so its fault cleared.</summary>
     [WireName("radar_recovered")] RadarRecovered
 }
