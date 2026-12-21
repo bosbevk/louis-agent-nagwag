@@ -329,8 +329,9 @@ And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve v
 Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
 one thing that waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader
 gives up. The device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. The
-pretend radar port is read only by the drivers' tests today, since no presence driver joins the reader loop to the
-sensor yet. What comes next is in [the work log](../work-log.md).
+pretend radar port and the pretend lines are read only by tests today: the presence driver in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) joins them to the sensor, and the device service doesn't fit that
+driver yet. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

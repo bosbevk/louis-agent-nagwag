@@ -49,7 +49,11 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
                                # test shows from Camera/Pictures, ten night pictures with
                                # their manifest, and answers the scene's light a test sets;
                                # the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders; and
+                               # sensor and speaker, in their own folders; in Presence/
+                               # the pretend radar port and its link, PretendRadarPort
+                               # and PretendRadarConnection, the radar's frames as bytes,
+                               # PretendRadarFrames, and PretendSensorLine, which fill
+                               # the presence driver's ports; and
                                # Events/PretendEventFlow, the board's word as a test sends it,
                                # with a connection a test can drop or hold down; and
                                # Lights/PretendLightsHardware, which fills the lights'

@@ -1,0 +1,61 @@
+{
+  "kind": "cards",
+  "title": "N7.5 at a glance",
+  "caption": "The real PIR and radar: one presence driver in Nagwag.Devices.Drivers, over small ports for the two output lines and the radar's serial link, held to the same contract tests as its pretend twin, with every call it answers bounded by the device service's deadline.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "search",
+            "title": "PresenceSensorDriver",
+            "look": "highlight",
+            "text": "One IPresenceSensor for the radar and the heat sensor, answering from memory, over ISensorLine and IRadarSerialPort."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "heat",
+            "icon": "shield",
+            "title": "The PIR's stuck line",
+            "text": "A line high past its bound is a fault, it clears after a hold, and three in a day latch it."
+          },
+          {
+            "id": "radar",
+            "icon": "chart",
+            "title": "The radar's health from frames",
+            "text": "Silent, garbled, noise-detecting or at odds with its output line is a fault, never nobody."
+          },
+          {
+            "id": "reader",
+            "icon": "clock",
+            "title": "A reader loop that reopens",
+            "text": "Reads the serial link, and opens a fresh one after a loss, waiting longer each time."
+          },
+          {
+            "id": "adapters",
+            "icon": "chip",
+            "title": "The GPIO and serial adapters",
+            "text": "Made at the first read, never at construction; each pin opened with the chip's pull-up."
+          },
+          {
+            "id": "contract",
+            "icon": "checks",
+            "title": "One contract, twin and driver",
+            "text": "The same presence tests run on the pretend sensor and on this driver, and every call has the service's deadline."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "heat" },
+      { "from": "top", "to": "radar" },
+      { "from": "top", "to": "reader" },
+      { "from": "top", "to": "adapters" },
+      { "from": "top", "to": "contract" }
+    ]
+  }
+}
