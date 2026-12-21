@@ -86,16 +86,19 @@ join this list when Louis picks what the app and the wall display show.
   twin built first; OpenSCAD `.scad` files are CAD source for printed parts, written by the mechanical engineer and
   never run by our software, and every tool that draws the docs stays C#: [record 0001][n0001].
 - Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
-- Our devices run one C# device service, and another maker's device sits behind a C# gateway of ours:
+- Our own camera runs one C# device service, and another maker's device sits behind a C# gateway of ours:
   [record 0003][n0003].
 - A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded;
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
-  whoever asked and whether or not the service runs: [record 0004][n0004].
-- A filter in code runs before the agent judges, and with no model every event that passed wakes the house:
-  [record 0005][n0005].
-- The agent first only looks and gives a verdict code checks, and acts in a second turn; the sensors can wake the
-  house and never keep it asleep: [record 0006][n0006].
-- Every tool call to a device carries a short-lived token from the brain's token server: [record 0007][n0007].
+  whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
+  and a working number may be a setting inside a limit in code, a protection never: [record 0004][n0004].
+- A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
+  passed wakes the house: [record 0005][n0005].
+- The agent first only looks, turning the camera and lighting its own light included, and gives a verdict code checks,
+  "too dark to tell" its own answer, and acts in a second turn; a change that makes the Eye notice less takes Louis's
+  yes; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
+- Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
+  calls: [record 0007][n0007].
 - A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
   [record 0008][n0008].
 - An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again:
@@ -116,7 +119,8 @@ join this list when Louis picks what the app and the wall display show.
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
-  and its health check can see it: [record 0017][n0017].
+  and its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light
+  goes dark on entering Watching, Recovery and Fault: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
