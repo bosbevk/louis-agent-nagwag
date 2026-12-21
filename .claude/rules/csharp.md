@@ -44,9 +44,9 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **Required for existence, optional for configuration.** The constructor takes what a type can't be without; an
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
-  `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. The framework's
-  `LimitsAreGivenTests` holds it there; here it holds the shapes it reads over `src/`, and a review the rest
-  (`tests.md`).
+  `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. State that starts at a
+  limit is kept nullable, none meaning the limit, and read where it is used. The framework's `LimitsAreGivenTests`
+  holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests.md`).
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -164,6 +164,9 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
 - **Layout changes only through the formatter**: Rider's *Reformat Code*, and then
   `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word, since CI checks with it.
+- **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
+  their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it.
+  Check every `///` and `//` line over 120 too, since the reformat can push those out as well.
 - **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
   long line is wrapped by hand.
 - **A rename goes through Rider's rename refactoring**, never search and replace.

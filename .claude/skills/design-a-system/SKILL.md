@@ -19,6 +19,10 @@ Map an agreed goal to the parts responsible for delivering it.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
 4. Match each requirement to a verification case and an observable acceptance condition.
+5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
+   registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
+   read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
+   registered ready-made, which its creator disposes. Check which form the code uses.
 
 ## Checks
 

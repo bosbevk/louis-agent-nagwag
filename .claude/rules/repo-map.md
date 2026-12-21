@@ -49,14 +49,26 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
                                # test shows from Camera/Pictures, ten night pictures with
                                # their manifest, and answers the scene's light a test sets;
                                # the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders; and
+                               # sensor and speaker, in their own folders; in Presence/
+                               # the pretend radar port and its link, PretendRadarPort
+                               # and PretendRadarConnection, the radar's frames as bytes,
+                               # PretendRadarFrames, and PretendSensorLine, which fill
+                               # the presence driver's ports; and
                                # Events/PretendEventFlow, the board's word as a test sends it,
                                # with a connection a test can drop or hold down; and
                                # Lights/PretendLightsHardware, which fills the lights'
                                # driver's port, any call held or failed by a test
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
                                # small port, referencing the contract and Nagwag.Storage
-                               # (N2.2.1.2.3); today InfraredLights/Hardware/, the lights'
+                               # (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
+                               # PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch and
+                               # fault window), Radar/ (its watch, Loop/ with the reader loop and
+                               # reopen backoff, Reports/ with the frame reader and its
+                               # reports), Notes/ (the journal and its notes), and Hardware/,
+                               # the ports ISensorLine, IRadarConnection and IRadarSerialPort
+                               # with PresenceLimits, in Gpio/ the adapter over
+                               # System.Device.Gpio, and in Serial/ SerialRadarPort and its
+                               # connection, over System.IO.Ports; and InfraredLights/Hardware/, the lights'
                                # port ILightsHardware with its LightsLimits, over the
                                # contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
@@ -113,10 +125,17 @@ tests/                         # one test project per project in src/, and Nagwa
                                # answers and the journal_task table, and each replace stage
                                # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
                                # library that holds no tests, which fails a chosen n-th call;
-                               # the drivers' .Tests, the lights' port's values;
+                               # the drivers' .Tests, the lights' port's values and the presence
+                               # drivers, whose Gpio folder's mirror holds the fake of the pins;
+                               # HardwareLibrariesTests, in Rules.Tests, keeps
+                               # System.Device.Gpio and System.IO.Ports in their adapters'
+                               # folders (Presence/Hardware/Gpio and Serial) and their packages in
+                               # the drivers' project alone;
                                # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
-                               # flow and the pictures' manifest, and the service's tools,
+                               # flow and the pictures' manifest, the emulators' tests also
+                               # running the presence contract on the real driver, in three
+                               # scenes, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
                                # controller and its own work, the gate, the start and stop,
                                # and the lights' walls, with two golden files, the tools'
@@ -129,7 +148,9 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
 hardware/                      # a folder for each device, eye/ today: its .scad sources, cut/ and
-                               # drawings/ and pictures/, guides/ (its how-tos), electronics/ (its
+                               # drawings/ and pictures/, guides/ (its how-tos), bench/ (one folder
+                               # for each bench or live run, yyyy-MM-dd-slug, with its index README),
+                               # electronics/ (its
                                # wiring guide, pictures and review); and pictures/ (concepts, the
                                # measured layout); print/ and scripts/, the first housing's files and
                                # the old Python, kept only as a record, written by nobody

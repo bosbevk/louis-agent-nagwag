@@ -17,6 +17,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
@@ -162,7 +163,7 @@ internal sealed class FittedParts
         services.AddSingleton<PresenceEvidence>();
         services.AddSingleton(provider =>
             new SensorTools(_presence, _thermal, provider.GetRequiredService<PresenceEvidence>(),
-                provider.GetRequiredService<PartCalls>()));
+                provider.GetRequiredService<PartCalls>(), provider.GetRequiredService<IOptions<PresenceOptions>>()));
         services.AddOptions<McpServerOptions>()
             .Configure<SensorTools>((server, sensorTools) => AddTools(server, sensorTools.ServerTools));
     }
@@ -188,6 +189,7 @@ internal sealed class FittedParts
     {
         services.AddSingleton(provider =>
             new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
+        services.AddSingleton<OverdueCalls>();
         services.AddSingleton<PartCalls>();
         services.AddSingleton<HealthResource>();
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
@@ -197,12 +199,28 @@ internal sealed class FittedParts
         services.AddSingleton<IValidateOptions<HealthOptions>, HealthOptionsValidator>();
         services.AddOptions<HealthOptions>().BindConfiguration(HealthOptions.Section).ValidateOnStart();
         services.AddHostedService<HealthRefresher>();
+
+        // The presence read's deadline is checked as the service starts whether or not the sensors are fitted, so a
+        // setting the clock can't keep is never found out later.
+        services.AddSingleton<IValidateOptions<PresenceOptions>, PresenceOptionsValidator>();
+        services.AddOptions<PresenceOptions>().BindConfiguration(PresenceOptions.Section).ValidateOnStart();
         services.AddHealthChecks().AddCheck<RegisterHealthCheck>(RegisterHealthCheck.Name);
     }
 
-    /// <summary>Every driver given, each with the parts it answers for, for the device's health.</summary>
-    private IReadOnlyList<HealthRegister.Source> SourcesOf(IServiceProvider services) =>
-        [.. Fittings().Select(fitting => new HealthRegister.Source(fitting.DriverIn(services), fitting.Parts))];
+    /// <summary>
+    /// Every driver given, each with the parts it answers for and its health check held to the check's deadline, for
+    /// the device's health.
+    /// </summary>
+    private IReadOnlyList<HealthRegister.Source> SourcesOf(IServiceProvider services)
+    {
+        var overdue = services.GetRequiredService<OverdueCalls>();
+        var deadline = services.GetRequiredService<IOptions<HealthOptions>>().Value.CheckDeadline;
+        return
+        [
+            .. Fittings().Select(fitting => new HealthRegister.Source(
+                new BoundedHealthCheck(fitting.DriverIn(services), fitting.Parts, overdue, deadline), fitting.Parts))
+        ];
+    }
 
     /// <summary>
     /// Each driver given, with the parts it answers for, said once: the parts fitted and the health's sources are

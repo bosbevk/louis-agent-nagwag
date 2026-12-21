@@ -57,8 +57,11 @@ internal sealed class StartupQualification(
     /// </summary>
     private async Task QualifyAsync(QualifyingDriver driver, CancellationToken cancellationToken)
     {
+        // The attempt runs on a thread of its own, so a driver that blocks the thread it was called on holds neither
+        // the start's deadline nor the next driver's qualification.
         var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var qualifying = calls.RunAsync(driver.Parts, driver.Driver.QualifyAsync, attempt.Token);
+        var qualifying = Task.Run(() => calls.RunAsync(driver.Parts, driver.Driver.QualifyAsync, attempt.Token),
+            CancellationToken.None);
         var deadline = options.Value.Deadline;
         try
         {

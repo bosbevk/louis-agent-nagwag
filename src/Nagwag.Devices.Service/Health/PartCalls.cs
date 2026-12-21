@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Health.Failures;
+using Nagwag.Devices.Service.Health.TimedOut;
 
 namespace Nagwag.Devices.Service.Health;
 
@@ -8,8 +9,33 @@ namespace Nagwag.Devices.Service.Health;
 /// down in the register at once, with the fault's code, and reaches the caller as it is. A fault for a part the call
 /// wasn't for reaches it as a misnamed fault instead, and anything else that goes wrong marks nothing down.
 /// </summary>
-public sealed class PartCalls(HealthRegister register)
+public sealed class PartCalls(HealthRegister register, OverdueCalls overdue)
 {
+    /// <summary>
+    /// Runs a driver's call for these parts within a deadline, and gives back what it answers. A call that misses it,
+    /// or is refused while an earlier one to the same parts still runs past its own, marks the parts down as
+    /// driver_timed_out until a later check answers for them; a fault it gives later still marks its part down.
+    /// </summary>
+    public async Task<TResult> RunAsync<TResult>(
+        IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<TResult>> call, TimeSpan deadline,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // The fault is settled inside the flight, on the driver's own task, so a fault that comes after the caller
+            // left, or after the deadline, still marks its part down.
+            return await overdue.RunAsync(parts, token => RunAsync(parts, call, token), deadline, cancellationToken);
+        }
+        catch (DriverTimedOutException)
+        {
+            // A plain mark-down, not the hold a timed-out qualification keeps: the next check that answers for the
+            // parts clears it.
+            foreach (var part in parts)
+                register.MarkDown(part, PartReason.DriverTimedOut);
+            throw;
+        }
+    }
+
     /// <summary>Runs a driver's call for these parts, and gives back what it answers.</summary>
     public async Task<TResult> RunAsync<TResult>(
         IReadOnlyCollection<DevicePart> parts, Func<CancellationToken, Task<TResult>> call,

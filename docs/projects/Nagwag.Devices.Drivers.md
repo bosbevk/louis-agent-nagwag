@@ -4,9 +4,11 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
+It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and `System.IO.Ports`, .NET's
+library for serial ports, and it is the only project that takes either.
 
 ## Purpose
 
@@ -15,12 +17,27 @@ code that stops them must be the code that runs on the farm, not a copy that onl
 written once, against a small port for its hardware, and the pretend hardware and the real board each fill that port.
 The tests run the very driver that will ship, on Windows and in CI, long before the real board is on the bench.
 
+The presence radar needs its own care of another kind: what it reports comes as bytes on a serial port, and a
+broken frame must never be read as an empty room. So the library also holds the reader of the radar's report frames.
+The heat sensor, the PIR beside the radar, can fail by its line sticking high, which would look like someone there
+for ever, so the library holds a watch over that line too. And a radar that falls quiet, sends garbage or contradicts
+its own output line can't be trusted to say the room is empty, so a second watch judges the radar's health from its
+frames and its line. A serial link can drop, too, so a reader loop reads the radar's port, feeds the frame reader and
+the watch, and opens a fresh link after a loss. The presence sensor's driver joins them: its own loops read both
+lines and the radar's frames all the time, so whoever asks gets an answer from memory at once.
+
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
-`InfraredLightsDriver`, with the history it keeps. The story below walks through the port, then the pretend hardware
-that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it
-qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
-trips for over-current and heat, the exposure record, and its stop. The table after it is the place to look things
-up.
+`InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
+limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
+serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
+`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
+real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
+`SerialRadarPort`, which fills the radar's. The story below walks through the port, then the pretend hardware that
+fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it qualifies
+at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the trips for
+over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat sensor's
+watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real lines on
+the board's pins and the real serial port to the radar. The table after them is the place to look things up.
 
 ## How it works
 
@@ -403,6 +420,340 @@ Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
 
+### 17. The radar's report frames
+
+The presence radar, Hi-Link's LD2410C, tells the board what it sees over its serial port, in a stream of small
+report frames. Each frame is 23 bytes. It opens with the header F4 F3 F2 F1 and two bytes of length, which for the
+basic report always says 13. Then come the 13 bytes of data: a data type, 0x02 for the basic report, a head byte of
+0xAA, the target state, the moving target's distance in cm and its energy, the still target's distance in cm and its
+energy, the distance the radar detects at in cm, a tail byte of 0x55 and a check byte of 0x00. The frame closes with
+F8 F7 F6 F5. Each distance is two bytes, low byte first. That layout is section 2.3 of the maker's serial protocol,
+V1.07.
+
+`RadarFrameReader`, in `Presence/Radar/Reports/`, turns those bytes into reports. Its one job is to make sure a
+report is only ever believed when its frame passes every check, so broken bytes can never be read as "nobody there".
+It doesn't care how the bytes arrive. A frame split over two reads waits for its rest, several frames in one read are
+each reported in order, and the reader keeps nothing beyond the frame or the header it is still waiting on. Each
+report is a `RadarReport`, with its `RadarTargetState` and its distances and energies as the frame gave them.
+
+Every frame that fails a check gives no report and is counted, by its reason, as a `FrameRefusal`. The reader checks
+the data type and the length as soon as their bytes are in, so a frame that claims a length the radar never sends is
+refused at once, and the reader never waits for bytes that won't come. Once the whole frame is in, it checks the
+data's head, its tail, its check byte and the frame's tail, and last that the target state is one the maker defines.
+After a refusal the reader doesn't trust the broken frame to say where it ended. It looks for the next header
+from just past the broken one's first byte, so a good frame whose header fell inside a frame cut short is still
+found. Bytes before any header, such as the end of a frame the reader joined late, are skipped and counted once as
+out of sync, however many reads they run over. The bytes skipped after a refusal belong to that refusal and aren't
+counted again. `RefusedCount` adds up every refusal, and `CountOf` gives the count for one reason.
+
+The target state says what the radar sees: nobody (0x00), someone moving (0x01), someone still (0x02), or both
+(0x03). Three more states, 0x04 to 0x06, belong to the radar's own background-noise detection: measuring, done, and
+failed. A report in one of those is still reported, but its `IsOk` is false, because the radar isn't watching the
+room while it measures it. A state the maker doesn't define, 0x07 and above, is refused as an unknown target state.
+
+The radar has a second kind of report, engineering mode, which adds each distance gate's energy and has a data type
+of 0x01 and a length of 35. Nothing in Nagwag turns engineering mode on, and the reader refuses such a frame as the
+wrong data type, while the basic frames around it still come through.
+
+The reader is pure logic. It opens no port and keeps no clock, so it is tested on byte sequences alone.
+
+### 18. The heat sensor's stuck line
+
+The heat sensor is an HC-SR501 PIR with its jumper on single trigger. Set that way, a working one raises its line for
+its delay when it feels warmth move, then drops it and stays low for a while before it can trigger again, so its line
+can't stay high past its delay. A line that does has stopped telling the truth: a cut wire under the pull-up, or a
+board that has failed, reads high, and high means someone is there.
+
+`HeatSensorWatch`, in `Presence/HeatSensor/`, is told each read of the line, high or low, with the time it was read,
+and each read that failed. It keeps the time it last read the line low. When the line has been high for longer than
+`StuckHighBound` since then, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`. A
+high at exactly the bound is not yet a fault. The first read, and the first after a read that failed, start that time
+again, since the line may have done anything in the gap.
+
+A fault clears on its own, but only once a health check has shown it and the line has then read low without a break
+for `ClearingHold`. A high inside the hold starts it again from the next low. A check that saw the line unreadable
+didn't show the fault, so it doesn't count. That way every fault reaches whoever reads the health, however short it
+was.
+
+Each fault's start is counted in `FaultWindow`, which keeps the faults younger than `FaultWindow`'s span of time in
+`PresenceLimits`, and forgets one exactly that old. When `FaultsToLatch` faults fall inside it, the watch latches at
+that fault's start, and the heat sensor answers unavailable, `protection_lockout`, for good: no low, check or failed read
+clears it. The count lives only in memory, so a restart of the service is what lifts it. A line that can't be read
+answers `no_response`, and so does one never read; a failed read is no fault and adds nothing to the count.
+
+A good read counts only for a while. The watch also keeps the time of its last good read, and once that is
+`HeatLineStaleAge` old, a tick less still being fine, the heat sensor answers `no_response` too, though the last read
+worked. So a read that never comes back, a journal that hangs the loop, or a start given up before its loops ran
+leaves the sensor unheard, never ok for ever, and the next good read brings it back. Only the lockout comes before
+it: a sensor locked out stays locked out however long its line goes unread. Going unread this way is not a failed
+read, so it doesn't start the stuck time or the clearing hold again.
+
+A failed read is still written down, once for each spell. The first read that fails, at the start or after a read that
+worked, gives back `HeatSensorLineUnreadable`, and the failed reads after it in the same spell give back nothing, so
+three failures in a row are one note and a good read then a new failure is a second. A latched sensor still notes its
+line's spells.
+
+Every read gives back what it changed, a `PresenceCause`: `HeatSensorStuckHigh`, `HeatSensorRecovered`, or
+`HeatSensorLockedOut` for the fault that latches, which is given as the lockout alone. Each change is given once,
+however many reads follow it, so the driver can note it to its `IPresenceJournal` as a `PresenceNote` once it has let
+the watch go. The watch also keeps the last level read as its `Reading`, kept through a failed read, and nobody before
+the first. It holds one lock around each of its methods, none of which waits on anything.
+
+Its numbers come from the `PresenceLimits` it is given, checked when they are made: `LinesPeriod`, how often the lines
+are read, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow` and `HeatLineStaleAge`. Each is refused at
+zero, and the stuck bound and the stale age unless each is longer than two periods, so a read late by one period is
+neither stuck nor silence. Its times are the clock's monotonic timestamps, which a change to the wall clock can't move.
+`PresenceLimits.Provisional` reads the lines every 0.5 s, calls a line stuck after 10 s, clears after 30 s, latches on
+the third fault in 24 hours, and counts the sensor as heard for 2 s after its last good read, the same age the radar's
+frames get. Those numbers stand until the bench times the PIR's delay, which was read by eye at 3 to 5 s.
+
+The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
+
+### 19. The radar's health
+
+The LD2410C has two ways of saying someone is there: its report frames on the serial port, which its maker's protocol
+sends about ten times a second, and its output line, high while it sees someone. `RadarWatch`, in `Presence/Radar/`,
+is told each frame that passed the reader's checks, how many frames the reader refused since it was last told, and
+each read of the line, each with the time it happened. From them it answers two questions: is the radar healthy, and
+does it say someone is there.
+
+The radar is unavailable for one of five faults, checked in this order. A frame from its own noise detection, newer
+than its last good frame, is `hardware_fault`: the radar is busy measuring the empty room, so it isn't watching it, and
+the frame passed every check, so it isn't a bad reading. A run of `RefusedRunToFault` refused frames since its last
+good one is `bad_readings`. With not one good frame yet, or none younger than `StaleAge`, the radar is `no_response`,
+unless a frame was refused within that age after it had sent good ones: then it is talking and nothing it says passes,
+which is `bad_readings`. Before its first good frame it is always `no_response`, whatever was refused, since a reader
+joining the stream mid-frame refuses the frame it joined. Next, when its line and its fresh frames have said different
+things, one someone and the other nobody, for longer than `CrossCheckBound`, it is `bad_readings` too. Last, when every
+read of its line has failed for longer than that same bound, the line is lost and the radar is `no_response`. A last
+good frame exactly the stale age old has gone stale, a refusal exactly that old has left the span, and a disagreement
+or a run of failed reads exactly the bound long is still fine.
+
+A fault, once it appears, holds. The watch keeps it, and the radar answers it, until two things are true: a health
+check has shown that fault, and `GoodFramesToRecover` good frames have arrived in a row with no fault showing, each
+agreeing with the line. The two may come in either order. When the count is reached first, the next good frame after
+the check clears it; so a short fault is always seen by one check, however fast the radar recovers. A check shows the
+fault it answers, the one time alone brought before anything else noted it too, and a new fault's reason waits for a
+check of its own: one that showed an earlier fault doesn't count for it. A refused frame, a frame at odds with the
+line, a lost link or a new fault starts the count again, and a new fault takes the old one's place. The radar starts
+as if silent, so it comes up on the same count of good frames it recovers on, but that first silence is never noted as
+a fault, so no check need show it. Its line alone never makes it ok: with no good frame, a line high still answers
+`no_response`. A frame of the noise detection never counts as a good one. It doesn't keep the radar heard, and it never
+reads as nobody, so whoever the last good frame saw still stands while that frame is fresh.
+
+The reader loop below tells the watch when the radar's serial link is lost. The loss is no fault of its own, and it
+changes no health: how old the newest good frame is decides whether the radar has gone silent. So a link that
+drops and sends good frames again within `StaleAge` never stopped the watching, and one that stays down is silent at the
+stale age like any quiet radar, its last frame never read past it. The loss does start the count of good frames again,
+since frames from before and after it are not one unbroken run.
+
+Every frame, refusal, read of the line and lost link gives back what it changed, a `PresenceCause`: `RadarSilent`,
+`RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed` or `RadarLineLost` when the fault it shows
+changes, `RadarRecovered` when the fault clears, `RadarLinkLost` for each loss, and `RadarLineUnreadable` when a spell
+of failed reads of the line begins. Each change is given once, for the driver to note to its `IPresenceJournal` once it
+has let the watch go. A fault that time alone brings, such as a silence, is answered by a health check at once, and
+given back by the next thing the watch is told.
+
+Someone is there when the radar's last good frame, while younger than the stale age, sees someone moving or still, or
+when its line was last read high. The answer is the contract's own `RadarReading`, so the presence sensor's driver
+passes it on unchanged. When the frame sees someone, its distance is the frame's detection distance in metres, a
+measured number even at 0, which `RadarReport` gives as `DetectionMetres`. When only the line says so and no fresh
+frame measured how far, the reading has no distance at all. Nobody there is not detected at 0.
+
+A read of the line that fails is told to the watch with `ObserveOutUnreadable`. One such read is no fault, and changes
+no health of its own. It leaves the line unknown: no disagreement starts while the line stays unread, and the line no
+longer says someone is there, so only a fresh frame can.
+
+That can't go on for ever, since the radar's word is its frames or its line, and with the line gone a "nobody" rests on
+half of it. So a run of failed reads counts from its first, at the start of the service or after a read that worked,
+and once it has lasted longer than `CrossCheckBound` the line is lost: `RadarLineLost`, noted once, and the radar is
+`no_response`. A health check past the bound says so by the time alone, and any good read ends the run.
+
+A failed read doesn't end a disagreement already running, nor stop its clock. Its start stays where it was, and once
+`CrossCheckBound` has passed since then, the radar is `bad_readings`, whether or not the line has read again. A health
+check past the bound says so by the time alone. So a line that fails, now and then or for good, can't hide a
+disagreement and leave the radar ok on its frames' word alone. When the line has also failed for longer than the bound,
+the disagreement is the fault that shows, since only a line that read can start one and so it began first. While the
+frames stay fresh, only a read of the line that agrees with them ends one. Frames that go stale leave nothing fresh to
+disagree with, so the radar answers the reason its silence or its refusals give, and that time counts toward no bound:
+a frame that comes back after it starts any disagreement again, from its own time, even when the line wasn't read in
+between.
+
+That rule has a known limit. Say the line goes high just before the frames see someone, and then can't be read any
+more. The frames now match the line's last level, but no read agrees, so the disagreement runs on and the radar turns
+`bad_readings` at the bound. The cost is small, since a line that stays unread is lost at its own bound anyway: the
+fault comes sooner, by as long as the line disagreed before it failed, and says `bad_readings`, not `no_response`.
+Either way the radar's half is unavailable until the line reads again and its count of good frames has followed. It is
+never taken for nobody there, and the heat sensor still counts. Comparing the frames with a level that old would let
+frames that flip between someone and nobody end and restart a disagreement at every flip.
+
+A fault of the line, at odds or lost, is the exception to the count of good frames: while the line can't be read, no
+frame can show the two agree, so good frames don't count toward clearing it. Once a check has shown it, it clears after
+`GoodFramesToRecover` good frames in a row that agree with a line that reads, never on a good read alone. A failed read
+starts that count again on the read itself, so even a single one that falls between two frames, with the line reading
+again before the next, leaves the fault raised until the whole count of good frames has followed it. The first failed
+read of a spell, at the start or after a read that worked, gives back `RadarLineUnreadable`, once for the spell, as the
+heat sensor's line does.
+
+A frame that sees nobody reads as nobody, not detected at 0, whatever detection distance it carries, since only a frame
+that sees someone gives its distance.
+
+Its numbers come from `PresenceLimits`: `StaleAge` and `CrossCheckBound`, each refused unless it is longer than one
+`LinesPeriod`, and `RefusedRunToFault` and `GoodFramesToRecover`, each refused below one. The limits also hold the
+radar's `NoOneDuration`, how long it keeps reporting someone after they leave, refused below nothing. After a person
+leaves, the line and the frames may disagree for up to that long with nothing wrong, so a `CrossCheckBound` at or under
+it is refused too. `PresenceLimits.Provisional` calls the radar silent after 2 s, about twenty reports missed, garbled
+after 10 refused frames in a row, back after 10 good ones in a row, and at odds with its line after 8 s: the maker's
+default no-one duration of 5 s, which it holds until the radar's own setting is read back, and 3 s more. The same 8 s is
+how long its line may go unread, so the two faults of the line share one number. Those numbers stand until the bench
+measures the radar. Like the heat sensor's, the watch holds one lock around each of its methods, none of which waits on
+anything, and it is pure logic: it opens no port, reads no line and starts no loop, so it is tested on a fake clock
+alone.
+
+### 20. The radar's reader loop
+
+Something has to read the radar's serial port, hand the frame reader its bytes and the watch what they held, and keep
+doing so when the link drops. That is `RadarReaderLoop`, in `Presence/Radar/Loop/`. It reads through a port as small as
+it needs, `IRadarSerialPort`, in `Presence/Hardware/`, whose one call, `OpenAsync`, gives a fresh link each time, an
+`IRadarConnection`. A link has one call too, `ReadAsync`, which fills a buffer with the bytes that have come and says
+how many, none meaning the far end closed it. The loop owns each link it opens: it closes it, by disposing it, and
+never reads a link again once it has failed. The pretend radar port in
+[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fills the port in the tests, and the board's real serial port
+fills it through `SerialRadarPort`, as section 23 tells.
+
+The loop is given one stop token and reads until it is cancelled; no other token reaches it, so nothing but that stop
+ends the reading. It opens a link and reads it into a buffer of 256 bytes, room for several 23-byte frames however
+the port hands them over. Each link gets a fresh `RadarFrameReader`, so half a frame from a lost link is never joined
+to the next one's bytes. After each read the loop gives the watch every report the bytes completed, in order, then the
+frames refused since the last read, all stamped with one time from the clock. The refusals go after the frames, so one
+in the same read breaks the run of good frames a recovery counts. A frame that passed every check proves the link, so
+the next loss waits only the first delay again.
+
+A link is lost when an open throws, a read throws, a read gives none, or the link brings no bytes for
+`LinkSilenceBound`. That last one is for a link that is open but dead: a read on it may wait for ever and never throw.
+Each link has one silence timer, started when it opens and started again by every read that brings bytes. When it runs
+out, the link is closed on a thread of its own, as the stop closes it, which makes the waiting read fail. The loop then
+closes the lost link, tells the watch with `ObserveLinkLost`, which gives back `RadarLinkLost` among its changes, and
+sends each change to the journal, the loss's note carrying the failure behind it: none for a far-end close, and a
+`TimeoutException` for a silence. A journal that throws is ignored, so the reading carries on. Then it waits on the
+clock before it opens a fresh link. The wait is `ReopenBackoff`'s, retry with exponential backoff: `ReopenFirstDelay`
+after a link that carried frames, then twice the last wait after each loss in a row, up to `ReopenMaxDelay`. The limits
+refuse a first delay of nothing, since .NET's own `SerialPort.Close` docs advise waiting after closing a port before
+opening it again because it may not close at once, and a longest delay shorter than the first. They refuse a silence
+bound no longer than `StaleAge` too, so the radar's health already says `no_response` before a silent link is dropped;
+the loss itself still changes no health. `PresenceLimits.Provisional` waits 0.5 s first, inside the stale age, so a
+short drop can heal before the radar is called quiet, and at most 10 s, well inside one health refresh. It drops a link
+silent for 6 s, three stale ages.
+
+The stop cancels the loop's token. A read that honours its token ends at once; and since a read may not, the stop also
+closes the open link, on a thread of its own so a close that hangs never holds the stop up, which makes a waiting read
+fail. Whoever comes first, the stop, the silence or the loop, closes the link, and it is closed once. Whatever ends a
+link once the stop has come, the failure that close gives a read included, is the stop: the loop ends quietly, notes
+nothing and tells the watch nothing. A stop during the wait between tries ends it without another open.
+
+### 21. The presence sensor's driver
+
+`PresenceSensorDriver`, in `Presence/`, is the presence sensor the device service sees, through the contract's
+`IPresenceSensor`. It is made from the heat sensor's line, the radar's line, the radar's serial port, the limits, a
+journal and a clock. Each line comes through a port of one call, `ISensorLine.Read`, in `Presence/Hardware/`, which
+says whether the line is high now and throws when it can't be read, so a line that can't be read is never taken for
+one that is low. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill it in the tests,
+and the board's real pins fill it through `GpioLines`, as section 22 tells. Its radar reaches 5 metres, the farthest
+Hi-Link declares the LD2410C senses.
+
+Its start, `QualifyAsync`, reads both lines once, starts two loops and returns. It never fails for one part: a radar
+whose port won't open, or a line that can't be read, shows in that part's health, and the other part works on. A start
+whose caller has already given up starts nothing and ends as a cancellation, and so does one given up after the lines
+were read; the heat sensor's one good read then ages into `no_response`, as section 18 says, rather than staying ok
+with no loop behind it. A second start does nothing, and nor does a start after a stop.
+
+The first loop is `LinesLoop`, in `Presence/`. Once every `LinesPeriod`, on a periodic timer of the driver's clock, it
+reads the heat sensor's line into its watch, then the radar's line into the radar's, each read stamped with the clock's
+monotonic time. Each read is caught on its own: a heat sensor line that fails leaves the heat sensor unknown, and a
+radar line that fails leaves the radar's line unknown, as section 19 says. Neither ends the loop.
+The timer is made before the start returns, so the first period counts from the start. The second loop is the radar's
+reader loop of section 20. Both run on the driver's own stop token, never a caller's, so a caller that gives up never
+stops the watching. Every change a watch gives back goes to the journal once the watch is let go, and a journal that
+throws is ignored. The note that a line couldn't be read, `HeatSensorLineUnreadable` or `RadarLineUnreadable`, carries
+the failure the read threw as its `Failure`; every other note from the same read carries none.
+
+A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
+when only its line says someone is there, and the heat sensor's last level. A health check, `CheckHealthAsync`,
+answers the radar's health and then the heat sensor's, from their watches, at once. Both honour a token already
+cancelled and do nothing for it, and the next call answers.
+
+The service learns a part's health from a check every refresh, and also from a part's failure thrown by a call, which
+marks the part down at once. So the first read after a part turns from ok to a fault throws that part's failure, a
+`PartFailedException` with its reason, once, to whichever read comes first, however many come at once. Every read after
+answers both halves again, and the service leaves out the faulted half by its health. The driver keeps which parts
+a read or a health check last saw ok. A check counts too, because the service trusts a part a check showed ok even
+when no read has run since, so a part that turns faulty after that check is still thrown at the first read. A check
+that shows a fault forgets nothing, and a part that was faulty from the start is never thrown, since no read or check
+saw it ok. A read looks at each watch's health without that counting as a health check showing the fault, so a
+thrown onset never lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is
+thrown first and the heat sensor's at the next read.
+
+The stop, `StopAsync`, marks the driver stopped, cancels its stop token and waits for both loops, which closes the
+radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
+hangs on its close. A second stop does nothing more. Letting the driver go, `DisposeAsync`, signals the same stop and
+waits for nothing.
+
+### 22. The real lines, on the board's pins
+
+On the board, each sensor's output line reaches one of the Pi's GPIO pins, and `GpioLines`, in
+`Presence/Hardware/Gpio/`, is what reads them. It reaches the pins through `System.Device.Gpio`, .NET's own library
+for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which every line it gives
+shares. `TakeLine(pin)` gives the line on a pin, by its BCM GPIO number, as a `GpioSensorLine`, whose `Read` asks the
+lines for that pin. It refuses a negative pin, and a pin it has already given, since two lines on one pin would each
+read the other's sensor. Giving a line opens nothing.
+
+Nothing is made or opened until a line is first read. The library picks the board's driver as its controller is made,
+and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first read
+makes it. So the lines can be made on a laptop or in CI without a throw. At a pin's first read the pin is opened with
+the chip's own pull-up, `PinMode.InputPullUp`, and no other mode, so a cut wire reads high, which the heat sensor's
+watch and the radar's then find. The pull is set on every open, since the chip's pull can't be read back and a run
+before may have left any.
+
+A read that fails throws, and nothing is ever taken for a value. A controller that can't be made throws and stays
+unmade. An open that throws leaves the pin closed. The library opens a pin and then sets its mode, and a pin that
+can't take the pull-up throws there, so a pin counts as open only once both are done, and a pin without its pull is
+never read. In each case the next read tries again. The library's own exception passes through as it is, and the
+lines' loop, which catches each read on its own, notes it, as section 21 says. A read on a pin that is open asks the
+controller for its level and answers whether it is high. All of it runs under one lock, around work that never waits.
+
+Disposing the lines disposes the controller, which closes every pin it opened and then disposes its own driver. A
+second dispose does nothing, and a read after it is refused with an `ObjectDisposedException` that asks nothing of the
+pins. The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
+lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
+only this project takes the package; `HardwareLibrariesTests`, in `Nagwag.Rules.Tests`, holds both.
+
+### 23. The real serial port, to the radar
+
+On the board, the radar's report frames come in on one of the Pi's serial ports, and `SerialRadarPort`, in
+`Presence/Hardware/Serial/`, is what opens it. It reaches the port through `System.IO.Ports`, .NET's own library for
+serial ports, and its `SerialPort`. It is made from the port's name, the board's UART device, and refuses a blank one
+when it is made rather than at its first open. It holds nothing between opens: each `OpenAsync` makes a new
+`SerialPort` at the radar's own wire, which the maker's serial protocol (LD2410C, V1.07) fixes at 256000 baud, eight
+data bits, no parity, one stop bit and no flow control, opens it, and hands back a `SerialRadarConnection`, the link
+that owns that port. So a port a failure left half-closed is never used again, as the reader loop of section 20
+wants.
+
+An open whose caller has already given up opens nothing and ends as a cancellation. An open that fails lets its port
+go and hands the library's own exception on as it is, which the reader loop notes as a lost link before it tries
+again. The library documents an open refused because access is denied or the port is already open, a setting it
+can't take and a port in a bad state; on Linux the runtime turns any failure to open the device into an
+`UnauthorizedAccessException`, with the system's own error inside it. Linux's runtime also opens the device for this
+process alone, so a second open of the same port fails rather than sharing it. An open can't be stopped once it has
+begun, so a stop that came during it closes the port it gave and ends as a cancellation too.
+
+The link reads through the port's own stream, with the read's own token, and closing it disposes the port, once,
+however often it is asked, since the reader's stop and its own close after a loss may both ask, on two threads. The
+port's dispose flushes and closes its stream, and on Linux that ends the stream's own loop and fails a read still
+waiting, which is how the stop of section 20 ends a read that hangs. On Linux the stream never gives a read of none
+while its buffer has room: a read waits for bytes instead, so on the board a link is lost by a read that fails, never
+by a far end that closed. Only this folder, and its mirror in the tests, names the library in code, and only this
+project takes the package, which `HardwareLibrariesTests` holds as it does for the GPIO library.
+
 ## Structure
 
 | File | What it holds |
@@ -437,6 +788,29 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lights lit while off, lost monitoring, a current not measured and recommissioning's answers, each with the wire name the history saves |
 | `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
 | `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
+| `Presence/Radar/Reports/RadarFrameReader.cs` | The radar's bytes in, its checked reports out: `Read(arrived)`, `RefusedCount` and `CountOf(refusal)` |
+| `Presence/Radar/Reports/ReportFrameLayout.cs` | Where each byte of the basic report frame sits and what it must hold; `FindStartRefusal`, `FindRefusal`, `ReportOf` and `CountHeaderStartAtEnd` |
+| `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
+| `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
+| `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge` and `LinkSilenceBound`; `Provisional`, the values until the bench times the PIR and measures the radar |
+| `Presence/Hardware/IRadarSerialPort.cs` | The radar's serial port: `OpenAsync(token)`, a fresh link the caller owns and disposes |
+| `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
+| `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
+| `Presence/Radar/Loop/ReopenBackoff.cs` | The waits between tries: `TakeDelay()`, doubling from the first to the longest, and `Reset()` |
+| `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync` and `DisposeAsync`; `RadarReachMetres` |
+| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
+| `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
+| `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
+| `Presence/Hardware/Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
+| `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
+| `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
+| `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
+| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
+| `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
+| `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
+| `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
 
 ## Tests
 
@@ -554,16 +928,154 @@ switch after a read's deadline, and that the pass, when its switch answers at la
 dark and the trip saved. The port's contract tests run with the pretend devices' tests, `LightsHardwareContract`: a
 hardware just made is dark and reads back off, on then off reads back off, readings are finite or not measured, the
 limits are stated, the inhibit asserted twice keeps on dark, and the inhibit completes while a read is held and while a
-switch is held, with the LEDs dark once each lets go. Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+switch is held, with the LEDs dark once each lets go.
+
+The radar's frame reader has its tests in `Presence/Radar/Reports/`, on byte sequences built by `ReportFrames` from
+section 2.3 of the maker's protocol, the maker's own two examples among them. `RadarFrameReaderTests` holds that the
+maker's basic example reads as the maker explains it; that a distance is read low byte first, so 600 cm is never 88;
+that a frame cut at any point between two reads, or sent one byte at a time, is one report with nothing refused; that
+several frames in one read are each reported in order; that bytes before a header are skipped and counted once, and
+junk running over several reads with a header split across the last two counts once too; and that each of the seven
+target states is reported, the four that watch the room ok and the three of the noise detection not. `FrameRefusalTests`
+holds that a frame broken in one place, its length, its data's head, tail or check byte, or the frame's tail, is
+refused for that reason alone while the good frame behind it in the same read is reported; that a target state of
+0x07, 0x08 or 0xFF is refused; that the maker's engineering-mode example is refused as the wrong data type, counted
+once; that a huge length is refused at once, without waiting for its bytes; that a frame cut short is refused and the
+frame whose header fell inside it is reported, with nothing counted as out of sync; that a frame not yet whole waits
+and refuses nothing; and that the counts add up over a stream.
+
+The heat sensor's watch has its tests in `Presence/HeatSensor/`, on a fake clock, each asserting the whole list of
+changes the watch gave. `HeatSensorWatchTests` holds that a pulse with its low gap stays ok; that a line high past the
+bound is a fault and one at it is not; that a shown fault clears after the hold and not a tick sooner; that a fault no
+check has shown never clears, nor one a failed read hid from the check; that a high inside the hold starts it again;
+that each change is given once; that the third fault inside the window latches it as the lockout, which lows, checks
+and a failed read don't clear; that faults a whole window apart don't latch; that a line never read or unreadable gives
+no response and adds no fault, and a failed read starts the bound again; that each spell of failed reads is noted once,
+three in a row giving one note and a good read then a new failure another; that a line not read for the stale age gives
+no response, a tick short of it still ok, until a good read, while a sensor locked out stays locked out; that the
+changes carry the heat sensor's own names on the wire; that the reading is the last level read; and that the bound,
+the hold, the count and the window each come from the limits given, two limits giving two behaviours.
+`FaultWindowTests` holds that three faults inside the window fill it, that one exactly a window old no longer counts,
+and that faults further apart than the window never fill it. `PresenceLimitsTests`, in `Presence/Hardware/`, holds
+that a stuck bound or a heat line stale age of two periods or less is refused while one just over is kept, that a link
+silence bound at or under the stale age is refused while one just over is kept, that a stale age or a cross-check
+bound of one period or less is refused while one just over is kept, that a cross-check bound at or under the no-one
+duration is refused while one a tick over is kept, as is a no-one duration of nothing while one below nothing is
+refused, that a first reopen delay of nothing and a longest delay under the first are refused while a longest equal to
+the first is kept, that a period, hold or window of nothing and a count of faults, refused frames or good frames of
+zero are refused, each naming its limit, and that the provisional limits hold together, the cross-check bound over
+the no-one duration and the reopen delays in order among them.
+
+The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the
+watch gave. `RadarWatchTests` holds that a radar with not one good frame gives no response, whatever its line or a
+refusal says; that it comes up on the count of good frames and not one sooner; that with nothing refused it is silent
+once its last good frame is the stale age old and not a tick before, and the next thing it is told notes it; that a
+refusal within the stale age makes that bad readings, and one exactly that old no longer does; that a run of refused
+frames is bad readings and a good frame starts the run again; that a noise detection frame is a hardware fault held
+until the count of good frames; that such a frame never reads as nobody and never keeps the radar heard; that a refused
+frame or one at odds with the line starts the count again; that each change is given once; that a fault holds through
+the count of good
+frames until a check has shown it, and the next good frame after the check clears it; that a new reason waits for a
+check of its own; that a check that shows the radar quiet before anything else noted it has shown that fault; that a
+lost link is noted and starts the count again; that a lost link changes no health, ok while frames come back inside
+the stale age and silent at the stale age, not a tick before, when they don't; that while the link is down the last
+frame's someone stands until the stale age and not a tick past it; that a refused count below none is refused; and that
+the stale age, the refused run, the count to recover and the cross-check bound each come from the limits given, two
+limits giving two behaviours. `RadarWatchLineTests` holds what the line adds to the frames: that the line and the
+frames disagreeing for the bound is fine and a tick longer is bad readings; that someone is there when the frames or
+the line say so, at the frame's distance, even 0, and at no distance when only the line says so; that a line high with
+the frames stale is someone at no distance while the radar stays unavailable; that a cross-check fault holds through a
+line that can't be read, however many good frames come, and clears only after the count of good frames agreeing with
+the line once it reads; that one failed read between two agreeing frames starts that count again, so the fault holds
+until the whole count follows it; that a disagreement whose every later read fails is fine at the bound and bad
+readings a tick past it, noted once, while a good read that agrees ends it; that failed reads alone start none, but
+past the bound lose the line, no response by the time alone and noted once, from the start of the service too, while a
+good read inside the bound ends their run; that a failed read past the bound, straight after one that still disagreed,
+is bad readings at once, noted once; that either line fault raised while the line can't be read, the disagreement
+winning when both bounds have passed, clears only once a check has shown it and the count of good frames has agreed
+with a line that reads, never on the good read alone; that a disagreement whose frames go stale gives no response and
+is over when they come back, the line itself lost once its own bound passes, and that frames back before the line's
+next read start it again from the first of them, the silence still noted; that frames that come to see someone while
+the line can't be read don't end it, bad readings past the bound with someone still there; that each spell of failed
+reads of the line is noted once; and that a frame that sees nobody is nobody at no distance, whatever distance it
+carries. Both run the radar through `RadarFeed`, its frames and line on a fake clock, with the limits they share.
+
+The radar's reader loop has its tests in `Presence/Radar/Loop/`, over the pretend radar port, with frames built by
+`PretendRadarFrames`, on the lights' bench clock, which keeps each one-shot timer it makes so a test can wait for the
+loop's wait to begin before it moves the clock, and a `RecordingPresenceJournal` in `Presence/`. `RadarReaderLoopTests`
+holds that reports reach the watch in the order they came, one split across three reads too; that refused frames reach
+the watch, so a run of them is bad readings; that a failed read is a lost link, noted with its `IOException`, its link
+closed, and a fresh one opened after the first delay and not a tick before, the clock moved one tick short and then the
+last tick while the loop runs on its own thread; that a far-end close is a lost link noted with no failure; that the
+waits after failed opens double to the longest and go back to the first after a link that carried a frame, every loss
+noted; that a link silent for its bound is closed, noted with a `TimeoutException` and opened again, while bytes in
+time start the bound again; that the stop ends a waiting read, closes its link and notes nothing; that the stop ends a
+read that ignores its token by closing the link, the failure that gives noted as nothing; that a stop during the wait
+ends it without another open; and that a journal that throws never ends the reader. `ReopenBackoffTests` holds that the
+waits double from the first to the longest, start from the first again after a reset, and come from the limits given, a
+first equal to the longest included.
+
+The presence sensor's driver has its tests in `Presence/`, over the pretend lines and the pretend radar port, on the
+lights' bench clock. `PresenceSensorDriverTests` holds that before any frame the radar's line alone reads someone at no
+distance while the radar answers no response, never ok, and the heat sensor's line is its own half; that good frames
+bring the radar up with their distance; that the heat sensor's line stuck high is a fault the driver's own loop finds
+and notes; that a part turning faulty is thrown once, at the next read, with its part and reason, and every read after
+answers both halves, the working heat sensor's included; that a part a health check showed ok, with no read since,
+that then turns faulty is thrown once at the first read; that sixteen reads at once after the onset see one throw; that
+a read and a check whose caller has given up end as a cancellation and the loops carry on; that a start with the port
+failing returns, the radar answering no response and the heat sensor ok; that a start already given up reads no line
+and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up during its read each
+leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown once and the
+sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its token
+included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it to
+close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `LinesLoopTests`
+holds that both lines are read at the end of each period and not a tick before; that a heat sensor line that can't be
+read leaves the heat sensor at no response while the radar's line is still read; that a radar line read high against
+frames of nobody faults the radar past the cross-check bound, though every read after the first fails, while one that
+never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed reads is noted
+once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a
+journal that throws never ends the loop.
+
+The real lines have their tests in `Presence/Hardware/Gpio/`, on the library's own `GpioController` over
+`FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each pin closed
+and its own disposal, holds each pin's level, and fails an open or a read when a test asks. `GpioLinesTests` holds
+that nothing is made or opened before the first read, which then opens the pin with the pull-up and no other mode;
+that a pin high reads true and one low reads false; that a pin that can't take the pull-up is refused in the library's
+words, twice, and never read; that an open that throws is thrown as it is, and the next read opens the pin again and
+reads it; that a controller that can't be made is thrown as it is, and the next read makes it; that a read that
+throws is thrown as it is, never a false; that many reads open each pin once, two lines sharing one controller; that
+a pin already given is refused as an argument and a negative one as out of range, while a new pin and pin zero are
+given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
+a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
+
+The real serial port has its tests in `Presence/Hardware/Serial/`. `SerialRadarConnectionTests` reads the link over a
+`MemoryStream` and over `HeldStream`, a stream with nothing coming in whose read waits until a test fails it, its
+token is cancelled or the stream is disposed, and which counts its disposals. It holds that the bytes come in the
+order the stream gives them, however small the buffer; that a stream at its end gives none; that a read the stream
+fails throws that same failure; that a waiting read ends when its token is cancelled; that closing disposes the port
+once, asked twice; and that closing fails a read still waiting. `SerialRadarPortTests` holds that a blank name is
+refused; that an open already given up ends as a cancellation for a port that isn't there, so nothing was opened; and
+that a port that isn't there fails to open with one of the failures the library's open documents. No test opens a
+real port, so the radar's speed on the board's kernel and the UART's name are proved only on the bench.
+
+The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
+in the pretend devices' tests, runs every one of its cases on this driver in three scenes, an unheard radar, an empty
+room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+
+Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
-checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record, is recommissioned with a durable
-commit and stops in order. Every limit
-the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
-measures them. What comes next is in [the work log](../work-log.md).
+checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record,
+is recommissioned with a durable commit and stops in order. Every limit the pretend lights state is provisional until
+part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
+both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The real
+lines, `GpioLines`, and the real serial port, `SerialRadarPort`, are here, but no test has read either on the board,
+and nothing makes them yet; and the device service doesn't make the driver yet,
+so nothing in the device starts it. Their numbers are provisional until the
+bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
+read back from the radar. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

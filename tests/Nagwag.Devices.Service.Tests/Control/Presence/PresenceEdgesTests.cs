@@ -73,6 +73,26 @@ public class PresenceEdgesTests
         Assert.That(said, Is.EqualTo(inZone ? new[] { Sensed, InZone } : new[] { Sensed }));
     }
 
+    /// <summary>
+    /// The radar sensing someone with no distance is someone sensed, but says nothing of the zone: never in it, since
+    /// nobody measured how far, and never out of it, so someone in the zone is never said to have left.
+    /// </summary>
+    [Test]
+    public void TheRadarWithNoDistance_IsSomeoneSensed_AndSaysNothingOfTheZone()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var unmeasured = Readings(First, 1, 20, Radar(null));
+
+        var nextState = new StateTicket(3, OperatingState.Detection, At(21), CancellationToken.None);
+        var inANewState = _edges.Observe(nextState, At(21.5), Radar(null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unmeasured, Is.Empty);
+            Assert.That(inANewState, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
     /// <summary>Warmth alone is someone sensed, but never someone in the zone, since only the radar measures.</summary>
     [Test]
     public void WarmthAlone_IsSomeoneSensed_NeverInTheZone() =>
@@ -269,8 +289,8 @@ public class PresenceEdgesTests
         return said;
     }
 
-    /// <summary>The radar sees someone this far away, and nothing warm, both sensors ok.</summary>
-    private static PresenceReply Radar(double metres) =>
+    /// <summary>The radar sees someone this far away, or at no distance measured, and nothing warm, both ok.</summary>
+    private static PresenceReply Radar(double? metres) =>
         new(new RadarReading(true, metres), new HeatReading(false), [], [], []);
 
     /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>

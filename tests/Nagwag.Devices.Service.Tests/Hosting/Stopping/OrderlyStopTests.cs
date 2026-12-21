@@ -7,6 +7,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
@@ -130,7 +131,7 @@ public sealed class OrderlyStopTests
             new(lights, [DevicePart.InfraredLights])
         ];
         var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        var calls = new PartCalls(register);
+        var calls = new PartCalls(register, new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance));
         var qualification = new StartupQualification([new QualifyingDriver(lights, [DevicePart.InfraredLights])],
             calls, register, Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
             NullLogger<StartupQualification>.Instance);

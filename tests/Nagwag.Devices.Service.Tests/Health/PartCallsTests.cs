@@ -1,15 +1,21 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
+using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Health;
 using Nagwag.Devices.Service.Messages.Health.Holes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
+using Nagwag.Devices.Service.Tests.Health.TimedOut;
+using Nagwag.Devices.Service.Tests.Hosting.Qualification;
 
 namespace Nagwag.Devices.Service.Tests.Health;
 
@@ -27,10 +33,20 @@ public class PartCallsTests
     /// <summary>A driver's words that would name a path and forge a line of the log.</summary>
     private const string Leaky = "lost /dev/video0 on camera-07\r\nfail: forged line\e[2J";
 
+    /// <summary>The deadline a test's read is given.</summary>
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long a test waits, in real time, for what happens off its own thread.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private PretendCamera _camera = null!;
     private HealthRegister _register = null!;
     private RecordingLogger<HealthRegister> _log = null!;
+    private FakeTimeProvider _clock = null!;
+    private RecordingLogger<OverdueCalls> _overdueLog = null!;
+    private OverdueCalls _overdue = null!;
     private PartCalls _calls = null!;
+    private DriverHold _hold = null!;
 
     /// <summary>
     /// A register for a complete camera, every part unchecked, its log kept, since the register logs what it marks
@@ -51,7 +67,127 @@ public class PartCallsTests
         ];
         _log = new RecordingLogger<HealthRegister>();
         _register = new HealthRegister(DeviceProfile.Camera, complete, _log);
-        _calls = new PartCalls(_register);
+        _clock = new FakeTimeProvider();
+        _overdueLog = new RecordingLogger<OverdueCalls>();
+        _overdue = new OverdueCalls(_clock, _overdueLog);
+        _calls = new PartCalls(_register, _overdue);
+        _hold = new DriverHold();
+    }
+
+    /// <summary>Lets go of any read a test left held.</summary>
+    [TearDown]
+    public void TearDown() => _hold.LetGo();
+
+    /// <summary>
+    /// A presence read that runs past its deadline marks the radar and the heat sensor down as timed out.
+    /// </summary>
+    [Test]
+    public async Task AnOverdueRead_MarksBothSensorsDown_AsTimedOut()
+    {
+        var thrown = await OverdueReadAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(_register.Parts.Single(health => health.Part == DevicePart.Radar),
+                Is.EqualTo(new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.DriverTimedOut)));
+            Assert.That(_register.Parts.Single(health => health.Part == DevicePart.HeatSensor),
+                Is.EqualTo(new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable,
+                    PartReason.DriverTimedOut)));
+        });
+    }
+
+    /// <summary>
+    /// Timed out is no hold: once the overdue read has ended, a health check that answers ok makes both sensors ok
+    /// again.
+    /// </summary>
+    [Test]
+    public async Task OnceTheReadEnds_ACheckAnsweringOk_MakesThemOkAgain()
+    {
+        await OverdueReadAsync();
+        var downBefore = ReasonOf(DevicePart.Radar);
+
+        _hold.LetGo();
+        await UntilAsync(() => _overdueLog.Lines.Count == 2, "The overdue read's end");
+        await _register.RefreshAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(downBefore, Is.EqualTo(PartReason.DriverTimedOut));
+            Assert.That(ReasonOf(DevicePart.Radar), Is.Null);
+            Assert.That(ReasonOf(DevicePart.HeatSensor), Is.Null);
+        });
+    }
+
+    /// <summary>A read refused while an earlier one is still overdue marks both sensors down too.</summary>
+    [Test]
+    public async Task ARefusedRead_MarksThemDownToo()
+    {
+        await OverdueReadAsync();
+        await _register.RefreshAsync(CancellationToken.None);
+        var okBetween = ReasonOf(DevicePart.Radar) is null;
+
+        var refused = await FailureOfAsync(_calls.RunAsync(IPresenceSensor.Parts, _ => Task.FromResult(1),
+            Deadline, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(okBetween, Is.True);
+            Assert.That(refused, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(ReasonOf(DevicePart.Radar), Is.EqualTo(PartReason.DriverTimedOut));
+            Assert.That(ReasonOf(DevicePart.HeatSensor), Is.EqualTo(PartReason.DriverTimedOut));
+        });
+    }
+
+    /// <summary>
+    /// A fault the driver gives after its caller left still marks its part down: it is never lost because nobody
+    /// waits for the answer, and the other sensor is left as it was.
+    /// </summary>
+    [Test]
+    public async Task AFaultAfterTheCallerLeft_StillMarksItsPartDown()
+    {
+        _hold.Hold();
+        using var leaving = new CancellationTokenSource();
+        var reading = _calls.RunAsync(IPresenceSensor.Parts, async _ =>
+        {
+            await _hold.PassAsync();
+            return 1;
+        }, Deadline, leaving.Token);
+        await UntilAsync(() => _hold.Reached == 1, "The read reaching the driver");
+        await leaving.CancelAsync();
+        var left = await FailureOfAsync(reading);
+
+        _hold.LetGo(new PartFailedException(DevicePart.Radar, PartReason.NoResponse));
+        await UntilAsync(() => ReasonOf(DevicePart.Radar) == PartReason.NoResponse, "The radar's mark-down");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(ConditionOf(DevicePart.Radar), Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(ReasonOf(DevicePart.HeatSensor), Is.EqualTo(PartReason.NotCheckedYet));
+        });
+    }
+
+    /// <summary>
+    /// A call without a deadline never meets the fence: the lights' inhibit runs while the lights' health check is
+    /// overdue.
+    /// </summary>
+    [Test]
+    public async Task ACallWithoutADeadline_RunsTheInhibit_WhileTheLightsHaveAnOverdueCheck()
+    {
+        var lights = new HeldLights(held: false) { CheckHangs = true };
+        var bounded = new BoundedHealthCheck(lights, [DevicePart.InfraredLights], _overdue, Deadline);
+        var check = bounded.CheckHealthAsync(CancellationToken.None);
+        _clock.Advance(Deadline);
+        var checkFailure = await FailureOfAsync(check);
+
+        await new LightsInhibit(lights, _calls).AssertAsync().WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(checkFailure, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(lights.Asked, Does.Contain("inhibit"));
+        });
     }
 
     /// <summary>A call that works gives back what the driver answered, and leaves the part as it was.</summary>
@@ -225,4 +361,43 @@ public class PartCallsTests
 
     /// <summary>Why the register holds a part as it does.</summary>
     private PartReason? ReasonOf(DevicePart part) => _register.Parts.Single(health => health.Part == part).Reason;
+
+    /// <summary>A presence read the hold keeps, run past its deadline, and what its caller was given.</summary>
+    private async Task<Exception?> OverdueReadAsync()
+    {
+        _hold.Hold();
+        var reading = _calls.RunAsync(IPresenceSensor.Parts, async _ =>
+        {
+            await _hold.PassAsync();
+            return 1;
+        }, Deadline, CancellationToken.None);
+        _clock.Advance(Deadline);
+        return await FailureOfAsync(reading);
+    }
+
+    /// <summary>What the call failed with, waited for in real time, or nothing when it answered.</summary>
+    private static async Task<Exception?> FailureOfAsync(Task call)
+    {
+        try
+        {
+            await call.WaitAsync(Patience);
+            return null;
+        }
+        catch (Exception failure)
+        {
+            return failure;
+        }
+    }
+
+    /// <summary>Waits, in real time, until this holds.</summary>
+    private static async Task UntilAsync(Func<bool> holds, string what)
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        while (!holds())
+        {
+            if (patience.IsCancellationRequested)
+                Assert.Fail($"{what} never came.");
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+    }
 }

@@ -5,7 +5,8 @@ using Nagwag.Devices.Emulators.Presence;
 namespace Nagwag.Devices.Emulators.Tests.Presence;
 
 /// <summary>
-/// The pretend presence sensor senses nothing until a test says what it senses, then answers just that.
+/// The pretend presence sensor senses nothing until a test says what it senses, then answers just that, and answers
+/// each part's health as a test set it. What every presence sensor keeps is in the shared contract's tests.
 /// </summary>
 public class PretendPresenceSensorTests
 {
@@ -31,11 +32,6 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(someone));
     }
 
-    /// <summary>Its radar reaches 5 metres, the LD2410C manual's maximum.</summary>
-    [Test]
-    public void ItsRadar_ReachesFiveMetres() =>
-        Assert.That(new PretendPresenceSensor().RadarReachMetres, Is.EqualTo(5.0));
-
     /// <summary>A reading further than the radar's reach is still kept as data, never refused.</summary>
     [Test]
     public async Task AReadingPastTheReach_IsStillRead()
@@ -49,11 +45,38 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(far));
     }
 
-    /// <summary>A read whose caller has already given up answers nothing.</summary>
+    /// <summary>
+    /// A radar that sees no one can't give a distance, so a reading that says both is refused, naming the reading as
+    /// what's wrong.
+    /// </summary>
     [Test]
-    public void AReadAlreadyCancelled_Throws() =>
-        Assert.That(async () => await new PretendPresenceSensor().ReadAsync(new CancellationToken(canceled: true)),
-            Throws.InstanceOf<OperationCanceledException>());
+    public void ARadarThatSeesNoOneButGivesADistance_IsRefused()
+    {
+        var impossible = new PresenceReading(new RadarReading(false, 3.0), new HeatReading(false));
+
+        var refusal = Assert.Throws<ArgumentException>(() => new PretendPresenceSensor().Sense(impossible));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("reading"));
+    }
+
+    /// <summary>
+    /// The readings a radar can give are all taken: someone at a distance, at 0 or at no distance measured, and no
+    /// one at 0.
+    /// </summary>
+    [TestCase(true, 3.0)]
+    [TestCase(true, 0.0)]
+    [TestCase(true, null)]
+    [TestCase(false, 0.0)]
+    public async Task AReadingTheRadarCanGive_IsTaken(bool detected, double? metres)
+    {
+        var sensor = new PretendPresenceSensor();
+        var possible = new PresenceReading(new RadarReading(detected, metres), new HeatReading(false));
+
+        sensor.Sense(possible);
+        var reading = await sensor.ReadAsync(CancellationToken.None);
+
+        Assert.That(reading, Is.EqualTo(possible));
+    }
 
     /// <summary>A new sensor answers for the radar and the heat sensor apart, both ok.</summary>
     [Test]

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 
 namespace Nagwag.Devices.Service.Tests.Health.Fakes;
 
@@ -11,5 +12,6 @@ internal static class LonePartCalls
 {
     /// <summary>A new way to the drivers, over a register of a camera with no parts fitted.</summary>
     public static PartCalls Create() =>
-        new(new HealthRegister(DeviceProfile.Camera, [], NullLogger<HealthRegister>.Instance));
+        new(new HealthRegister(DeviceProfile.Camera, [], NullLogger<HealthRegister>.Instance),
+            new OverdueCalls(TimeProvider.System, NullLogger<OverdueCalls>.Instance));
 }

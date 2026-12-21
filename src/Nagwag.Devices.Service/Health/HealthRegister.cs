@@ -80,16 +80,14 @@ public sealed class HealthRegister
     /// Asks every driver how its parts are doing, keeps what each answers when it answers for exactly its own parts,
     /// and answers the readiness that leaves, with its revision. A driver that can't be asked, or answers wrong,
     /// leaves its parts as they were, shown as unseen, and the others are still asked. A driver whose parts are held
-    /// as timed out is never asked again.
+    /// as timed out is never asked again. The drivers are asked side by side, so one slow check holds up no other.
     /// </summary>
     public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
-        for (var driver = 0; driver < _sources.Count; driver++)
-        {
-            var parts = _sources[driver].Parts;
-            if (!Locked(() => _known.HoldsAny(parts)))
-                await CheckAsync(driver, cancellationToken);
-        }
+        var asked = Enumerable.Range(0, _sources.Count)
+            .Where(driver => !Locked(() => _known.HoldsAny(_sources[driver].Parts)))
+            .ToList();
+        await Task.WhenAll(asked.Select(driver => CheckAsync(driver, cancellationToken)));
 
         return Locked(() => new ReadinessReport(_known.Readiness, _revision));
     }

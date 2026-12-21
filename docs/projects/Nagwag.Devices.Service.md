@@ -144,16 +144,17 @@ what the controller does once the signal opens.
 
 Between the check and the signal, the service has its drivers prove themselves. A driver that must qualify before its
 part is used, today only the infrared lights', is an `IQualifies`, and `StartupQualification`, in
-`Hosting/Qualification/`, runs every such driver side by side, so one never waits for another. Each goes through
-`PartCalls`, so a fault it reports marks its part down at once, as every call's does, and the start goes on without
-that part. Each has a deadline, `Qualification:Deadline`, 10 seconds unless set, which `QualificationOptionsValidator`
-checks with `WaitLimits` as the service starts. The wait is on the device's clock, and the start stops waiting at the
-deadline whether or not the driver honours its token, since .NET's deadlines only cancel. A driver that misses it has
-its token cancelled, so a late success counts for nothing, and its parts held as `driver_timed_out` by the register
-until the program stops, as part 12 tells. Its attempt isn't left to run unseen: `StartupQualification` keeps it, logs
-it once as it is abandoned and once as it ends, finished too late or failed, and lets it go. A stop of the program,
-or the caller's cancellation, ends the wait. Only once every driver has qualified, failed or been held does the signal
-open, so the camera's work never starts before the lights know whether they may be used.
+`Hosting/Qualification/`, runs every such driver side by side, each on a thread of its own, so one never waits for
+another, not even for one that blocks the thread that called it. Each goes through `PartCalls`, so a fault it reports
+marks its part down at once, as every call's does, and the start goes on without that part. Each has a deadline,
+`Qualification:Deadline`, 10 seconds unless set, which `QualificationOptionsValidator` checks with `WaitLimits` as
+the service starts. The wait is on the device's clock, and the start stops waiting at the deadline whether or not the
+driver honours its token, since .NET's deadlines only cancel. A driver that misses it has its token cancelled, so a
+late success counts for nothing, and its parts held as `driver_timed_out` by the register until the program stops, as
+part 12 tells. Its attempt isn't left to run unseen: `StartupQualification` keeps it, logs it once as it is abandoned
+and once as it ends, finished too late or failed, and lets it go. A stop of the program, or the caller's cancellation,
+ends the wait. Only once every driver has qualified, failed or been held does the signal open, so the camera's work
+never starts before the lights know whether they may be used.
 
 The lights come in through `WithInfraredLights`, which takes a factory rather than a driver. The container calls it
 once the service's own parts exist, with a `LightsInputs`: the service's `ProtectionLog` for the driver's notes, the
@@ -485,7 +486,9 @@ answers anyway, after the state or the call ended, is never answered: its readin
 left, so the call ends cancelled instead. The answer is the
 contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with five parts,
 `radar`, `heat`, `leftOut`, `unseen` and `changedDuringRead`. The radar says whether it saw something move and how
-far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded into one
+far away, in metres, and the heat sensor whether it felt a body's warmth. A radar that senses something with its
+`metres` null can't say how far, and the tool's own words tell the model that distance is unknown, neither near nor
+far, and never 0. They stay two parts, never folded into one
 verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying no,
 and never an error.
 
@@ -596,8 +599,13 @@ it, so the two can't drift apart. The register refuses sources that don't fit, w
 `SourcesDontMatch`: a source with no driver, a part with two drivers, a driver with no part, or a part the profile
 doesn't watch. The parts the sources name are the parts fitted.
 
-`RefreshAsync` asks each driver in turn, and the frame store answers its own part ok for as long as the service runs.
-A driver's answer counts only when it holds exactly one health for each of the driver's own parts. The source itself
+`RefreshAsync` asks every driver side by side and waits for them all, so a slow check holds up no other driver's, and
+the frame store answers its own part ok for as long as the service runs. Each driver's check is held to a deadline
+of the service's own, `Health:CheckDeadline`, 5 seconds by default: the builder wraps every driver in a
+`BoundedHealthCheck` as it hands the register its sources, so the register itself knows nothing of deadlines. A
+check that runs past it fails like any other check that throws, so a driver that hangs ends its refresh at the
+deadline, with its parts as they stood and unseen, while every other driver is answered in that same refresh. A
+driver's answer counts only when it holds exactly one health for each of the driver's own parts. The source itself
 judges that, by `Source.AnswersWhole`, since it is the source that knows which parts are its driver's. An answer
 that names a part of another driver's, names one of its own twice, or leaves one out is set aside whole, its own
 parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
@@ -612,7 +620,7 @@ the condition and the reason it gave. A fault a driver throws holds to the same 
 with a register's reason, or a part that isn't one, before it is ever thrown. Each driver is asked on its
 own. One whose check throws, or answers wrong, leaves its parts as they last stood, since an error that names no
 part says nothing of the hardware. Its parts are shown as unseen, in the reply's
-`Monitoring` list as `health_check_failed`, and the next driver is still asked. Because the register knows each
+`Monitoring` list as `health_check_failed`, and the other drivers are still answered. Because the register knows each
 driver's parts, even a driver that fails its very first check, before it ever answered, still names them. When it
 answers again, only its own parts are seen again, so another driver still failing stays shown. A
 `PartFailedException` from a check is the driver's answer for that part alone: the part is marked down with its code,
@@ -688,6 +696,30 @@ a pan, the camera module for a picture, the radar and the heat sensor for presen
 speaker for their own. So a picture whose module fails marks the module down at once, and the call after it is
 refused at the gate, as part 18 tells; a caller's cancellation marks nothing down.
 
+A call can also be given a deadline of the service's own, and every read of the radar and the heat sensor is: the
+presence tool's and the sampler's alike run within `Presence:ReadDeadline`, 1 second by default. `OverdueCalls`, in
+`Health/TimedOut/`, keeps it, on the device's clock. It runs the driver's call on a thread of its own, so a driver
+that blocks the thread it was called on holds no caller, and hands the driver a token that is cancelled at the
+deadline or when the caller leaves. The caller is let go at the deadline whatever the driver does, even one deaf to
+its token, with a `DriverTimedOutException`, a `TimeoutException` that names the call's parts, and a timeout the
+driver throws of its own within the deadline comes back as itself. A caller that cancels is let go at once. A call
+still running past its deadline fences its parts: any other call with a deadline for one of them is refused at once,
+with the same exception, without reaching the driver, while calls for other parts run as usual. The call is left to
+end on its own; it is logged once as a warning when it misses its deadline and once when it finally ends, as
+information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`, and a refusal
+logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason, though the
+caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so
+the lights' inhibit at the stop still runs while a check of the lights is overdue.
+
+When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
+`driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
+a qualification keeps: the next check that answers for those parts brings them back. The health checks share the
+fence, since they run through the same `OverdueCalls`: while a presence read is overdue, a check of the radar and the
+heat sensor is refused and leaves them unseen, and while their check is overdue, a read is refused and marks them
+down. So a hung presence sensor reads as down, never as nobody there, and with both its parts down the camera goes
+to Fault, as the profile says of a capability with no part left. The thermal sensor, the camera and every other
+part are reached as before, since none of their calls waits on the presence sensor.
+
 Boot's check is the first refresh, and `HealthRefresher` keeps the register fresh after it. It's a background service
 of every device that waits for the start signal, so no driver is asked before the service has checked where it
 listens. Then it makes a `PeriodicTimer` on the device's clock and calls `RefreshAsync` once each
@@ -695,9 +727,10 @@ listens. Then it makes a `PeriodicTimer` on the device's clock and calls `Refres
 opens. The loop awaits each refresh before it waits for the next tick, so two refreshes never overlap, and the timer
 keeps at most one tick waiting, so a slow refresh is never followed by a burst of them. A stop ends the wait and the
 timer with no failure.
-`HealthOptionsValidator` checks the period as the service starts, before the signal opens: it must be a wait the
-device's clock can make, by `WaitLimits`, or the service doesn't start, and the refusal names the setting, its value
-and the range.
+`HealthOptionsValidator` checks the period and the check's deadline as the service starts, before the signal opens:
+each must be a wait the device's clock can make, by `WaitLimits`, or the service doesn't start, and the refusal names
+the setting, its value and the range. `PresenceOptionsValidator` checks the presence read's deadline the same way,
+whether or not the sensors are fitted.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
 failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
@@ -713,8 +746,11 @@ driver's checks coming back leaves another's still unseen, and no single flag st
 health stays exactly as it was, and so do the readiness and its revision. The presence sampler is the one that marks
 it today, as part 16 tells.
 
-A driver that missed its deadline is held apart. `HoldTimedOut` marks its parts unavailable, with the reason
-`driver_timed_out`, which only the register gives, and keeps them so until the program stops. Nothing lifts the hold:
+A driver that missed its qualification's deadline at the start is held apart. So `driver_timed_out` means one of two
+things: held until the program stops when the start's qualification missed its deadline, or marked down until a
+later check answers when a call missed its deadline while the service ran, as told above. `HoldTimedOut` marks a
+held driver's parts unavailable, with the reason `driver_timed_out`, which only the register gives, and keeps them so
+until the program stops. Nothing lifts the hold:
 a later answer of ok, even from a check begun before the hold, is set aside, and a later fault doesn't replace its
 reason. The register stops asking that driver at all, so a driver that hangs can't hold a refresh, nor the camera in
 Boot. A held part counts as answered, so an optional part, such as the infrared lights, leaves the camera ready
@@ -997,8 +1033,11 @@ failed read that says nothing.
 
 Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
 radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
-asked again at the next sample. It reads the camera's ticket before the sensors, so what a reading says is stamped
-with the state it was taken in.
+asked again at the next sample. Each read is held to `Presence:ReadDeadline`, as part 12 tells, so a read that hangs
+lets the sampler go at the deadline with nothing read, both sensors marked down as `driver_timed_out`, and no failed
+sample counted, since the parts' own health speaks for them; the samples after it are refused without reaching the
+sensors until the hung read ends, and the controller's stop never waits for it. It reads the camera's ticket before
+the sensors, so what a reading says is stamped with the state it was taken in.
 
 A reading can also fail with an error that names no part: a driver's lost link, its own bug, or a cancellation of its
 own while the service runs on. That sample is thrown away. It says nobody is there no more than it says someone is:
@@ -1025,7 +1064,10 @@ counts detects them. Nobody is there only when the radar counts and says so, wit
 it counts too. The heat sensor is a PIR, which feels a change as warmth moves across it, so someone standing still
 feels like nobody: on its own, its movement still says someone is there, but its quiet is unknown. Someone is in the
 zone when the radar sees them within `InteractionDistanceMetres`, 3 metres by default, since the radar alone knows
-how far someone is, and with the radar left out nothing is said of the zone at all. With no half that counts, or
+how far someone is, and with the radar left out nothing is said of the zone at all. A radar that senses someone with
+no distance, because only its output line says so and no frame measured how far, is someone sensed, but it says
+nothing of the zone either: never in it, since nobody measured, and never out of it, since a zone nobody can measure
+is not an empty one. With no half that counts, or
 only the heat sensor feeling nobody, nothing is said, neither someone nor nobody: unknown is not absence.
 
 So with the radar out, a visit the camera is in can't end by presence. Detection still moves on through the board's
@@ -1038,9 +1080,10 @@ Sensed and in the zone are said at the first reading that shows them. Gone and l
 last sighting, the moment the state began, the last reading where nothing counted, and the last reading that came
 more than two sample periods after the one before it. So one reading out of range never ends a visit, a slow first
 sample never cuts a state's window short, and a stretch with no evidence never counts as time nobody was there. That
-last holds for a read that hangs too: if one read takes fifteen seconds and then says nobody, those fifteen seconds
-read nothing, so the window starts again at that reading, and gone and left need a whole window of readings on time
-after it. A sighting counts at once, however late its reading came. Each change is said at most once in a state,
+last holds for a read that hangs too. With the read's deadline at its default of a second, a read that hangs is let
+go of with nothing read, as part 12 tells; but with `Presence:ReadDeadline` set longer, if one read takes fifteen
+seconds and then says nobody, those fifteen seconds read nothing, so the window starts again at that reading, and
+gone and left need a whole window of readings on time after it. A sighting counts at once, however late its reading came. Each change is said at most once in a state,
 and a new state hears it all again, since it may have missed what was said before it began. That's edge detection
 with a debounce. Gone tells the table whether the driving event was accepted, which the ledger knows, so Detection
 with nobody left goes to Recovery, by row 6, only while the board hasn't accepted its event.
@@ -1373,8 +1416,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls`, and frees the camera and reports a failure once when the read really ends |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
-| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
@@ -1407,9 +1450,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
+| `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, presence within `Presence:ReadDeadline`, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
+| `Presence/PresenceOptions.cs`, `Presence/PresenceOptionsValidator.cs` | The `Presence:ReadDeadline` setting, 1 second by default, the deadline of every read of the radar and the heat sensor, and its check as the service starts, a wait within `WaitLimits` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
@@ -1421,18 +1465,20 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking each driver on its own, a check that throws, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
-| `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
+| `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
+| `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, a driver's own timeout or fault within it given back as itself, a call still running past its deadline fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
+| `Health/TimedOut/BoundedHealthCheck.cs` | A driver's health check held to `Health:CheckDeadline` through `OverdueCalls`, wrapped around each driver only as the builder hands the register its sources, so a driver's qualification is untouched |
 | `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
 | `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
-| `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, from the `Health` settings, 30 seconds by default |
-| `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period as the service starts: a wait within `WaitLimits` |
+| `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, 30 seconds by default, and how long one driver's check may take, 5 seconds by default, from the `Health` settings |
+| `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period and the check's deadline as the service starts: each a wait within `WaitLimits`, each refused on its own |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
-| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException` |
-| `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`, and `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline, runs it through `OverdueCalls`, a call that misses it or is refused marking each of its parts down as `driver_timed_out` until a later check answers |
+| `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
 | `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
@@ -1448,8 +1494,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Lights/` | `LightsMessage`, one line for each `ProtectionCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles`; `Switched`, one line for each switch that succeeded, naming the output and who asked, in `Holes/SwitchedHoles`; and the words of the two defects the lights' tool throws for the gate to log: `NoAdmittedAction`, naming the output, in `Holes/NoAdmittedActionHoles`, and `NotTheAdmittedAction`, naming the output and the action, in `Holes/NotTheAdmittedActionHoles`; `ControllerOnAsASwitch`, the turn's refusal of the controller's on asked as a switch; the tool's own answer's holes are `Holes/IlluminationSetHoles` |
 | `Messages/HealthCheck/HealthCheckMessage.cs` | What the log says of asking a driver how its parts are doing: a check that fails, one that answers for the wrong parts, one that answers again, one that answers only with one part's fault, one that reports a fault for a part not its own, and one that says a part isn't fitted or isn't monitored |
 | `Messages/HealthCheck/Holes/` | `HealthCheckFailedHoles`, `HealthCheckAnsweredWrongHoles`, `HealthCheckAnswersHoles`, `HealthCheckAnsweredOnlyFaultHoles`, `HealthCheckNamedAnotherPartHoles` and `HealthCheckAnsweredSetupHoles`, the six lines' holes |
-| `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period the device's clock can't make, with the range allowed |
-| `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles`, the period and the range |
+| `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period or a check's deadline the device's clock can't make, with the range allowed |
+| `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles` and `CheckDeadlineOutsideLimitsHoles`, each the wait and the range |
+| `Messages/PresenceSettings/` | `PresenceSettingsMessage`: a presence read's deadline the clock can't make, with the range allowed; its holes in `Holes/` |
+| `Messages/TimedOut/` | `TimedOutMessage`: a call that missed its deadline, a call refused while an earlier one is overdue, and an overdue call that finished or failed; its four holes in `Holes/` |
 | `Messages/Gate/GateToolMessage.cs` | What a caller hears when the gate doesn't let a call in: not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
 | `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
@@ -1496,12 +1544,22 @@ can make. A bare number is read as days, so `"30"` is thirty days, not thirty se
 | `Controller:SweepDwell` | `00:00:02` | How long the sweep rests at each step |
 | `Controller:RecoveryObserveTime` | `00:00:03` | How long Recovery holds its view, shorter than its clear period |
 
-The `Health` section holds one number, `RefreshPeriod`, how long the device waits between one check of every part
-and the next, 30 seconds, read as `IOptions<HealthOptions>`. It is written and checked like the controller's waits.
+The `Health` section holds two numbers, read as `IOptions<HealthOptions>`: `RefreshPeriod`, how long the device waits
+between one check of every part and the next, 30 seconds, and `CheckDeadline`, how long one driver's check may take
+before the refresh walks away from it, 5 seconds. Both are written and checked like the controller's waits.
 
 | Setting | Default | What it is |
 |---|---|---|
 | `Health:RefreshPeriod` | `00:00:30` | How often every part is checked again once the service has started, from 1 millisecond to about 49.7 days |
+| `Health:CheckDeadline` | `00:00:05` | How long one driver's health check may take before it fails and leaves its parts unseen, from 1 millisecond to about 49.7 days |
+
+The `Presence` section holds one number, `ReadDeadline`, how long one read of the radar and the heat sensor may take
+before its caller is let go and both sensors are marked down as `driver_timed_out`, 1 second, read as
+`IOptions<PresenceOptions>` and checked the same way.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Presence:ReadDeadline` | `00:00:01` | How long one presence read, the tool's or the sampler's, may take, from 1 millisecond to about 49.7 days |
 
 The `Qualification` section holds one number too, `Deadline`, how long the start waits for each driver to prove
 itself before it walks away and holds the driver's parts as timed out, 10 seconds, read as
@@ -1709,14 +1767,42 @@ marks nothing and logs nothing, through `RecordingLogger` as the register's own 
 marks down. A fault for another part marks nothing, logs nothing, and reaches the caller as a
 `MisnamedPartFaultException` holding the same fault, its message the line that names both. Asked straight, the register
 answers `OwnedByCall` for the call's part twice over, the second time with the part already down, and `NotInCall` for
-another part, its parts as they were. In `OngoingWorkTests`, a head whose turns throw a fault for the radar fails the
+another part, its parts as they were. With a deadline, `PartCallsTests` holds that a presence read past it marks the
+radar and the heat sensor down as `driver_timed_out`, that a read refused while it runs marks them down too, that once
+it ends a check answering ok brings them back, that a fault the driver gives after its caller left still marks its part
+down, and that a call without a deadline, the lights' inhibit, still runs while a check of the lights is overdue.
+
+The deadlines have tests of their own, in `Health/TimedOut/`, on a fake clock and over `DriverHold`, a gate a test holds
+a driver at, deaf to its token or blocking its thread. `OverdueCallsTests` holds that an answer within the deadline
+comes back; that a hung call lets its caller go at the deadline and not a tick before, naming its parts, its token
+cancelled; that while it runs past it a call for one of its parts is refused without reaching the driver and a call for
+another part runs, while a call still within its deadline fences nothing; that once it ends calls reach the driver
+again; that a driver blocking its caller's thread still lets the caller go; that the caller's cancellation ends its
+wait at once and the call still fences; that a driver's own timeout and fault come back as themselves, unfenced; and
+that an overdue call is logged once at its deadline and once at its end, a late failure with its words cleaned, never
+once per refusal. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one hung check ends the refresh at its
+deadline with every other driver answered and its parts as they stood and unseen, that two hung checks end it at one
+deadline, not two, that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked
+again until its check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the
+presence tool fails at its deadline, the next call is refused at the gate naming `driver_timed_out`, and the thermal
+sensor, the camera and a refresh still answer; a hung presence check ends its refresh at the check's deadline; and a
+deadline of nothing for either setting stops the start, naming the key. `OverdueSampleTests`, in `Control/Presence/`,
+holds that the sampler's hung read ends at its deadline with nothing read, both sensors timed out, no detection, no
+sampling failure counted or logged, and no later sample reaching the sensors until it ends, and that the controller
+still stops while a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` and
+`HealthOptionsValidatorTests` hold each deadline's range, its ends passing and a wait just outside refused, naming the
+setting.
+
+In `OngoingWorkTests`, a head whose turns throw a fault for the radar fails the
 sweep four times and has it held, as the head's turn failing, with no part marked down. In `SamplingFailureTests`, a
 presence driver's fault for the speaker is a failed sample: no part goes down, three in a row report sampling failing
 for the radar and the heat sensor with one warning, and fifteen seconds of them never end a visit.
 `StartupQualificationTests` holds, on a fake clock, that a driver that hangs, never honouring its token, is walked away
 from at the deadline and not a millisecond before, its token cancelled and its part held as timed out, with one warning;
 that released late it changes no health and its end is logged; that one that still qualifies late is owed its stop, its
-part still held; that one driver's hang doesn't delay another's; and that a fault in qualification marks its part down.
+part still held; that one driver's hang doesn't delay another's; that one that blocks the thread it is called on holds
+up neither another's nor the start, which goes on at the deadline; and that a fault in qualification marks its part
+down.
 `QualifiedStartTests` holds that a started service has qualified its lights, that a start refused at the address check
 asserts their inhibit and qualifies nothing, that a controller that fails still has the run inhibit and stop the lights
 while the run fails with its failure, and with both when the inhibit fails too, the controller's first; that a clean
@@ -1835,7 +1921,8 @@ thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and ever
 held to the platform: .NET's delay takes the longest wait on the device's clock and refuses a millisecond more, and its
 timer takes both ends and refuses a tick shorter or a millisecond longer. `PresenceEdgesTests`, in `Control/Presence/`,
 holds the edges on their own: someone sensed said once in a state and again in a new one, the radar within three metres
-in the zone and at 3.5 not, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
+in the zone and at 3.5 not, the radar at no distance sensed but saying nothing of the zone, so someone in it is never
+said to have left, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
 a window counted from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who
 steps back left only after the window. With no half that counts, nothing is said however long it lasts, and such a
 stretch starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the
@@ -1846,16 +1933,17 @@ while a sighting after a stall still counts at once. `PresenceSamplerTests`, bes
 through `ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
 nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps Detection
 and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction. Once
-the radar answers ok again, its word counts. One read that hangs fifteen seconds and then says nobody leaves the camera
-in Detection, and the visit ends only a whole window of readings later. In Alert, presence finishes no event and
-releases no cause. `SamplingFailureTests`, beside it, makes the readings fail through `FailingPresence`, the pretend
-sensors whose reading a test can make throw. Failed samples wake nothing while the controller runs on, and fifteen
-seconds of them in Detection, then nobody, end the visit only a whole window after the readings came back. A streak is
-logged once as it starts, its words a path, a line break and a forged line cleaned onto one line, and once as it ends. A
-driver's own cancellation is a failed sample too. Three failures in a row report presence sampling failing for the radar
-and the heat sensor, which stay ok, and the next reading clears it. A part's own fault marks that part down and logs and
-reports nothing of sampling. `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while
-their readings go on. Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
+the radar answers ok again, its word counts. With the read's deadline set to thirty seconds, one read that hangs fifteen
+seconds and then says nobody leaves the camera in Detection, and the visit ends only a whole window of readings later.
+In Alert, presence finishes no event and releases no cause. `SamplingFailureTests`, beside it, makes the readings fail
+through `FailingPresence`, the pretend sensors whose reading a test can make throw, or hold at its `DriverHold`.
+Failed samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then nobody, end
+the visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
+line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
+sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
+ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
+`UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
+Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
 seconds on, though the sensors' last health is ok; sensors whose check fails and answers again during each read, reading
 nobody, keep it too; and once the check answers again, the visit ends a whole window later. `CameraControllerTests`
 drives the controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a

@@ -18,10 +18,10 @@ Nothing is built before its plan is approved. Six stops come first.
    wait for his word.
 4. **An approved plan is not rewritten.** A change he approves during the build is added under *Approved during the
    build*, with the date and his words. Everything else the build learns goes in the commit.
-5. **At most about ten steps.** Bigger work is a parent with dotted children (`N4.1`, `N4.2`). Each child has its
-   own plan, branch, pull request to `main`, done-when and write-up. A parent's plan is written when the parent
-   starts, and a child's when the child starts. Where the draft doesn't already group its steps, where to cut is a
-   finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
+5. **At most about ten steps, a step's sub-commits (4a to 4f) counted too.** Bigger work is a parent with dotted
+   children (`N4.1`, `N4.2`), each with its own plan, branch, pull request to `main`, done-when and write-up, written
+   when the child starts. Where the draft doesn't group its steps, where to cut is a finding for
+   [`/put-a-finding`](../put-a-finding/SKILL.md).
 6. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
    signatures, never from memory.
 
@@ -52,8 +52,8 @@ date, Louis's in his words, and Louis reviews the plan before step 1.
 ## A draft that isn't yours, and a parent's extra parts
 
 An unapproved draft another session wrote is added to and never rewritten. A parent's children table, a hardware
-part's long runs, where a decision's work goes, an architect's open points and evidence kept on Louis's machine are in
-[parents.md](parents.md).
+part's long runs and adapter stub, where a decision's work goes, an architect's open points and evidence kept on
+Louis's machine are in [parents.md](parents.md).
 
 ## Research before you write it
 
@@ -69,9 +69,9 @@ Do this first, and write the plan from what you found. Each writer does it for i
 - **Which rules reach it.** Read Nagwag's decision records in [docs/adr/](../../../docs/adr/README.md) and the rules
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
-  will hold against `csharp.md`'s six, which `FolderSizeTests` holds once built, so a plan that misses it fails at
-  its step. For a new project ask what the docs' rules want of it and when: its design doc in `docs/projects/`,
-  which `DesignDocTests` holds once the project has code.
+  will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
+  never from memory. For a new project ask what the docs' rules want: its design doc in `docs/projects/`, which
+  `DesignDocTests` holds once the project has code.
 - **Nagwag's own questions**, each answered in the plan:
   - Which model and effort does each kind of work take? Every plan names them
     ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).

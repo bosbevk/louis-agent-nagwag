@@ -12,6 +12,14 @@
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
+  <!-- The real presence sensors' libraries, each used only by part 7's adapter in its own folder: the GPIO library by
+       Presence/Hardware/Gpio for the lines, and the serial port's by Presence/Hardware/Serial for the radar. This is
+       the one project in the repository that takes either. -->
+  <ItemGroup>
+    <PackageReference Include="System.Device.Gpio" />
+    <PackageReference Include="System.IO.Ports" />
+  </ItemGroup>
+
   <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />

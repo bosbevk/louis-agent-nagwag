@@ -26,6 +26,8 @@ A dependency between children says what the child waits for. One kind is **start
 bench**: it names the part or the board, never a date, and the child's *State* is *waiting for hardware* until the
 bench step that proves the part is done.
 
+A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the
@@ -51,6 +53,12 @@ both plans say so: the earlier one names the work it takes, and each later one s
 A question for an architect, such as where a boundary falls, is not something Louis must answer before step 1. It goes
 in its own section, *Open points for an architect*, kept apart from *Waiting for you* so his list holds only what is
 his. Each point names its owner, the architect it goes to, and what the plan does until it is answered.
+
+## A hardware adapter's design stub
+
+The design stub for an adapter over a hardware library, such as a serial port or a pin, asks three things together:
+where it lives, when it opens and who releases it. A plan that settles only the first leaves the owner of the
+resource unsaid.
 
 ## Evidence that stays on Louis's machine
 

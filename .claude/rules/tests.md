@@ -18,6 +18,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 
 - **Written first, and seen failing** ([the framework's ADR 0014][f0014]). The how is in
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+- **A constraint is built fresh for each assert**, never one local shared by two.
 - **Offline.** No network, no model and no Docker. `FakeChatClient` plays the model and `StubHandler` answers HTTP.
   They are the framework's shared fakes (*Use the shared fakes*); which framework package a test project takes is
   settled in its part, on Louis's word.
@@ -46,6 +47,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
+- **A blocking fake in a timed loop blocks the thread that moves the clock.** `PeriodicTimer` runs the loop's
+  continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
+  So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
+  another thread still moves time and returns.
+- **A watch judges the time that passed with its last known input before it takes the new one.** A test that
+  crosses a bound says what the last input was.
 
 ## Which tests run, and when
 
@@ -75,12 +82,18 @@ that brings a test for one takes it off the list in the same commit.
 - The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
   namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
   a Nagwag namespace.
+- A hardware library named through a shorter using, which `HardwareLibrariesTests` can't read, since it reads a
+  whole dotted name: `using System.Device;` and then `Gpio.PinMode`, or `using System;` and then
+  `IO.Ports.SerialPort`.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
   a doc, skill, rule or agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
+- A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
+  carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
+  fine); and each verdict follows from its numbers.
 
 ## Golden files, and the rule tests
 
@@ -109,6 +122,13 @@ that brings a test for one takes it off the list in the same commit.
   and mappings the two `<clear />`s in `nuget.config` remove, the command line, environment variables, a
   `Directory.Build.rsp` in a folder above the repository, and a package already in the machine's cache, which a
   restore takes without asking its feed.
+- **The hardware libraries stay in their adapters.** Code names `System.Device.Gpio` only under
+  `src/Nagwag.Devices.Drivers/Presence/Hardware/Gpio/` and its mirror in `tests/Nagwag.Devices.Drivers.Tests`, and
+  `System.IO.Ports` only under `.../Presence/Hardware/Serial/` and its mirror, so the rest of the drivers sees a pin
+  or a port only through its small port. Only the drivers' project takes either package. `HardwareLibrariesTests`, in
+  `tests/Nagwag.Rules.Tests`, holds both. For the code it reads every dotted name that starts at `System` from a
+  file's tokens, so a name in a comment or a string never counts. For the packages it reads every `PackageReference`
+  in each build file the package walk allows, in any case and in a list written with semicolons too.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md

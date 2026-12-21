@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The pretend devices' tests: that each turns, lights or reports as its real twin would, through the contract
-       both keep. They run offline and reference only the pretend devices. -->
+       both keep, and the presence contract run on the real presence driver too, which the pretend devices' project
+       brings with it. They run offline and reference only the pretend devices. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators.Tests</RootNamespace>
   </PropertyGroup>

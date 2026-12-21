@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 996" width="944" height="996" role="img" aria-label="Nagwag.Devices.Drivers at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 1491" width="944" height="1491" role="img" aria-label="Nagwag.Devices.Drivers at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Drivers at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,137 +198,345 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="996" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="1491" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Drivers at a glance</text>
     <text class="pic-group" x="880" y="14" text-anchor="end">Overview</text>
     <rect class="mrq-rule" x="0" y="26" width="896" height="1" rx="0" />
     <g class="crd-cards" transform="translate(0 38)">
-      <rect class="crd-rail-glow" x="364" y="150" width="168" height="8" rx="0" />
-      <rect class="crd-rail" x="364" y="153.3" width="168" height="1.5" rx="0" />
-      <path class="crd-line" d="M448 138V154" />
-      <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M448 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M448 154V186" />
-      <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <rect class="crd-rail-glow" x="364" y="298" width="168" height="8" rx="0" />
-      <rect class="crd-rail" x="364" y="301.3" width="168" height="1.5" rx="0" />
-      <path class="crd-line" d="M448 282V302" />
-      <path class="pic-march" d="M448 282V302" />
-      <path class="crd-line" d="M448 302V334" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M448 302V334" />
-      <circle class="mrq-node" cx="448" cy="302" r="4.5" />
-      <circle class="mrq-node" cx="448" cy="302" r="4.5" />
-      <rect class="crd-rail-glow" x="58" y="446" width="780" height="8" rx="0" />
-      <rect class="crd-rail" x="58" y="449.3" width="780" height="1.5" rx="0" />
-      <path class="crd-line" d="M448 430V450" />
-      <path class="pic-march" d="M448 430V450" />
-      <path class="crd-line" d="M142 450V482" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M142 450V482" />
-      <path class="crd-line" d="M448 450V482" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M448 450V482" />
-      <path class="crd-line" d="M754 450V482" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M754 450V482" />
-      <circle class="mrq-node" cx="448" cy="450" r="4.5" />
-      <circle class="mrq-node" cx="142" cy="450" r="4.5" />
-      <circle class="mrq-node" cx="448" cy="450" r="4.5" />
-      <circle class="mrq-node" cx="754" cy="450" r="4.5" />
-      <rect class="crd-rail-glow" x="364" y="648" width="474" height="8" rx="0" />
-      <rect class="crd-rail" x="364" y="651.3" width="474" height="1.5" rx="0" />
-      <path class="crd-line" d="M754 632V652" />
-      <path class="pic-march" d="M754 632V652" />
-      <path class="crd-line" d="M448 652V684" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M448 652V684" />
-      <circle class="mrq-node" cx="754" cy="652" r="4.5" />
-      <circle class="mrq-node" cx="448" cy="652" r="4.5" />
+      <rect class="crd-rail-glow" x="134.5" y="169" width="627" height="8" rx="0" />
+      <rect class="crd-rail" x="134.5" y="172.3" width="627" height="1.5" rx="0" />
+      <path class="crd-line" d="M448 157V173" />
+      <path class="pic-march" d="M448 157V173" />
+      <path class="crd-line" d="M218.5 173V205" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M218.5 173V205" />
+      <path class="crd-line" d="M677.5 173V205" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M677.5 173V205" />
+      <circle class="mrq-node" cx="448" cy="173" r="4.5" />
+      <circle class="mrq-node" cx="218.5" cy="173" r="4.5" />
+      <circle class="mrq-node" cx="677.5" cy="173" r="4.5" />
+      <rect class="crd-rail-glow" x="-3.2" y="353" width="305.7" height="8" rx="0" />
+      <rect class="crd-rail" x="-3.2" y="356.3" width="305.7" height="1.5" rx="0" />
+      <path class="crd-line" d="M218.5 337V357" />
+      <path class="pic-march" d="M218.5 337V357" />
+      <path class="crd-line" d="M80.8 357V407" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M80.8 357V407" />
+      <circle class="mrq-node" cx="218.5" cy="357" r="4.5" />
+      <circle class="mrq-node" cx="80.8" cy="357" r="4.5" />
+      <rect class="crd-rail-glow" x="180.4" y="371" width="718.8" height="8" rx="0" />
+      <rect class="crd-rail" x="180.4" y="374.3" width="718.8" height="1.5" rx="0" />
+      <path class="crd-line" d="M677.5 337V375" />
+      <path class="pic-march" d="M677.5 337V375" />
+      <path class="crd-line" d="M264.4 375V407" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M264.4 375V407" />
+      <path class="crd-line" d="M448 375V407" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M448 375V407" />
+      <path class="crd-line" d="M631.6 375V407" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M631.6 375V407" />
+      <path class="crd-line" d="M815.2 375V407" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M815.2 375V407" />
+      <circle class="mrq-node" cx="677.5" cy="375" r="4.5" />
+      <circle class="mrq-node" cx="264.4" cy="375" r="4.5" />
+      <circle class="mrq-node" cx="448" cy="375" r="4.5" />
+      <circle class="mrq-node" cx="631.6" cy="375" r="4.5" />
+      <circle class="mrq-node" cx="815.2" cy="375" r="4.5" />
+      <rect class="crd-rail-glow" x="-8" y="699" width="463.5" height="8" rx="0" />
+      <rect class="crd-rail" x="-8" y="702.3" width="463.5" height="1.5" rx="0" />
+      <path class="crd-line" d="M80.8 683V703" />
+      <path class="pic-march" d="M80.8 683V703" />
+      <path class="crd-line" d="M65.5 703V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M65.5 703V753" />
+      <path class="crd-line" d="M218.5 703V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M218.5 703V753" />
+      <path class="crd-line" d="M371.5 703V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M371.5 703V753" />
+      <circle class="mrq-node" cx="80.8" cy="703" r="4.5" />
+      <circle class="mrq-node" cx="65.5" cy="703" r="4.5" />
+      <circle class="mrq-node" cx="218.5" cy="703" r="4.5" />
+      <circle class="mrq-node" cx="371.5" cy="703" r="4.5" />
+      <rect class="crd-rail-glow" x="364" y="699" width="397.5" height="8" rx="0" />
+      <rect class="crd-rail" x="364" y="702.3" width="397.5" height="1.5" rx="0" />
+      <path class="crd-line" d="M448 683V703" />
+      <path class="pic-march" d="M448 683V703" />
+      <path class="crd-line" d="M524.5 703V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M524.5 703V753" />
+      <path class="crd-line" d="M677.5 703V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M677.5 703V753" />
+      <circle class="mrq-node" cx="448" cy="703" r="4.5" />
+      <circle class="mrq-node" cx="524.5" cy="703" r="4.5" />
+      <circle class="mrq-node" cx="677.5" cy="703" r="4.5" />
+      <rect class="crd-rail-glow" x="547.6" y="717" width="356.4" height="8" rx="0" />
+      <rect class="crd-rail" x="547.6" y="720.3" width="356.4" height="1.5" rx="0" />
+      <path class="crd-line" d="M631.6 683V721" />
+      <path class="pic-march" d="M631.6 683V721" />
+      <path class="crd-line" d="M830.5 721V753" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M830.5 721V753" />
+      <circle class="mrq-node" cx="631.6" cy="721" r="4.5" />
+      <circle class="mrq-node" cx="830.5" cy="721" r="4.5" />
+      <rect class="crd-rail-glow" x="287.5" y="1109" width="244.5" height="8" rx="0" />
+      <rect class="crd-rail" x="287.5" y="1112.3" width="244.5" height="1.5" rx="0" />
+      <path class="crd-line" d="M371.5 1093V1113" />
+      <path class="pic-march" d="M371.5 1093V1113" />
+      <path class="crd-line" d="M448 1113V1145" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M448 1113V1145" />
+      <circle class="mrq-node" cx="371.5" cy="1113" r="4.5" />
+      <circle class="mrq-node" cx="448" cy="1113" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Nagwag.Devices.Drivers</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">A library. It references the contract and Nagwag.Storage, and nothing else of Nagwag's.</text>
-      <rect class="mrq-glass" x="0" y="186" width="896" height="96" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="840" height="1.6" rx="0" />
-      <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(26 212) scale(0.75)">
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">A library. It references the contract and Nagwag.Storage, and nothing else of Nagwag's, and alone takes</text>
+      <text class="crd-summary" x="448" y="143" text-anchor="middle">System.Device.Gpio and System.IO.Ports.</text>
+      <rect class="mrq-glass" x="0" y="205" width="437" height="132" rx="14" />
+      <rect class="mrq-edge" x="28" y="204.5" width="381" height="1.6" rx="0" />
+      <rect class="crd-tint" x="18" y="223" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(26 231) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="crd-name" x="64" y="227" text-anchor="start">InfraredLightsDriver</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">The lights, protected: a sealed history with its marker, a safety loop and watchdog, trips, recommissioning and an orderly stop.</text>
-      <rect class="mrq-glass" x="0" y="334" width="896" height="96" rx="14" />
-      <rect class="mrq-edge" x="28" y="333.5" width="840" height="1.6" rx="0" />
-      <rect class="crd-tint" x="18" y="352" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(26 360) scale(0.75)">
+      <text class="crd-name" x="64" y="246" text-anchor="start">InfraredLightsDriver</text>
+      <text class="pic-text" x="18" y="281" text-anchor="start">The lights, protected: a sealed history with its marker, a safety</text>
+      <text class="pic-text" x="18" y="299" text-anchor="start">loop and watchdog, trips, recommissioning and an orderly stop.</text>
+      <rect class="mrq-glass" x="459" y="205" width="437" height="132" rx="14" />
+      <rect class="mrq-edge" x="487" y="204.5" width="381" height="1.6" rx="0" />
+      <rect class="crd-tint" x="477" y="223" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(485 231) scale(0.75)">
+        <path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+        <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
+      </g>
+      <text class="crd-name" x="523" y="246" text-anchor="start">PresenceSensorDriver</text>
+      <text class="pic-text" x="477" y="281" text-anchor="start">The radar and the heat sensor, watched by its own loops: reads</text>
+      <text class="pic-text" x="477" y="299" text-anchor="start">and health answered from memory, a part's fault thrown once at</text>
+      <text class="pic-text" x="477" y="317" text-anchor="start">its onset, and a stop by the caller's deadline.</text>
+      <rect class="mrq-glass" x="0" y="407" width="161.6" height="276" rx="14" />
+      <rect class="mrq-edge" x="28" y="406.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="18" y="425" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(26 433) scale(0.75)">
         <path d="M7 10h14l-4 -4" />
         <path d="M17 14h-14l4 4" />
       </g>
-      <text class="crd-name" x="64" y="375" text-anchor="start">ILightsHardware</text>
-      <text class="pic-text" x="18" y="410" text-anchor="start">The lights' port: switch and read back the output, read the current and the board's temperature, assert the inhibit, state the limits.</text>
-      <rect class="mrq-glass" x="0" y="482" width="284" height="150" rx="14" />
-      <rect class="mrq-edge" x="28" y="481.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="18" y="500" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(26 508) scale(0.75)">
+      <text class="crd-name" x="18" y="483" text-anchor="start">ILightsHardware</text>
+      <text class="pic-text" x="18" y="511" text-anchor="start">The lights' port:</text>
+      <text class="pic-text" x="18" y="529" text-anchor="start">switch and read back</text>
+      <text class="pic-text" x="18" y="547" text-anchor="start">the output, read the</text>
+      <text class="pic-text" x="18" y="565" text-anchor="start">current and the</text>
+      <text class="pic-text" x="18" y="583" text-anchor="start">board's temperature,</text>
+      <text class="pic-text" x="18" y="601" text-anchor="start">assert the inhibit,</text>
+      <text class="pic-text" x="18" y="619" text-anchor="start">state the limits.</text>
+      <rect class="mrq-glass" x="183.6" y="407" width="161.6" height="276" rx="14" />
+      <rect class="mrq-edge" x="211.6" y="406.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="201.6" y="425" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(209.6 433) scale(0.75)">
+        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+      </g>
+      <text class="crd-name" x="247.6" y="448" text-anchor="start">RadarWatch</text>
+      <text class="pic-text" x="201.6" y="483" text-anchor="start">The radar's health</text>
+      <text class="pic-text" x="201.6" y="501" text-anchor="start">from its frames and</text>
+      <text class="pic-text" x="201.6" y="519" text-anchor="start">its line: quiet,</text>
+      <text class="pic-text" x="201.6" y="537" text-anchor="start">garbled, busy, at</text>
+      <text class="pic-text" x="201.6" y="555" text-anchor="start">odds with its line</text>
+      <text class="pic-text" x="201.6" y="573" text-anchor="start">or its line lost is</text>
+      <text class="pic-text" x="201.6" y="591" text-anchor="start">a fault until a</text>
+      <text class="pic-text" x="201.6" y="609" text-anchor="start">check has shown it</text>
+      <text class="pic-text" x="201.6" y="627" text-anchor="start">and enough good</text>
+      <text class="pic-text" x="201.6" y="645" text-anchor="start">frames come in a</text>
+      <text class="pic-text" x="201.6" y="663" text-anchor="start">row.</text>
+      <rect class="mrq-glass" x="367.2" y="407" width="161.6" height="276" rx="14" />
+      <rect class="mrq-edge" x="395.2" y="406.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="385.2" y="425" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(393.2 433) scale(0.75)">
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </g>
+      <text class="crd-name" x="385.2" y="483" text-anchor="start">RadarReaderLoop</text>
+      <text class="pic-text" x="385.2" y="511" text-anchor="start">Reads the radar's</text>
+      <text class="pic-text" x="385.2" y="529" text-anchor="start">serial port into the</text>
+      <text class="pic-text" x="385.2" y="547" text-anchor="start">frame reader and the</text>
+      <text class="pic-text" x="385.2" y="565" text-anchor="start">watch, and opens a</text>
+      <text class="pic-text" x="385.2" y="583" text-anchor="start">fresh link after a</text>
+      <text class="pic-text" x="385.2" y="601" text-anchor="start">loss, waiting longer</text>
+      <text class="pic-text" x="385.2" y="619" text-anchor="start">after each loss in a</text>
+      <text class="pic-text" x="385.2" y="637" text-anchor="start">row.</text>
+      <rect class="mrq-glass" x="550.8" y="407" width="161.6" height="276" rx="14" />
+      <rect class="mrq-edge" x="578.8" y="406.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="568.8" y="425" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(576.8 433) scale(0.75)">
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </g>
+      <text class="crd-name" x="614.8" y="448" text-anchor="start">LinesLoop</text>
+      <text class="pic-text" x="568.8" y="483" text-anchor="start">Reads the heat</text>
+      <text class="pic-text" x="568.8" y="501" text-anchor="start">sensor's line and</text>
+      <text class="pic-text" x="568.8" y="519" text-anchor="start">the radar's line</text>
+      <text class="pic-text" x="568.8" y="537" text-anchor="start">once a period into</text>
+      <text class="pic-text" x="568.8" y="555" text-anchor="start">their watches; a</text>
+      <text class="pic-text" x="568.8" y="573" text-anchor="start">line that can't be</text>
+      <text class="pic-text" x="568.8" y="591" text-anchor="start">read leaves only its</text>
+      <text class="pic-text" x="568.8" y="609" text-anchor="start">own part unknown.</text>
+      <rect class="mrq-glass" x="734.4" y="407" width="161.6" height="276" rx="14" />
+      <rect class="mrq-edge" x="762.4" y="406.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="752.4" y="425" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(760.4 433) scale(0.75)">
+        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+      </g>
+      <text class="crd-name" x="752.4" y="483" text-anchor="start">HeatSensorWatch</text>
+      <text class="pic-text" x="752.4" y="511" text-anchor="start">The PIR's line read</text>
+      <text class="pic-text" x="752.4" y="529" text-anchor="start">by read: stuck high</text>
+      <text class="pic-text" x="752.4" y="547" text-anchor="start">past its bound is a</text>
+      <text class="pic-text" x="752.4" y="565" text-anchor="start">fault that clears</text>
+      <text class="pic-text" x="752.4" y="583" text-anchor="start">after a hold, and</text>
+      <text class="pic-text" x="752.4" y="601" text-anchor="start">repeated faults lock</text>
+      <text class="pic-text" x="752.4" y="619" text-anchor="start">it out.</text>
+      <rect class="mrq-glass" x="0" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="28" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="18" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(26 779) scale(0.75)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="crd-name" x="64" y="523" text-anchor="start">LightsLimits</text>
-      <text class="pic-text" x="18" y="558" text-anchor="start">The fitted LED's and driver's limits,</text>
-      <text class="pic-text" x="18" y="576" text-anchor="start">stated by the hardware, refused when</text>
-      <text class="pic-text" x="18" y="594" text-anchor="start">they don't hold together.</text>
-      <rect class="mrq-glass" x="306" y="482" width="284" height="150" rx="14" />
-      <rect class="mrq-edge" x="334" y="481.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="324" y="500" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(332 508) scale(0.75)">
+      <text class="crd-name" x="18" y="829" text-anchor="start">LightsLimits</text>
+      <text class="pic-text" x="18" y="857" text-anchor="start">The fitted</text>
+      <text class="pic-text" x="18" y="875" text-anchor="start">LED's and</text>
+      <text class="pic-text" x="18" y="893" text-anchor="start">driver's</text>
+      <text class="pic-text" x="18" y="911" text-anchor="start">limits, stated</text>
+      <text class="pic-text" x="18" y="929" text-anchor="start">by the</text>
+      <text class="pic-text" x="18" y="947" text-anchor="start">hardware,</text>
+      <text class="pic-text" x="18" y="965" text-anchor="start">refused when</text>
+      <text class="pic-text" x="18" y="983" text-anchor="start">they don't hold</text>
+      <text class="pic-text" x="18" y="1001" text-anchor="start">together.</text>
+      <rect class="mrq-glass" x="153" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="181" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="171" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(179 779) scale(0.75)">
         <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
         <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
         <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
         <path d="M4 20h14" />
       </g>
-      <text class="crd-name" x="370" y="523" text-anchor="start">LightsReading</text>
-      <text class="pic-text" x="324" y="558" text-anchor="start">The contract's reading: the current and</text>
-      <text class="pic-text" x="324" y="576" text-anchor="start">the board's temperature, each a</text>
-      <text class="pic-text" x="324" y="594" text-anchor="start">Measurement, a finite number or not</text>
-      <text class="pic-text" x="324" y="612" text-anchor="start">measured.</text>
-      <rect class="mrq-glass" x="612" y="482" width="284" height="150" rx="14" />
-      <rect class="mrq-edge" x="640" y="481.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="630" y="500" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(638 508) scale(0.75)">
+      <text class="crd-name" x="171" y="829" text-anchor="start">LightsReading</text>
+      <text class="pic-text" x="171" y="857" text-anchor="start">The contract's</text>
+      <text class="pic-text" x="171" y="875" text-anchor="start">reading: the</text>
+      <text class="pic-text" x="171" y="893" text-anchor="start">current and the</text>
+      <text class="pic-text" x="171" y="911" text-anchor="start">board's</text>
+      <text class="pic-text" x="171" y="929" text-anchor="start">temperature,</text>
+      <text class="pic-text" x="171" y="947" text-anchor="start">each a</text>
+      <text class="pic-text" x="171" y="965" text-anchor="start">Measurement, a</text>
+      <text class="pic-text" x="171" y="983" text-anchor="start">finite number</text>
+      <text class="pic-text" x="171" y="1001" text-anchor="start">or not</text>
+      <text class="pic-text" x="171" y="1019" text-anchor="start">measured.</text>
+      <rect class="mrq-glass" x="306" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="334" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="324" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(332 779) scale(0.75)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="crd-name" x="676" y="523" text-anchor="start">PretendLightsHardware</text>
-      <text class="pic-text" x="630" y="558" text-anchor="start">In Nagwag.Devices.Emulators: the port</text>
-      <text class="pic-text" x="630" y="576" text-anchor="start">with no LEDs, provisional limits, and</text>
-      <text class="pic-text" x="630" y="594" text-anchor="start">any call held or failed.</text>
-      <rect class="mrq-glass" x="0" y="684" width="896" height="96" rx="14" />
-      <rect class="mrq-edge" x="28" y="683.5" width="840" height="1.6" rx="0" />
-      <rect class="crd-tint" x="18" y="702" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(26 710) scale(0.75)">
+      <text class="crd-name" x="324" y="829" text-anchor="start">PretendLightsHardware</text>
+      <text class="pic-text" x="324" y="857" text-anchor="start">In</text>
+      <text class="pic-text" x="324" y="875" text-anchor="start">Nagwag.Devices.Emulators:</text>
+      <text class="pic-text" x="324" y="893" text-anchor="start">the port with</text>
+      <text class="pic-text" x="324" y="911" text-anchor="start">no LEDs,</text>
+      <text class="pic-text" x="324" y="929" text-anchor="start">provisional</text>
+      <text class="pic-text" x="324" y="947" text-anchor="start">limits, and any</text>
+      <text class="pic-text" x="324" y="965" text-anchor="start">call held or</text>
+      <text class="pic-text" x="324" y="983" text-anchor="start">failed.</text>
+      <rect class="mrq-glass" x="459" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="487" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="477" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(485 779) scale(0.75)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="crd-name" x="64" y="725" text-anchor="start">The port's contract tests</text>
-      <text class="pic-text" x="18" y="760" text-anchor="start">One generic fixture, run on the pretend lights today and on the real board at part 7.</text>
+      <text class="crd-name" x="477" y="829" text-anchor="start">RadarFrameReader</text>
+      <text class="pic-text" x="477" y="857" text-anchor="start">The radar's</text>
+      <text class="pic-text" x="477" y="875" text-anchor="start">serial bytes</text>
+      <text class="pic-text" x="477" y="893" text-anchor="start">in, its checked</text>
+      <text class="pic-text" x="477" y="911" text-anchor="start">reports out;</text>
+      <text class="pic-text" x="477" y="929" text-anchor="start">every broken,</text>
+      <text class="pic-text" x="477" y="947" text-anchor="start">short or</text>
+      <text class="pic-text" x="477" y="965" text-anchor="start">out-of-sync</text>
+      <text class="pic-text" x="477" y="983" text-anchor="start">frame refused</text>
+      <text class="pic-text" x="477" y="1001" text-anchor="start">and counted,</text>
+      <text class="pic-text" x="477" y="1019" text-anchor="start">never read as</text>
+      <text class="pic-text" x="477" y="1037" text-anchor="start">nobody.</text>
+      <rect class="mrq-glass" x="612" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="640" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="630" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(638 779) scale(0.75)">
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </g>
+      <text class="crd-name" x="630" y="829" text-anchor="start">SerialRadarPort</text>
+      <text class="pic-text" x="630" y="857" text-anchor="start">The board's</text>
+      <text class="pic-text" x="630" y="875" text-anchor="start">real serial</text>
+      <text class="pic-text" x="630" y="893" text-anchor="start">port to the</text>
+      <text class="pic-text" x="630" y="911" text-anchor="start">radar: each</text>
+      <text class="pic-text" x="630" y="929" text-anchor="start">open a fresh</text>
+      <text class="pic-text" x="630" y="947" text-anchor="start">port at the</text>
+      <text class="pic-text" x="630" y="965" text-anchor="start">radar's 256000</text>
+      <text class="pic-text" x="630" y="983" text-anchor="start">baud, its link</text>
+      <text class="pic-text" x="630" y="1001" text-anchor="start">closing the</text>
+      <text class="pic-text" x="630" y="1019" text-anchor="start">port once, and</text>
+      <text class="pic-text" x="630" y="1037" text-anchor="start">every failure</text>
+      <text class="pic-text" x="630" y="1055" text-anchor="start">passed on as it</text>
+      <text class="pic-text" x="630" y="1073" text-anchor="start">is.</text>
+      <rect class="mrq-glass" x="765" y="753" width="131" height="340" rx="14" />
+      <rect class="mrq-edge" x="793" y="752.5" width="75" height="1.6" rx="0" />
+      <rect class="crd-tint" x="783" y="771" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(791 779) scale(0.75)">
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </g>
+      <text class="crd-name" x="783" y="829" text-anchor="start">GpioLines</text>
+      <text class="pic-text" x="783" y="857" text-anchor="start">The board's</text>
+      <text class="pic-text" x="783" y="875" text-anchor="start">real lines on</text>
+      <text class="pic-text" x="783" y="893" text-anchor="start">one shared GPIO</text>
+      <text class="pic-text" x="783" y="911" text-anchor="start">controller:</text>
+      <text class="pic-text" x="783" y="929" text-anchor="start">each pin opened</text>
+      <text class="pic-text" x="783" y="947" text-anchor="start">with the chip's</text>
+      <text class="pic-text" x="783" y="965" text-anchor="start">pull-up at its</text>
+      <text class="pic-text" x="783" y="983" text-anchor="start">first read, so</text>
+      <text class="pic-text" x="783" y="1001" text-anchor="start">a cut wire</text>
+      <text class="pic-text" x="783" y="1019" text-anchor="start">reads high, and</text>
+      <text class="pic-text" x="783" y="1037" text-anchor="start">every failure</text>
+      <text class="pic-text" x="783" y="1055" text-anchor="start">thrown.</text>
+      <rect class="mrq-glass" x="0" y="1145" width="896" height="96" rx="14" />
+      <rect class="mrq-edge" x="28" y="1144.5" width="840" height="1.6" rx="0" />
+      <rect class="crd-tint" x="18" y="1163" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(26 1171) scale(0.75)">
+        <path d="M7 12l5 5l10 -10" />
+        <path d="M2 12l5 5m5 -5l5 -5" />
+      </g>
+      <text class="crd-name" x="64" y="1186" text-anchor="start">The port's contract tests</text>
+      <text class="pic-text" x="18" y="1221" text-anchor="start">One generic fixture, run on the pretend lights today and on the real board at part 7.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="844" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="1305" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="866" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="1327" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="894" width="896" height="54" rx="8" />
-  <g class="note-icon" transform="translate(12 904) scale(0.6667)">
+  <rect class="notebar" x="0" y="1355" width="896" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 1365) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="916">
-    <tspan class="note-rest">The drivers that protect a device's hardware, each written once over a small hardware port that the pretend hardware</tspan>
+  <text class="notes" x="38" y="1377">
+    <tspan class="note-head">The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend</tspan>
   </text>
-  <text class="notes" x="38" y="933">
-    <tspan class="note-rest">fills today and the real board at part 7.</tspan>
+  <text class="notes" x="38" y="1394">
+    <tspan class="note-head">hardware fills today:</tspan>
+    <tspan class="note-rest">the lights' driver over its port, and the presence sensor's driver, which joins the watches</tspan>
+  </text>
+  <text class="notes" x="38" y="1411">
+    <tspan class="note-rest">over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which</tspan>
+  </text>
+  <text class="notes" x="38" y="1428">
+    <tspan class="note-rest">the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines.</tspan>
   </text>
 </svg>

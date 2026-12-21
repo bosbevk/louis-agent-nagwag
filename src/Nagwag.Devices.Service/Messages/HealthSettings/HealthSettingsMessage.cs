@@ -14,5 +14,13 @@ public enum HealthSettingsMessage
         minutes and seconds, such as "00:00:30".
         """)]
     [Holes(typeof(RefreshPeriodOutsideLimitsHoles))]
-    RefreshPeriodOutsideLimits
+    RefreshPeriodOutsideLimits,
+
+    [Description("""
+        The health check's wait Health:CheckDeadline is {Value}, and a wait must be from {Shortest} to {Longest}, the
+        waits the device's clock can make, so the device service did not start. A duration is written as hours,
+        minutes and seconds, such as "00:00:05".
+        """)]
+    [Holes(typeof(CheckDeadlineOutsideLimitsHoles))]
+    CheckDeadlineOutsideLimits
 }

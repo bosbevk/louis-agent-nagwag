@@ -40,11 +40,24 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Lets a held qualification end.</summary>
     public void Release() => _released.TrySetResult();
 
+    /// <summary>Whether a held qualification blocks its caller's thread, as a driver stuck in a read would.</summary>
+    public bool BlocksItsThread { get; init; }
+
     /// <summary>Waits for the test, never for its token, then qualifies or throws the fault.</summary>
-    public async Task QualifyAsync(CancellationToken cancellationToken)
+    public Task QualifyAsync(CancellationToken cancellationToken)
     {
         QualificationToken = cancellationToken;
         Note("qualify");
+
+        // A blocking driver gives nothing back to its caller until the test releases it.
+        if (BlocksItsThread)
+            _released.Task.GetAwaiter().GetResult();
+        return FinishQualifyingAsync();
+    }
+
+    /// <summary>Waits for the test, then qualifies or throws the fault.</summary>
+    private async Task FinishQualifyingAsync()
+    {
         await _released.Task;
         if (Fault is { } fault)
             throw fault;

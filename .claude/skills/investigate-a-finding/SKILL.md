@@ -117,7 +117,7 @@ A recommendation that rests on one layer only is half an answer. When the layers
 - The paste block stands on its own, one for each finding.
 - A test the pick leans on to prove itself, such as a wall's caught case, is proved by that case alone: nothing
   else in its assembly satisfies the same assertion (N2.2.1.2.4's wall test, whose self-check two other tests
-  passed).
+  passed). Ask the same of a test that must hold a blocking call: can it, on the fake clock (`tests.md`)?
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.
@@ -159,8 +159,9 @@ left open "for Louis" back to the owner for its pick. Only a hard stop, or a too
 goes to him on a card, and it is still his pick even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
-another's pick, a second gap, the three options an owner gives or why it can't, the commit or tag each answer names,
-a standard read only through a summary, a PDF, and a draft too long for one command.
+another's pick, a pick that changes another owner's, a second gap, the three options an owner gives or why it can't,
+the commit or tag each answer names, a standard read only through a summary, a PDF, and a draft too long for one
+command.
 
 ## An example
 

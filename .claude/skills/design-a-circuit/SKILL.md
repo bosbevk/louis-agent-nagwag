@@ -26,6 +26,9 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For a hardware watchdog or interlock, name the exact code point that feeds it, read in the driver's code, such as
    the end of a pass of the lights' safety loop ([decision record 0004][n0004]). When that code doesn't exist yet,
    say so and hand it on as a duty for the software engineer, never as a feed that is there.
+   For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
+   read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
+   so never propose `pinctrl get` as the proof.
 6. Before a part goes into a schematic, confirm a `.co.za` shop has it in stock, read on that shop's own page that day
    ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
    the schematic and goes to the orchestrator as missing.
