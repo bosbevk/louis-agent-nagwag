@@ -25,23 +25,28 @@ because the two small transistors that pull its gate down, Q4 and Q5, sit in ser
 follows the watchdog's own output. So if Q1 or its latch fails on, a hang still darkens the LEDs within the
 watchdog's time, through Q3. Each MOSFET has a resistor from its gate to its source that holds it off when nothing
 drives it, so with no 5 V, no Pi or a broken wire, both are off. Either switch on its own leaves every LED
-unpowered. Every line from the Pi has a pull-down, so a Pi that is booting, stopped or unplugged reads as "dark". The
-latch's signal is called EN_LATCH, and it has nothing to do with the farm's armed state, which only the siren's board
+unpowered. The command, the heartbeat and the inhibit each come in through 2.7 kΩ with 10 kΩ to ground, so a Pi
+that is booting, stopped or unplugged reads as "dark". A Pi pin left as an input with its own pull-up switched on
+reads as "dark" too, by calculation: the Eye's Pi Zero 2 W pulls up through 50 to 65 kΩ, which puts at most about
+0.53 V on the logic's input, under the 0.8 V that a 74HCT reads as low for sure. The software still never leaves
+those three lines as inputs (*What the software must do*, below). The latch's signal is called EN_LATCH, and it has nothing to do with the farm's armed state, which only the siren's board
 owns.
 
 ## What protects the switches
 
 A plug pack that fails high could otherwise overstress both gates at once, since both see half the supply. Two parts
 stop that. A 15 V zener from each gate to its source (D2 and D3) holds the gate inside the MOSFETs' ±20 V whatever
-the supply does. A TVS diode across the supply (D5, a P6KE30CA) breaks down near 30 V, so an overvoltage pulls enough
+the supply does. A TVS diode across the supply (D5, a 1.5KE30CA) breaks down near 30 V, so an overvoltage pulls enough
 current to blow the 1 A fuse before the gates, the LM317s or C1 are overstressed. Even at its rated clamp of 41.4 V,
 each LM317 sees about 28 V between input and output with its string lit, inside TI's 40 V. The pack's normal output
 must stay below the TVS's 25.6 V stand-off voltage, which is a check at the bench before the TVS is fitted.
 
 The Pi's 5 V wire is guarded too. If it breaks while the Pi still drives its lines high, those lines could feed the
-logic through its inputs' protection diodes and half-turn-on the small transistors. Each input therefore comes
-through 10 kΩ with 100 kΩ to ground, and a 470 Ω resistor across the 5 V rail (R28) should hold it near 0.3 V in that
-case by calculation, well below the 0.8 V where onsemi says a 2N7000 can start to conduct.
+logic through its inputs' protection diodes and half-turn-on the small transistors. A 220 Ω resistor across the
+5 V rail (R28) soaks up what the three 2.7 kΩ inputs can feed, and should hold the rail near 0.5 V in that case by
+calculation, below the 0.8 V where onsemi says a 2N7000 can start to conduct. It costs about 23 mA from the Pi's
+5 V in normal use. The 2.7 kΩ inputs also limit the current if a 24 V wire ever touches one of the Pi's lines,
+to about 9 mA, and by calculation they keep each edge near 0.25 µs, inside the 500 ns the logic allows.
 
 ## How the light is made
 
@@ -90,7 +95,10 @@ timer of its own, a background task, a kernel LED trigger, PWM, a GPIO clock and
 it rules out a `config.txt` line holding GPIO27 high. Whether this becomes a rule in decision record 0004 is
 Louis's to decide.
 
-The driver has duties of its own as well. When Q1's read-back (GPIO6) is high while the latch's read-back (GPIO25)
+The driver has duties of its own as well. It always drives the command (GPIO27), the heartbeat (GPIO22) and the
+inhibit (GPIO26) as outputs, low unless it means otherwise, and never leaves them as inputs, with or without a
+pull. The board reads a pulled-up input as "dark" only with the Pi Zero 2 W's 50 kΩ or more. A Pi 4's pull-up can be
+as low as 33 kΩ, which leaves almost no margin. When Q1's read-back (GPIO6) is high while the latch's read-back (GPIO25)
 is low, Q1 or its chain has failed on, and the driver refuses to light. Current flowing with the latch set and the
 command low means Q3's chain has failed on. To turn the light off, the driver drops both the command and the
 inhibit, then checks that the current falls to zero. It can also drop the inhibit before each lighting, and now and
