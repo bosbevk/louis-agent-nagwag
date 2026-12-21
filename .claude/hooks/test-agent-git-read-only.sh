@@ -543,6 +543,47 @@ for who in $sample; do
     expect "$who" 2 'g`it commit -m x'
 done
 
+# git counts only where no letter or digit stands right before its g, since bash joins that letter into the same word,
+# and no such word is git: digital, digit, legit and Logitech, in a URL or a path, spell no git, so a command that holds
+# nothing else passes unread, from Bash or PowerShell. A letter after it still counts, since gitk, git-upload-pack and
+# GitHub's settings and paths start that way. So do a quote, a backslash or a backtick before the g, and a $ and one
+# digit, each of which bash can turn into a word of its own or into nothing, and a word of no git beside one that is.
+for who in $sample; do
+    expect "$who" 0 'curl -s https://www.pishop.co.za/store/raspberry-pi-digital-camera'
+    expect "$who" 0 'echo digit'
+    expect "$who" 0 'ls /c/tools/kicad/legit/footprints'
+    expect "$who" 0 'cat C:/Users/louis/Logitech/Notes.txt'
+    expect_ps "$who" 0 'Invoke-WebRequest https://www.pishop.co.za/store/raspberry-pi-digital-camera'
+    expect_ps "$who" 0 'Get-Content C:/tools/kicad/Logitech/legit.txt'
+    expect "$who" 2 'g"i"t add y'
+    expect "$who" 2 'g\it add y'
+    expect "$who" 2 '/usr/bin/git commit -m x'
+    expect "$who" alone 'gitk --all'
+    expect "$who" alone 'git-upload-pack .'
+    expect "$who" alone 'legit git push'
+    expect "$who" alone 'curl -s https://www.pishop.co.za/store/digital; git push'
+    expect "$who" alone '$1git commit -m x'
+    expect "$who" alone 'env -u x$IFS"git" commit -m x'
+    expect "$who" alone 'env -u x`echo " "`git commit -m x'
+    expect_ps "$who" 2 '& "C:/tools/legit/git.exe" commit -m x'
+done
+
+# A refusal that comes from the command spelling git names where it does, in a short piece of the command around it,
+# never the whole command: the word that holds it, at most twelve characters either side.
+says 2 software-engineer 'ls .git && echo digital' 'The command counts as git because it spells git at ".git".'
+says 2 software-engineer 'curl -s https://www.pishop.co.za/store/digital; git push' 'spells git at "git"'
+says 2 software-engineer 'g"i"t add y' 'spells git at "g"i"t"'
+says 2 software-engineer '$1git commit -m x' 'spells git at "$1git"'
+says 2 software-engineer 'cat "$APPDATA/GitHub CLI/hosts.yml"' 'spells git at ""$APPDATA/GitHub"'
+says 2 software-engineer 'curl -s https://www.pishop.co.za/store/camera-module-git-edition' \
+    'spells git at "mera-module-git-edition"'
+says 2 software-engineer "\$'\\147it' push" "holds a \$' quote at \"\$'\\147it'\""
+judge 2 'this PowerShell command spells git, or GitHub, at "headless-git.exe"' \
+    "$(json 'headless-git.exe commit -m x' PowerShell software-engineer "$worktree")" 'PowerShell: headless-git.exe'
+judge 2 'this PowerShell command spells git, or GitHub, at "git"' \
+    "$(json 'Invoke-WebRequest https://www.pishop.co.za/digital; git status' PowerShell software-engineer "$worktree")" \
+    'PowerShell: digital; git status'
+
 # A call this hook can't read is refused.
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash"'
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'

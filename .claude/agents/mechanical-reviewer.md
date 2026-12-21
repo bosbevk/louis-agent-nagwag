@@ -59,8 +59,9 @@ commit and that `git status --porcelain -- <project folder>` prints nothing, and
 project `sym-lib-table` and `.kicad_sym`. Run `kicad-cli` on the copy; the guard refuses an input outside your
 own folder. After it has run, make the same two checks again and `cmp <path> <own folder>/<path>` for each file. Name
 the commit in the review, and if any check fails, say so and report no ERC. git runs only as one plain call with
-nothing after it, so `git show … >` is refused, and a path that spells g, i, t together, such as `digital/`, is
-refused even under `cat`: hand that one back to the session to copy.
+nothing after it, so `git show … >` is refused, and a path with a word that starts with git, such as `.git/` or
+`github/`, is refused even under `cat` (a word that merely holds it, such as `digital/`, passes): the refusal says
+where it matched, and you hand that one back to the session to copy.
 
 Write no file but those outputs, all in your own folder. Return the whole review as your reply; the session that started you saves it, and
 where a skill says to record the result in the part's write-up, the part's builder records it from your reply.
