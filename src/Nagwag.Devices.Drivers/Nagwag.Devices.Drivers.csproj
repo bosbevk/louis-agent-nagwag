@@ -12,6 +12,12 @@
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
+  <!-- The real presence lines' library, used only by part 7's adapter in Presence/Hardware/Gpio, the one project in
+       the repository that takes it. -->
+  <ItemGroup>
+    <PackageReference Include="System.Device.Gpio" />
+  </ItemGroup>
+
   <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />

@@ -4,9 +4,11 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
+It takes one package, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and it is the only project that
+does.
 
 ## Purpose
 
@@ -28,12 +30,13 @@ Today the library holds the lights' hardware port, its limits and its readings, 
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
 limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
 serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
-`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`. The story below
-walks through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then
-the driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the
-marker, its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then
-come the radar's frame reader, the heat sensor's watch, the radar's watch, the radar's reader loop, and the presence
-sensor's driver that joins them. The table after them is the place to look things up.
+`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; and the board's
+real lines on its GPIO pins, `GpioLines`, which fill that port. The story below walks through the port, then the
+pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its history on the
+disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and
+watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader,
+the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, and
+the real lines on the board's pins. The table after them is the place to look things up.
 
 ## How it works
 
@@ -611,8 +614,9 @@ the watch nothing. A stop during the wait between tries ends it without another 
 `IPresenceSensor`. It is made from the heat sensor's line, the radar's line, the radar's serial port, the limits, a
 journal and a clock. Each line comes through a port of one call, `ISensorLine.Read`, in `Presence/Hardware/`, which
 says whether the line is high now and throws when it can't be read, so a line that can't be read is never taken for
-one that is low. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill it today. Its
-radar reaches 5 metres, the farthest Hi-Link declares the LD2410C senses.
+one that is low. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill it in the tests,
+and the board's real pins fill it through `GpioLines`, as section 22 tells. Its radar reaches 5 metres, the farthest
+Hi-Link declares the LD2410C senses.
 
 Its start, `QualifyAsync`, reads both lines once, starts two loops and returns. It never fails for one part: a radar
 whose port won't open, or a line that can't be read, shows in that part's health, and the other part works on. A start
@@ -649,6 +653,35 @@ The stop, `StopAsync`, marks the driver stopped, cancels its stop token and wait
 radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
 hangs on its close. A second stop does nothing more. Letting the driver go, `DisposeAsync`, signals the same stop and
 waits for nothing.
+
+### 22. The real lines, on the board's pins
+
+On the board, each sensor's output line reaches one of the Pi's GPIO pins, and `GpioLines`, in
+`Presence/Hardware/Gpio/`, is what reads them. It reaches the pins through `System.Device.Gpio`, .NET's own library
+for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which every line it gives
+shares. `TakeLine(pin)` gives the line on a pin, by its BCM GPIO number, as a `GpioSensorLine`, whose `Read` asks the
+lines for that pin. It refuses a negative pin, and a pin it has already given, since two lines on one pin would each
+read the other's sensor. Giving a line opens nothing.
+
+Nothing is made or opened until a line is first read. The library picks the board's driver as its controller is made,
+and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first read
+makes it. So the lines can be made on a laptop or in CI without a throw. At a pin's first read the pin is opened with
+the chip's own pull-up, `PinMode.InputPullUp`, and no other mode, so a cut wire reads high, which the heat sensor's
+watch and the radar's then find. The pull is set on every open, since the chip's pull can't be read back and a run
+before may have left any.
+
+A read that fails throws, and nothing is ever taken for a value. A controller that can't be made throws and stays
+unmade. An open that throws leaves the pin closed. The library opens a pin and then sets its mode, and a pin that
+can't take the pull-up throws there, so a pin counts as open only once both are done, and a pin without its pull is
+never read. In each case the next read tries again. The library's own exception passes through as it is, and the
+lines' loop, which catches each read on its own, notes it, as section 21 says. A read on a pin that is open asks the
+controller for its level and answers whether it is high. All of it runs under one lock, around work that never waits.
+
+Disposing the lines disposes the controller, which closes every pin it opened and then disposes its own driver. A
+second dispose does nothing, and a read after it is refused with an `ObjectDisposedException` that asks nothing of the
+pins. The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
+lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
+only this project takes the package; `HardwareLibrariesTests`, in `Nagwag.Rules.Tests`, holds both.
 
 ## Structure
 
@@ -697,6 +730,8 @@ waits for nothing.
 | `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync` and `DisposeAsync`; `RadarReachMetres` |
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
+| `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
+| `Presence/Hardware/Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report()`, `Health`, the same health without it counting as shown, and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
@@ -912,6 +947,18 @@ nobody faults the radar past the cross-check bound while one that can no longer 
 radar staying ok; that each line's spell of failed reads is noted once for its own part, carrying the read's
 `IOException`, and a good read then a new failure noted again; and that a journal that throws never ends the loop.
 
+The real lines have their tests in `Presence/Hardware/Gpio/`, on the library's own `GpioController` over
+`FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each pin closed
+and its own disposal, holds each pin's level, and fails an open or a read when a test asks. `GpioLinesTests` holds
+that nothing is made or opened before the first read, which then opens the pin with the pull-up and no other mode;
+that a pin high reads true and one low reads false; that a pin that can't take the pull-up is refused in the library's
+words, twice, and never read; that an open that throws is thrown as it is, and the next read opens the pin again and
+reads it; that a controller that can't be made is thrown as it is, and the next read makes it; that a read that
+throws is thrown as it is, never a false; that many reads open each pin once, two lines sharing one controller; that
+a pin already given is refused as an argument and a negative one as out of range, while a new pin and pin zero are
+given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
+a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
+
 The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
 in the pretend devices' tests, runs every one of its cases on this driver, through `PresenceSensorDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
@@ -924,9 +971,10 @@ The lights' driver qualifies, keeps its history, switches the lights behind its 
 checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record,
 is recommissioned with a durable commit and stops in order. Every limit the pretend lights state is provisional until
 part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
-both lines and the radar's serial port with its two loops, and answers reads and health from its watches, but only
-the pretend lines and the pretend port fill its ports today: no real line or serial port is read, and the device
-service doesn't make the driver yet, so nothing in the device starts it. Their numbers are provisional until the
+both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The real
+lines, `GpioLines`, are here, but no test has read them on the board, and nothing makes them yet; the radar's port is
+filled only by the pretend port, so no real serial port is read; and the device service doesn't make the driver yet,
+so nothing in the device starts it. Their numbers are provisional until the
 bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
 read back from the radar. What comes next is in [the work log](../work-log.md).
 

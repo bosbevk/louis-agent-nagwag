@@ -56,7 +56,14 @@ src/Nagwag.Devices.Emulators   # the pretend camera and spotlight, the same tool
                                # driver's port, any call held or failed by a test
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
                                # small port, referencing the contract and Nagwag.Storage
-                               # (N2.2.1.2.3); today InfraredLights/Hardware/, the lights'
+                               # (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
+                               # PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch and
+                               # fault window), Radar/ (its watch, Loop/ with the reader loop and
+                               # reopen backoff, Reports/ with the frame reader and its
+                               # reports), Notes/ (the journal and its notes), and Hardware/,
+                               # the ports ISensorLine, IRadarConnection and IRadarSerialPort
+                               # with PresenceLimits, and in Gpio/ the adapter over
+                               # System.Device.Gpio; and InfraredLights/Hardware/, the lights'
                                # port ILightsHardware with its LightsLimits, over the
                                # contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
@@ -113,7 +120,12 @@ tests/                         # one test project per project in src/, and Nagwa
                                # answers and the journal_task table, and each replace stage
                                # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
                                # library that holds no tests, which fails a chosen n-th call;
-                               # the drivers' .Tests, the lights' port's values;
+                               # the drivers' .Tests, the lights' port's values and the presence
+                               # drivers, whose Gpio folder's mirror holds the fake of the pins;
+                               # HardwareLibrariesTests, in Rules.Tests, keeps
+                               # System.Device.Gpio and System.IO.Ports in their adapters'
+                               # folders (Presence/Hardware/Gpio and Serial) and their packages in
+                               # the drivers' project alone;
                                # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
                                # flow and the pictures' manifest, and the service's tools,

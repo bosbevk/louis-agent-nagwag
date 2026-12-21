@@ -75,6 +75,9 @@ that brings a test for one takes it off the list in the same commit.
 - The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
   namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
   a Nagwag namespace.
+- A hardware library named through a shorter using, which `HardwareLibrariesTests` can't read, since it reads a
+  whole dotted name: `using System.Device;` and then `Gpio.PinMode`, or `using System;` and then
+  `IO.Ports.SerialPort`.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
@@ -112,6 +115,13 @@ that brings a test for one takes it off the list in the same commit.
   and mappings the two `<clear />`s in `nuget.config` remove, the command line, environment variables, a
   `Directory.Build.rsp` in a folder above the repository, and a package already in the machine's cache, which a
   restore takes without asking its feed.
+- **The hardware libraries stay in their adapters.** Code names `System.Device.Gpio` only under
+  `src/Nagwag.Devices.Drivers/Presence/Hardware/Gpio/` and its mirror in `tests/Nagwag.Devices.Drivers.Tests`, and
+  `System.IO.Ports` only under `.../Presence/Hardware/Serial/` and its mirror, so the rest of the drivers sees a pin
+  or a port only through its small port. Only the drivers' project takes either package. `HardwareLibrariesTests`, in
+  `tests/Nagwag.Rules.Tests`, holds both. For the code it reads every dotted name that starts at `System` from a
+  file's tokens, so a name in a comment or a string never counts. For the packages it reads every `PackageReference`
+  in each build file the package walk allows, in any case and in a list written with semicolons too.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
