@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
@@ -67,11 +68,18 @@ internal sealed class ControllerRig : IAsyncDisposable
     {
     }
 
+    /// <summary>The controller and everything it reads, its presence read under these settings, not started.</summary>
+    public ControllerRig(PresenceOptions presence)
+        : this(new PretendCamera(), new FakeTimeProvider(NineAtNight), presence: presence)
+    {
+    }
+
     /// <summary>
-    /// The controller and everything it reads, on this camera and this clock, with these lights or none, not yet
-    /// started.
+    /// The controller and everything it reads, on this camera and this clock, with these lights or none and these
+    /// presence settings or the defaults, not yet started.
     /// </summary>
-    private ControllerRig(ICamera camera, FakeTimeProvider clock, RigLights? lights = null)
+    private ControllerRig(
+        ICamera camera, FakeTimeProvider clock, RigLights? lights = null, PresenceOptions? presence = null)
     {
         Clock = clock;
         Camera = camera;
@@ -93,7 +101,8 @@ internal sealed class ControllerRig : IAsyncDisposable
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
-        var calls = new PartCalls(Register);
+        Overdue = new OverdueCalls(Clock, OverdueLogger);
+        var calls = new PartCalls(Register, Overdue);
         var range = Options.Create(new CameraOptions());
         var head = new HeadTurns(camera, Work, calls, range);
         var sweep = new Sweep(head, range, options, Clock);
@@ -110,8 +119,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
         var actions = new ControllerActions(Register, Queue, options, Clock, controllerLights);
         var evidence = new PresenceEvidence(Register);
-        var sampler =
-            new PresenceSampler(Presence, evidence, calls, Register, States, Queue, options, Clock, SamplerLogger);
+        var presenceOptions = Options.Create(presence ?? new PresenceOptions());
+        var sampler = new PresenceSampler(
+            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, Clock, SamplerLogger);
         var reader = new FlowReader(Flow, Queue, Clock, FlowLogger);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, reader, Logger);
@@ -184,6 +194,12 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the presence sampler logged.</summary>
     public RecordingLogger<PresenceSampler> SamplerLogger { get; } = new();
+
+    /// <summary>The calls with a deadline, which every caller of the rig shares, as the service's do.</summary>
+    public OverdueCalls Overdue { get; }
+
+    /// <summary>What the calls with a deadline logged.</summary>
+    public RecordingLogger<OverdueCalls> OverdueLogger { get; } = new();
 
     /// <summary>The controller's own run, once it has started.</summary>
     public Task? Running => _controller.ExecuteTask;

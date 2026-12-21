@@ -1,13 +1,14 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Service.Tests.Health.TimedOut;
 
 namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
 /// The pretend radar and heat sensor, whose reading a test can make fail, with an error that names no part, as a
-/// driver's lost link or its own bug would, or with a part's fault, whose health check it can make fail apart, and
-/// during whose reading it can change the world.
+/// driver's lost link or its own bug would, or with a part's fault, whose health check it can make fail apart, during
+/// whose reading it can change the world, and whose readings and checks it can hang, deaf to their tokens.
 /// </summary>
 internal sealed class FailingPresence : IPresenceSensor
 {
@@ -37,22 +38,35 @@ internal sealed class FailingPresence : IPresenceSensor
     /// <summary>Lets the health checks answer again.</summary>
     public void StopFailingChecks() => _checkFailure = null;
 
+    /// <summary>
+    /// The gate each reading stops at while a test holds it, and how many readings reached the sensors.
+    /// </summary>
+    public DriverHold Reads { get; } = new();
+
+    /// <summary>The gate each health check stops at while a test holds it.</summary>
+    public DriverHold Checks { get; } = new();
+
     /// <inheritdoc />
-    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
-        _checkFailure is { } failure
-            ? Task.FromException<IReadOnlyList<PartHealth>>(failure)
-            : _sensors.CheckHealthAsync(cancellationToken);
+    public async Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        await Checks.PassAsync();
+        if (_checkFailure is { } failure)
+            throw failure;
+
+        return await _sensors.CheckHealthAsync(cancellationToken);
+    }
 
     /// <summary>Runs this while each reading is under way, from now on, as a change the world makes mid-read.</summary>
     public void DuringRead(Action change) => _duringRead = change;
 
     /// <inheritdoc />
-    public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)
+    public async Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)
     {
+        await Reads.PassAsync();
         if (_failure is { } failure)
-            return Task.FromException<PresenceReading>(failure);
+            throw failure;
 
         _duringRead?.Invoke();
-        return _sensors.ReadAsync(cancellationToken);
+        return await _sensors.ReadAsync(cancellationToken);
     }
 }

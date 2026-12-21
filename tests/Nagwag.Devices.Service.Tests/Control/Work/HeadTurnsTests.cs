@@ -190,7 +190,7 @@ public class HeadTurnsTests
     private static async Task<Exception?> TurnFailureAsync(
         ControllerRig rig, CancellationToken stoppingToken, AimAngles? aim = null, CameraOptions? settings = null)
     {
-        var calls = new PartCalls(rig.Register);
+        var calls = new PartCalls(rig.Register, rig.Overdue);
         var head = new HeadTurns(rig.Camera, rig.Work, calls, Options.Create(settings ?? new CameraOptions()));
 
         // A turn that never ends times out here, and that is no answer the test asked about, so it isn't caught.

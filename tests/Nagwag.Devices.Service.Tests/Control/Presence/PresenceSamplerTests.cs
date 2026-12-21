@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Presence;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -80,11 +81,15 @@ public class PresenceSamplerTests
 
     /// <summary>
     /// One reading that hangs longer than the window and then comes back with nobody never ends the visit: the time it
-    /// hung read nothing. Readings on time after it end the visit a whole window later.
+    /// hung read nothing. Readings on time after it end the visit a whole window later. The read's deadline is set
+    /// longer than the stall, since a read past it is a sensor's fault, not a reading.
     /// </summary>
     [Test]
     public async Task AStalledReadOfNobody_NeverEndsAVisit_UntilAWholeWindowOfReadings()
     {
+        await _rig.DisposeAsync();
+        var pastTheStall = new PresenceOptions { ReadDeadline = TimeSpan.FromSeconds(30) };
+        _rig = new ControllerRig(pastTheStall);
         await _rig.StartWatchingAsync();
         await _rig.SenseUntilAsync(Radar(4), Detection);
         var stalls = 0;

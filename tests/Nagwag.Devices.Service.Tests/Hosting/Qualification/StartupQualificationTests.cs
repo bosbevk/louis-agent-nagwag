@@ -8,6 +8,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 
@@ -154,7 +155,8 @@ public sealed class StartupQualificationTests
         if (speaker is not null)
             drivers.Add(new QualifyingDriver(speaker, [DevicePart.Speaker]));
         var options = Options.Create(new QualificationOptions { Deadline = Deadline });
-        return new StartupQualification(drivers, new PartCalls(_register), _register, options, _time, _log);
+        var calls = new PartCalls(_register, new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance));
+        return new StartupQualification(drivers, calls, _register, options, _time, _log);
     }
 
     /// <summary>One part's health as the register holds it now.</summary>

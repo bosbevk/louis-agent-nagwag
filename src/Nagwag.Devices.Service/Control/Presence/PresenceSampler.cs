@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.Presence;
@@ -26,6 +27,7 @@ public sealed class PresenceSampler(
     CameraStates states,
     ControlQueue queue,
     IOptions<ControllerOptions> options,
+    IOptions<PresenceOptions> presenceOptions,
     TimeProvider clock,
     ILogger<PresenceSampler> logger)
 {
@@ -61,11 +63,13 @@ public sealed class PresenceSampler(
         PresenceReading reading;
         try
         {
-            reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, cancellationToken);
+            var deadline = presenceOptions.Value.ReadDeadline;
+            reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, deadline, cancellationToken);
         }
-        catch (PartFailedException)
+        catch (Exception marked) when (marked is PartFailedException or DriverTimedOutException)
         {
-            // The part is marked down already, and its health speaks for it; the next sample asks again.
+            // The parts are marked down already, a read past its deadline too, and their health speaks for them; the
+            // next sample asks again.
             return NothingRead;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

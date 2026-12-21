@@ -2,6 +2,7 @@ using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -17,6 +18,7 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
@@ -491,10 +493,12 @@ public class SensorToolsTests
 
     /// <summary>
     /// The sensors' tools over this register: presence kept as it holds each half, and a failed sensor marked down in
-    /// it.
+    /// it, on a clock that never reaches the read's deadline.
     /// </summary>
     private static SensorTools ToolsOver(IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
-        new(presence, thermal, new PresenceEvidence(register), new PartCalls(register));
+        new(presence, thermal, new PresenceEvidence(register),
+            new PartCalls(register, new OverdueCalls(new FakeTimeProvider(), NullLogger<OverdueCalls>.Instance)),
+            Options.Create(new PresenceOptions()));
 
     /// <summary>
     /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served

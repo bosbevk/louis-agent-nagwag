@@ -15,6 +15,7 @@ using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Lights.Reporting;
 using Nagwag.Devices.Service.Messages.Lights;
@@ -86,7 +87,7 @@ internal sealed class LightsRig : IAsyncDisposable
             new ProtectionLog(_factory.CreateLogger<ProtectionLog>()), Clock);
         Register = new HealthRegister(DeviceProfile.Camera, [new HealthRegister.Source(Driver, Lights)],
             _factory.CreateLogger<HealthRegister>());
-        _calls = new PartCalls(Register);
+        _calls = new PartCalls(Register, new OverdueCalls(Clock, _factory.CreateLogger<OverdueCalls>()));
         Turn = new LightsTurn(Driver, _calls, States, _factory.CreateLogger<LightsTurn>());
     }
 

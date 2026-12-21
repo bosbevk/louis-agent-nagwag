@@ -1,0 +1,133 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Health.Failures;
+using Nagwag.Devices.Service.Messages.TimedOut;
+using Nagwag.Devices.Service.Messages.TimedOut.Holes;
+
+namespace Nagwag.Devices.Service.Health.TimedOut;
+
+/// <summary>
+/// Runs a driver's call within a deadline on the device's clock: its caller is let go at the deadline whatever the
+/// driver does, and while the call still runs past it, no other call with a deadline reaches its parts.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger)
+{
+    private readonly Lock _gate = new();
+    private readonly List<Flight> _flights = [];
+
+    /// <summary>
+    /// Runs the call for these parts, and answers what it answers within the deadline. A call that misses it, or is
+    /// asked while an earlier call to any of its parts still runs past its own, fails as a driver timed out.
+    /// </summary>
+    public async Task<T> RunAsync<T>(
+        IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<T>> call, TimeSpan deadline,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var due = time.GetUtcNow() + deadline;
+        if (Overdue(parts))
+            throw new DriverTimedOutException(parts);
+
+        // The driver's token ends at the deadline or with the caller; the call runs on a thread of its own, so a
+        // driver that blocks its thread holds no caller, and the watch on the device's clock lets the caller go. The
+        // watch is the call's own, never the caller's, so the call is still kept after a caller leaves.
+        var timer = new CancellationTokenSource(deadline, time);
+        var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
+        var running = Task.Run(() => call(linked.Token), CancellationToken.None);
+        var watch = running.WaitAsync(deadline, time, CancellationToken.None);
+        var flight = new Flight(parts, due, running);
+        Fly(flight);
+        _ = KeepAsync(flight, watch, deadline, [timer, linked]);
+
+        try
+        {
+            return await watch.WaitAsync(cancellationToken);
+        }
+        catch (TimeoutException timeout) when (MissedDeadline(timeout, running))
+        {
+            throw new DriverTimedOutException(parts, deadline);
+        }
+        catch (OperationCanceledException) when (timer.IsCancellationRequested &&
+                                                 !cancellationToken.IsCancellationRequested)
+        {
+            // The driver gave up when its token ended at the deadline: it timed out all the same.
+            throw new DriverTimedOutException(parts, deadline);
+        }
+    }
+
+    /// <summary>
+    /// Waits out the call behind its caller: logs it once at the deadline it missed and once as it ends, then lets
+    /// its parts be reached again and lets its token sources go.
+    /// </summary>
+    private async Task KeepAsync(Flight flight, Task watch, TimeSpan deadline, CancellationTokenSource[] sources)
+    {
+        try
+        {
+            await watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (watch.Exception?.InnerException is not TimeoutException timeout ||
+                !MissedDeadline(timeout, flight.Running))
+                return;
+
+            var named = HealthLines.Named(flight.Parts);
+            var timedOut = new CallTimedOutHoles(named, deadline);
+            logger.LogWarning("{TimedOut}", MessageText.Format(TimedOutMessage.CallTimedOut, timedOut));
+            await flight.Running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            LogEnd(flight.Running, named);
+        }
+        finally
+        {
+            Land(flight);
+            foreach (var source in sources)
+                source.Dispose();
+        }
+    }
+
+    /// <summary>Logs how an overdue call ended, too late to count.</summary>
+    private void LogEnd(Task running, string named)
+    {
+        if (running.Exception is { } failure)
+        {
+            var failed = new OverdueCallFailedHoles(named, DiagnosticText.From(failure.InnerException ?? failure));
+            logger.LogWarning("{Failed}", MessageText.Format(TimedOutMessage.OverdueCallFailed, failed));
+            return;
+        }
+
+        var finished = new OverdueCallFinishedHoles(named);
+        logger.LogInformation("{Finished}", MessageText.Format(TimedOutMessage.OverdueCallFinished, finished));
+    }
+
+    /// <summary>
+    /// Whether the watch's timeout is the deadline's own, not one the driver threw within it, which comes back as
+    /// itself.
+    /// </summary>
+    private static bool MissedDeadline(TimeoutException timeout, Task running) =>
+        !ReferenceEquals(timeout, running.Exception?.InnerException);
+
+    /// <summary>Whether a call to any of these parts still runs past its deadline now.</summary>
+    private bool Overdue(IReadOnlyList<DevicePart> parts)
+    {
+        var now = time.GetUtcNow();
+        lock (_gate)
+            return _flights.Any(flight =>
+                flight.Due <= now && !flight.Running.IsCompleted && flight.Parts.Intersect(parts).Any());
+    }
+
+    /// <summary>Counts a call as running.</summary>
+    private void Fly(Flight flight)
+    {
+        lock (_gate)
+            _flights.Add(flight);
+    }
+
+    /// <summary>Counts a call as ended.</summary>
+    private void Land(Flight flight)
+    {
+        lock (_gate)
+            _flights.Remove(flight);
+    }
+
+    /// <summary>A call under way: the parts it is for, the instant it is due, and the driver's work.</summary>
+    private sealed record Flight(IReadOnlyList<DevicePart> Parts, DateTimeOffset Due, Task Running);
+}

@@ -305,7 +305,7 @@ public sealed class ControllerLightsTests
     /// </summary>
     private ControllerLights LightsOutsideTheController(RecordingLogger<ControllerLights> logger)
     {
-        var calls = new PartCalls(_rig.Register);
+        var calls = new PartCalls(_rig.Register, _rig.Overdue);
         var scenes = new SceneReads(_rig.Camera, _rig.Work, calls, new RecordingLogger<SceneReads>());
         return new ControllerLights(_rig.Turn!, scenes, _rig.Register, logger);
     }

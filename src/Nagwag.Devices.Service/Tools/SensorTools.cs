@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Choices;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -25,18 +26,21 @@ public sealed class SensorTools
     private readonly IThermalSensor? _thermal;
     private readonly PresenceEvidence _evidence;
     private readonly PartCalls _calls;
+    private readonly IOptions<PresenceOptions> _presenceOptions;
 
     /// <summary>
     /// The readings of whichever sensors this device has, each half of presence kept only when its sensor's trust holds
-    /// across the read.
+    /// across the read, and read within the presence read's deadline.
     /// </summary>
     public SensorTools(
-        IPresenceSensor? presence, IThermalSensor? thermal, PresenceEvidence evidence, PartCalls calls)
+        IPresenceSensor? presence, IThermalSensor? thermal, PresenceEvidence evidence, PartCalls calls,
+        IOptions<PresenceOptions> presenceOptions)
     {
         _presence = presence;
         _thermal = thermal;
         _evidence = evidence;
         _calls = calls;
+        _presenceOptions = presenceOptions;
 
         List<McpServerTool> served = [];
         if (presence is not null)
@@ -70,7 +74,8 @@ public sealed class SensorTools
     {
         using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
         var before = _evidence.TrustNow();
-        var reading = await _calls.RunAsync(IPresenceSensor.Parts, _presence!.ReadAsync, callOrState.Token);
+        var deadline = _presenceOptions.Value.ReadDeadline;
+        var reading = await _calls.RunAsync(IPresenceSensor.Parts, _presence!.ReadAsync, deadline, callOrState.Token);
 
         // A driver that answers after the call or its state ended answers for a state the camera has left.
         callOrState.Token.ThrowIfCancellationRequested();
