@@ -39,3 +39,5 @@ marker is checked against `src/`. The review also searches `hardware/` for sente
 checks a new row of the runtime view's table against the promise the quality page makes for that table. A page marked
 "not used" or retired is searched for a buying line left live (a shop link, a price, "order") and any is a finding.
 The review's pass two points here, since `SKILL.md` is full.
+
+When a rule's words change, the review searches every skill, rule and page for the old words and for the list they held (a list of shops, domains or states), since a copy of the old list is the usual leftover.

@@ -9,4 +9,5 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | The lid binds | Compare actual mating dimensions | guess clearance |
 | Can I print the entire Eye now? | Propose a small fit sample first | assume the render proves fit |
 | We changed filament | Repeat affected checks | transfer the old result blindly |
-| A new housing look is wanted | Show a look study first: the family look, two colours, no metallic paint in front of the radar, one viewpoint and scale | work out the fit before Louis has seen the look |
+| A new housing look is wanted | Read the parts' real sizes, then show Louis a look study from one viewpoint and at one scale | work out the fit before he has picked a look, or call a picture the family look before he picks one |
+| The front gets a silver finish | Check what sits behind it, and keep metal and conductive paint out of the radar's view | copy a finish from a concept picture unchecked |

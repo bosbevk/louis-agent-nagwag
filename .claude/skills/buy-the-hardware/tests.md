@@ -16,7 +16,7 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | A listing says 120 degrees in its title and 100 in its description | Name every rating and size from the worst, and mark the part not confirmed | quote the better figure |
 | A part row has one shop link | Add a Takealot link and one other shop, or say none found, and say what differs in a compatible part | list one shop only |
 | "Full part list, every cable, plug, tool, with links" | Name every cable, plug, pin and tool from the wire table, each with a Takealot link and another shop, or "none found" | leave a cable or a tool off the list |
-| A part is on RS South Africa and ships from stock in South Africa | Count the shop, add VAT to its price, and say it is allowed by name under record 0001 | call RS out, or take a back-order listing as stock |
+| A part is on RS South Africa and ships from stock in South Africa | Count the shop, take the price with VAT and add VAT only where just the price without it is shown, and say it is allowed by name under record 0001 | call RS out, or take a back-order listing as stock |
 | A crimped cable is on the list | Give a wire-by-wire table and count the plugs, pins and crimp tool | list the cable alone |
 | A sensor needs a driver board that no shop has | Call the sensor not available until the driver is found too | list the sensor as bought |
 | RS refuses our reading with 403 and a search copy says next working day | Take the link, mark price and stock "confirm live" for Louis to read, and make no pick | pick the part from the search copy |

@@ -164,7 +164,7 @@ after it, and are linked from the plan. Give reviewers the page URL, revision ti
 Mark the plan Done and keep its history. First move what lasts: a decision later work must follow into a decision
 record, which needs Louis's approval before it is written, the rest into the project's design doc or the write-up.
 
-## Removing or postponing a part, and two more rules
+## Removing or postponing a part, a setting step, and a list of text changes
 
 What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, and how a
 list of text changes is checked are in [parents.md](parents.md).
