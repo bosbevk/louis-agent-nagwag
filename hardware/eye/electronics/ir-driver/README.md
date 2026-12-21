@@ -133,7 +133,9 @@ The heartbeat input reaches only the watchdog's trigger pin, and any rising edge
 can't tell where an edge came from. The cutoff therefore protects the LEDs from a stopped service only if every
 heartbeat edge is made by a pass of the safety loop that has just finished, and by nothing else. That rules out a
 timer of its own, a background task, a kernel LED trigger, PWM, a GPIO clock and a `config.txt` line on GPIO22, and
-it rules out a `config.txt` line holding GPIO27 high.
+it rules out a `config.txt` line holding GPIO27 high. This is
+[decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)'s rule: the lights' heartbeat
+edge is made only by a completed pass of the driver's safety loop, never by anything that can outlive the loop.
 
 The driver keeps its pins in fixed roles. It always drives the command (GPIO27), the heartbeat (GPIO22) and the
 inhibit (GPIO26) as outputs, low unless it means otherwise, and never leaves them as inputs, with or without a pull.
