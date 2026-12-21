@@ -16,12 +16,12 @@ Nothing is built before its plan is approved. Six stops come first.
    up. Nothing in a plan is assumed.
 3. **No step before Louis approves the plan.** Show it to him as one page, with its pictures drawn in place, and
    wait for his word.
-4. **An approved plan is not rewritten.** A change he approves during the build is added under *Approved during the
-   build*, with the date and his words. Everything else the build learns goes in the commit.
+4. **An approved plan is not rewritten.** A change he approves during the build, and an owner's pick taken under rule
+   10, go under *Approved during the build*, dated, his in his words. The rest the build learns goes in the commit.
 5. **At most about ten steps, a step's sub-commits (4a to 4f) counted too.** Bigger work is a parent with dotted
    children (`N4.1`, `N4.2`), each with its own plan, branch, pull request to `main`, done-when and write-up, written
-   when the child starts. Where the draft doesn't group its steps, where to cut is a finding for
-   [`/put-a-finding`](../put-a-finding/SKILL.md).
+   when the child starts. A step that waits on another part's work is a child of its own ([parents.md](parents.md)).
+   Where the draft doesn't group its steps, where to cut is a finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
 6. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
    signatures, never from memory.
 
@@ -70,8 +70,9 @@ Do this first, and write the plan from what you found. Each writer does it for i
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
-  never from memory. For a new project ask what the docs' rules want: its design doc in `docs/projects/`, which
-  `DesignDocTests` holds once the project has code.
+  never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
+  `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
+  which `DesignDocTests` holds once the project has code.
 - **Nagwag's own questions**, each answered in the plan:
   - Which model and effort does each kind of work take? Every plan names them
     ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
@@ -139,8 +140,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to
      Louis first, with `/put-a-finding`.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
-   before the real device's. A review stop after each. Under them, *Which model does which work*: a table of each
-   kind of work, its model and effort, and why.
+   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A review stop
+   after each. Under them, *Which model does which work*: each kind of work, its model and effort, and why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
@@ -160,9 +161,8 @@ after it, and are linked from the plan. Give reviewers the page URL, revision ti
 
 ## When the work is done
 
-Mark the plan Done and keep its history. First move what lasts, including any decision
-that later work must follow into a decision record, which needs Louis's approval before it is written, the rest
-into the project's design doc or the write-up.
+Mark the plan Done and keep its history. First move what lasts: a decision later work must follow into a decision
+record, which needs Louis's approval before it is written, the rest into the project's design doc or the write-up.
 
 ## When a plan removes a part
 

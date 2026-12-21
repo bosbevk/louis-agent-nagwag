@@ -37,6 +37,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For a hardware watchdog or interlock, name the exact code point that feeds it, read in the driver's code, such as
    the end of a pass of the lights' safety loop ([decision record 0004][n0004]). When that code doesn't exist yet,
    say so and hand it on as a duty for the software engineer, never as a feed that is there.
+   For every protection that can clear by itself (a thermal switch, a watchdog, a self-resetting fuse), say what keeps
+   the load off until a new command, and where it is read, or that nothing does and the load comes back on its own.
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.

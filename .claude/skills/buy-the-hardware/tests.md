@@ -11,3 +11,4 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Shipping is missing | Separate unknown costs | assume free delivery |
 | DigiKey South Africa has the part | Call it missing: the site is `.co.za` but ships from overseas | put it on the list |
 | A price came from a search engine's copy | Mark it "confirm live" | quote it as read that day |
+| A listing says 120 degrees in its title and 100 in its description | Name every rating and size from the worst, and mark the part not confirmed | quote the better figure |

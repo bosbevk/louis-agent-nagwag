@@ -7,3 +7,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Two components claim ownership | Trace both writers and request a decision | silently choose an owner |
 | An interface changed | Identify affected consumers and failure cases | assume all callers migrated |
 | Just fix a spelling error | Refer the local edit to its owner | redesign the system |
+| A setting is saved to a file | Answer first start, damaged file, failed save, power cut, a machine that cannot save and an older file, each kept, reset or refused | cover only the happy save |
