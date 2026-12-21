@@ -4,10 +4,10 @@
   "caption": "Either switch alone leaves every LED unpowered, and the watchdog drops the first one when the heartbeat stops.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "Revision B", "look": "highlight", "text": "Every part from a South African shop's stock. Keep it unpowered pending independent review." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "Revision B.1", "look": "highlight", "text": "Every part from a South African shop's stock. Keep it unpowered pending independent review." } ] },
       { "cards": [
-        { "id": "power", "icon": "box", "title": "J1 receives 24 V", "text": "A fuse, a reverse diode, then two high-side switches in series." },
-        { "id": "pi", "icon": "tag", "title": "J2 talks to the Pi", "text": "A heartbeat watchdog and a latch hold the first switch, the request the second." },
+        { "id": "power", "icon": "box", "title": "J1 receives 24 V", "text": "A fuse, a reverse diode and a surge clamp, then two high-side switches in series." },
+        { "id": "pi", "icon": "tag", "title": "J2 talks to the Pi", "text": "The watchdog and latch hold the first switch; the request and the watchdog together hold the second." },
         { "id": "string", "icon": "info", "title": "J3 feeds the LEDs", "text": "Four LM317 current sources, each feeding ten 940 nm LEDs aimed at their own part of the view." }
       ] },
       { "cards": [ { "id": "held", "icon": "book", "title": "Revision A, held", "text": "The star carrier waits: its stars, driver and switch have no South African stock." } ] }

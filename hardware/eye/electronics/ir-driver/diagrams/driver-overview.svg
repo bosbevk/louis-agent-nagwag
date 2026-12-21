@@ -227,7 +227,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 6l0 13" />
         <path d="M21 6l0 13" />
       </g>
-      <text class="crd-headline" x="448" y="92" text-anchor="middle">Revision B</text>
+      <text class="crd-headline" x="448" y="92" text-anchor="middle">Revision B.1</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">Every part from a South African shop's stock. Keep it unpowered pending independent review.</text>
       <rect class="mrq-glass" x="0" y="186" width="284" height="132" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="228" height="1.6" rx="0" />
@@ -239,8 +239,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-name" x="64" y="227" text-anchor="start">J1 receives 24 V</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">A fuse, a reverse diode, then two</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">high-side switches in series.</text>
+      <text class="pic-text" x="18" y="262" text-anchor="start">A fuse, a reverse diode and a surge</text>
+      <text class="pic-text" x="18" y="280" text-anchor="start">clamp, then two high-side switches in</text>
+      <text class="pic-text" x="18" y="298" text-anchor="start">series.</text>
       <rect class="mrq-glass" x="306" y="186" width="284" height="132" rx="14" />
       <rect class="mrq-edge" x="334" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
@@ -249,9 +250,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z" />
       </g>
       <text class="crd-name" x="370" y="227" text-anchor="start">J2 talks to the Pi</text>
-      <text class="pic-text" x="324" y="262" text-anchor="start">A heartbeat watchdog and a latch hold</text>
-      <text class="pic-text" x="324" y="280" text-anchor="start">the first switch, the request the</text>
-      <text class="pic-text" x="324" y="298" text-anchor="start">second.</text>
+      <text class="pic-text" x="324" y="262" text-anchor="start">The watchdog and latch hold the first</text>
+      <text class="pic-text" x="324" y="280" text-anchor="start">switch; the request and the watchdog</text>
+      <text class="pic-text" x="324" y="298" text-anchor="start">together hold the second.</text>
       <rect class="mrq-glass" x="612" y="186" width="284" height="132" rx="14" />
       <rect class="mrq-edge" x="640" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
