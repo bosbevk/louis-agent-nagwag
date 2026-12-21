@@ -4,13 +4,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 9 | 29 |
+| Parts (`N`) | 9 | 33 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 3 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (32)
+## Open (36)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -39,11 +39,15 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.3 | Each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
+| N2.8 | The Eye steers itself: the radar's direction turns the head to a person and keeps on them, and a quiet radar no longer ends a visit ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)); nine steps | After the bench demo of 28 February |
+| N2.9 | The brain follows: one look after another, "still there", "out of sight" or "can't see", and the end of a visit by a picture; seven steps | After N2.8 |
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
 | N5 | What Nagwag may do alone | After N4 |
 | N6 | Wake the house, reach a phone; four children, and the first relay after the wall | 6 to 29 March, after N5 |
 | N7 | Our own camera, on the bench | Before the bench demo of 28 February |
+| N7.10 | The strong light on top of the Eye's own body, added last. No issue yet | After the rest of N7 |
+| N7.11 | The real radar, the LD2450, which wakes the Eye and points it; the LD2410C's driver goes after it; seven steps | After the bench demo of 28 February, after its buy |
 | N9 | On your wall: the seven nights; the backup unit comes after the wall | 30 March to about 12 April |
 | N10 | Farm to farm | Later |
 | N11 | The brand | Beside N0, to the end of January |
