@@ -1,17 +1,15 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
-using Nagwag.Devices.Drivers.Presence.Radar;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
+using static Nagwag.Devices.Drivers.Tests.Presence.Radar.RadarFeed;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.Radar;
 
 /// <summary>
-/// The radar's health comes from its frames: gone quiet, garbled, busy with its noise detection or at odds with its
-/// line is a fault, which holds until enough good frames in a row; and someone is there when its frames or its line
-/// say so.
+/// The radar's health comes from its frames: gone quiet, garbled or busy with its noise detection is a fault, which
+/// holds until enough good frames in a row; and its last frame's someone stands only until the stale age.
 /// </summary>
 public sealed class RadarWatchTests
 {
@@ -25,7 +23,7 @@ public sealed class RadarWatchTests
     [Test]
     public void NotOneGoodFrame_GivesNoResponse_WhateverItsLineSays()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         var neverHeard = radar.Report(S(0));
 
         radar.Out(true, S(1));
@@ -39,7 +37,7 @@ public sealed class RadarWatchTests
     [Test]
     public void GoodFramesInARow_BringItUp_AtTheCount()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
 
         radar.Frame(S(1));
         radar.Frame(S(1.1));
@@ -57,7 +55,7 @@ public sealed class RadarWatchTests
     [Test]
     public void NoGoodFrameForTheStaleAge_GivesNoResponse()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         var justFresh = radar.Report(S(3) - Tick);
@@ -77,7 +75,7 @@ public sealed class RadarWatchTests
     [Test]
     public void NoGoodFrameButSomeRefused_GivesBadReadings()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Refused(1, S(1.5));
 
@@ -97,7 +95,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ARunOfRefusedFrames_GivesBadReadings()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         radar.Refused(4, S(1.1));
@@ -119,7 +117,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ANoiseDetectionFrame_IsAHardwareFault_UntilTheCount()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
@@ -145,7 +143,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ANoiseDetectionFrame_NeitherReadsAsNobody_NorKeepsTheRadarHeard()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.Moving, 150);
 
@@ -160,29 +158,11 @@ public sealed class RadarWatchTests
                 HardwareFault)));
     }
 
-    /// <summary>The line and the frames disagreeing for the bound is fine, and a tick longer is bad readings.</summary>
-    [Test]
-    public void TheLineAndTheFramesDisagreeingPastTheBound_GivesBadReadings()
-    {
-        var radar = new Feed(Limits());
-        radar.Out(false, S(0.5));
-        radar.Up(S(1));
-
-        radar.Out(true, S(1.5));
-        radar.Frames(S(2), S(2.5), S(3), S(3.5));
-        var atTheBound = radar.Report(S(3.5));
-        radar.Out(true, S(3.5) + Tick);
-
-        Assert.That((atTheBound, radar.Report(S(3.5) + Tick), radar.Noted),
-            Is.EqualTo((Ok, BadReadings,
-                new[] { PresenceCause.RadarRecovered, PresenceCause.RadarCrossCheckFailed })));
-    }
-
     /// <summary>A refused frame, or a frame at odds with the line, inside the count starts the count again.</summary>
     [Test]
     public void ARefusedOrDisagreeingFrame_StartsTheCountAgain()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Out(false, S(0.5));
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
@@ -208,7 +188,7 @@ public sealed class RadarWatchTests
     [Test]
     public void EachChange_IsGivenOnce()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         radar.Out(false, S(3));
@@ -234,7 +214,7 @@ public sealed class RadarWatchTests
     [Test]
     public void AFault_HoldsUntilACheckHasShownIt()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
 
@@ -258,7 +238,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ANewReason_HoldsUntilACheckHasShownItToo()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
         var shownNoise = radar.Report(S(1.1));
@@ -282,7 +262,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ACheckThatShowsTheQuietFirst_HasShownIt()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         var quiet = radar.Report(S(3));
@@ -299,7 +279,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ALostLink_IsNoted_AndBreaksTheRecoveryRun()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.NoiseDetecting);
         radar.Report(S(1.1));
@@ -327,7 +307,7 @@ public sealed class RadarWatchTests
     [Test]
     public void ALostLink_ChangesNoHealth_TheStaleAgeDecides()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         radar.LinkLost(S(1.2));
@@ -347,7 +327,7 @@ public sealed class RadarWatchTests
     [Test]
     public void WhileTheLinkIsDown_TheLastFrame_IsNeverServedPastTheStaleAge()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
         radar.Frame(S(1.1), RadarTargetState.Moving, 150);
 
@@ -357,59 +337,11 @@ public sealed class RadarWatchTests
             Is.EqualTo((new RadarReading(true, 1.5), new RadarReading(false, 0))));
     }
 
-    /// <summary>
-    /// Someone is there when the frames or the line say so: at the frame's distance, even right at the sensor, and at
-    /// no distance when only the line says so.
-    /// </summary>
-    [Test]
-    public void EitherTheFramesOrTheLine_SayingSomeone_IsSomeone()
-    {
-        var radar = new Feed(Limits());
-        radar.Out(false, S(0.5));
-        radar.Up(S(1));
-        var readings = new List<RadarReading> { radar.Reading(S(1)) };
-
-        radar.Frame(S(1.1), RadarTargetState.Moving, 150);
-        readings.Add(radar.Reading(S(1.1)));
-        radar.Frame(S(1.2));
-        radar.Out(true, S(1.3));
-        readings.Add(radar.Reading(S(1.3)));
-        // Someone still, right at the sensor: a distance of 0 the frame measured.
-        radar.Frame(S(1.4), RadarTargetState.Still);
-        readings.Add(radar.Reading(S(1.4)));
-
-        Assert.That(readings,
-            Is.EqualTo(new[]
-            {
-                new RadarReading(false, 0), new RadarReading(true, 1.5), new RadarReading(true, null),
-                new RadarReading(true, 0)
-            }));
-    }
-
-    /// <summary>
-    /// With its frames gone stale, a line high is someone at no distance, and the radar stays unavailable: the line
-    /// alone never makes it ok.
-    /// </summary>
-    [Test]
-    public void TheLineHighWithTheFramesStale_IsSomeoneAtNoDistance()
-    {
-        var radar = new Feed(Limits());
-        radar.Up(S(1));
-        radar.Frame(S(1.1), RadarTargetState.MovingAndStill, 250);
-        radar.Out(true, S(1.2));
-
-        var bothSaySo = radar.Reading(S(1.2));
-        var stale = radar.Reading(S(3.1));
-
-        Assert.That((bothSaySo, stale, radar.Report(S(3.1))),
-            Is.EqualTo((new RadarReading(true, 2.5), new RadarReading(true, null), NoResponse)));
-    }
-
     /// <summary>A count of refused frames below none is refused, and none changes nothing.</summary>
     [Test]
     public void ARefusedCountBelowNone_IsRefused()
     {
-        var radar = new Feed(Limits());
+        var radar = new RadarFeed(Limits());
         radar.Up(S(1));
 
         Assert.Multiple(() =>
@@ -465,93 +397,16 @@ public sealed class RadarWatchTests
 
     /// <summary>The same feed of the radar under two limits, and what each watch gave.</summary>
     private static (PresenceCause[] First, PresenceCause[] Second) Both(PresenceLimits first, PresenceLimits second,
-        Action<Feed> feed)
+        Action<RadarFeed> feed)
     {
-        var one = new Feed(first);
-        var other = new Feed(second);
+        var one = new RadarFeed(first);
+        var other = new RadarFeed(second);
         feed(one);
         feed(other);
         return ([.. one.Noted], [.. other.Noted]);
     }
 
-    /// <summary>Limits that hold together, with three good frames to recover and five refused to fault.</summary>
-    private static PresenceLimits Limits(TimeSpan? staleAge = null, int refusedRunToFault = 5,
-        int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null) =>
-        new(TimeSpan.FromMilliseconds(500), S(10), S(30), 3, TimeSpan.FromHours(24), staleAge ?? S(2),
-            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2), S(1), S(0.5), S(10));
-
     /// <summary>The radar unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>
         new(DevicePart.Radar, PartCondition.Unavailable, reason);
-
-    /// <summary>A span of seconds.</summary>
-    private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
-
-    /// <summary>
-    /// The radar's frames and line on a fake clock: each is given at a time from the start, and every change the
-    /// watch gave is kept in order.
-    /// </summary>
-    private sealed class Feed
-    {
-        private static readonly TimeSpan FrameGap = TimeSpan.FromMilliseconds(100);
-        private readonly FakeTimeProvider _time = new();
-        private readonly long _start;
-        private readonly PresenceLimits _limits;
-        private readonly RadarWatch _watch;
-        private readonly List<PresenceCause> _noted = [];
-
-        /// <summary>A radar watched under these limits, its clock at the start.</summary>
-        public Feed(PresenceLimits limits)
-        {
-            _start = _time.GetTimestamp();
-            _limits = limits;
-            _watch = new RadarWatch(limits, _time);
-        }
-
-        /// <summary>Every change the watch gave so far.</summary>
-        public IReadOnlyList<PresenceCause> Noted => _noted;
-
-        /// <summary>One checked frame at that time, nobody there unless a state and a distance are given.</summary>
-        public void Frame(TimeSpan at, RadarTargetState state = RadarTargetState.None, int centimetres = 0)
-        {
-            var report = new RadarReport(state, centimetres, 50, centimetres, 50, centimetres);
-            _noted.AddRange(_watch.ObserveFrame(report, MoveTo(at)));
-        }
-
-        /// <summary>A frame with nobody there at each of those times.</summary>
-        public void Frames(params TimeSpan[] times)
-        {
-            foreach (var at in times)
-                Frame(at);
-        }
-
-        /// <summary>Just enough good frames to bring it up, a tenth of a second apart, ending at that time.</summary>
-        public void Up(TimeSpan at)
-        {
-            for (var left = _limits.GoodFramesToRecover - 1; left >= 0; left--)
-                Frame(at - FrameGap * left);
-        }
-
-        /// <summary>That many frames refused at that time.</summary>
-        public void Refused(int count, TimeSpan at) => _noted.AddRange(_watch.ObserveRefused(count, MoveTo(at)));
-
-        /// <summary>One read of the radar's line at that time.</summary>
-        public void Out(bool high, TimeSpan at) => _noted.AddRange(_watch.ObserveOut(high, MoveTo(at)));
-
-        /// <summary>The radar's serial link lost at that time.</summary>
-        public void LinkLost(TimeSpan at) => _noted.AddRange(_watch.ObserveLinkLost(MoveTo(at)));
-
-        /// <summary>The health a check answers at that time.</summary>
-        public PartHealth Report(TimeSpan at) => _watch.Report(MoveTo(at));
-
-        /// <summary>Whether the radar says someone is there at that time.</summary>
-        public RadarReading Reading(TimeSpan at) => _watch.Reading(MoveTo(at));
-
-        /// <summary>Moves the clock to that time from the start, and gives its timestamp.</summary>
-        private long MoveTo(TimeSpan at)
-        {
-            _time.Advance(at - _time.GetElapsedTime(_start));
-            return _time.GetTimestamp();
-        }
-    }
 }
