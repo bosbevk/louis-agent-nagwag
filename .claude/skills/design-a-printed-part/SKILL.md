@@ -22,6 +22,11 @@ Design or correct a printed part and verify fit. Record the result in the existi
    according to size"). Every part has its own holder and every holder its own named spot, and no electronic part hangs
    on a wire (Louis, 2026-12-21: "everything must have a fitting and it's fitting kust have a dedicated spot. everything must be on
    boards"). A table of part, size, board, holder, spot and bench holder shows any gap.
+5. Before the fit is worked out in full, make a look study and show it to Louis first (Louis, 2026-12-21: "it just does
+   not look pretty"). Use the family look of `hardware/pictures`, two colours, and no metallic paint in front of the
+   radar. Draw every look from one viewpoint and at one scale.
+6. Slide each part out along its path, and check the whole moving range. Add a heat sum for what sits in the part.
+7. For screws and inserts use only sizes a South African shop has in stock.
 
 ## Check service access
 

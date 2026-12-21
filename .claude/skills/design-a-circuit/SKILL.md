@@ -13,7 +13,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
 
 ## Steps
 
-1. Read the exact maker drawings, errata and application notes online. Record revision, source and date for
+1. First ask who builds the board, with which tools and skill, and shape the design to that (Louis solders badly, see step 8). Read the exact maker drawings, errata and application notes online. Record revision, source and date for
    each part. Ask the orchestrator for missing measurements and continue the unaffected work.
    A data sheet's curves (intensity against current, angle or temperature) are read as pictures: open the page as an
    image, never from extracted text, which drops the plot and its axes. Check whether a viewing angle is given as
@@ -61,6 +61,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    them, or mark both ends where they can't be keyed. List the wires in a wire table: from, to, plug at each end,
    length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
    doldering also so crymping might be better").
+9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or marked as a duty.
 
 ## Taking over another session's draft
 

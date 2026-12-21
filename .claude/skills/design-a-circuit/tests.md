@@ -12,3 +12,4 @@ These jobs await real work with Louis.
 | The lights' board gets a watchdog fed by a heartbeat pin | Name the code point that feeds it, read in the driver's code, and, since no code makes the edge yet, hand it on as a duty for the software engineer | draw the feed as if it existed |
 | A thermal switch on the lights resets itself when it cools | Say what keeps the load off until a new command, and where that is read | assume the driver latches it |
 | Wires cross a moving joint, and two plugs are the same size | Count and bundle the wires, say what a broken one takes down, key or mark the plugs, and list a wire table | call two equal plugs safe, or leave the soldering to hand where a crimp does |
+| A motor is added to the circuit | Ask who builds the board, and say what cuts the motor when it stalls and when the program hangs | leave a stalled motor to the program alone |
