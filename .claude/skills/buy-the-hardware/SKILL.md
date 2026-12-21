@@ -9,12 +9,13 @@ Check South African parts, availability and delivered cost. Record the result in
 
 1. Louis buys. Never place an order or request credentials.
 2. Keep unknown price, availability and compatibility explicit.
-3. **A part is bought only from a South African shop whose site is on a `.co.za` or `.net.za` domain, or Takealot**
-   ([decision record 0001][n0001]; Louis, 2026-12-20: "no RS only .co.za domains", "no DigiKey"; 2026-12-21:
-   ".net.za is fine", "takealot is also fine I see they have"). RS South Africa (za.rs-online.com) is out. So is a
-   `.co.za` site that ships from overseas, such as DigiKey South Africa (digikey.co.za): the domain alone isn't
-   enough, where the shop ships from counts too. A part no such shop stocks is missing, and the design changes before
-   anything is priced.
+3. **A part is bought only from a South African shop whose site is on a `.co.za` or `.net.za` domain, or Takealot, or
+   RS South Africa** ([decision record 0001][n0001]; Louis, 2026-12-20: "no RS only .co.za domains", "no DigiKey";
+   2026-12-21: ".net.za is fine", "takealot is also fine I see they have", "we can also look for parts at za.rs", and
+   "yes to both, finish unattended"). RS South Africa (za.rs-online.com) is allowed by name, only for a part that ships
+   from stock in South Africa; the 2026-12-20 "no RS" is replaced. DigiKey South Africa (digikey.co.za) stays out: a
+   `.co.za` site that ships from overseas is out, since the domain alone isn't enough and where the shop ships from
+   counts too. A part no such shop stocks is missing, and the design changes before anything is priced.
 4. A price taken from a search engine's copy of a page, not read on the shop's own page that day, is marked
    "confirm live".
 
@@ -23,12 +24,15 @@ Check South African parts, availability and delivered cost. Record the result in
 1. Read the current maker drawings and package contents online. Check revision, connector, dimensions and ratings against the build.
 2. Reconcile owned items with required quantities, including cables, storage, power and tools. Distinguish spares from requirements.
 3. Open each South African supplier page that day. Link the exact item and record date, stock wording, VAT basis, lead time, delivery and returns.
+4. Anything crimped gets a wire-by-wire table: each wire with its two ends, plug, length and thickness, so the cables, plugs, pins and the crimp tool are all counted.
+5. A part that needs an adapter, a cable or a driver is not available until that is found in stock too, and the list counts them together.
+6. The shops' December closing dates and order cut-offs go on the list beside each shop, since they decide when a part ships.
 
 ## The shops, and how each can be read
 
 What the electronics engineer found on 2026-12-20 and 2026-12-21. A shop's site changes, so try it again and write
 down what you saw today. Check a shop's domain against the rule above before its stock counts: the domain is `.co.za` or
-`.net.za`, or it is Takealot, or the shop is out. Check the shop's closing dates and its order cut-off too, since
+`.net.za`, or it is Takealot or RS South Africa, or the shop is out. Check the shop's closing dates and its order cut-off too, since
 they decide when a part ships.
 
 | Shop | How it can be read |
@@ -48,6 +52,7 @@ they decide when a part ships.
 | RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 | Leobot (leobot.net) | Neither `.co.za` nor `.net.za`, so out, however good the stock |
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
+| RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. Its prices leave out VAT, as Communica's search prices do, so add it before comparing. A listing on back order is not stock. Its own terms, from a search engine's copy on 2026-12-21 so "confirm live": delivery is R130 without VAT on orders under R1,500 without VAT, and guest checkout is by card. "Next working day" means stock here, and "4 to 6 working days" means overseas, so no pick. It refused our reading with 403 that day |
 
 A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
 missing from a listing is "not stated", and the part is not counted as the one wanted.
@@ -58,6 +63,8 @@ from the worst case, the higher for a drop or an outside size, and mark the part
 sheet settles it.
 
 A shop that can't be read is said so in the write-up, never priced from memory.
+
+A shop that can't be opened is treated alike: a search engine's copy may give a link and never a pick, and Louis reads the price and stock himself.
 
 ## Two links for every part
 

@@ -32,8 +32,8 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 This is a proposal, never an order. The camera is decided. The heat sensor and the motors are proposals. The white
 light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
 totals below are left as they were, only as a record, and they are out of date until the new list follows.
-A part may come from a shop on a `.co.za` or `.net.za` domain, or from Takealot, and only when it ships from South
-Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
+A part may come from a shop on a `.co.za` or `.net.za` domain, from Takealot or from RS South Africa, and only when it
+ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
 filament, screws, seals and window are the mechanical engineer's, and its own list comes with its design. The page
 [the mechanical parts list](../parts.md) is now only the first casing's record and tells nobody to buy, so no part
 there is in any sum here.
@@ -328,8 +328,7 @@ The audio still to buy comes to about R460 including VAT. One thing isn't verifi
 a "4PIN speaker header" on Waveshare boards and doesn't name its connector, while the pHAT's socket is JST-PH. The
 JST lead covers that only if the speaker's wires can be joined to it with the terminal blocks, which is our
 judgement, not a page's. So verify the speaker's connector and pinout before wiring. RS also lists the pHAT
-(174-3272, R274.76 inc VAT), but on back order to late January 2027, and RS is no longer a shop Nagwag buys from (see
-*The held 850 nm parts*, below). How the casing holds the pHAT and the speaker is in
+(174-3272, R274.76 inc VAT), but on back order to late January 2027. How the casing holds the pHAT and the speaker is in
 [the mechanical assembly doc](../ir-ring-kit-and-assembly.md).
 
 ## Temperature sensor (price read 2026-12-16)
@@ -484,10 +483,8 @@ its own light sensor decides and not the Eye. And at 114 x 86 x 86 mm it doesn't
 > **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
 Before the illuminator, the Eye's light was to be a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, run
-from a 12 V plug pack that also fed the Pi through a buck converter. That design isn't used. Its stars and driver were
-priced at RS South Africa, and record 0001 lets a part come only from a shop on a `.co.za` or `.net.za` domain, or from
-Takealot, and only when it ships from South Africa, which rules RS out
-([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The 12 V pack, its socket and the buck
+from a 12 V plug pack that also fed the Pi through a buck converter. That design isn't used, because the Eye has no
+infrared light. Its stars and driver were priced at RS South Africa. The 12 V pack, its socket and the buck
 converter belonged to that same design, so they are held with it. Keep any of these
 parts already to hand, and the integrated assembly, unpowered until
 [the electrical review](wiring-and-electrical-review.md#electrical-review-before-integration).

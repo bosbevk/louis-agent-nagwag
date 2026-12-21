@@ -35,9 +35,9 @@ designed. Don't buy plates or extra screws for it.
 | Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2 was the plan) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
 | Not used (the star ring is dropped): aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
 
-The plates and the RS rows below belonged to the star ring, which is not used. RS is no longer a shop Nagwag buys from, since record 0001's
-amendment of 20 December 2026 allows only `.co.za` shops that ship from South Africa
-([decision record 0001](../../docs/adr/0001-three-standing-rules.md)), so the RS prices stay only as a record.
+The plates and the RS rows below belonged to the star ring, which is not used, so the RS prices stay only as a record.
+RS South Africa is a shop Nagwag may buy from, for a part that ships from South Africa
+([decision record 0001](../../docs/adr/0001-three-standing-rules.md), amended on 21 December 2026).
 
 Two honest notes. First, the heatsink: measure from the TOP OF THE PROCESSOR PACKAGE to the lowest
 thing under the stacked ReSpeaker pHAT before buying it. The 8.5 mm header gap is a reading, not a
