@@ -9,7 +9,7 @@
 This is a reference: the parts that go into or onto the first printed casing (version 0.4.3), which holds the
 camera, a black acrylic disc, the PIR, the radar, a bay for the thermal camera, and the Pi with its audio on the lid.
 That casing was drawn for a ring of four 850 nm LED stars. A new housing is being designed, so the first housing's
-shape is a reference too: it records what was printed and checked, and no size or shape of the new housing follows
+shape is a reference too: it records what was drawn and, where a section says so, tried on the bench, and no size or shape of the new housing follows
 from it. The page lists the first casing's mechanical parts: the printer and filament Louis already has, the passive
 cooling, the screws, the glue and the cut acrylic, with each price read on the shop's own page on the date beside it.
 Nothing here is ordered; Louis buys, and this page is not a list to buy the new housing from.
@@ -20,7 +20,8 @@ the audio are in [the electrical parts list](electronics/parts.md). The 850 nm s
 
 **How the white light mounts is not designed yet.** The cooling and screw rows below were worked out for the star
 ring: the 20 x 20 x 2 aluminium plates sat behind the stars and the two clamp bars took six of the M3 x 8 screws. The
-Eye has no stars, and where its white LEDs, their driver and the heat they give off sit in the new housing hasn't been
+Eye has no stars. One ordinary white light is planned in the moving ball and a strong light on top of the body comes
+last; neither is built, and where the LEDs, their driver and the heat they give off sit in the new housing hasn't been
 designed. Don't buy plates or extra screws for it.
 
 ## Already his (the printer and filament)
@@ -31,7 +32,7 @@ designed. Don't buy plates or extra screws for it.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
 |---|---|---|---|---|---|
-| Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
+| Raspberry Pi CPU heatsink 14 x 14 x 7, self-adhesive (the Pi Zero 2's chip; its own spec list names the Zero) | PiShop | 1 (R5.90, take 2 was the plan) | R5.90 each | "2136 In Stock" | https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm |
 | Not used (the star ring is dropped): aluminium flat bar 20 x 2 mm, one short length, hacksaw it into four 20 x 20 x 2 plates (heat spreading behind each star) | Local hardware store | 1 bar | not read online | walk in | see note |
 
 The plates and the RS rows below belonged to the star ring, which is not used. RS is no longer a shop Nagwag buys from, since record 0001's
@@ -44,7 +45,7 @@ fact, and the processor's own height and the adhesive pad come off that gap too,
 plus the package is probably a squeeze or worse; if the measured room is under about 8 mm, a
 shorter sink (or none, the Zero 2 throttles itself safely) is the answer. Second, the flat bar: no Malmesbury shelf price
 is online; RS sells a 1 m bar (136-8738, "In Stock") at R2,191.99 inc VAT, which is silly money for
-this, so buy the bar at the hardware store with the screws. The plates are 2 mm, not 3: a 3 mm
+this, so the plan was to buy the bar at the hardware store with the screws. The plates are 2 mm, not 3: a 3 mm
 plate's back reaches the thermal plug's rear lip and the PIR board, both at 10 mm, by 0.8 mm, while
 a 2 mm plate stops 0.2 mm short of them (proved in the model's interference run, 2026-12-16). If
 the store only has 20 x 3 bar, file or grind the four small plates down. ILS makes a finned
@@ -74,7 +75,7 @@ Where (read 2026-12-16): PiShop sells loose machine screws including VAT but not
 or any self-tapper: M2.5x6 R0.90 (https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304),
 M3x16 R0.81 (https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m3x16), M3x10 R0.82,
 M2.5x16 R0.70, M2x4 R0.70. Communica showed an M3x8 countersunk at R1.01 excluding VAT and no M2 or
-M2.5. So the practical buy is a hardware store in Malmesbury (a mixed box of small self-tappers
+M2.5. So the plan was a hardware store in Malmesbury (a mixed box of small self-tappers
 covers all of this for well under R100, our estimate, no page read), with PiShop's loose machine
 screws the mail-order fallback. The Pi kit's acrylic case may include M2.5 screws: not verified,
 look in the box first.
@@ -88,7 +89,7 @@ look in the box first.
 | 22 mm clear window into the ring | Clear NEUTRAL-CURE silicone, a thin ring | Superglue vapour frosts a window white (Permabond on CA blooming); acetoxy silicone's acetic acid corrodes electronics (Intertronics), so neutral cure only |
 | Disc edge and the casing's seams, later outdoor seal | The same neutral-cure silicone | One tube covers both jobs |
 
-To buy: **Soudal Silirub No.5 Clear 300 ml, BUCO, R117.51** (page says "Neutral cure formula"; VAT
+The first casing's plan was to buy: **Soudal Silirub No.5 Clear 300 ml, BUCO, R117.51** (page says "Neutral cure formula"; VAT
 not stated, taken as including; read 2026-12-16):
 https://www.buco.co.za/products/soudal-silirub-no-5-clear-300ml
 Superglue: **Checkers Pro Glue instant super glue 5 g, his link, fine for the ring only**:
@@ -100,7 +101,7 @@ by Bostik's own page ("a clear, one-part acetoxy silicone") and is not used near
 
 | Piece | File | Size | Sheet |
 |---|---|---|---|
-| The black-mirror disc | `disc.dxf` | 116 dia from 3 mm sheet, 8 contours | Not used: IR-transmitting black acrylic, for the dropped infrared ring; buy none. The first housing printed a dummy, and a clear disc proved the geometry |
+| The black-mirror disc | `disc.dxf` | 116 dia from 3 mm sheet, 8 contours | Not used: IR-transmitting black acrylic, for the dropped infrared ring; buy none. The first housing's plan was a printed ASA dummy and a clear disc to prove the geometry, not confirmed as done |
 | The lens window | `window.dxf` | 22 dia from 2 mm clear sheet | Ordinary clear acrylic (cast or extruded both fine here) |
 
 Cutting, near Malmesbury (read 2026-12-16): CK Signs Design and Laser, Rozenburg Farm, laser-cuts

@@ -1,14 +1,14 @@
 {
   "kind": "cards",
   "title": "The Eye's electrical parts at a glance",
-  "caption": "What Louis already has, the camera, what is proposed for the light, the heat sensor and the motors, the audio still to buy, and the infrared parts that are not used.",
+  "caption": "What Louis already has, the camera, what is proposed for the heat sensor and the motors, the white light's list still to follow, the audio still to buy, and the infrared parts that are not used.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Electrical parts list", "look": "highlight", "text": "Reference: parts, prices, shops and stock, nothing ordered." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Already his", "text": "Pi, motion sensor, radar, resistors, supply." },
         { "id": "c1", "icon": "tag", "title": "Camera", "text": "The standard Camera Module 3, still to buy." },
-        { "id": "c4", "icon": "search", "title": "Proposed", "text": "Four white LEDs, a heat sensor, two motors." },
+        { "id": "c4", "icon": "search", "title": "Proposed", "text": "A heat sensor and two motors. The white light's list is to follow." },
         { "id": "c2", "icon": "info", "title": "Audio", "text": "Microphones and speaker, still to buy." },
         { "id": "c3", "icon": "shield", "title": "Infrared, not used", "text": "Kept as a reference; buy and build nothing." }
       ] }

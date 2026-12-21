@@ -2,15 +2,16 @@
 
 This is a reference: the Eye's electrical parts, what Louis already has and what is still to buy, with each price read
 on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The page starts with what he has
-and what is still to buy, with one total. Then it takes the new camera, the white light, the heat sensor, the motors,
-the audio and the temperature probe one at a time, and says what each holder has to fit. The infrared parts come after
+and what is still to buy, with one total that is now out of date. Then it takes the new camera, the white light (whose
+four-LED list is replaced and not to be bought), the heat sensor, the motors, the audio and the temperature probe one
+at a time, and says what each holder has to fit. The infrared parts come after
 that, as a reference only: **the Eye has no infrared light, so buy and build nothing infrared.**
 The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in
 [the mechanical parts list](../parts.md), the wiring and the electrical review are in
 [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in
 [the guides](../guides/README.md).
 
-![The electrical parts at a glance: what is already his, the camera, the white light, the heat sensor, the motors and the audio still to buy, and the infrared parts that aren't used](diagrams/parts-overview.svg)
+![The electrical parts at a glance: what is already his, the camera, the heat sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
 
 ## Already his (PiShop order and Takealot, 2026-12-14)
 
@@ -28,17 +29,20 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 
 ## Still to buy, all of it
 
-This is a proposal, never an order. The camera is decided. The white light, the heat sensor and the motors are
-proposals. Everything here comes from a `.co.za` shop. The
-printed parts, filament, screws, seals and window are the mechanical engineer's, in
-[the mechanical parts list](../parts.md), so they are in no sum here.
+This is a proposal, never an order. The camera is decided. The heat sensor and the motors are proposals. The white
+light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
+totals below are left as they were, only as a record, and they are out of date until the new list follows.
+Everything here comes from a `.co.za` shop. The new housing's printed parts, filament, screws, seals and window are
+the mechanical engineer's, and its own list comes with its design. The page
+[the mechanical parts list](../parts.md) is now only the first casing's record and tells nobody to buy, so no part
+there is in any sum here.
 
 | Needed | Price inc VAT |
 |---|---|
 | [The camera](#the-replacement-camera), decided | R495.90 |
-| [The white light](#the-white-light), with its 24 V pack and two temperature probes | R1,072.73 |
+| [The white light](#the-white-light), four-LED list, **replaced, not to be bought** | R1,072.73 |
 | [The sound](#audio-still-to-buy-prices-read-2026-12-16) | R460.09 |
-| **Needed, before delivery** | **R2,028.72** |
+| **Needed, before delivery, with the replaced light, so out of date** | **R2,028.72** |
 
 | Optional | Price inc VAT |
 |---|---|
@@ -46,8 +50,9 @@ printed parts, filament, screws, seals and window are the mechanical engineer's,
 | [The motors](#turning-the-camera), their angle reader and 5 V converter; they also need the white light's 24 V pack | R495.80 |
 | **Optional, before delivery** | **R2,166.32** |
 
-Everything together comes to **R4,195.04** before delivery. It can be bought in stages. The camera alone gets the bench
-going again. The light comes next, because without it the new camera sees nothing at night.
+The sum of **R4,195.04** counted the replaced light, so it is out of date and nothing is bought from it. The camera
+alone gets the bench going again. The new light's list is to follow, from the electronics engineer now working out its
+circuit, parts and prices. The motors' row also leans on the replaced light's 24 V pack, so it waits for that list.
 
 ## The replacement camera
 
@@ -68,9 +73,15 @@ light at all. At night it needs light that people can see too.
 
 ## The white light
 
-The Eye's own white light is its only light, so it has to do two jobs: show that somebody is there, and show who. The
-proposal is **four 3 W white LEDs, each behind a 45° lens**, all on one ready-made driver. That is four LEDs where the
-infrared light had forty.
+> **Replaced, not to be bought.** On 21 December 2026 Louis decided: "just have a normal light in the ball and keep the
+> spotlight on top for last". So the plan is now one ordinary 3 W white LED in the moving ball, and a strong light on
+> top of the body comes last. Neither is built. The four-LED proposal below, with its driver, its parts and every
+> price, is kept only as the earlier record of the sums. Buy nothing from it. The new circuit, parts and prices are
+> being worked out and the new list is to follow here.
+
+The earlier proposal made the white light the Eye's only light, so it had to do two jobs: show that somebody is there,
+and show who. It was **four 3 W white LEDs, each behind a 45° lens**, all on one ready-made driver. That is four LEDs
+where the infrared light had forty.
 
 By calculation, the camera should tell that a person is there out to about 13 m straight ahead and 9 m at the edges of
 its picture. It should show a face to about 4 m ahead and just under 3 m at the edges, if the person stands still or
@@ -320,8 +331,9 @@ judgement, not a page's. So verify the speaker's connector and pinout before wir
 |---|---|---|---|---|---|
 | Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (on the white LEDs' metal plate) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
-This probe tells the software how warm the white light's plate is. A second, bare one reads the air at the camera. Both
-are counted once, in [the white light](#the-white-light)'s list.
+This probe belonged to the replaced four-LED light, to tell the software how warm its plate is, and a second, bare one
+read the air at the camera. Both were counted in [the white light](#the-white-light)'s replaced list, so they are not
+to be bought from here either. Whether the new light needs them comes with its list.
 
 The housing items (the disc, the screws, glue and foam) are in [the mechanical parts list](../parts.md).
 The dome is not in that list: it is left for now, and [the mechanical assembly doc](../ir-ring-kit-and-assembly.md)
@@ -330,7 +342,9 @@ says why and how a bought one would be seated.
 ## What each holder has to fit
 
 Every part gets a holder for the bench and a fitting in the housing. This is what the mechanical engineer needs for
-each one. A size that no source gives is measured on the part itself.
+each one. A size that no source gives is measured on the part itself. The white LED star, the two DS18B20 rows, the
+45° lens, the LDD-700H driver and the KSD-60 switch belong to the replaced four-LED light, so they are not to be
+bought until the new list says which of them stay.
 
 | Part | Size | Holes | Where the wires go | Source |
 |---|---|---|---|---|

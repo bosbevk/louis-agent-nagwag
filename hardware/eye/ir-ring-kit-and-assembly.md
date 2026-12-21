@@ -22,8 +22,8 @@ star ring's facts for the record, because the casing it describes (the face, the
 the lens ring) is real and was printed against. Where this page says "the ring", "the stars" or "the clamp bars", it
 means that dropped design.
 
-**Where the white LEDs go is not designed yet.** Nothing on this page says how they, their driver and their heat sit
-in the Eye. The star pockets, clamp bars and backing plates below are not a mounting for them, and nothing here should
+**Where the white light goes is not designed yet.** One ordinary white light is planned in the moving ball and a strong light on top of the body comes last; neither is built. Nothing on this page says how the light, its driver and its heat sit
+in the Eye. The star pockets, clamp bars and backing plates below are not a mounting for it, and nothing here should
 be read as one.
 
 ## Housing and star parts for dry fitting
@@ -246,7 +246,7 @@ For the dropped 940 nm build, print the [carrier sample](#the-940-nm-desk-demo) 
 and skip checks 1 and 3 below, which need the stars. Run the shared camera, aperture,
 plug, PIR and rim checks before printing a full face.
 
-**For the dropped 850 nm build, plate 1 was printed first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
+**For the dropped 850 nm build the plan was to print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
 coupon carries the whole right clamp bar's bosses, both right pockets and the camera bosses; since
 v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and since v0.4.5 it holds
 the thermal bay as a complete closed rectangle and the PIR hole as a complete circle, so the plug

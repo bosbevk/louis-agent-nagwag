@@ -267,9 +267,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 21l-6 -6" />
       </g>
       <text class="crd-name" x="431.2" y="227" text-anchor="start">Proposed</text>
-      <text class="pic-text" x="385.2" y="262" text-anchor="start">Four white LEDs, a</text>
-      <text class="pic-text" x="385.2" y="280" text-anchor="start">heat sensor, two</text>
-      <text class="pic-text" x="385.2" y="298" text-anchor="start">motors.</text>
+      <text class="pic-text" x="385.2" y="262" text-anchor="start">A heat sensor and</text>
+      <text class="pic-text" x="385.2" y="280" text-anchor="start">two motors. The</text>
+      <text class="pic-text" x="385.2" y="298" text-anchor="start">white light's list</text>
+      <text class="pic-text" x="385.2" y="316" text-anchor="start">is to follow.</text>
       <rect class="mrq-glass" x="550.8" y="186" width="161.6" height="181" rx="14" />
       <rect class="mrq-edge" x="578.8" y="185.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="568.8" y="204" width="34" height="34" rx="10" />
@@ -306,9 +307,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="503">
-    <tspan class="note-rest">What Louis already has, the camera, what is proposed for the light, the heat sensor and the motors, the audio still</tspan>
+    <tspan class="note-rest">What Louis already has, the camera, what is proposed for the heat sensor and the motors, the white light's list still</tspan>
   </text>
   <text class="notes" x="38" y="520">
-    <tspan class="note-rest">to buy, and the infrared parts that are not used.</tspan>
+    <tspan class="note-rest">to follow, the audio still to buy, and the infrared parts that are not used.</tspan>
   </text>
 </svg>

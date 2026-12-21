@@ -4,8 +4,9 @@
 > someone who can already set up a Raspberry Pi. **Elsewhere:** the sensors and power wiring are in
 > [the wiring doc](../electronics/wiring-and-electrical-review.md); the casing is in [Assemble the Eye](assemble-the-eye.md).
 
-> **Note.** The Eye has no infrared light and no separate spotlight. Fit no infrared part; the white LEDs that will
-> light the picture aren't designed yet. The camera is the standard Camera Module 3, 76 degree.
+> **Note.** The Eye has no infrared light. Fit no infrared part. One ordinary white light is planned in the moving ball, and
+> a strong light on top of the body comes last; neither is built or designed yet. The camera is the standard Camera Module 3,
+> 76 degree.
 
 ![Connect the bench camera at a glance: the Pi, the camera and its ribbon, the supply and the first picture](diagrams/connect-the-bench-camera-overview.svg)
 
