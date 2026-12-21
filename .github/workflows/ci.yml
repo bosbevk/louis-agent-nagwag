@@ -68,8 +68,8 @@ jobs:
 
       # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
       # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a
-      # reviewer's start may give, no model and no effort, every other model or effort it must refuse, Haiku too, and
-      # other agents' starts it passes.
+      # reviewer's start must give, Opus at high, every other model or effort it must refuse, Haiku too, and other
+      # agents' starts it passes.
       - name: Model hook cases
         run: bash .claude/hooks/test-agent-model-by-difficulty.sh
 

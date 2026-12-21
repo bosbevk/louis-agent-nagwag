@@ -26,7 +26,7 @@ exec 3>&2 2>"$errors"
 
 pairs_words='Give it no model and no effort, for its own Opus 5.5 at high, or model "sonnet" with effort "medium".'
 owner_pairs_words='Give it model "opus" with effort "high", or model "sonnet" with effort "medium", since its own file pins neither.'
-reviewer_pairs_words='Give it no model and no effort, for its own Opus 5.5 at high.'
+reviewer_pairs_words='Give it model "opus" with effort "high", since the session'"'"'s effort can beat its own file'"'"'s pin.'
 fable_words="Fable runs only on Louis's word, and Louis starts it himself."
 
 # The domain owners of route-specialist-work's table, the four builders among them, whose own files pin no model and
@@ -34,7 +34,7 @@ fable_words="Fable runs only on Louis's word, and Louis starts it himself."
 owners="product-manager systems-architect software-architect software-engineer ai-engineer test-engineer
 technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer"
 
-# The five reviewers, whose own files pin Opus 5.5 at high.
+# The five reviewers, whose own files pin Opus 5.5 at high, a pin the session's effort can beat.
 reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
 
 # A start as Claude Code hands it over: the session's own effort at the top, then the Agent tool's input. A field
@@ -197,11 +197,12 @@ raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"hai
 raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"investigator","prompt":"Not \"subagent_type\":\"embedded-engineer\" here."}}'
 raw 0 '{"agent_type":"technical-writer","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus"}}'
 
-# A reviewer starts only with no model and no effort, so its own file's Opus 5.5 at high holds: every reviewer, and
-# refused on any model or effort passed, its own pinned pair and Fable too.
+# A reviewer starts only on Opus at high, both named on the call, since the session's effort can beat its own file's
+# pin: every reviewer, refused with neither, and on any other model or effort, Opus at medium and Fable too.
 for name in $reviewers; do
-    reviewer 0 "$name" - -
-    reviewer 2 "$name" opus high 'this start gives model "opus" and effort "high"'
+    reviewer 0 "$name" opus high
+    reviewer 2 "$name" - - 'this start gives no model and no effort'
+    reviewer 2 "$name" opus medium 'this start gives model "opus" and effort "medium"'
     reviewer 2 "$name" sonnet medium 'this start gives model "sonnet" and effort "medium"'
     reviewer 2 "$name" claude-opus-5-5 high 'this start gives model "claude-opus-5-5" and effort "high"'
     reviewer 2 "$name" opus - 'this start gives model "opus" and no effort'
@@ -210,10 +211,15 @@ for name in $reviewers; do
     reviewer 2 "$name" fable high 'this start gives model "fable" and effort "high"'
 done
 
-# A reviewer named in another case is judged the same, and so is a field of its start given twice or not as a name.
-reviewer 0 Code-Reviewer - -
-reviewer 2 PLAN-REVIEWER opus high 'this start gives model "opus" and effort "high"'
+# A reviewer named in another case is judged the same, and so is a field of its start given twice or not as a name,
+# and a prompt that quotes its pair gives it neither.
+reviewer 0 Code-Reviewer opus high
+reviewer 2 Code-Reviewer - - 'this start gives no model and no effort'
+reviewer 2 PLAN-REVIEWER Opus high 'this start gives model "Opus" and effort "high"'
 reviewer 2 Electronics-Reviewer sonnet medium 'this start gives model "sonnet" and effort "medium"'
+judge 2 'this start gives no model and no effort' \
+    '{"effort":{"level":"high"},"tool_name":"Agent","tool_input":{"subagent_type":"code-reviewer","prompt":"Use \"model\":\"opus\",\"effort\":\"high\"."}}' \
+    'code-reviewer, a prompt quoting its pair' code-reviewer "$reviewer_pairs_words" "one pair"
 judge 2 'this start gives the model twice and no effort' \
     '{"tool_name":"Agent","tool_input":{"subagent_type":"boundary-reviewer","model":"opus","model":"opus"}}' \
     'boundary-reviewer, the model twice' boundary-reviewer "$reviewer_pairs_words" "one pair"
@@ -259,13 +265,13 @@ broken="$(mktemp)"
 trap 'show_errors; rm -f "$broken"' EXIT
 printf 'enable -n return\n' > "$broken"
 export BASH_ENV="$broken"
-reviewer 2 code-reviewer - - 'and this check failed to run'
+reviewer 2 code-reviewer opus high 'and this check failed to run'
 reviewer 2 code-reviewer haiku - 'and this check failed to run'
 owner 2 product-manager opus high 'and this check failed to run'
 expect 2 investigator - - 'and this check failed to run'
 expect 0 Explore haiku low
 unset BASH_ENV
-reviewer 0 code-reviewer - -
+reviewer 0 code-reviewer opus high
 owner 0 product-manager opus high
 expect 0 investigator - -
 

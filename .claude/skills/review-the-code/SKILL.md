@@ -29,7 +29,7 @@ wrong, what is missing and what is good. Seven stops come first.
    own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken, and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
    Every change, a docs-only one too (Louis, 2026-12-19: "the review must also go to the correct agent"), goes to
-   `code-reviewer`, started by [the check-in](check-in.md) and told the change, its plan, and to change nothing; as
+   `code-reviewer`, started on `opus` and `high` as [check-in.md](check-in.md) says and told the change, its plan, and to change nothing; as
    that agent, review directly, never start another.
 
 ## The steps
@@ -60,7 +60,7 @@ what it ran on so Louis can see it was kept.
 
 | Where | The pair is read from | How it is set |
 |---|---|---|
-| The `code-reviewer` agent a building thread starts | What Louis reads on its row in `/tasks`, since neither the agent nor the thread can read its effort, and `CLAUDE_CODE_EFFORT_LEVEL` overrides the pin in its file | Pinned by `.claude/agents/code-reviewer.md` and checked by [the check-in](check-in.md); the first line records the pair he read |
+| The `code-reviewer` agent a building thread starts | The brief's first line, "Model and effort: Opus 5.5 at high effort, passed on the start", and the effort this skill reports when it loads | Passed as `opus` and `high` on the start ([how a reviewer is started](check-in.md)); the first line records the pair the brief gave |
 | A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
 | Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
 
@@ -146,7 +146,7 @@ what each part says and how a review with no fetch is based are in [review-file.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, and where that was read: for the agent, Louis's `/tasks`.
+- The first line names Opus 5.5 at high, and where that was read: for the agent, the brief's first line and the effort the skill reported.
 - Every finding has its file and line, and its rule was read today where it is written.
 - Every record and ADR the design rules name for this kind of change is in *Checked*.
 - The build ran, and the checks by hand or the tests, or the review says why not.
