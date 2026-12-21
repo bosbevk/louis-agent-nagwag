@@ -11,7 +11,7 @@
 | The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
 | The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
 | The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
-| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors, and a white light of its own to see by in the dark. The light is a proposal and is not built. There is no separate spotlight |
+| Nagwag: Eye | Our own camera, with radar, thermal, heat and sound sensors, and one ordinary white light in its moving ball to see by in the dark, with a strong light on top of its body added last as N7.10. Neither light is built. There is no separate spotlight unit |
 | The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |
 | A device service | The C# program in a device that offers its tools and publishes its events |
 | A pretend device, an emulator | A program that offers a device's tools with no hardware |

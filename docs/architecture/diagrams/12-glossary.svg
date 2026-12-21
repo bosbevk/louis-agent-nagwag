@@ -244,7 +244,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 21l-6 -6" />
       </g>
       <text class="crd-name" x="523" y="227" text-anchor="start">Eye</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">Our own camera, with a white light of its own proposed.</text>
+      <text class="pic-text" x="477" y="262" text-anchor="start">Our own camera, with its lights proposed.</text>
     </g>
     <rect class="mrq-rule" x="0" y="346" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

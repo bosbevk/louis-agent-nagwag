@@ -96,7 +96,8 @@ join this list when Louis picks what the app and the wall display show.
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, and gives a verdict code checks,
   "too dark to tell" its own answer, and acts in a second turn; a change that makes the Eye notice less takes Louis's
-  yes; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
+  yes, never while an area is armed and never during an event; the sensors can wake the house and never keep it
+  asleep: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls: [record 0007][n0007].
 - A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
@@ -120,7 +121,7 @@ join this list when Louis picks what the app and the wall display show.
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
   and its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light
-  goes dark on entering Watching, Recovery and Fault: [record 0017][n0017].
+  goes dark on entering Watching, and on Recovery and Fault as settings: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and

@@ -1,10 +1,10 @@
 # Nagwag
 
-Nagwag is a night watcher for a gate or a wall: a camera that understands what it sees and speaks to whoever is there. It is the first product built on [louis-agent](https://github.com/bosbevk/louis-agent), where software meets hardware. The plan also gives the camera a white light of its own to see by in the dark. That light is a proposal and is not built yet.
+Nagwag is a night watcher for a gate or a wall: a camera that understands what it sees and speaks to whoever is there. It is the first product built on [louis-agent](https://github.com/bosbevk/louis-agent), where software meets hardware. The plan also gives the camera one ordinary white light in its moving ball to see by in the dark, and a strong light on top of its body, added last. Neither light is built yet.
 
 Every part is printed at home or bought in South Africa.
 
-> **The design has moved on.** The picture and the build guide below show an earlier design with two units. The design approved on 5 December 2026 is a disc on a wall indoors that holds the agent and the siren, with separate cameras outside. There is no separate spotlight: the camera carries its own light. Read [the plan](docs/plans/nagwag-plan.md), [the architecture](docs/architecture/README.md) and [the decisions](docs/adr/README.md) for what is being built. The first parts are built: the drawing tool, the device service with its pretend devices and the infrared lights' driver, which the camera's white light will reuse under a new name, and the durable state storage; the rest waits for its part.
+> **The design has moved on.** The picture and the build guide below show an earlier design with two units. The design approved on 5 December 2026 is a disc on a wall indoors that holds the agent and the siren, with separate cameras outside. There is no separate spotlight unit: part 8 is dropped, and the camera carries its own light. Read [the plan](docs/plans/nagwag-plan.md), [the architecture](docs/architecture/README.md) and [the decisions](docs/adr/README.md) for what is being built. The first parts are built: the drawing tool, the device service with its pretend devices and the infrared lights' driver, which the ball's white light will reuse under a new name, and the durable state storage; the rest waits for its part.
 
 ![The flat dark disc with the spotlight unit above it, from the earlier design](hardware/pictures/nagwag-flat-disc-states.jpg)
 

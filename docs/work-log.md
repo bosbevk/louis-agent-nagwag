@@ -73,11 +73,11 @@ A done row is added here, newest first, with its date and what it delivered.
 
 ## Dropped
 
-A dropped row is kept, marked, with the day it was dropped, and its number is never used again (Louis, 21 December 2026, of the spotlight: "yes it comes out").
+A dropped row is kept, marked, with the day it was dropped, and its number is never used again, as the plan for the Eye without infrared says. Louis said of the spotlight on 21 December 2026: "yes it comes out".
 
 | Id | When | What |
 |---|---|---|
-| N8 | 21 December 2026 | The spotlight: dropped, and part 8's number stays unused. The Eye's own white light, a proposal not built yet, is the only light |
+| N8 | 21 December 2026 | The separate spotlight unit: dropped, and part 8's number stays unused. The Eye's own lights, one ordinary white light in its ball now and a strong light on top added last as N7.10, are proposals and not built |
 | N2.2.2 | 21 December 2026 | The pretend spotlight: aim, brightness, status, travel and warm-up. Dropped with N8, and N2.2 keeps only N2.2.1 |
 
 ---

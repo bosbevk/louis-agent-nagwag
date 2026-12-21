@@ -33,7 +33,7 @@ Louis, 21 December 2026, "yes to all five", the record words as one set. These f
 - **The camera has its own wake rule**, a setting of the camera: *both* sensors notice, or *either* does (record [0005](0005-a-filter-in-code-then-the-agent-judges.md) uses it). The default is both. Not built yet: today either sensor wakes the camera, and the rule becomes a setting with N2.6, and both the default with N2.6.1.
 - **A caller may turn the camera in Verification too**, as well as in Detection, Tracking and Alert, which allow it today. Not built yet: N2.7 step 8.
 - **An event keeps its settings.** The settings in force when an event was made stay its own for the whole event, and a later change to a setting does not alter them, as its stamp never changes. This is the same rule 0017 already applies to the armed state. Not built yet: no event carries settings today.
-- **The Eye's light goes dark on entering Watching, Recovery and Fault.** Watching always. Recovery and Fault each follow a setting, on by default and able to be turned off ("yes the light can go off then", "but again this is settings"). Not built yet: NCL7 step 5.
+- **The Eye's light goes dark on entering Watching, Recovery and Fault.** Watching always. Recovery and Fault each follow a setting, on by default and able to be turned off ("yes the light can go off then", "but again this is settings"). Watching is built. Not built yet: Recovery and Fault, and their settings (NCL7 steps 5 and 7).
 - **A caller may light the Eye in Verification, Tracking, Interaction and Alert.** Today a caller may light it in Verification alone. This changes Louis's pick of 12 December 2026, "Only Watching", whose reason was that the light couldn't be seen. Not built yet: NCL7 step 6.
 
 ## What it costs

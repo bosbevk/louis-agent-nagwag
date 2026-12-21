@@ -14,7 +14,7 @@ MCP has its own answer for an HTTP server: OAuth, a standard way to hand a calle
 
 - **A token server runs in the brain.** It gives out tokens that last a short time.
 - **Every call to a device carries one.** The framework's client fetches and sends it, and the device service checks it before a tool runs.
-- **A token says who is calling, Louis or the AI, and the AI's never says Louis.** Louis, 21 December 2026: "then we must make the camera know it is me", "or the ai". The AI's calls always say the AI, in Louis's own chat too, and a change Louis makes himself goes through ordinary code with no model in between. Not built yet: the token server and the caller in its tokens arrive with N2.4, and the bench exception below applies until then.
+- **A token says who is calling, Louis or the AI, and the AI's never says Louis.** Louis, 21 December 2026: "then we must make the camera know it is me", "or the ai". Not built yet: the token server and the caller in its tokens arrive with N2.4, and the bench exception below applies until then.
 - **A backup unit needs the token server too.** Whatever can take over the brain's work must be able to give out tokens.
 - **Events are a separate matter.** MQTT is outside MCP's rules, and [record 0008](0008-a-device-proves-itself-with-its-own-name-and-key.md) answers it.
 

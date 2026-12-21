@@ -11,7 +11,7 @@
             "icon": "book",
             "title": "The records and pages follow",
             "look": "highlight",
-            "text": "The Eye has no infrared and no spotlight, so the rules and the pages that said otherwise are changed."
+            "text": "The Eye has no infrared and no separate spotlight, so the rules and the pages that said otherwise are changed."
           }
         ]
       },
@@ -27,7 +27,7 @@
             "id": "pages",
             "icon": "folder",
             "title": "The pages",
-            "text": "The hardware pages marked not used, and the front page, architecture and map without the spotlight."
+            "text": "The hardware pages marked not used, and the front page, architecture and map without the separate spotlight."
           },
           {
             "id": "quiet",

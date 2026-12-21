@@ -19,17 +19,18 @@ same line.
 
 Changing a record is not like changing code. Code changes by a test that fails first and then passes, and anyone on the
 project may propose it in a step. A record changes only on Louis's word, because a rule that later work must follow
-should not move by accident. And the old words are not deleted. A record keeps who accepted it, when, and each
-amendment with its date, so a later reader can see what was true when. That is why record 0001 and record 0003 still
-tell how the spotlight came to have a Raspberry Pi: it is history, and it stays as written.
+should not move by accident. And a changed record keeps its history. It keeps who accepted it, when, and each
+amendment with its date, and where a rule was replaced it names the old words, so a later reader can see what was
+true when. That is why record 0001 and record 0003 still tell how the spotlight came to have a Raspberry Pi: it is
+history, and it stays as written.
 
 ## What changed in the seven records
 
 Louis approved the new words of all seven as one set on 21 December 2026, so each record reads the same way about the
 same Eye.
 
-Records 0001 and 0003 lose the spotlight. The Eye's own white LEDs are its only light, so no device service runs on a
-spotlight any more. Record 0003 now says our own devices run one C# device service, the camera first.
+Records 0001 and 0003 lose the spotlight, so no device service of ours runs on a spotlight. The Eye's white light is a
+proposal and is not built. Record 0003 now says our own devices run one C# device service, the camera first.
 
 Record 0004 gains two rules. The Eye's light goes dark a set time after it was last asked for, whoever asked and
 whether or not any link is up, so a lost connection can't leave it on. And a working number may be a setting inside a
@@ -45,8 +46,7 @@ first turn, count as looking. "Too dark to tell" becomes an answer of its own an
 dark to read is not a picture of an empty yard. And a change that makes the Eye notice less takes Louis's yes, and is
 never made while an area is armed or during an event.
 
-Record 0007 says a token says who is calling, Louis or the AI, and the AI's token never says Louis. The AI's calls say
-the AI even in Louis's own chat, and a change Louis makes himself goes through ordinary code with no model in between.
+Record 0007 says a token says who is calling, Louis or the AI, and the AI's token never says Louis.
 
 Record 0017 gathers the camera's own side. The camera has its own wake rule. A caller may turn the camera in Verification
 too. An event keeps the settings it was made under, the way it already keeps the armed state it was stamped with. The
@@ -90,8 +90,16 @@ Records are ahead of the code in several places, and each record says so beside 
 wakes the camera, so "both" as the default is not in the code yet. Nothing counts a run of lone sightings, and a motion
 sensor or radar that dies quiet still reads as healthy. There is no settings tool (N2.6), no token that names its
 caller (N2.4), no light that ends by itself (NCL7 step 3), no "too dark" answer in the verdict (N2.5), and no turning in
-Verification yet (N2.7). The Eye's white light is a proposal and is not built, and the code still has the infrared
-lights' driver under its old name. The pages say the same: the light has no shape, LED count or place yet.
+Verification yet (N2.7). The light going dark in Recovery and Fault is not built either (NCL7 step 5), nor is a caller
+lighting the Eye in Tracking, Interaction and Alert (NCL7 step 6), nor an event keeping its settings. Watching's
+darkening is built.
+
+The Eye's lights are proposals. Louis's later word, on 21 December 2026, is "just have a normal light in the ball and
+keep the spotlight on top for last". So the plan is one ordinary white light in the moving ball now, and a strong light
+on top of the Eye's own body added last as N7.10, and neither is built. The separate spotlight unit, part 8, stays
+dropped and its number unused. The code still has the infrared lights' driver under its old name. The hardware pages
+still hold an earlier proposal of four white LEDs. Nothing is drawn, bought or placed, and those pages follow the
+plan's change to one light in the ball.
 
 ## What is still open
 

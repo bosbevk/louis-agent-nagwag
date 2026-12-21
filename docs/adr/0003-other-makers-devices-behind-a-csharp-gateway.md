@@ -12,7 +12,7 @@ Three ways were put to Louis for the spotlight: an MCP server written in C on th
 
 ## Decision
 
-- **Our own devices run one C# device service, and the camera is the first.** There is no ESP32 in Nagwag. Until 2026-12-21 this line gave our own spotlight a Raspberry Pi Zero 2 WH that ran the same service, with its own tools: aim, brightness and status. The spotlight is dropped, and the Eye's own white LEDs are its only light, so no device of ours runs on a spotlight any more. The history above stays as written.
+- **Our own devices run one C# device service, and the camera is the first.** There is no ESP32 in Nagwag. Until 2026-12-21 this line gave our own spotlight a Raspberry Pi Zero 2 WH that ran the same service, with its own tools: aim, brightness and status. The spotlight is dropped, so no device of ours runs on a spotlight. The Eye's white light is a proposal and is not built. The history above stays as written.
 - **Another maker's device sits behind a gateway of ours.** A C# service speaks the other device's language on one side and offers plain tools and events on the other. A network camera's gateway runs in the brain, so no box of ours stands outside for it. A wired detector or lamp is joined to the outside disc, whose small computer runs the gateway.
 - **The agent cannot tell the difference.** A tool is a tool, whoever made the device behind it.
 
