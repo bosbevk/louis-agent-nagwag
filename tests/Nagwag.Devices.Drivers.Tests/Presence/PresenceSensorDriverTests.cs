@@ -110,6 +110,29 @@ public sealed class PresenceSensorDriverTests
             Is.EqualTo((someoneWarm, DevicePart.Radar, PartReason.NoResponse, someoneWarm, someoneWarm)));
     }
 
+    /// <summary>
+    /// A part a health check showed ok, with no read since, that then turns faulty is thrown once at the first read,
+    /// since the service trusts what that check showed.
+    /// </summary>
+    [Test]
+    public async Task APartACheckShowedOk_TurningFaultyBeforeAnyRead_IsThrownOnce()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        await _bench.BringTheRadarUpAsync(Nobody);
+        var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+
+        _bench.Clock.Advance(StaleAge);
+        var onset = Assert.ThrowsAsync<PartFailedException>(() => _bench.Driver.ReadAsync(CancellationToken.None));
+        var next = async () => await _bench.Driver.ReadAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((health, onset?.Part, onset?.Reason),
+                Is.EqualTo((new[] { RadarOk, HeatOk }, DevicePart.Radar, PartReason.NoResponse)));
+            Assert.That(next, Throws.Nothing);
+        });
+    }
+
     /// <summary>Many reads at once after a part turns faulty see its onset thrown exactly once between them.</summary>
     [Test]
     public async Task ManyReadsAtOnce_AfterAPartTurnsFaulty_SeeOneThrow()

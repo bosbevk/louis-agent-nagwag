@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
@@ -119,7 +120,7 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     }
 
     /// <summary>Whether the radar says someone is there now, by its fresh last good frame or by its line.</summary>
-    public RadarSighting Sighting(long now)
+    public RadarReading Reading(long now)
     {
         lock (_gate)
         {

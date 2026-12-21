@@ -536,11 +536,10 @@ note to its `IPresenceJournal` once it has let the watch go. A fault that time a
 answered by a health check at once, and given back by the next thing the watch is told.
 
 Someone is there when the radar's last good frame, while younger than the stale age, sees someone moving or still, or
-when its line was last read high. The answer is a `RadarSighting`. When the frame sees someone, its distance is the
-frame's detection distance in metres, a measured number even at 0, which `RadarReport` gives as `DetectionMetres`.
-When only the line says so and no fresh frame measured how far, the sighting has no distance at all. Nobody there is
-not detected at 0. The presence sensor's driver turns a sighting into the contract's `RadarReading`, which carries no
-distance in that one case too.
+when its line was last read high. The answer is the contract's own `RadarReading`, so the presence sensor's driver
+passes it on unchanged. When the frame sees someone, its distance is the frame's detection distance in metres, a
+measured number even at 0, which `RadarReport` gives as `DetectionMetres`. When only the line says so and no fresh
+frame measured how far, the reading has no distance at all. Nobody there is not detected at 0.
 
 A read of the line that fails is told to the watch with `ObserveOutUnreadable`. It is no fault, and it changes no
 health of its own. It leaves the line unknown: a disagreement with the frames that was running ends, none starts while
@@ -614,7 +613,7 @@ reader loop of section 20. Both run on the driver's own stop token, never a call
 stops the watching. Every change a watch gives back goes to the journal once the watch is let go, and a journal that
 throws is ignored.
 
-A read, `ReadAsync`, answers both halves from memory at once: the radar's sighting as a `RadarReading`, at no distance
+A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
 when only its line says someone is there, and the heat sensor's last level. A health check, `CheckHealthAsync`,
 answers the radar's health and then the heat sensor's, from their watches, at once. Both honour a token already
 cancelled and do nothing for it, and the next call answers.
@@ -623,7 +622,10 @@ The service learns a part's health from a check every refresh, and also from a p
 marks the part down at once. So the first read after a part turns from ok to a fault throws that part's failure, a
 `PartFailedException` with its reason, once, to whichever read comes first, however many come at once. Every read after
 answers both halves again, and the service leaves out the faulted half by its health. The driver keeps which parts
-a read last saw ok, and looks at each watch's health without that counting as a health check showing the fault, so a
+a read or a health check last saw ok. A check counts too, because the service trusts a part a check showed ok even
+when no read has run since, so a part that turns faulty after that check is still thrown at the first read. A check
+that shows a fault forgets nothing, and a part that was faulty from the start is never thrown, since no read or check
+saw it ok. A read looks at each watch's health without that counting as a health check showing the fault, so a
 thrown onset never lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is
 thrown first and the heat sensor's at the next read.
 
@@ -681,8 +683,7 @@ waits for nothing.
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, `Report()`, `Health`, the same health without it counting as shown, and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
-| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Sighting(now)` |
-| `Presence/Radar/RadarSighting.cs` | Whether the radar says someone is there, `Detected`, and how far, `Metres`, none when only its line says so |
+| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `Fault`, `Cleared` or `Latched`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
@@ -875,7 +876,8 @@ lights' bench clock. `PresenceSensorDriverTests` holds that before any frame the
 distance while the radar answers no response, never ok, and the heat sensor's line is its own half; that good frames
 bring the radar up with their distance; that the heat sensor's line stuck high is a fault the driver's own loop finds
 and notes; that a part turning faulty is thrown once, at the next read, with its part and reason, and every read after
-answers both halves, the working heat sensor's included; that sixteen reads at once after the onset see one throw; that
+answers both halves, the working heat sensor's included; that a part a health check showed ok, with no read since,
+that then turns faulty is thrown once at the first read; that sixteen reads at once after the onset see one throw; that
 a read and a check whose caller has given up end as a cancellation and the loops carry on; that a start with the port
 failing returns, the radar answering no response and the heat sensor ok; that a start already given up reads no line
 and opens no port; that the stop ends both loops and closes the link, a read held past its token included; that the
@@ -885,6 +887,10 @@ both lines are read at the end of each period and not a tick before; that a heat
 the heat sensor at no response while the radar's line is still read; that a radar line read high against frames of
 nobody faults the radar past the cross-check bound while one that can no longer be read ends that disagreement, the
 radar staying ok; and that a journal that throws never ends the loop.
+
+The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
+in the pretend devices' tests, runs every one of its cases on this driver, through `PresenceSensorDriverRig`, as
+[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 

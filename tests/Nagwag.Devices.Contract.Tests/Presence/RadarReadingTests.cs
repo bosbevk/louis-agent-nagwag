@@ -51,6 +51,28 @@ public class RadarReadingTests
     }
 
     /// <summary>
+    /// Two readings are equal when they say the same, someone at a distance, someone at none or nobody, and differ
+    /// when either half differs, so a test can compare what a driver answered with what it expects.
+    /// </summary>
+    [Test]
+    public void ReadingsThatSayTheSame_AreEqual()
+    {
+        var atADistance = new RadarReading(true, 1.5);
+        var atNoDistance = new RadarReading(true, null);
+        var nobody = new RadarReading(false, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atADistance, Is.EqualTo(new RadarReading(true, 1.5)));
+            Assert.That(atNoDistance, Is.EqualTo(new RadarReading(true, null)));
+            Assert.That(nobody, Is.EqualTo(new RadarReading(false, 0)));
+            Assert.That(atADistance, Is.Not.EqualTo(new RadarReading(true, 2.5)));
+            Assert.That(atNoDistance, Is.Not.EqualTo(new RadarReading(true, 0)));
+            Assert.That(nobody, Is.Not.EqualTo(new RadarReading(true, 0)));
+        });
+    }
+
+    /// <summary>
     /// Someone with no distance travels with its distance written as null, never as 0, and reads back as it was
     /// written.
     /// </summary>

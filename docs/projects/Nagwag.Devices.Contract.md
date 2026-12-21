@@ -416,6 +416,9 @@ holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`. It holds that someone sensed with no distance is kept, that nobody with no distance is
 refused, naming `Metres`, and that no distance is written in the JSON as `null`, never 0, and reads back as it was.
+It also holds that two readings are equal when they say the same, someone at a distance, someone at none or nobody,
+and differ when the distance or whether someone is there differs, which every test comparing a driver's reading with
+the one it expects rests on.
 `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the heat sensor, in that order, and
 that no reader can change them.
 

@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.HeatSensor;
@@ -86,9 +87,9 @@ public sealed class LinesLoopTests
         await AdvanceAndReadAsync(1);
         await AdvanceAndReadAsync(2);
 
-        Assert.That((_heat.Report(), _radar.Sighting(_clock.GetTimestamp())), Is.EqualTo((
+        Assert.That((_heat.Report(), _radar.Reading(_clock.GetTimestamp())), Is.EqualTo((
             new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse),
-            new RadarSighting(true, null))));
+            new RadarReading(true, null))));
     }
 
     /// <summary>

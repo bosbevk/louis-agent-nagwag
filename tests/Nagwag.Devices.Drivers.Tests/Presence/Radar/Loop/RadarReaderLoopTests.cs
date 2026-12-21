@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar;
@@ -46,8 +47,8 @@ public sealed class RadarReaderLoopTests
         link.Send(someone[15..]);
         await LightsBench.EventuallyAsync(() => _rig.Journal.Causes.Contains(PresenceCause.RadarRecovered));
 
-        Assert.That((_rig.Watch.Report(_rig.Clock.GetTimestamp()), _rig.Watch.Sighting(_rig.Clock.GetTimestamp())),
-            Is.EqualTo((PartHealth.Ok(DevicePart.Radar), new RadarSighting(true, 1.5))));
+        Assert.That((_rig.Watch.Report(_rig.Clock.GetTimestamp()), _rig.Watch.Reading(_rig.Clock.GetTimestamp())),
+            Is.EqualTo((PartHealth.Ok(DevicePart.Radar), new RadarReading(true, 1.5))));
     }
 
     /// <summary>The frames the reader refuses reach the watch as refusals, so a run of them is a fault.</summary>

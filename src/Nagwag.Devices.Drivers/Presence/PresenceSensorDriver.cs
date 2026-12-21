@@ -73,9 +73,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
         if (TakeOnset(now) is { } onset) return Task.FromException<PresenceReading>(onset);
 
         // Both halves answer, a faulted one too: the service leaves out whichever its health says not to trust.
-        var sighting = _radar.Sighting(now);
-        var radar = new RadarReading(sighting.Detected, sighting.Metres);
-        var reading = new PresenceReading(radar, _heat.Reading);
+        var reading = new PresenceReading(_radar.Reading(now), _heat.Reading);
         return Task.FromResult(reading);
     }
 
@@ -86,6 +84,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
         IReadOnlyList<PartHealth> health = [_radar.Report(_time.GetTimestamp()), _heat.Report()];
+        KeepShownOk(health);
         return Task.FromResult(health);
     }
 
@@ -148,8 +147,23 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDi
     }
 
     /// <summary>
-    /// The failure of a part that has turned faulty since a read last saw it ok, given once to whichever read comes
-    /// first; none when no part has. Looking never counts as a health check showing the fault.
+    /// Remembers each part a check showed ok, since the service trusts it from then on, so the part turning faulty
+    /// before any read is still thrown at the first. A part the check showed faulty is left as it was.
+    /// </summary>
+    private void KeepShownOk(IReadOnlyList<PartHealth> health)
+    {
+        lock (_gate)
+        {
+            foreach (var part in health)
+            {
+                if (part.Reason is null) _seenOk.Add(part.Part);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The failure of a part that has turned faulty since a read or a check last saw it ok, given once to whichever
+    /// read comes first; none when no part has. Looking never counts as a health check showing the fault.
     /// </summary>
     private PartFailedException? TakeOnset(long now)
     {

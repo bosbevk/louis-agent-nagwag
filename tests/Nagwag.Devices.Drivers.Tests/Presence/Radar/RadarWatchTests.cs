@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar;
@@ -149,13 +150,13 @@ public sealed class RadarWatchTests
         radar.Frame(S(1.1), RadarTargetState.Moving, 150);
 
         radar.Frame(S(1.5), RadarTargetState.NoiseDetecting);
-        var afterTheNoise = radar.Sighting(S(1.5));
+        var afterTheNoise = radar.Reading(S(1.5));
         radar.Frame(S(3), RadarTargetState.NoiseDetecting);
-        var justFresh = radar.Sighting(S(3.1) - Tick);
-        var stale = radar.Sighting(S(3.1));
+        var justFresh = radar.Reading(S(3.1) - Tick);
+        var stale = radar.Reading(S(3.1));
 
         Assert.That((afterTheNoise, justFresh, stale, radar.Report(S(3.1))),
-            Is.EqualTo((new RadarSighting(true, 1.5), new RadarSighting(true, 1.5), new RadarSighting(false, 0),
+            Is.EqualTo((new RadarReading(true, 1.5), new RadarReading(true, 1.5), new RadarReading(false, 0),
                 HardwareFault)));
     }
 
@@ -352,8 +353,8 @@ public sealed class RadarWatchTests
 
         radar.LinkLost(S(1.2));
 
-        Assert.That((radar.Sighting(S(3.1) - Tick), radar.Sighting(S(3.1))),
-            Is.EqualTo((new RadarSighting(true, 1.5), new RadarSighting(false, 0))));
+        Assert.That((radar.Reading(S(3.1) - Tick), radar.Reading(S(3.1))),
+            Is.EqualTo((new RadarReading(true, 1.5), new RadarReading(false, 0))));
     }
 
     /// <summary>
@@ -366,22 +367,22 @@ public sealed class RadarWatchTests
         var radar = new Feed(Limits());
         radar.Out(false, S(0.5));
         radar.Up(S(1));
-        var sightings = new List<RadarSighting> { radar.Sighting(S(1)) };
+        var readings = new List<RadarReading> { radar.Reading(S(1)) };
 
         radar.Frame(S(1.1), RadarTargetState.Moving, 150);
-        sightings.Add(radar.Sighting(S(1.1)));
+        readings.Add(radar.Reading(S(1.1)));
         radar.Frame(S(1.2));
         radar.Out(true, S(1.3));
-        sightings.Add(radar.Sighting(S(1.3)));
+        readings.Add(radar.Reading(S(1.3)));
         // Someone still, right at the sensor: a distance of 0 the frame measured.
         radar.Frame(S(1.4), RadarTargetState.Still);
-        sightings.Add(radar.Sighting(S(1.4)));
+        readings.Add(radar.Reading(S(1.4)));
 
-        Assert.That(sightings,
+        Assert.That(readings,
             Is.EqualTo(new[]
             {
-                new RadarSighting(false, 0), new RadarSighting(true, 1.5), new RadarSighting(true, null),
-                new RadarSighting(true, 0)
+                new RadarReading(false, 0), new RadarReading(true, 1.5), new RadarReading(true, null),
+                new RadarReading(true, 0)
             }));
     }
 
@@ -397,11 +398,11 @@ public sealed class RadarWatchTests
         radar.Frame(S(1.1), RadarTargetState.MovingAndStill, 250);
         radar.Out(true, S(1.2));
 
-        var bothSaySo = radar.Sighting(S(1.2));
-        var stale = radar.Sighting(S(3.1));
+        var bothSaySo = radar.Reading(S(1.2));
+        var stale = radar.Reading(S(3.1));
 
         Assert.That((bothSaySo, stale, radar.Report(S(3.1))),
-            Is.EqualTo((new RadarSighting(true, 2.5), new RadarSighting(true, null), NoResponse)));
+            Is.EqualTo((new RadarReading(true, 2.5), new RadarReading(true, null), NoResponse)));
     }
 
     /// <summary>A count of refused frames below none is refused, and none changes nothing.</summary>
@@ -544,7 +545,7 @@ public sealed class RadarWatchTests
         public PartHealth Report(TimeSpan at) => _watch.Report(MoveTo(at));
 
         /// <summary>Whether the radar says someone is there at that time.</summary>
-        public RadarSighting Sighting(TimeSpan at) => _watch.Sighting(MoveTo(at));
+        public RadarReading Reading(TimeSpan at) => _watch.Reading(MoveTo(at));
 
         /// <summary>Moves the clock to that time from the start, and gives its timestamp.</summary>
         private long MoveTo(TimeSpan at)
