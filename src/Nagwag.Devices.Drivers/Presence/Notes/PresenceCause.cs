@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Drivers.Presence.Notes;
 /// <summary>
 /// What the watch over a part of the presence sensor found, as a code the program can log in its own words: the heat
 /// sensor's line stuck high, recovered, locked out or unreadable, or the radar gone quiet, garbled, busy, at odds
-/// with its line or its line unreadable, and recovered.
+/// with its line, its line unreadable or lost, its link lost, and recovered.
 /// </summary>
 public enum PresenceCause
 {
@@ -34,8 +34,13 @@ public enum PresenceCause
     /// <summary>The radar's line and its frames said different things for longer than the bound.</summary>
     [WireName("radar_cross_check_failed")] RadarCrossCheckFailed,
 
-    /// <summary>The radar's line couldn't be read, so its frames have nothing to be checked against.</summary>
+    /// <summary>
+    /// A read of the radar's line failed after one that worked, or at the start: noted, but no fault until it lasts.
+    /// </summary>
     [WireName("radar_line_unreadable")] RadarLineUnreadable,
+
+    /// <summary>The radar's line couldn't be read for longer than the bound, so the radar gives no response.</summary>
+    [WireName("radar_line_lost")] RadarLineLost,
 
     /// <summary>
     /// The radar's serial link was lost and is opened again: no fault of its own, since its frames' age decides that,

@@ -7,9 +7,9 @@ using Nagwag.Devices.Drivers.Presence.Radar.Reports;
 namespace Nagwag.Devices.Drivers.Presence.Radar;
 
 /// <summary>
-/// Watches the radar by its frames and its line: gone quiet, garbled, busy with its noise detection or at odds with
-/// its line is a fault, which holds until a check has shown it and enough good frames in a row have come; its line
-/// alone never makes it ok, and a lost link only starts that count again.
+/// Watches the radar by its frames and its line: gone quiet, garbled, busy with its noise detection, at odds with its
+/// line or its line lost is a fault, which holds until a check has shown it and enough good frames in a row have come;
+/// its line alone never makes it ok, and a lost link only starts that count again.
 /// </summary>
 internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
 {
@@ -20,7 +20,7 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     private int _refusedRun;
     private long? _lastRefusedAt;
     private bool? _out;
-    private bool _outFailing;
+    private long? _unreadableSince;
     private long? _disagreeingSince;
     private int _goodRun;
 
@@ -80,9 +80,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     public IReadOnlyList<PresenceCause> ObserveOut(bool high, long at) => TakeOut(high, at);
 
     /// <summary>
-    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault and no sighting by itself,
-    /// a disagreement already running still judged at its bound, and a line fault held, its count toward clearing
-    /// started again. Gives back what changed, the start of a spell of failed reads among it, once a spell.
+    /// Takes a read of the radar's line that failed, which leaves the line unknown: no sighting, and no fault until
+    /// such reads have lasted the bound, but a disagreement already running is still judged and a line fault held.
+    /// Gives back what changed, the start of a spell of failed reads among it, once a spell.
     /// </summary>
     public IReadOnlyList<PresenceCause> ObserveOutUnreadable(long at) => TakeOut(null, at);
 
@@ -147,11 +147,17 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         if (_lastGood is null) return PresenceCause.RadarSilent;
         if (!IsFresh(at)) return WasRefusedWithin(at) ? PresenceCause.RadarFramesRefused : PresenceCause.RadarSilent;
 
-        // A running disagreement is judged whether or not the line still reads, so a line that fails can't hide it.
-        if (_disagreeingSince is { } since && time.GetElapsedTime(since, at) > limits.CrossCheckBound)
-            return PresenceCause.RadarCrossCheckFailed;
-        return null;
+        // A running disagreement is judged whether or not the line still reads, so a line that fails can't hide it. It
+        // comes before the lost line: only a line that read can start one, so with both past the bound it began first.
+        if (IsPastTheBound(_disagreeingSince, at)) return PresenceCause.RadarCrossCheckFailed;
+
+        // Without its line the radar's frames are half its word, so their nobody can't be trusted for ever.
+        return IsPastTheBound(_unreadableSince, at) ? PresenceCause.RadarLineLost : null;
     }
+
+    /// <summary>Whether what began then, if anything did, has lasted longer than the cross-check bound.</summary>
+    private bool IsPastTheBound(long? since, long at) =>
+        since is { } began && time.GetElapsedTime(began, at) > limits.CrossCheckBound;
 
     /// <summary>Takes the line's level at that time, none if it can't be read, and gives back what changed.</summary>
     private IReadOnlyList<PresenceCause> TakeOut(bool? level, long at)
@@ -164,8 +170,8 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             Settle(at, changes);
 
             // A failed read after the start or a good read begins a spell, noted once, not at every failed read.
-            if (level is null && !_outFailing) changes.Add(PresenceCause.RadarLineUnreadable);
-            _outFailing = level is null;
+            if (level is null && _unreadableSince is null) changes.Add(PresenceCause.RadarLineUnreadable);
+            _unreadableSince = level is null ? _unreadableSince ?? at : null;
             _out = level;
 
             // A line fault clears only on frames that agree with a line that read, so a failed read between two
@@ -228,8 +234,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             _disagreeingSince = null;
     }
 
-    /// <summary>Whether the fault held is the line's disagreement, and the line can't be read to check it.</summary>
-    private bool IsLineFaultUnchecked => _fault == PresenceCause.RadarCrossCheckFailed && _out is null;
+    /// <summary>Whether the fault held is the line's own, at odds or lost, and the line can't be read now.</summary>
+    private bool IsLineFaultUnchecked =>
+        _fault is PresenceCause.RadarCrossCheckFailed or PresenceCause.RadarLineLost && _out is null;
 
     /// <summary>Whether the last good frame is younger than the stale age at that time.</summary>
     private bool IsFresh(long at) => _lastGood is not null && time.GetElapsedTime(_lastGoodAt, at) < limits.StaleAge;
@@ -246,7 +253,7 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     /// <summary>The reason the radar's health gives for a fault.</summary>
     private static PartReason ReasonFor(PresenceCause fault) => fault switch
     {
-        PresenceCause.RadarSilent => PartReason.NoResponse,
+        PresenceCause.RadarSilent or PresenceCause.RadarLineLost => PartReason.NoResponse,
         PresenceCause.RadarNoiseDetection => PartReason.HardwareFault,
         PresenceCause.RadarFramesRefused or PresenceCause.RadarCrossCheckFailed => PartReason.BadReadings,
         _ => throw new ArgumentOutOfRangeException(nameof(fault))

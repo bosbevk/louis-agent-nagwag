@@ -43,7 +43,7 @@
             "id": "radarwatch",
             "icon": "shield",
             "title": "RadarWatch",
-            "text": "The radar's health from its frames and its line: quiet, garbled, busy or at odds with its line is a fault until a check has shown it and enough good frames come in a row."
+            "text": "The radar's health from its frames and its line: quiet, garbled, busy, at odds with its line or its line lost is a fault until a check has shown it and enough good frames come in a row."
           },
           {
             "id": "radarloop",

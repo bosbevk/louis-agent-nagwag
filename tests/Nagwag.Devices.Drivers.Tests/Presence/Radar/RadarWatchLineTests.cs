@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Presence.Notes;
@@ -185,16 +186,21 @@ public sealed class RadarWatchLineTests
 
     /// <summary>
     /// A line fault raised while the line can't be read clears only once a check has shown it and, after the last
-    /// failed read, the count of good frames has agreed with a line that reads.
+    /// failed read, the count of good frames has agreed with a line that reads. With both bounds passed the
+    /// disagreement is the fault, since it began first.
     /// </summary>
-    [Test]
-    public void ALineFaultRaisedWhileTheLineCantBeRead_ClearsOnlyOnceShownAndAgreedWith()
+    [TestCase(true, PresenceCause.RadarCrossCheckFailed, PartReason.BadReadings)]
+    [TestCase(false, PresenceCause.RadarLineLost, PartReason.NoResponse)]
+    public void ALineFaultRaisedWhileTheLineCantBeRead_ClearsOnlyOnceShownAndAgreedWith(bool lastLevel,
+        PresenceCause cause, PartReason reason)
     {
         var radar = new RadarFeed(Limits());
         radar.Out(false, S(0.5));
         radar.Up(S(1));
-        radar.Out(true, S(1.5));
-        radar.OutUnreadable(S(2));
+
+        // By 3.6 s both the line's last good read and its first failed one are longer ago than the bound.
+        radar.Out(lastLevel, S(1.5));
+        radar.OutUnreadable(S(1.55));
         radar.Frames(S(2.5), S(3), S(3.5));
         radar.OutUnreadable(S(3.6));
 
@@ -208,20 +214,23 @@ public sealed class RadarWatchLineTests
         radar.Frames(S(4.2), S(4.3), S(4.4));
         var whileUnreadable = radar.Report(S(4.4));
         radar.Out(false, S(4.5));
+        var onTheGoodRead = radar.Report(S(4.5));
         radar.Frames(S(4.6), S(4.7));
         var oneShort = radar.Report(S(4.7));
         radar.Frame(S(4.8));
 
-        PresenceCause[] raised =
-            [PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable, PresenceCause.RadarCrossCheckFailed];
+        var held = Unavailable(reason);
+        PresenceCause[] raised = [PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable, cause];
         PresenceCause[] all = [.. raised, PresenceCause.RadarLineUnreadable, PresenceCause.RadarRecovered];
-        Assert.That((beforeItIsShown, shown, whileUnreadable, oneShort, radar.Report(S(4.8)), radar.Noted),
-            Is.EqualTo((raised, BadReadings, BadReadings, BadReadings, Ok, all)));
+        Assert.That((beforeItIsShown, radar.Noted), Is.EqualTo((raised, all)));
+        Assert.That((shown, whileUnreadable, onTheGoodRead, oneShort, radar.Report(S(4.8))),
+            Is.EqualTo((held, held, held, held, Ok)));
     }
 
     /// <summary>
     /// A disagreement whose frames go stale is no longer judged, so the radar gives its silence as the reason past the
-    /// bound, and frames that come back find no old disagreement waiting, though the line still can't be read.
+    /// bound, and frames that come back find no old disagreement waiting. The line still can't be read, so it is lost
+    /// once that has lasted the bound.
     /// </summary>
     [Test]
     public void ADisagreementWhoseFramesGoStale_GivesNoResponse_AndEnds()
@@ -236,13 +245,15 @@ public sealed class RadarWatchLineTests
         radar.OutUnreadable(S(3));
         var pastTheBound = radar.Report(S(3.6));
         radar.Frames(S(3.7), S(3.8), S(3.9));
+        var framesBack = radar.Report(S(3.9));
+        radar.OutUnreadable(S(4) + Tick);
 
-        Assert.That((pastTheBound, radar.Report(S(3.9)), radar.Noted),
-            Is.EqualTo((NoResponse, Ok,
+        Assert.That((pastTheBound, framesBack, radar.Report(S(4) + Tick), radar.Noted),
+            Is.EqualTo((NoResponse, Ok, NoResponse,
                 new[]
                 {
                     PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable, PresenceCause.RadarSilent,
-                    PresenceCause.RadarRecovered
+                    PresenceCause.RadarRecovered, PresenceCause.RadarLineLost
                 })));
     }
 
@@ -348,11 +359,11 @@ public sealed class RadarWatchLineTests
     }
 
     /// <summary>
-    /// Failed reads before the line ever disagreed start no disagreement, so one that starts later counts its bound
-    /// from its own start.
+    /// Failed reads of a line that agreed until then start no disagreement, but the line is lost a tick past the bound
+    /// from the first of them, by the time alone: no response, noted once, though good frames keep coming.
     /// </summary>
     [Test]
-    public void FailedReadsBeforeAnyDisagreement_NeverRaiseOne()
+    public void FailedReadsPastTheBound_LoseTheLine()
     {
         var radar = new RadarFeed(Limits());
         radar.Out(false, S(0.5));
@@ -362,14 +373,62 @@ public sealed class RadarWatchLineTests
         radar.Frame(S(2));
         radar.OutUnreadable(S(2.5));
         radar.Frame(S(3));
-        radar.OutUnreadable(S(3.5));
+        var atTheBound = radar.Report(S(3.5));
+        var byTheTimeAlone = (radar.HealthAt(S(3.5) + Tick), radar.Report(S(3.5) + Tick));
         radar.Frame(S(4));
-        radar.Out(true, S(4.5));
-        radar.Frames(S(5), S(5.5), S(6));
-        radar.Out(true, S(6.5));
+        radar.OutUnreadable(S(4.5));
 
-        Assert.That((radar.Report(S(6.5)), radar.Noted.Contains(PresenceCause.RadarCrossCheckFailed)),
-            Is.EqualTo((Ok, false)));
+        PresenceCause[] noted =
+            [PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable, PresenceCause.RadarLineLost];
+        Assert.That((atTheBound, byTheTimeAlone, radar.Report(S(4.5)), radar.Noted),
+            Is.EqualTo((Ok, (NoResponse, NoResponse), NoResponse, noted)));
+        Assert.That(PresenceCause.RadarLineLost.Wire(), Is.EqualTo("radar_line_lost"));
+    }
+
+    /// <summary>A line that never read is lost the same way, its first failed read starting the run.</summary>
+    [Test]
+    public void ALineThatNeverRead_IsLostPastTheBound()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.OutUnreadable(S(0.5));
+        radar.Up(S(1));
+        radar.Frame(S(2));
+
+        var atTheBound = radar.Report(S(2.5));
+        radar.OutUnreadable(S(2.5) + Tick);
+
+        Assert.That((atTheBound, radar.Report(S(2.5) + Tick), radar.Noted),
+            Is.EqualTo((Ok, NoResponse,
+                new[]
+                {
+                    PresenceCause.RadarLineUnreadable, PresenceCause.RadarRecovered, PresenceCause.RadarLineLost
+                })));
+    }
+
+    /// <summary>
+    /// A good read inside the bound ends a run of failed reads, so the next one counts from its own first failure.
+    /// </summary>
+    [Test]
+    public void AGoodReadInsideTheBound_EndsTheRunOfFailedReads()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Out(false, S(0.5));
+        radar.Up(S(1));
+
+        radar.OutUnreadable(S(1.5));
+        radar.Frames(S(2), S(3));
+        radar.Out(false, S(3.4));
+        radar.OutUnreadable(S(3.6));
+        radar.Frames(S(4), S(5));
+        radar.OutUnreadable(S(5.6));
+
+        Assert.That((radar.Report(S(5.6)), radar.Noted),
+            Is.EqualTo((Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable,
+                    PresenceCause.RadarLineUnreadable
+                })));
     }
 
     /// <summary>

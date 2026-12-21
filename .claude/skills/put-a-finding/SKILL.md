@@ -77,7 +77,9 @@ The order matters. The research comes before anything is said, so the recommenda
    - what it costs
    - where the research found it, so Louis can look
 4. **Recommend one, from the research.** Put it first. Say why it fits this case better than the other two, and
-   name what you found that points to it. A recommendation with no reason from the research is a guess.
+   name what you found that points to it. A recommendation with no reason from the research is a guess. Before a pick
+   is taken, ask whether it makes an exception to a record's own rule; if it does, weigh the option that keeps the
+   rule first.
 5. **Take the owner's pick, or wait for his.** Under his standing rule the owner's recommendation is the pick, and
    Louis hears of it afterwards. A hard stop waits for his own pick.
 

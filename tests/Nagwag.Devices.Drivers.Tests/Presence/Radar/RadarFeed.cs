@@ -68,6 +68,9 @@ internal sealed class RadarFeed
     /// <summary>The health a check answers at that time.</summary>
     public PartHealth Report(TimeSpan at) => _watch.Report(MoveTo(at));
 
+    /// <summary>The health at that time, without it counting as shown.</summary>
+    public PartHealth HealthAt(TimeSpan at) => _watch.HealthAt(MoveTo(at));
+
     /// <summary>Whether the radar says someone is there at that time.</summary>
     public RadarReading Reading(TimeSpan at) => _watch.Reading(MoveTo(at));
 

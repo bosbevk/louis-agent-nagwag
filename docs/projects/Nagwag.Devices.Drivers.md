@@ -517,16 +517,17 @@ is told each frame that passed the reader's checks, how many frames the reader r
 each read of the line, each with the time it happened. From them it answers two questions: is the radar healthy, and
 does it say someone is there.
 
-The radar is unavailable for one of four faults, checked in this order. A frame from its own noise detection, newer
+The radar is unavailable for one of five faults, checked in this order. A frame from its own noise detection, newer
 than its last good frame, is `hardware_fault`: the radar is busy measuring the empty room, so it isn't watching it, and
 the frame passed every check, so it isn't a bad reading. A run of `RefusedRunToFault` refused frames since its last
 good one is `bad_readings`. With not one good frame yet, or none younger than `StaleAge`, the radar is `no_response`,
 unless a frame was refused within that age after it had sent good ones: then it is talking and nothing it says passes,
 which is `bad_readings`. Before its first good frame it is always `no_response`, whatever was refused, since a reader
-joining the stream mid-frame refuses the frame it joined. Last, when its line and its fresh frames have said different
-things, one someone and the other nobody, for longer than `CrossCheckBound`, it is `bad_readings` too. A last good
-frame exactly the stale age old has gone stale, a refusal exactly that old has left the span, and a disagreement
-exactly the bound long is still fine.
+joining the stream mid-frame refuses the frame it joined. Next, when its line and its fresh frames have said different
+things, one someone and the other nobody, for longer than `CrossCheckBound`, it is `bad_readings` too. Last, when every
+read of its line has failed for longer than that same bound, the line is lost and the radar is `no_response`. A last
+good frame exactly the stale age old has gone stale, a refusal exactly that old has left the span, and a disagreement
+or a run of failed reads exactly the bound long is still fine.
 
 A fault, once it appears, holds. The watch keeps it, and the radar answers it, until two things are true: a health
 check has shown that fault, and `GoodFramesToRecover` good frames have arrived in a row with no fault showing, each
@@ -541,15 +542,15 @@ a fault, so no check need show it. Its line alone never makes it ok: with no goo
 reads as nobody, so whoever the last good frame saw still stands while that frame is fresh.
 
 The reader loop below tells the watch when the radar's serial link is lost. The loss is no fault of its own, and it
-changes no health: how old the newest good frame is decides alone whether the radar is `no_response`. So a link that
+changes no health: how old the newest good frame is decides whether the radar has gone silent. So a link that
 drops and sends good frames again within `StaleAge` never stopped the watching, and one that stays down is silent at the
 stale age like any quiet radar, its last frame never read past it. The loss does start the count of good frames again,
 since frames from before and after it are not one unbroken run.
 
 Every frame, refusal, read of the line and lost link gives back what it changed, a `PresenceCause`: `RadarSilent`,
-`RadarFramesRefused`, `RadarNoiseDetection` or `RadarCrossCheckFailed` when the fault it shows changes,
-`RadarRecovered` when the fault clears, `RadarLinkLost` for each loss, and `RadarLineUnreadable` when a spell of
-failed reads of the line begins. Each change is given once, for the driver to note to its `IPresenceJournal` once it
+`RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed` or `RadarLineLost` when the fault it shows
+changes, `RadarRecovered` when the fault clears, `RadarLinkLost` for each loss, and `RadarLineUnreadable` when a spell
+of failed reads of the line begins. Each change is given once, for the driver to note to its `IPresenceJournal` once it
 has let the watch go. A fault that time alone brings, such as a silence, is answered by a health check at once, and
 given back by the next thing the watch is told.
 
@@ -559,30 +560,40 @@ passes it on unchanged. When the frame sees someone, its distance is the frame's
 measured number even at 0, which `RadarReport` gives as `DetectionMetres`. When only the line says so and no fresh
 frame measured how far, the reading has no distance at all. Nobody there is not detected at 0.
 
-A read of the line that fails is told to the watch with `ObserveOutUnreadable`. It is no fault, and it changes no
-health of its own. It leaves the line unknown: no disagreement starts while the line stays unread, and the line no
+A read of the line that fails is told to the watch with `ObserveOutUnreadable`. One such read is no fault, and changes
+no health of its own. It leaves the line unknown: no disagreement starts while the line stays unread, and the line no
 longer says someone is there, so only a fresh frame can.
+
+That can't go on for ever, since the radar's word is its frames or its line, and with the line gone a "nobody" rests on
+half of it. So a run of failed reads counts from its first, at the start of the service or after a read that worked,
+and once it has lasted longer than `CrossCheckBound` the line is lost: `RadarLineLost`, noted once, and the radar is
+`no_response`. A health check past the bound says so by the time alone, and any good read ends the run.
 
 A failed read doesn't end a disagreement already running, nor stop its clock. Its start stays where it was, and once
 `CrossCheckBound` has passed since then, the radar is `bad_readings`, whether or not the line has read again. A health
 check past the bound says so by the time alone. So a line that fails, now and then or for good, can't hide a
-disagreement and leave the radar ok on its frames' word alone. While the frames stay fresh, only a read of the line
-that agrees with them ends one. Frames that go stale leave nothing fresh to disagree with, so the radar answers the
-reason its silence or its refusals give, and that time counts toward no bound: a frame that comes back after it starts
-any disagreement again, from its own time, even when the line wasn't read in between.
+disagreement and leave the radar ok on its frames' word alone. When the line has also failed for longer than the bound,
+the disagreement is the fault that shows, since only a line that read can start one and so it began first. While the
+frames stay fresh, only a read of the line that agrees with them ends one. Frames that go stale leave nothing fresh to
+disagree with, so the radar answers the reason its silence or its refusals give, and that time counts toward no bound:
+a frame that comes back after it starts any disagreement again, from its own time, even when the line wasn't read in
+between.
 
 That rule has a known limit. Say the line goes high just before the frames see someone, and then can't be read any
 more. The frames now match the line's last level, but no read agrees, so the disagreement runs on and the radar turns
-`bad_readings` at the bound. The cost is the radar's half, unavailable until the line reads again and its count of good
-frames has followed. It is never taken for nobody there, and the heat sensor still counts. Comparing the frames with a
-level that old would let frames that flip between someone and nobody end and restart a disagreement at every flip.
+`bad_readings` at the bound. The cost is small, since a line that stays unread is lost at its own bound anyway: the
+fault comes sooner, by as long as the line disagreed before it failed, and says `bad_readings`, not `no_response`.
+Either way the radar's half is unavailable until the line reads again and its count of good frames has followed. It is
+never taken for nobody there, and the heat sensor still counts. Comparing the frames with a level that old would let
+frames that flip between someone and nobody end and restart a disagreement at every flip.
 
-A cross-check fault already raised is the exception to the count of good frames: while the line can't be read, no
-frame can show the two agree again, so good frames don't count toward clearing it. It clears only after
-`GoodFramesToRecover` good frames in a row that agree with a line that reads. A failed read starts that count again on
-the read itself, so even a single one that falls between two frames, with the line reading again before the next,
-leaves the fault raised until the whole count of good frames has followed it. The first failed read of a spell, at the
-start or after a read that worked, gives back `RadarLineUnreadable`, once for the spell, as the heat sensor's line does.
+A fault of the line, at odds or lost, is the exception to the count of good frames: while the line can't be read, no
+frame can show the two agree, so good frames don't count toward clearing it. Once a check has shown it, it clears after
+`GoodFramesToRecover` good frames in a row that agree with a line that reads, never on a good read alone. A failed read
+starts that count again on the read itself, so even a single one that falls between two frames, with the line reading
+again before the next, leaves the fault raised until the whole count of good frames has followed it. The first failed
+read of a spell, at the start or after a read that worked, gives back `RadarLineUnreadable`, once for the spell, as the
+heat sensor's line does.
 
 A frame that sees nobody reads as nobody, not detected at 0, whatever detection distance it carries, since only a frame
 that sees someone gives its distance.
@@ -593,10 +604,11 @@ radar's `NoOneDuration`, how long it keeps reporting someone after they leave, r
 leaves, the line and the frames may disagree for up to that long with nothing wrong, so a `CrossCheckBound` at or under
 it is refused too. `PresenceLimits.Provisional` calls the radar silent after 2 s, about twenty reports missed, garbled
 after 10 refused frames in a row, back after 10 good ones in a row, and at odds with its line after 8 s: the maker's
-default no-one duration of 5 s, which it holds until the radar's own setting is read back, and 3 s more. Those numbers
-stand until the bench measures the radar. Like the heat sensor's, the watch holds one lock around each of its methods,
-none of which waits on anything, and it is pure logic: it opens no port, reads no line and starts no loop, so it is
-tested on a fake clock alone.
+default no-one duration of 5 s, which it holds until the radar's own setting is read back, and 3 s more. The same 8 s is
+how long its line may go unread, so the two faults of the line share one number. Those numbers stand until the bench
+measures the radar. Like the heat sensor's, the watch holds one lock around each of its methods, none of which waits on
+anything, and it is pure logic: it opens no port, reads no line and starts no loop, so it is tested on a fake clock
+alone.
 
 ### 20. The radar's reader loop
 
@@ -796,7 +808,7 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
-| `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLinkLost` or `RadarRecovered` |
+| `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
 
@@ -976,15 +988,17 @@ the frames stale is someone at no distance while the radar stays unavailable; th
 line that can't be read, however many good frames come, and clears only after the count of good frames agreeing with
 the line once it reads; that one failed read between two agreeing frames starts that count again, so the fault holds
 until the whole count follows it; that a disagreement whose every later read fails is fine at the bound and bad
-readings a tick past it, noted once, while a good read that agrees ends it and failed reads alone never start one;
-that a failed read past the bound, straight after one that still disagreed, is bad readings at once, noted once; that
-a line fault raised while the line can't be read clears only once a check has shown it and the count of good frames
-has agreed with a line that reads; that a disagreement whose frames go stale gives no response and is over when they
-come back, and that frames back before the line's next read start it again from the first of them, the silence still
-noted; that frames that come to see someone while the line can't be read don't end it, bad readings past the bound
-with someone still there; that each spell of failed reads of the line is noted once; and that a frame that sees nobody
-is nobody at no distance, whatever distance it carries. Both run the radar through `RadarFeed`, its frames and line on
-a fake clock, with the limits they share.
+readings a tick past it, noted once, while a good read that agrees ends it; that failed reads alone start none, but
+past the bound lose the line, no response by the time alone and noted once, from the start of the service too, while a
+good read inside the bound ends their run; that a failed read past the bound, straight after one that still disagreed,
+is bad readings at once, noted once; that either line fault raised while the line can't be read, the disagreement
+winning when both bounds have passed, clears only once a check has shown it and the count of good frames has agreed
+with a line that reads, never on the good read alone; that a disagreement whose frames go stale gives no response and
+is over when they come back, the line itself lost once its own bound passes, and that frames back before the line's
+next read start it again from the first of them, the silence still noted; that frames that come to see someone while
+the line can't be read don't end it, bad readings past the bound with someone still there; that each spell of failed
+reads of the line is noted once; and that a frame that sees nobody is nobody at no distance, whatever distance it
+carries. Both run the radar through `RadarFeed`, its frames and line on a fake clock, with the limits they share.
 
 The radar's reader loop has its tests in `Presence/Radar/Loop/`, over the pretend radar port, with frames built by
 `PretendRadarFrames`, on the lights' bench clock, which keeps each one-shot timer it makes so a test can wait for the
@@ -1018,9 +1032,9 @@ close, with `StuckRadarPort`; and that a stop before the start, given twice, lea
 holds that both lines are read at the end of each period and not a tick before; that a heat sensor line that can't be
 read leaves the heat sensor at no response while the radar's line is still read; that a radar line read high against
 frames of nobody faults the radar past the cross-check bound, though every read after the first fails, while one that
-never read raises no fault, the radar staying ok; that each line's spell of failed reads is noted once for its own
-part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a journal that throws
-never ends the loop.
+never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed reads is noted
+once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a
+journal that throws never ends the loop.
 
 The real lines have their tests in `Presence/Hardware/Gpio/`, on the library's own `GpioController` over
 `FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each pin closed

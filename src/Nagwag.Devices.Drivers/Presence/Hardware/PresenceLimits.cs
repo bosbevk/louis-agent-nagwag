@@ -107,7 +107,9 @@ public sealed record PresenceLimits
     /// <summary>How many good frames in a row, agreeing with the radar's line, clear its fault.</summary>
     public int GoodFramesToRecover { get; }
 
-    /// <summary>How long the radar's line and its frames may say different things before it is a fault.</summary>
+    /// <summary>
+    /// How long the radar's line may say something else than its frames, or fail every read, before it is a fault.
+    /// </summary>
     public TimeSpan CrossCheckBound { get; }
 
     /// <summary>How long the radar keeps reporting someone after they leave, as it is set to.</summary>

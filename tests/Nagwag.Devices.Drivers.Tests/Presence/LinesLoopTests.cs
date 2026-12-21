@@ -95,13 +95,13 @@ public sealed class LinesLoopTests
 
     /// <summary>
     /// A radar line read high against frames that see nobody is a disagreement that faults the radar past its bound;
-    /// a line that fails after one such read doesn't hide it, one that never read raises none, and the heat sensor
-    /// stays ok throughout.
+    /// a line that fails after one such read doesn't hide it, one that never read is lost past the same bound, and the
+    /// heat sensor stays ok throughout.
     /// </summary>
-    [TestCase(20, PartCondition.Unavailable)]
-    [TestCase(1, PartCondition.Unavailable)]
-    [TestCase(0, PartCondition.Ok)]
-    public async Task ARadarLineThatCantBeRead_NeitherRaisesNorHidesAFault(int goodReads, PartCondition radarCondition)
+    [TestCase(20, PartReason.BadReadings)]
+    [TestCase(1, PartReason.BadReadings)]
+    [TestCase(0, PartReason.NoResponse)]
+    public async Task ARadarLineAtOddsOrLost_FaultsTheRadarAlone(int goodReads, PartReason reason)
     {
         _radarOut.Set(true);
         for (var frame = 0; frame < 3; frame++)
@@ -116,8 +116,8 @@ public sealed class LinesLoopTests
         }
 
         var now = _clock.GetTimestamp();
-        Assert.That((_radar.Report(now).Condition, _heat.Report(now)),
-            Is.EqualTo((radarCondition, PartHealth.Ok(DevicePart.HeatSensor))));
+        Assert.That((_radar.Report(now).Reason, _heat.Report(now)),
+            Is.EqualTo(((PartReason?)reason, PartHealth.Ok(DevicePart.HeatSensor))));
     }
 
     /// <summary>
