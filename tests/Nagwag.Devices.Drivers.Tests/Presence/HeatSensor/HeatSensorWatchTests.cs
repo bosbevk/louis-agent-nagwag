@@ -113,8 +113,8 @@ public sealed class HeatSensorWatchTests
         line.Low(S(51));
 
         Assert.That((hidden, unshown, shown, line.Noted),
-            Is.EqualTo((NoResponse, new[] { PresenceCause.Fault }, BadReadings,
-                new[] { PresenceCause.Fault, PresenceCause.Cleared })));
+            Is.EqualTo((NoResponse, new[] { PresenceCause.Fault, PresenceCause.HeatSensorLineUnreadable }, BadReadings,
+                new[] { PresenceCause.Fault, PresenceCause.HeatSensorLineUnreadable, PresenceCause.Cleared })));
     }
 
     /// <summary>A high inside the hold starts the hold again from the next low.</summary>
@@ -177,7 +177,7 @@ public sealed class HeatSensorWatchTests
                 new[]
                 {
                     PresenceCause.Fault, PresenceCause.Cleared, PresenceCause.Fault, PresenceCause.Cleared,
-                    PresenceCause.Latched
+                    PresenceCause.Latched, PresenceCause.HeatSensorLineUnreadable
                 }, Lockout, Lockout, Lockout)));
     }
 
@@ -200,7 +200,10 @@ public sealed class HeatSensorWatchTests
                 }, BadReadings)));
     }
 
-    /// <summary>A line never read, or whose read failed, gives no response, and failed reads add no fault.</summary>
+    /// <summary>
+    /// A line never read, or whose read failed, gives no response, and failed reads add no fault: their spell is only
+    /// noted, once, its first read failed from the start too.
+    /// </summary>
     [Test]
     public void AnUnreadableLine_GivesNoResponse_AndAddsNoFault()
     {
@@ -213,7 +216,28 @@ public sealed class HeatSensorWatchTests
         line.Low(S(3601));
 
         Assert.That((line.Noted, neverRead, unreadable, line.Report()),
-            Is.EqualTo((Array.Empty<PresenceCause>(), NoResponse, NoResponse, Ok)));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorLineUnreadable }, NoResponse, NoResponse, Ok)));
+    }
+
+    /// <summary>
+    /// A spell of failed reads is noted once, on its first, and a good read then a new failure is a new spell.
+    /// </summary>
+    [Test]
+    public void EachSpellTheLineCantBeRead_IsNotedOnce()
+    {
+        var line = new Line(Limits());
+        line.Low(S(0));
+
+        line.Unreadable(S(1));
+        line.Unreadable(S(2));
+        line.Unreadable(S(3));
+        var afterThree = line.Noted.ToArray();
+        line.Low(S(4));
+        line.Unreadable(S(5));
+
+        Assert.That((afterThree, line.Noted),
+            Is.EqualTo((new[] { PresenceCause.HeatSensorLineUnreadable },
+                new[] { PresenceCause.HeatSensorLineUnreadable, PresenceCause.HeatSensorLineUnreadable })));
     }
 
     /// <summary>A failed read ends what the watch knew of the line, so the bound runs again from the next.</summary>
@@ -230,7 +254,8 @@ public sealed class HeatSensorWatchTests
         line.High(S(40) + Tick);
 
         Assert.That((afterTheGap, line.Noted),
-            Is.EqualTo((Array.Empty<PresenceCause>(), new[] { PresenceCause.Fault })));
+            Is.EqualTo((new[] { PresenceCause.HeatSensorLineUnreadable },
+                new[] { PresenceCause.HeatSensorLineUnreadable, PresenceCause.Fault })));
     }
 
     /// <summary>The reading is the last level read, kept through a failed read, and nobody before any read.</summary>
@@ -354,7 +379,7 @@ public sealed class HeatSensorWatchTests
         public void Unreadable(TimeSpan at)
         {
             MoveTo(at);
-            Watch.ObserveUnreadable();
+            _noted.AddRange(Watch.ObserveUnreadable());
         }
 
         /// <summary>The health a check answers now.</summary>

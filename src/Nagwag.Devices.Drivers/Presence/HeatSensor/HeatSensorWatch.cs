@@ -16,6 +16,9 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
     private readonly FaultWindow _faults = new(limits.FaultWindow, limits.FaultsToLatch, time);
     private HeatReading _reading = new(false);
     private bool _readable;
+
+    // Whether the last read failed, so the next failure belongs to the same spell; the start is not one.
+    private bool _failing;
     private long _lastLow;
     private long _lowSince;
     private bool _faulted;
@@ -42,6 +45,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             var afterAGap = !_readable;
             var wasLow = _readable && !_reading.Detected;
             _readable = true;
+            _failing = false;
             _reading = new HeatReading(high);
 
             if (_latched) return [];
@@ -49,11 +53,20 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         }
     }
 
-    /// <summary>Takes a read of the line that failed, which is no fault but leaves the line unknown.</summary>
-    public void ObserveUnreadable()
+    /// <summary>
+    /// Takes a read of the line that failed, which is no fault but leaves the line unknown, and gives back the start
+    /// of a spell of failed reads, once a spell.
+    /// </summary>
+    public IReadOnlyList<PresenceCause> ObserveUnreadable()
     {
         lock (_gate)
+        {
             _readable = false;
+            if (_failing) return [];
+
+            _failing = true;
+            return [PresenceCause.HeatSensorLineUnreadable];
+        }
     }
 
     /// <summary>The health as it stands, which a read may look at without it counting as shown.</summary>

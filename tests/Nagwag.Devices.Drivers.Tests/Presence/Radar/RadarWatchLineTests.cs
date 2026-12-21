@@ -83,6 +83,81 @@ public sealed class RadarWatchLineTests
             Is.EqualTo((new RadarReading(true, 2.5), new RadarReading(true, null), NoResponse)));
     }
 
+    /// <summary>
+    /// A line fault already raised holds through a line that can't be read, however many good frames come, and
+    /// clears only after the count of good frames that agree with the line once it reads again.
+    /// </summary>
+    [Test]
+    public void ALineFault_HoldsWhileTheLineCantBeRead_AndClearsOnFramesThatAgreeWithIt()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Out(false, S(0.5));
+        radar.Up(S(1));
+        radar.Out(true, S(1.5));
+        radar.Frames(S(2), S(2.5), S(3), S(3.5));
+        radar.Out(true, S(3.5) + Tick);
+        var shown = radar.Report(S(3.6));
+
+        radar.OutUnreadable(S(3.7));
+        radar.Frames(S(3.8), S(3.9));
+        radar.OutUnreadable(S(4));
+        radar.Frames(S(4.1), S(4.2));
+        var whileUnreadable = radar.Report(S(4.2));
+        radar.Out(false, S(4.3));
+        radar.Frames(S(4.4), S(4.5));
+        var oneShort = radar.Report(S(4.5));
+        radar.Frame(S(4.6));
+
+        Assert.That((shown, whileUnreadable, oneShort, radar.Report(S(4.6)), radar.Noted),
+            Is.EqualTo((BadReadings, BadReadings, BadReadings, Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarCrossCheckFailed,
+                    PresenceCause.RadarLineUnreadable, PresenceCause.RadarRecovered
+                })));
+    }
+
+    /// <summary>
+    /// A spell of failed reads of the line is noted once, on its first, and a good read then a new failure is a new
+    /// spell.
+    /// </summary>
+    [Test]
+    public void EachSpellTheLineCantBeRead_IsNotedOnce()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Up(S(1));
+
+        radar.OutUnreadable(S(1.1));
+        radar.OutUnreadable(S(1.2));
+        radar.OutUnreadable(S(1.3));
+        var afterThree = radar.Noted.ToArray();
+        radar.Out(false, S(1.4));
+        radar.OutUnreadable(S(1.5));
+
+        Assert.That((afterThree, radar.Noted),
+            Is.EqualTo((new[] { PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable },
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarLineUnreadable,
+                    PresenceCause.RadarLineUnreadable
+                })));
+    }
+
+    /// <summary>A frame that sees nobody reads as nobody at no distance, whatever distance it carries.</summary>
+    [TestCase(0)]
+    [TestCase(75)]
+    [TestCase(600)]
+    public void AFrameThatSeesNobody_IsNobody_WhateverItsDistance(int centimetres)
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Out(false, S(0.5));
+        radar.Up(S(1));
+
+        radar.Frame(S(1.1), RadarTargetState.None, centimetres);
+
+        Assert.That(radar.Reading(S(1.1)), Is.EqualTo(new RadarReading(false, 0)));
+    }
+
     /// <summary>The radar unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>
         new(DevicePart.Radar, PartCondition.Unavailable, reason);

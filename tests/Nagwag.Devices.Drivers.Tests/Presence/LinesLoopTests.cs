@@ -118,6 +118,38 @@ public sealed class LinesLoopTests
             Is.EqualTo((radarCondition, PartHealth.Ok(DevicePart.HeatSensor))));
     }
 
+    /// <summary>
+    /// Each line's spell of failed reads is noted once, for its own part, with the failure behind it; a good read then
+    /// a new failure is a new spell.
+    /// </summary>
+    [Test]
+    public async Task EachSpellALineCantBeRead_IsNotedOnce_WithItsFailure()
+    {
+        _pir.FailReads();
+        _radarOut.FailReads();
+        Start();
+        for (var read = 1; read <= 3; read++)
+            await AdvanceAndReadAsync(read);
+
+        _pir.Set(false);
+        _radarOut.Set(false);
+        await AdvanceAndReadAsync(4);
+        _pir.FailReads();
+        _radarOut.FailReads();
+        await AdvanceAndReadAsync(5);
+        // The loop notes a read's changes before its next read, so the sixth read, failed too, has seen the fifth's.
+        await AdvanceAndReadAsync(6);
+
+        Assert.That(_journal.Notes.Select(note => (note.Part, note.Cause, note.Failure is IOException)),
+            Is.EqualTo(new[]
+            {
+                (DevicePart.HeatSensor, PresenceCause.HeatSensorLineUnreadable, true),
+                (DevicePart.Radar, PresenceCause.RadarLineUnreadable, true),
+                (DevicePart.HeatSensor, PresenceCause.HeatSensorLineUnreadable, true),
+                (DevicePart.Radar, PresenceCause.RadarLineUnreadable, true)
+            }));
+    }
+
     /// <summary>A journal that throws never ends the loop: the fault is kept, and the lines are read after.</summary>
     [Test]
     public async Task AJournalThatThrows_NeverEndsTheLoop()

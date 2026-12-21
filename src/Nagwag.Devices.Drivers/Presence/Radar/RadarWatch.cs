@@ -20,6 +20,7 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     private int _refusedRun;
     private long? _lastRefusedAt;
     private bool? _out;
+    private bool _outFailing;
     private long? _disagreeingSince;
     private int _goodRun;
 
@@ -76,8 +77,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     public IReadOnlyList<PresenceCause> ObserveOut(bool high, long at) => TakeOut(high, at);
 
     /// <summary>
-    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault, but no disagreement with
-    /// the frames either, and no sighting by the line. Gives back what changed.
+    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault, no disagreement with the
+    /// frames and no sighting by the line, and a fault of the line's own held until it reads again. Gives back what
+    /// changed, the start of a spell of failed reads among it, once a spell.
     /// </summary>
     public IReadOnlyList<PresenceCause> ObserveOutUnreadable(long at) => TakeOut(null, at);
 
@@ -154,6 +156,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             var changes = new List<PresenceCause>();
             Settle(at, changes);
 
+            // A failed read after the start or a good read begins a spell, noted once, not at every failed read.
+            if (level is null && !_outFailing) changes.Add(PresenceCause.RadarLineUnreadable);
+            _outFailing = level is null;
             _out = level;
             UpdateAgreement(at);
             Settle(at, changes);
@@ -180,7 +185,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     private void CountTowardRecovery(long at, List<PresenceCause> changes)
     {
         if (_fault is null || FaultAt(at) is not null) return;
-        if (_disagreeingSince is not null)
+
+        // A frame at odds with the line, or one it can't check while the fault is the line's own, proves nothing.
+        if (_disagreeingSince is not null || IsLineFaultUnchecked)
         {
             _goodRun = 0;
             return;
@@ -203,6 +210,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         else
             _disagreeingSince = null;
     }
+
+    /// <summary>Whether the fault held is the line's disagreement, and the line can't be read to check it.</summary>
+    private bool IsLineFaultUnchecked => _fault == PresenceCause.RadarCrossCheckFailed && _out is null;
 
     /// <summary>Whether the last good frame is younger than the stale age at that time.</summary>
     private bool IsFresh(long at) => _lastGood is not null && time.GetElapsedTime(_lastGoodAt, at) < limits.StaleAge;

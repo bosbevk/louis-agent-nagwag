@@ -59,6 +59,9 @@ internal sealed class RadarFeed
     /// <summary>One read of the radar's line at that time.</summary>
     public void Out(bool high, TimeSpan at) => _noted.AddRange(_watch.ObserveOut(high, MoveTo(at)));
 
+    /// <summary>A read of the radar's line at that time that failed.</summary>
+    public void OutUnreadable(TimeSpan at) => _noted.AddRange(_watch.ObserveOutUnreadable(MoveTo(at)));
+
     /// <summary>The radar's serial link lost at that time.</summary>
     public void LinkLost(TimeSpan at) => _noted.AddRange(_watch.ObserveLinkLost(MoveTo(at)));
 

@@ -47,9 +47,9 @@ internal sealed class LinesLoop(
     /// <summary>Hands the heat sensor's watch one read of its line, or that it couldn't be read.</summary>
     private void ReadHeatLine()
     {
-        if (ReadLevel(pirLine) is not { } high)
+        if (!TryRead(pirLine, out var high, out var failure))
         {
-            heat.ObserveUnreadable();
+            Note(DevicePart.HeatSensor, heat.ObserveUnreadable(), failure);
             return;
         }
 
@@ -59,32 +59,39 @@ internal sealed class LinesLoop(
     /// <summary>Hands the radar's watch one read of its line, or that it couldn't be read.</summary>
     private void ReadRadarLine()
     {
-        var level = ReadLevel(radarOutLine);
+        var readable = TryRead(radarOutLine, out var high, out var failure);
         var at = time.GetTimestamp();
-        var changes = level is { } high ? radar.ObserveOut(high, at) : radar.ObserveOutUnreadable(at);
-        Note(DevicePart.Radar, changes);
+        var changes = readable ? radar.ObserveOut(high, at) : radar.ObserveOutUnreadable(at);
+        Note(DevicePart.Radar, changes, failure);
     }
 
-    /// <summary>Reads the line: high, low, or none when it can't be read.</summary>
-    private static bool? ReadLevel(ISensorLine line)
+    /// <summary>Reads the line, or gives back why it couldn't be read.</summary>
+    private static bool TryRead(ISensorLine line, out bool high, out Exception? failure)
     {
         try
         {
-            return line.Read();
+            high = line.Read();
+            failure = null;
+            return true;
         }
-        catch (Exception)
+        catch (Exception caught)
         {
             // A line that can't be read is unknown, never low, and the other line is still read.
-            return null;
+            high = false;
+            failure = caught;
+            return false;
         }
     }
 
-    /// <summary>Sends the journal each change a watch gave for this part.</summary>
-    private void Note(DevicePart part, IReadOnlyList<PresenceCause> changes)
+    /// <summary>
+    /// Sends the journal each change a watch gave for this part, the note that its line couldn't be read carrying the
+    /// failed read's failure.
+    /// </summary>
+    private void Note(DevicePart part, IReadOnlyList<PresenceCause> changes, Exception? failure = null)
     {
         foreach (var cause in changes)
         {
-            var note = new PresenceNote(part, cause);
+            var note = new PresenceNote(part, cause, IsLineUnreadable(cause) ? failure : null);
             try
             {
                 journal.Write(note);
@@ -95,4 +102,8 @@ internal sealed class LinesLoop(
             }
         }
     }
+
+    /// <summary>Whether the cause is a line that couldn't be read, whose note the read's failure explains.</summary>
+    private static bool IsLineUnreadable(PresenceCause cause) =>
+        cause is PresenceCause.HeatSensorLineUnreadable or PresenceCause.RadarLineUnreadable;
 }
