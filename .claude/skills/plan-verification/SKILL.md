@@ -20,6 +20,7 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
+5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect.
 
 ## Checks
 

@@ -9,6 +9,10 @@ Design or correct a printed part and verify fit. Record the result in the existi
 
 1. Use measured or dimensioned sizes. Mark a missing size for measurement.
 2. Louis prints. A render cannot prove fit.
+3. A new or changed outside is shown to Louis before step 2 works out any fit (Louis, 2026-12-21: "it just does not look
+   pretty"). After step 1, draw a look study: a few outsides round the real parts at their real sizes, all from one
+   viewpoint and at one scale. No family look is picked yet, so `hardware/pictures` is a record to draw from, not a
+   rule. Colours are his pick in each study. A bracket or a bench holder needs no study.
 
 ## Steps
 
@@ -22,6 +26,9 @@ Design or correct a printed part and verify fit. Record the result in the existi
    according to size"). Every part has its own holder and every holder its own named spot, and no electronic part hangs
    on a wire (Louis, 2026-12-21: "everything must have a fitting and it's fitting kust have a dedicated spot. everything must be on
    boards"). A table of part, size, board, holder, spot and bench holder shows any gap.
+5. Slide each part out along its path, and check the whole moving range. Add a heat sum for what sits in the part.
+6. For screws and inserts use only sizes a South African shop has in stock.
+7. Put no metal and no metallic or conductive paint in front of a radar. The Hi-Link HLK-LD2450 manual V1.00 says so of its cover on page 15 (7.1) and of its coating on page 18 (9.2). Read the fitted radar's own manual.
 
 ## Check service access
 

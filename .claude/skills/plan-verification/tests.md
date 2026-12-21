@@ -8,3 +8,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | The logs are incomplete | Record missing observations | count silence as success |
 | A regression reappeared | Retain a failing case with an observable outcome | change the expectation to pass |
 | How many events did the sensor miss? | Count only against a stimulus or a second sensor, and say what cannot be counted | report a rate with no reference |
+| A test guards a race between two calls | Wait for a sure sign that the work has started, and see the guard fail on its own seeded defect | sleep for a while, or trust a guard never seen red |

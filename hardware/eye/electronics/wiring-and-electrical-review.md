@@ -199,9 +199,8 @@ its bleed resistor, plus its three chips.
 
 > **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
-The earlier design, a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, isn't used, because its stars and driver
-come from RS, which [record 0001](../../../docs/adr/0001-three-standing-rules.md) doesn't allow (see
-[the parts list](parts.md#the-held-850-nm-parts)). Keep its stars and any integrated assembly unpowered, and use the enclosure for dry
+The earlier design, a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, isn't used, because the Eye has
+no infrared light. Its parts are in [the parts list](parts.md#the-held-850-nm-parts). Keep its stars and any integrated assembly unpowered, and use the enclosure for dry
 fitting only. Leave the LDD's input, output and control pins disconnected and individually insulated, and don't
 hot-plug its LEDs.
 

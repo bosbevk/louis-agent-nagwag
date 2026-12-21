@@ -90,3 +90,21 @@ docs/work-log.md`, and the same in the planning repository).
 A plan of any length opens with a "read this first" line that says what it settles and where its open points are. A
 *Verification* section that grows past a screen or two becomes a page of its own, linked from the plan, with the
 done-when kept in the plan itself.
+
+## When a plan removes or postpones a part
+
+Ask first whether the part's replacement needs the same code, since then it is changed, not removed. Count what goes
+from the code, never from memory. Find who else uses its helpers, so a shared one stays. Name the records, golden
+files and docs that mention it, and search approved plans, records and promises made outside for the part. Check
+whether it overturns an earlier pick of Louis's. Order the steps from the callers inwards, each leaving the build green.
+When a part is removed or only postponed, also ask what it was quietly correcting, which safety rules lean on it, and
+what each parent's *Done when* says about it.
+
+## A step that lets a caller change a setting
+
+It is Opus high, locked or not, since it sets a range, a fallback and the gate's answer.
+
+## A list of text changes
+
+A list of text changes to approved docs names what it waits for, and is checked against today's plan before it is
+applied, since the plan may have moved.

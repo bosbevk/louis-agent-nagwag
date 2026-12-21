@@ -164,12 +164,10 @@ after it, and are linked from the plan. Give reviewers the page URL, revision ti
 Mark the plan Done and keep its history. First move what lasts: a decision later work must follow into a decision
 record, which needs Louis's approval before it is written, the rest into the project's design doc or the write-up.
 
-## When a plan removes a part
+## Removing or postponing a part, a setting step, and a list of text changes
 
-Ask first whether the part's replacement needs the same code, since then it is changed, not removed. Count what goes
-from the code, never from memory. Find who else uses its helpers, so a shared one stays. Name the records, golden
-files and docs that mention it, and search approved plans, records and promises made outside for the part. Check
-whether it overturns an earlier pick of Louis's. Order the steps from the callers inwards, each leaving the build green.
+What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, and how a
+list of text changes is checked are in [parents.md](parents.md).
 
 ## An example
 

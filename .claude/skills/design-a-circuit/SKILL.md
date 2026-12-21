@@ -13,7 +13,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
 
 ## Steps
 
-1. Read the exact maker drawings, errata and application notes online. Record revision, source and date for
+1. First ask who builds the board, with which tools and skill, and shape the design to that (Louis solders badly, see step 8). Read the exact maker drawings, errata and application notes online. Record revision, source and date for
    each part. Ask the orchestrator for missing measurements and continue the unaffected work.
    A data sheet's curves (intensity against current, angle or temperature) are read as pictures: open the page as an
    image, never from extracted text, which drops the plot and its axes. Check whether a viewing angle is given as
@@ -43,12 +43,9 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.
-6. Before a part goes into a schematic, confirm a `.co.za` or `.net.za` shop has it in stock, read on that shop's own page that day
-   ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
-   the schematic and goes to the orchestrator as missing.
-   Takealot counts as a shop here as in [`/buy-the-hardware`](../buy-the-hardware/SKILL.md), with its two links for
-   every part. A price or stock that cannot be read is left marked for Louis to read, and until he has read it the part
-   has no stock line, so it stays out unless the other shop's line was read.
+6. Before a part goes into a schematic, confirm a shop that [decision record 0001][n0001] allows has it in stock, read on that shop's own page that day,
+   and record the line: shop, price and stock. Which shops those are, and how each is read, is in [`/buy-the-hardware`](../buy-the-hardware/SKILL.md). A part with no such line stays out of
+   the schematic and goes to the orchestrator as missing. Every part carries two links, as that skill says. A price or stock that cannot be read is left marked for Louis to read, and until he has read it the part has no stock line, so it stays out unless the other shop's line was read.
 7. Check how full each board is before its size goes to the mechanical engineer. Every electronic part has its board.
    An adjustable converter gets a guard on its output. Before a layout, hand the board sizes, mounting holes and
    connectors to the mechanical engineer, and wait for the
@@ -61,12 +58,13 @@ The electronics engineer drafts a circuit proposal for the approved part.
    them, or mark both ends where they can't be keyed. List the wires in a wire table: from, to, plug at each end,
    length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
    doldering also so crymping might be better").
+9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or marked as a duty.
 
 ## Taking over another session's draft
 
 A draft another session began is read whole before a line of it changes: its schematic, its notes and its open items.
 Keep its reference designators, its net names and its decisions, and mark each change with its date and who made it,
-as [`/plan-a-feature`](../plan-a-feature/SKILL.md) does for a plan. Re-check every `.co.za` or `.net.za` stock line and every
+as [`/plan-a-feature`](../plan-a-feature/SKILL.md) does for a plan. Re-check every stock line and every
 maker revision it names, since they are the part of a draft that goes stale first. Say in the handover which parts
 are yours and which you kept as found.
 
