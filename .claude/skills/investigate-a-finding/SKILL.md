@@ -117,7 +117,7 @@ A recommendation that rests on one layer only is half an answer. When the layers
 - The paste block stands on its own, one for each finding.
 - A test the pick leans on to prove itself, such as a wall's caught case, is proved by that case alone: nothing
   else in its assembly satisfies the same assertion (N2.2.1.2.4's wall test, whose self-check two other tests
-  passed).
+  passed). Ask the same of a test that must hold a blocking call: can it, on the fake clock (`tests.md`)?
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.

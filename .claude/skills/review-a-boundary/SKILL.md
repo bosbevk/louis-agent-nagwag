@@ -12,9 +12,8 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 1. **It reports, and never fixes.** The review reads, runs and reports. The thread that built the work fixes, as
    [`/review-the-code`](../review-the-code/SKILL.md) holds (Louis, 2026-11-29). From the main session, it starts
    the `boundary-reviewer` agent with [model and effort passed on the start](../review-the-code/check-in.md), `opus`
-   and `high`, and the brief's first line says so; on any other pair, no
-   review, not even a first look. The report's first line records the pair as the brief gave it. Running as that
-   agent, review directly, and never start another.
+   and `high`, and the brief's first line says so; on any other pair, no review, not even a first look. The report's
+   first line records the pair as the brief gave it. Running as that agent, review directly, and never start another.
 2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,
    rebuilt or stopped unless Louis asked. No untrusted code run just to look at it.
 3. **No secret's value, ever.** A finding names a key, a token or a password by its name or its path. A command
@@ -81,6 +80,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
+| A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
 | An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
@@ -108,10 +108,11 @@ folder, before reading the change.
 ## The lifecycle
 
 Ask what each of these leaves: a power cut in the middle of a write, a restart, a dead or silent model, a board that
-hangs, and a first run cut off half way. Records [0009][n0009] and [0012][n0012] say what must hold: an event saved
-before it is answered and finished after a restart, a service that hangs ended and started again. "In doubt the
-siren sounds again" is a guard, and a change that leaves a doubt silent weakens it. A guard that holds on a clean
-board and fails after a power cut is a finding.
+hangs, and a first run cut off half way. Ask too whether a part's health ages when its background loop stops: a
+reading nobody refreshes must go stale, never stay healthy. Records [0009][n0009] and [0012][n0012] say what must
+hold: an event saved before it is answered and finished after a restart, a service that hangs ended and started
+again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
+clean board and fails after a power cut is a finding.
 
 ## The second lens
 
@@ -150,8 +151,8 @@ limits*, and *Could not check*.
 ## Checks before it is shown
 
 - The first line names Opus 5.5 at high, as the brief's first line gave it.
-- No secret's value anywhere in it, and nothing was changed to gather it.
-- Nothing was tried on a real siren, relay, camera, lamp or armed state.
+- No secret's value anywhere in it, nothing changed to gather it, and nothing tried on a real siren, relay, camera,
+  lamp or armed state.
 - Every confirmed finding has its evidence; every other is marked a hypothesis.
 - Every finding names a place, a guard by its record (or "none names it") and a regression test.
 - Every layer is in *Checked*, even when it says "not touched".
@@ -166,12 +167,11 @@ his word ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 10). The fixes go to t
 
 ## An example
 
-The framework's own, until Nagwag has one: FX337. The change laid a volume over `src/site/config` so the sites'
-secrets stayed out of the containers. Where: the demo's compose file, the API's volumes. Guard: none named it, so
-the report proposed one, "a container's `/workspace` shows the repository's tracked files as git does". Severity:
-High, since an agent's commit in `/workspace` would delete three tracked files. Evidence: `git status --short` in
-the container printed ` D src/site/config/README.md` and two more. Test: one that reads the compose file and fails
-when a folder laid over holds a file `git ls-files` knows.
+The framework's own, until Nagwag has one: FX337. The change laid a volume over `src/site/config`. Where: the demo's
+compose file, the API's volumes. Guard: none named it, so the report proposed one, "a container's `/workspace` shows
+the repository's tracked files as git does". Severity: High, since an agent's commit there would delete three tracked
+files. Evidence: `git status --short` in the container printed ` D src/site/config/README.md` and two more. Test: one
+that reads the compose file and fails when a folder laid over holds a file `git ls-files` knows.
 
 ## References
 

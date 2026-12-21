@@ -32,6 +32,7 @@ below is the framework's, linked.
   `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`, `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an
   enum singular, plural if `[Flags]`; generics `T…`.
 - A touched file leaves with every method and type named this way; a rename goes through Rider, a type with its file.
+  Rider's rename tool renames the type but leaves its file under the old name, so move the file with `mv` after.
 
 *Decided in:* [the framework's ADR 0126][f0126].
 

@@ -26,6 +26,8 @@ A dependency between children says what the child waits for. One kind is **start
 bench**: it names the part or the board, never a date, and the child's *State* is *waiting for hardware* until the
 bench step that proves the part is done.
 
+A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the

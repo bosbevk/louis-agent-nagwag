@@ -47,6 +47,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
+- **A blocking fake in a timed loop blocks the thread that moves the clock.** `PeriodicTimer` runs the loop's
+  continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
+  So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
+  another thread still moves time and returns.
+- **A watch judges the time that passed with its last known input before it takes the new one.** A test that
+  crosses a bound says what the last input was.
 
 ## Which tests run, and when
 
@@ -86,8 +92,8 @@ that brings a test for one takes it off the list in the same commit.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
-  carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is fine); and each verdict follows from its
-  numbers.
+  carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
+  fine); and each verdict follows from its numbers.
 
 ## Golden files, and the rule tests
 

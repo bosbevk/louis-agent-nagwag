@@ -133,7 +133,9 @@ tests/                         # one test project per project in src/, and Nagwa
                                # the drivers' project alone;
                                # and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event
-                               # flow and the pictures' manifest, and the service's tools,
+                               # flow and the pictures' manifest, the emulators' tests also
+                               # running the presence contract on the real driver, in three
+                               # scenes, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
                                # controller and its own work, the gate, the start and stop,
                                # and the lights' walls, with two golden files, the tools'

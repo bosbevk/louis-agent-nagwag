@@ -96,16 +96,17 @@ made. A device that refuses a request past its limit is the first place this mat
 
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
-real one refuses. Otherwise the test passes on broken code. A docs-only or configuration-only step has no test
-first, and a change the tests can't reach says how it was checked instead.
+real one refuses, or the test passes on broken code. A docs-only or configuration-only step has no test first, and a
+change the tests can't reach says how it was checked instead.
 
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
 a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
 Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
 
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
-removed test case only stops running, so it can't fail: when a list like that is all there is, say so when the
-step is shown.
+removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown.
+A test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
+defect where cheap. A step that changes a rule searches the tests for each case pinning the old one, and names them.
 
 A refactor that changes no behaviour has no new test first either. Fowler defines a refactoring as a change to the
 code's inside "without changing its observable behavior", so the tests already there are what hold it, and they
@@ -114,8 +115,8 @@ new one was written. Logic that only moves, into a new class too, stays held by 
 old code didn't have, or changes what a caller sees, is not pure: that part gets its test first. If no test holds
 the behaviour that moves, say so before moving it, and send it to its owner with `/put-a-finding`. A pure move of a
 nested class to its own file is proved by a diff after dedenting, where only access modifiers and the type's own name
-differ; after Rider's safe delete, check the file is gone. Rider's move-to-namespace doesn't move the file, so a move
-to a new folder is the namespace move plus a byte-identical file move.
+differ; after Rider's safe delete, check the file is gone. Rider's move-to-namespace leaves the file, so a move to a
+new folder adds a byte-identical file move.
 
 The shared fakes and how a test project is added are in the framework's [Write and run tests][guide].
 
@@ -158,10 +159,9 @@ both be wrong (PR #43's outside review, whose `LightsSwitch` was in the drivers 
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to its domain's owner, the investigator when none fits (rule 10), before it reaches Louis. What an answer
-lists under *Found on the way* goes out the same way as a finding of its own, before any pick (N2.2.1.2.4's step 3,
-2026-12-12, where one finding led on to seven more). Entries that only touch the step's own tests, its bench or a
-test fake, and change no behaviour of the code, are gathered into one investigation per round, each still its own
-finding with its own pick.
+lists under *Found on the way* goes out as a finding of its own, before any pick (N2.2.1.2.4's step 3, where one
+finding led on to seven more). Entries that only touch the step's own tests, bench or a test fake, with no change in
+the code's behaviour, go into one investigation per round, each its own finding and pick.
 
 ## Then
 

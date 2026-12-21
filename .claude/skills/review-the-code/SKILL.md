@@ -64,9 +64,8 @@ what it ran on so Louis can see it was kept.
 | A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
 | Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
 
-`opus`
-moves to the newest Opus, so after a switch check the model is Opus 5.5 by its name. If the pair can't be reached,
-say so and stop.
+`opus` moves to the newest Opus, so after a switch check the model is Opus 5.5 by its name. If the pair can't be
+reached, say so and stop.
 
 ## What pass one asks
 
@@ -86,6 +85,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Is a design choice in it one that was picked, by its owner or, on a hard stop, by Louis? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |
 | Would each test fail if the code were broken? | A test that passes with the method's body removed. No test seen failing first ([the framework's ADR 0014][f0014]) |
 | What happens when the model, the network or a device fails or is slow? | A failure with no reason carried, a call that can hang ([the framework's ADR 0005][f0005]) |
+| For each state flag a driver keeps, what does a cancelled start leave behind? | A flag set before the start finished and never cleared, so the part reads as started or healthy when it isn't |
 | Can text from the model reach a shell, a path or a query? | An argument built into a command line ([the framework's ADR 0004][f0004]) |
 
 ## What pass two checks
@@ -135,8 +135,8 @@ fix or the choice. It is about the code, never about who wrote it, and it says w
 | Small | Polish no rule asks for | Listed as "Nit", his to take or leave |
 | Good | Something done well, said plainly | Kept in the review |
 
-A broken rule of Nagwag's or the framework's is never "Small": the rules are this repo's style guide, and Google
-says "the style guide is the absolute authority".
+A broken rule is never "Small": the rules are this repo's style guide, and "the style guide is the absolute
+authority" (Google).
 
 ## The review file
 
@@ -168,9 +168,9 @@ rows for another review's findings too ([review-file.md](review-file.md#before-a
 
 The framework's own, until Nagwag has one. On 2026-11-07 Louis said "review fix merge" for its CL58 (pull request
 #217, eleven commits). *Checked* named the plan's nine steps and its done-when, then each ADR with each new file's
-line count, and the ones not touched. It found five slips with one right answer each, written down with its fix,
-such as the branch behind `main` and an ADR pointing at a deleted plan. The thread that built the work fixed them
-in one commit, two nits were left on his word, and *Resolved* had a row for each.
+line count, and the ones not touched. It found five slips with one right answer each, such as the branch behind
+`main` and an ADR pointing at a deleted plan. The thread that built the work fixed them in one commit, two nits were
+left on his word, and *Resolved* had a row for each.
 
 ## References
 

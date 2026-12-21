@@ -38,7 +38,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    real device differed from its pretend twin is written down, in the write-up and in the project's design doc
    ([decision record 0001][n0001]). A part the bench needs and doesn't have is said, never bought. The differences
    come from what the bench steps wrote down or from Louis, never from a data sheet or a guess. With none on
-   record, stop and ask him before the GitHub issue changes; "no differences" is written only on his word.
+   record, stop and ask him before the GitHub issue changes; "no differences" is written only on his word. A hardware
+   part whose bench proof moved into a child names that child in its write-up, and closes under rule 8 when that
+   child's bench passes.
 3. **Measure:** for a part that changes cost or quality, run its eval on Louis's go, and the write-up names the run
    and its numbers. Until a part brings Nagwag's evals, the write-up says plainly that no eval measured it.
 4. **The docs of every project it touched** (Louis, 2026-11-13): list the projects the part's commits changed
