@@ -14,8 +14,9 @@
 # start, Opus at high for hard work and Sonnet at medium for easier work. So for an owner exactly two pairs pass:
 # model "opus" with effort "high", or model "sonnet" with effort "medium"; a start with neither is refused.
 #
-# A reviewer's own file pins Opus 5.5 at high, and a model or an effort passed on the start would beat that pin. So
-# for a reviewer one pair passes: no model and no effort.
+# A reviewer's own file pins Opus 5.5 at high, but the session's effort setting can beat that pin, and a reviewer
+# started with neither has loaded at medium. So for a reviewer one pair passes: model "opus" with effort "high",
+# passed on the start; a start with neither is refused.
 #
 # For every kind, any other model, alias or full name, Haiku too, any other effort, a model without its effort or an
 # effort without a model is refused. Fable runs only on Louis's word, and he starts it himself, so no session's start
@@ -47,10 +48,10 @@ refuse() {
         investigator) pairs="Give it no model and no effort, for its own Opus 5.5 at high, or model \"sonnet\" with effort \"medium\"." ;;
         *-reviewer)
             count="one pair"
-            pairs="Give it no model and no effort, for its own Opus 5.5 at high." ;;
+            pairs="Give it model \"opus\" with effort \"high\", since the session's effort can beat its own file's pin." ;;
         '')
             count="its own pairs"
-            pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", and a reviewer no model and no effort." ;;
+            pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", and a reviewer model \"opus\" with effort \"high\"." ;;
         *) pairs="Give it model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", since its own file pins neither." ;;
     esac
     echo "Refused: the ${agent:-agent this check judges} starts on $count only (.claude/hooks/agent-model-by-difficulty.sh), and $1. $pairs Fable runs only on Louis's word, and Louis starts it himself." >&2
@@ -185,10 +186,10 @@ gives() {
 # Says whether the start gives no model and no effort, so the agent's own file decides both.
 gives_neither() { [ "$model_count" -eq 0 ] && [ "$effort_count" -eq 0 ]; }
 
-# The pairs, by kind: a reviewer only with neither, the investigator with neither or Sonnet at medium, and an owner
+# The pairs, by kind: a reviewer only Opus at high, the investigator with neither or Sonnet at medium, and an owner
 # Opus at high or Sonnet at medium.
 case "$agent" in
-    *-reviewer) if gives_neither; then exit 0; fi ;;
+    *-reviewer) if gives opus high; then exit 0; fi ;;
     investigator) if gives_neither || gives sonnet medium; then exit 0; fi ;;
     *) if gives opus high || gives sonnet medium; then exit 0; fi ;;
 esac
