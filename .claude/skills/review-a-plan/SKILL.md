@@ -1,6 +1,6 @@
 ---
 name: review-a-plan
-description: Reviews a plan in Nagwag's the private nagwag/docs folder before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's own rules, and finding what it leaves out, each gap researched with three ways to close it. Use when Louis asks to review, proofread or check a plan in Nagwag, asks what a plan is missing, or a plan was just written or changed by his picks. Holds what is read first, the two passes, Nagwag's checks (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), the pre-mortem, how gaps are researched, and the review file handed over.
+description: Reviews a plan in Nagwag's private nagwag/docs folder before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's own rules, and finding what it leaves out, each gap researched with three ways to close it. Use when Louis asks to review, proofread or check a plan in Nagwag, asks what a plan is missing, or a plan was just written or changed by his picks. Holds what is read first, the two passes, Nagwag's checks (the model table, the bench, the pretend twin first, hosts.md, the boundary review, parts bought in South Africa), the pre-mortem, how gaps are researched, and the review file handed over.
 ---
 
 # Review a plan

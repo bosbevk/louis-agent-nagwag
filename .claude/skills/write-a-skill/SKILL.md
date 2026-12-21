@@ -84,6 +84,8 @@ once, or when getting it wrong costs a lot.
      `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
+   - Codex's pointer, `.agents/skills/{name}/SKILL.md`, whose description is the source's whole, or the source's cut
+     before its first " Use ", changed whenever the source's is; `SkillPointerTests` in `tests/Nagwag.Rules.Tests` holds it.
 7. **Try it in real work.** `tests.md` holds the scenarios the skill must handle; the next real work that meets one
    is its trial, and Louis sees how it went. A job run alone, on his word, runs in a fresh session given only its
    setup and words, since a loaded skill stays loaded and loading is judged only there. For a skill the framework
