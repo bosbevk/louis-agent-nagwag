@@ -48,6 +48,19 @@ reference: a stimulus the test caused or a second sensor that saw the same thing
 When a decision touches several children, its work goes in the earliest child where its hazard first appears, and
 both plans say so: the earlier one names the work it takes, and each later one says it was done there and links it.
 
+## A power and its lock land together
+
+A step that gives a caller a new power, such as a tool that changes a setting, never lands before the lock that
+guards it. Both are in the same step, and the plan lists every action that can reach the power and says what the lock
+does to each: a change, a read, a restart, and "back to defaults", which can move the very value the lock protects,
+so the plan must answer what the lock does to it.
+
+## A step that waits on another part
+
+A step that can't start until another part's work lands, a record's words, a package or an owner's answer, is cut out
+as a child of its own, with that wait in its *Waits for* cell. Left inside its parent, it holds the whole parent open
+(N2.6's tenth step became N2.6.1).
+
 ## Open points for an architect
 
 A question for an architect, such as where a boundary falls, is not something Louis must answer before step 1. It goes

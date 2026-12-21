@@ -228,7 +228,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 6l0 13" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">The Eye casing</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">Reference: geometry, print plans and fit checks.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">Reference: the first casing; infrared parts not used.</text>
       <rect class="mrq-glass" x="0" y="186" width="284" height="114" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -282,6 +282,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">The held star-ring casing, the 940 nm carriers, the casing's versions, print plans and fit checks.</tspan>
+    <tspan class="note-head">The first casing, a reference:</tspan>
+    <tspan class="note-rest">the dropped star ring and 940 nm carriers, the versions, print plans and fit checks.</tspan>
   </text>
 </svg>

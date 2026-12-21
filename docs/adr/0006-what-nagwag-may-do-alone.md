@@ -1,6 +1,6 @@
 # 0006. What Nagwag may do alone: two turns, and sensors that can only wake the house
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 7 of 5 December 2026, with his addition after an outside review the same day) · **Amended:** 2026-12-16, the sensors no longer have to back a verdict that wakes the house, only one that would leave it asleep, on Louis's words "the brain must be able to sound the siren itself" and his pick "Brain orders, board obeys"
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (Louis's pick 7 of 5 December 2026, with his addition after an outside review the same day) · **Amended:** 2026-12-16, the sensors no longer have to back a verdict that wakes the house, only one that would leave it asleep, on Louis's words "the brain must be able to sound the siren itself" and his pick "Brain orders, board obeys"; 2026-12-21, looking includes turning the camera and its own light, "too dark to tell" is its own answer, and a change that makes the Eye notice less takes Louis's yes (Louis, 21 December 2026, "yes to all five", the record words as one set)
 
 ![0006 at a glance: At the gate Nagwag lights, speaks and asks; over the gate it sounds the siren and wakes the house, in two turns, and the sensors can wake the house but never keep it asleep](diagrams/0006-what-nagwag-may-do-alone.svg)
 
@@ -14,6 +14,9 @@ The framework's approval policy answers one question for each tool: run, ask or 
 
 - **Two levels.** A person at the gate gets light, a spoken question and a message to Louis that asks what to do. A person over the gate gets the siren, the house woken and a message at once.
 - **Two turns.** In the first turn the agent can only look, and it returns a typed verdict that code checks. The second turn opens with the rule for the level that the check settled on, and only there can the agent act.
+- **Turning the camera, and its own light in the first turn, count as looking.** The first turn may turn the camera and light the Eye's own light to see better, and it is still only looking. Not built yet: the agent's turns are not built, and today a caller may not turn the camera in Verification (N2.7 step 8) or light it in Tracking, Interaction and Alert (NCL7 step 6).
+- **"Too dark to tell" is its own answer, never "nothing".** A verdict that the picture is too dark to judge is not a verdict that nobody is there. Not built yet: the verdict has no such answer until N2.5.
+- **A change that makes the Eye notice less takes Louis's yes.** The agent may ask for it, and it is made only on his yes, never while an area is armed and never during an event. Not built yet: settings arrive with N2.6.
 - **The sensors can wake the house, and never keep it asleep.** In an armed area, a verdict of "a person over the gate" sounds the siren whether or not radar and thermal show a person, and the record says whether they did. A verdict of "an animal" or "nothing" is accepted only when they show no person there. If they do, the house is woken and Louis is asked. How the order reaches the siren, and the few rules that can refuse it, are in [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md).
 
 ## What it costs

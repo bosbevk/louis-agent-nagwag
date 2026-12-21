@@ -23,6 +23,10 @@ Map an agreed goal to the parts responsible for delivering it.
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
    registered ready-made, which its creator disposes. Check which form the code uses.
+6. For every state that is stored, say what happens at the first start, with a damaged file, when a save fails, after a
+   power cut mid-save, on a machine that can't save safely, and with a file an older version wrote. Each answer says
+   whether the state is kept, reset or refused, who sees it, and what test proves it.
+7. For every age or deadline, say which clock measures it, since the time of day can jump.
 
 ## Checks
 

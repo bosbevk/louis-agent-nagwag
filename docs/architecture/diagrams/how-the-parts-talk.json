@@ -32,7 +32,7 @@
       },
       {
         "id": "dev",
-        "label": "A device\ncamera, light or outside disc",
+        "label": "A device\ncamera or outside disc",
         "icon": "server",
         "tone": "green"
       },

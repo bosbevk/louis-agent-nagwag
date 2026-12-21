@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- The program that runs on a camera or a spotlight and offers its tools over MCP, at /mcp over Streamable HTTP:
+  <!-- The program that runs on a camera and offers its tools over MCP, at /mcp over Streamable HTTP:
        the same tools on a pretend device or a real one. Today it serves the camera's pan tool, on the pretend camera,
        to this machine alone. It takes the MCP SDK and its ASP.NET Core transport, and the framework only as released
        packages from its feed (decision record 0015): its wire names and its message texts. It references the drivers

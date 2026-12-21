@@ -2,7 +2,7 @@
 
 ![Nagwag's architecture in twelve sections, grouped as why, what and how, and how sure](diagrams/README.svg)
 
-How Nagwag's pieces fit together: the wall disc, the cameras, the spotlight, the outside disc and the app, and what travels between them. The sections follow the [arc42](https://arc42.org/overview) template, as the framework's architecture does.
+How Nagwag's pieces fit together: the wall disc, the cameras, the outside disc and the app, and what travels between them. The sections follow the [arc42](https://arc42.org/overview) template, as the framework's architecture does.
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 

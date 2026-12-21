@@ -1,12 +1,12 @@
 # 7. Deployment view
 
-![The wall disc with its two boards, the camera, the light and the outside disc on the home's network, and the model, the relay and a phone outside it](diagrams/07-deployment-view.svg)
+![The wall disc with its two boards, the camera and the outside disc on the home's network, and the model, the relay and a phone outside it](diagrams/07-deployment-view.svg)
 
 > This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
 
 **The wall disc** hangs indoors and holds two boards. The main board is drawn as a Raspberry Pi 5 in [how it is built](../plans/nagwag-implementation.md), and by Louis's pick it is chosen for good only after the brain's memory is measured. For parts 1 to 6 the brain runs on his PC. The main board runs `Nagwag.Brain`, and has the display, the microphone and the speaker. It also runs `Nagwag.Devices.Service`, which offers those three to the agent as tools. Which of the two boards drives the light ring is open, under item 9 of the plan's *Waiting for you*. The Raspberry Pi Zero 2 W beside it runs `Nagwag.SirenBoard`, and has the siren, its relay and the keypad wired to it. The two share a box and nothing else that matters: the small board keeps working when the big one has stopped.
 
-**A camera, Nagwag: Eye,** and **the light, Nagwag: Ray,** hang outside. Each has a Raspberry Pi Zero 2 WH inside that runs `Nagwag.Devices.Service`. **The outside disc** has a Raspberry Pi Zero 2 W and runs `Nagwag.Adapter` for a wired detector or lamp. A network camera you already own needs no box, because its gateway runs in the brain.
+**A camera, Nagwag: Eye,** hangs outside. It has a Raspberry Pi Zero 2 WH inside that runs `Nagwag.Devices.Service`. Its white light is one ordinary light in its moving ball, and a strong light on top of its own body is added last as N7.10. Neither is built, and the code still has the infrared lights' driver. No separate spotlight unit hangs beside it. **The outside disc** has a Raspberry Pi Zero 2 W and runs `Nagwag.Adapter` for a wired detector or lamp. A network camera you already own needs no box, because its gateway runs in the brain.
 
 **The home's own network** carries everything between them. A tool call is HTTPS. An event is MQTT 5 over an encrypted link. Waking the house needs this network and never the internet.
 

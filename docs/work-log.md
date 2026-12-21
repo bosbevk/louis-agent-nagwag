@@ -4,13 +4,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 9 | 31 |
+| Parts (`N`) | 9 | 29 |
 | Fixes (`NFX`) | 1 | 0 |
-| Cleanups (`NCL`) | 0 | 2 |
+| Cleanups (`NCL`) | 0 | 3 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (33)
+## Open (32)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -26,7 +26,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N0.6 | The screens: four skills | After the seven nights, about mid April |
 | N1 | The framework uses a device's MCP server; the framework's F36 | Beside N0.1 to N0.4, in louis-agent |
 | [N2](plans/N2-the-device-tools.md) | The device tools and their pretend devices; five children | Before the bench demo of 28 February |
-| N2.2 | The complete camera and the pretend spotlight; two children | After N2.1 |
+| N2.2 | The complete camera; its second child, the pretend spotlight (N2.2.2), is dropped | After N2.1 |
 | [N2.2.1](plans/N2.2.1-the-complete-camera.md) | The complete camera unit of Rev L; eight children. Reopened on 6 December 2026: its first partial delivery, the four night tools, is [#29](https://github.com/bosbevk/louis-agent-nagwag/pull/29), with its [write-up](learning/N2.2.1-the-cameras-night-tools.md); its plan approved 7 December 2026 | Now |
 | [N2.2.1.2](plans/N2.2.1.2-tilt-and-infrared.md) | Tilt and infrared: one two-axis head, `camera_set_tilt`, `infrared_set_illumination`; four children, merged one after another | Now |
 | N2.2.1.2.4 | Exposure: the action-aware gate, `infrared_set_illumination`, `nagwag://infrared`, the controller's lights | Now |
@@ -36,7 +36,6 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.2.1.8 | Bounded driver calls ([record 0004](adr/0004-a-devices-limits-live-in-the-device.md)): a deadline the service sets for every driver operation and health check, cancellation reaching the driver and honoured, a truthful health state on a timeout (N2.2.1.2.3's qualification deadline is its first case: the walk-away, the register's hold and `driver_timed_out`, which this extends to every call, keeping its cap: a driver with an abandoned call still running is not called again until it ends), no orphaned operation still acting on the hardware, a rule to recover or isolate a driver that can't be stopped, and tests with a driver that ignores cancellation | Before N2.2.1.6 relies on the controller's reader, and before any real driver |
 | N2.2.1.6 | The camera's alarm: `audio_play_alarm`, `audio_stop_alarm`, the event's fail-safe, its own lifecycle; open events and alert causes survive a process restart, and completed event records have a bounded lifecycle without losing the ability to handle duplicate or delayed outcomes safely | After N2.2.1.5 and N2.2.1.8 |
 | N2.2.1.7 | The whole camera unit proved: every state change on the pretend unit, and the policy for a visit the radar can't end ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)), how it is surfaced and handled without PIR quiet as gone, a prerequisite for closing it, and whether Recovery's clear period counts through presence it can't read | After N2.2.1.6 |
-| N2.2.2 | The pretend spotlight: aim, brightness, status, travel and warm-up | Beside N2.2.1, after N2.2.1.1 |
 | N2.3 | Each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
@@ -45,7 +44,6 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N5 | What Nagwag may do alone | After N4 |
 | N6 | Wake the house, reach a phone; four children, and the first relay after the wall | 6 to 29 March, after N5 |
 | N7 | Our own camera, on the bench | Before the bench demo of 28 February |
-| N8 | The spotlight | After Nagwag is up at Louis's home |
 | N9 | On your wall: the seven nights; the backup unit comes after the wall | 30 March to about 12 April |
 | N10 | Farm to farm | Later |
 | N11 | The brand | Beside N0, to the end of January |
@@ -54,6 +52,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N14 | The outside disc | After the wall |
 | NCL2 | Move out to the framework: what each part's write-up lists under *For the framework*, such as the in-memory MCP test helper, moved as released packages | After Nagwag is done, last of all |
 | NCL1 | `write-a-skill`'s trial: a path rule loads once per session, so each kind of file is read in a session where its rule hasn't loaded | With the next change to `write-a-skill` |
+| [NCL8](learning/NCL8-the-records-follow.md) | The records and pages follow the Eye without infrared: the approved words in seven records, what is left of infrared in `hardware/eye`, and the spotlight out of the front page and the architecture | Now |
 
 ## Done
 
@@ -71,6 +70,15 @@ A done row is added here, newest first, with its date and what it delivered.
 | N0.3 | 6 December 2026 | The build loop: eight skills, from putting a choice to Louis to closing a part, each rewritten from the framework's for Nagwag with its three test jobs, and the first trial's fixes; its [write-up](learning/N0.3-the-build-loop.md) ([#16](https://github.com/bosbevk/louis-agent-nagwag/pull/16)). Closed on Louis's word without a second trial or the check in a project cloud thread |
 | N0.2 | 6 December 2026 | The rules: nine rules files in `.claude/rules/`, two that load in every session and seven that load with their kind of file, each rewritten from the framework's with Nagwag's paths and records, and tried in fresh Rider sessions and in a project cloud thread; its [write-up](learning/N0.2-the-rules.md), and an overview picture for each write-up ([#12](https://github.com/bosbevk/louis-agent-nagwag/pull/12)) |
 | N0.1 | 5 December 2026 | The foundation: `CLAUDE.md` and the hard stops, `write-a-skill`, this work log, the docs index, the goal, `hardware/`, and the rule on authorship held by git's own hook with a small guard in Claude Code ([#8](https://github.com/bosbevk/louis-agent-nagwag/pull/8)); its [write-up](learning/N0.1-the-foundation.md) ([#9](https://github.com/bosbevk/louis-agent-nagwag/pull/9)). Closed on Louis's word without his two checks in a thread with both repositories open and in a project cloud thread |
+
+## Dropped
+
+A dropped row is kept, marked, with the day it was dropped, and its number is never used again, as the plan for the Eye without infrared says. Louis said of the spotlight on 21 December 2026: "yes it comes out".
+
+| Id | When | What |
+|---|---|---|
+| N8 | 21 December 2026 | The separate spotlight unit: dropped, and part 8's number stays unused. The Eye's own lights, one ordinary white light in its ball now and a strong light on top added last as N7.10, are proposals and not built |
+| N2.2.2 | 21 December 2026 | The pretend spotlight: aim, brightness, status, travel and warm-up. Dropped with N8, and N2.2 keeps only N2.2.1 |
 
 ---
 [The development guide](CLAUDE.md) · [The plan](plans/nagwag-plan.md) · [Decisions](adr/README.md)

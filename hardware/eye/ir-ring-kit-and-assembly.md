@@ -1,35 +1,38 @@
-# The Nagwag Eye casing: housing parts, the 940 nm carriers, print plans and fit checks
+# The Nagwag Eye first casing: housing parts, the 940 nm carriers, print plans and fit checks (a reference)
 
-![The casing doc at a glance: housing and star parts, the 940 nm carrier prints, the casing's versions, print plans and fit checks](diagrams/ir-ring-kit-and-assembly-overview.svg)
+![The casing doc at a glance: housing and star parts, the 940 nm carrier prints (not used), the casing's versions, print plans and fit checks](diagrams/ir-ring-kit-and-assembly-overview.svg)
 
-This is a reference for the Eye's casing: the housing and star parts for dry fitting, the 940 nm carriers and how to
-print and fit them, the casing's versions, the print plans, the camera checks and what is not yet verified. The
-parts list is in [the mechanical parts list](parts.md) and [the electrical parts list](electronics/parts.md). The
-wiring and the electrical review are in [the wiring and electrical review](electronics/wiring-and-electrical-review.md).
-The bench camera start and the assembly order are in [Connect the bench camera](guides/connect-the-bench-camera.md)
-and [Assemble the Eye](guides/assemble-the-eye.md).
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. The star ring, the
+> 940 nm carriers, the infrared-transmitting disc and the infrared illuminator below are records only. The Eye's light
+> is [the white light](electronics/parts.md#the-white-light).
 
-**The ring of four 850 nm stars is the held design.** The Eye's night light is now
-[the infrared illuminator](electronics/ir-driver/README.md): forty 5 mm 940 nm LEDs in four aimed groups of ten, on a
-9 x 15 cm protoboard with four LM317s in TO-220 packages, each giving off about 0.3 W. It is drawn and reviewed, and
-it is not built or bought. This page keeps the star ring's facts for the record, because the casing it describes
-(the face, the pockets, the clamp bars, the disc and the lens ring) is real and was printed against. Where this page
-says "the ring", "the stars" or "the clamp bars", it means that held design, not the illuminator.
+This is a reference for the first Eye casing: the housing and star parts for dry fitting, the 940 nm carriers and how to
+print and fit them, the casing's versions, the print plans, the camera checks and what is not yet verified. A new
+housing is being designed, so the first housing's shape is a reference too: it records what was printed and checked,
+and no size or shape of the new housing follows from it. The parts list is in [the mechanical parts list](parts.md)
+and [the electrical parts list](electronics/parts.md). The wiring and the electrical review are in
+[the wiring and electrical review](electronics/wiring-and-electrical-review.md). The bench camera start and the
+assembly order are in [Connect the bench camera](guides/connect-the-bench-camera.md) and
+[Assemble the Eye](guides/assemble-the-eye.md).
 
-**How the illuminator mounts is not designed yet.** Nothing on this page says how the four LED groups, the
-protoboard and the TO-220 regulators sit in the housing, where their heat goes, or how the faceplate's holders aim
-each group. Those fits, and any print for them, wait for the illuminator to be built and its bench checks to be read.
-The star pockets, clamp bars and backing plates below are not a mounting for it, and nothing here should be read as
-one. Whichever LED is picked, the holders must aim by its half-angle: 10° either side for the 850 nm L-7113SF7BT
-(20° full beam) and 15° either side for the 940 nm L-53F3BT (30° full beam).
+**The ring of four 850 nm stars was this casing's design, and it is dropped.** The infrared illuminator that followed
+it, forty 5 mm 940 nm LEDs in four aimed groups of ten on a 9 x 15 cm protoboard
+([its page](electronics/ir-driver/README.md)), is dropped too, and neither is built or bought. This page keeps the
+star ring's facts for the record, because the casing it describes (the face, the pockets, the clamp bars, the disc and
+the lens ring) is real and was printed against. Where this page says "the ring", "the stars" or "the clamp bars", it
+means that dropped design.
+
+**Where the white light goes is not designed yet.** One ordinary white light is planned in the moving ball and a strong light on top of the body comes last; neither is built. Nothing on this page says how the light, its driver and its heat sit
+in the Eye. The star pockets, clamp bars and backing plates below are not a mounting for it, and nothing here should
+be read as one.
 
 ## Housing and star parts for dry fitting
 
-The exploded view below describes the 850 nm star build, which is held; its shopping lists are in the parts lists.
+The exploded view below describes the 850 nm star build, which is dropped; it is kept as a reference.
 
 ![The Eye pulled apart: disc and lens ring in front, face with its pockets and clamp bars, body, and the lid with the Pi](pictures/exploded.png)
 
-**The 850 nm star ring is for unpowered fit checks only, and its parts are held.** (The 850 nm 5 mm L-7113SF7BT LEDs
+**The 850 nm star ring is dropped; it was for unpowered fit checks only.** (The 850 nm 5 mm L-7113SF7BT LEDs
 that [the electrical parts list](electronics/parts.md#the-850-nm-leds-for-the-illuminator) proposes for the illuminator
 are a different part, not approved or bought, and this sentence is not about them.) The hold on the ring's power parts is in the
 [electrical review](electronics/wiring-and-electrical-review.md#electrical-review-before-integration), and the held
@@ -73,6 +76,8 @@ The audio parts and their wiring are in [the electrical parts list](electronics/
 quote), the dome, the acrylic disc and its cutting, foam tape for under the disc.
 
 ## The 940 nm desk demo
+
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. Print no carrier and fit no LED.
 
 The wiring for the demo is in [the wiring doc](electronics/wiring-and-electrical-review.md#the-940-nm-desk-demo); the carriers and their print-and-fit steps follow here.
 
@@ -237,11 +242,11 @@ label (ASA commonly runs about 240 to 260 at the nozzle). Times are estimates, n
 All in his black ASA (outdoor future, enclosed printer, air the room). Plates 2 to 4 wait for plate
 1's answers.
 
-For the 940 nm build, print the [carrier sample](#the-940-nm-desk-demo) first. Omit both bars
-and defer checks 1 and 3 below until the 850 nm stars arrive. Run the shared camera, aperture,
+For the dropped 940 nm build, print the [carrier sample](#the-940-nm-desk-demo) first. Omit both bars
+and skip checks 1 and 3 below, which need the stars. Run the shared camera, aperture,
 plug, PIR and rim checks before printing a full face.
 
-**For the 850 nm build print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
+**For the dropped 850 nm build the plan was to print plate 1 first, whole** (about 3.5 hours; its heart is `fit.stl`, 73 x 107 x 9 mm). The
 coupon carries the whole right clamp bar's bosses, both right pockets and the camera bosses; since
 v0.4.4 its whole underside is one flat plane, so nothing on it bridges; and since v0.4.5 it holds
 the thermal bay as a complete closed rectangle and the PIR hole as a complete circle, so the plug
@@ -267,7 +272,8 @@ then the full face, body, lid and disc dummy print.
 ## Camera checks
 
 Use the current housing model’s `fit` and `ring` parts and the
-[dimensioned camera section](drawings/drawings.md#camera-section). Check the actual NoIR Wide
+[dimensioned camera section](drawings/drawings.md#camera-section), which was drawn from the NoIR Wide, a module that broke and is
+not used. The Eye takes the standard Camera Module 3, whose drawing this page does not use yet. Check the actual standard
 module against the printed coupon. Measure from the PCB mounting face to both the holder front
 and the barrel tip at near and far focus. Record the printed boss height, square relief depth and
 width, guide bore and flare. Check all four bosses touch without screw force. The holder must
@@ -306,4 +312,4 @@ Sources: the .scad header; PiShop's 940 nm kit listing; Raspberry Pi camera docu
 (https://help.prusa3d.com/en/article/asa_1809); Prusa PETG guide (https://help.prusa3d.com/article/petg_2059).
 
 ---
-[Docs index](../../docs/README.md) · Related: [the infrared illuminator](electronics/ir-driver/README.md), [mechanical parts](parts.md), [electrical parts](electronics/parts.md), [wiring and electrical review](electronics/wiring-and-electrical-review.md), [the guides](guides/README.md), [the drawings](drawings/drawings.md)
+[Docs index](../../docs/README.md) · Related: [the infrared illuminator, not used](electronics/ir-driver/README.md), [mechanical parts](parts.md), [electrical parts](electronics/parts.md), [wiring and electrical review](electronics/wiring-and-electrical-review.md), [the guides](guides/README.md), [the drawings](drawings/drawings.md)

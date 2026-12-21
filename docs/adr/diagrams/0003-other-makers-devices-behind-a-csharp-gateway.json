@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0003 at a glance",
-  "caption": "Our own camera and spotlight run the same C# device service, and a device from another maker is reached through a C# service of ours that speaks to it.",
+  "caption": "Our own camera runs a C# device service, and a device from another maker is reached through a C# service of ours that speaks to it.",
   "cards": {
     "rows": [
       {
@@ -21,7 +21,7 @@
             "id": "c0",
             "icon": "server",
             "title": "One device service",
-            "text": "The camera and the spotlight run the same C# program."
+            "text": "Our own devices run the same C# program, the camera first."
           },
           {
             "id": "c1",

@@ -1,3 +1,5 @@
+// Not used: the Eye has no infrared light. Kept as a reference; buy and build nothing here.
+// The first housing's shape is a reference too: no size or shape of the new housing follows from it.
 // Nagwag Eye prototype casing, version 0.5.1, 2026-12-18
 // v0.5.1: NoIR Wide holder relief, PCB datum and open optical path.
 // Reprint fit and ring together. See drawings/drawings.md before use.

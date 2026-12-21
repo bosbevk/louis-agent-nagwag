@@ -11,3 +11,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | The reading straddles the limit | Report uncertainty and a repeat plan | round to a pass |
 | We only planned one run | Leave repeatability unverified | add a run solely for the score |
 | A new input line is wired to the board | Fill in what an open wire reads, how it fails against record 0006, its longest high and low, and power-up | assume the pull-up is enough |
+| A bench doc says a sensor line reads quiet | Write what the line reads when the part behind it is dead, and what notices | leave a dead part reading as quiet |

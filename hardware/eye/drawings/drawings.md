@@ -1,8 +1,10 @@
 # Nagwag Eye engineering drawings
 
-![The Eye drawings at a glance: the camera section, the six sheets and the 940 nm carrier drawing](../diagrams/drawings-overview.svg)
+![The Eye drawings at a glance: the camera section, the six sheets and the 940 nm carrier drawing, not used](../diagrams/drawings-overview.svg)
 
-This is a reference: the dimensioned drawings of the Eye casing, with their tolerances and checks. The casing, its print plans and its fit checks are in [the casing doc](../ir-ring-kit-and-assembly.md).
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. The star pockets, clamp bars, backing plates and the 940 nm carrier on these sheets are records only.
+
+This is a reference: the dimensioned drawings of the first Eye casing, with their tolerances and checks. A new housing is being designed, so the first housing's shape is a reference too: no size or shape of the new housing follows from these sheets. The casing, its print plans and its fit checks are in [the casing doc](../ir-ring-kit-and-assembly.md).
 
 ## Camera section
 
@@ -17,6 +19,7 @@ The [board drawing, page 4](https://pip-assets.raspberrypi.com/categories/786-ra
 places the optical axis 14.4 mm from the lower edge. The 23.862 mm board therefore centres
 at y −2.469 mm while the mounting holes centre at y −6.15 mm. The
 [NoIR Wide assembly drawing](https://pip-assets.raspberrypi.com/categories/1207-design-files/documents/RP-009994-DS-1-camera-module-3-sensor-assembly-noir-widefov-datasheet.pdf)
+(the broken module, not used; the standard Camera Module 3 the Eye now takes has a drawing of its own that these sheets do not use yet)
 gives 7.08 ±0.20 mm at infinity and 7.15 ±0.20 mm at 10 cm. Subtracting the 4.07 ±0.15 mm
 holder leaves nominal projections of 3.01 and 3.08 mm. With an estimated infinity tip at
 z 3.7 the holder starts at z 6.71. The new shoulder at z 6.2 leaves 0.51 mm nominal,
@@ -137,6 +140,8 @@ and seals it, cut free later.
 
 ## The LED carrier
 
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
+
 The [v0.5 drawing](led-carrier-drawing.png) shows the single centred 940 nm emitter from
 [the carrier model](../led-carrier.scad). Read the rear view with the arrow pointing out from
 the camera. The 20.4 mm base fits a 20.6 mm pocket with two ribs per side. Only the 16 × 8 mm
@@ -145,4 +150,4 @@ The package and leads are schematic. Follow the [sample checks](../ir-ring-kit-a
 before printing the set.
 
 ---
-[Docs index](../../../docs/README.md) · Related: [the casing doc](../ir-ring-kit-and-assembly.md), [mechanical parts](../parts.md)
+[Docs index](../../../docs/README.md) · Related: [the first casing, a reference](../ir-ring-kit-and-assembly.md), [mechanical parts](../parts.md)

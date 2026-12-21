@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "NCL8 at a glance",
+  "caption": "The decision records, the hardware pages and the front page follow the Eye without infrared, and a lone sighting that repeats is how a sensor that died quiet is found.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "The records and pages follow",
+            "look": "highlight",
+            "text": "The Eye has no infrared and no separate spotlight, so the rules and the pages that said otherwise are changed."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "records",
+            "icon": "scales",
+            "title": "Seven records",
+            "text": "0001, 0003, 0004, 0005, 0006, 0007 and 0017, with their words approved as one set."
+          },
+          {
+            "id": "pages",
+            "icon": "folder",
+            "title": "The pages",
+            "text": "The hardware pages marked not used, and the front page, architecture and map without the separate spotlight."
+          },
+          {
+            "id": "quiet",
+            "icon": "search",
+            "title": "A sensor that died quiet",
+            "text": "A run of lone sightings is how it is found, and it is then left out."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "open",
+            "icon": "info",
+            "title": "Not built yet",
+            "text": "The wake rule, the settings tool, the light that ends by itself, the caller in a token and the count of lone sightings."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "records" },
+      { "from": "top", "to": "pages" },
+      { "from": "top", "to": "quiet" }
+    ]
+  }
+}

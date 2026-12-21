@@ -239,8 +239,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 16l0 .01" />
       </g>
       <text class="crd-name" x="64" y="227" text-anchor="start">One device service</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">The camera and the spotlight run the</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">same C# program.</text>
+      <text class="pic-text" x="18" y="262" text-anchor="start">Our own devices run the same C# program,</text>
+      <text class="pic-text" x="18" y="280" text-anchor="start">the camera first.</text>
       <rect class="mrq-glass" x="306" y="186" width="284" height="114" rx="14" />
       <rect class="mrq-edge" x="334" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
@@ -274,9 +274,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">Our own camera and spotlight run the same C# device service, and a device from another maker is reached through a C#</tspan>
+    <tspan class="note-rest">Our own camera runs a C# device service, and a device from another maker is reached through a C# service of ours that</tspan>
   </text>
   <text class="notes" x="38" y="453">
-    <tspan class="note-rest">service of ours that speaks to it.</tspan>
+    <tspan class="note-rest">speaks to it.</tspan>
   </text>
 </svg>

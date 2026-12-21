@@ -7,8 +7,9 @@
 > [the mechanical parts list](../parts.md); the wiring and the electrical review are in
 > [the wiring doc](../electronics/wiring-and-electrical-review.md).
 
-> **Note.** The Eye has no infrared light and no separate spotlight. Fit no infrared part; the white LEDs that will
-> light the picture aren't designed yet. The camera is the standard Camera Module 3, 76 degree.
+> **Note.** The Eye has no infrared light. Fit no infrared part. One ordinary white light is planned in the moving ball, and
+> a strong light on top of the body comes last; neither is built or designed yet. The camera is the standard Camera Module 3,
+> 76 degree.
 
 ![Assemble the Eye at a glance: the face and its optics, camera and sensors, the harness, the lid and the body](diagrams/assemble-the-eye-overview.svg)
 
