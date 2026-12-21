@@ -164,6 +164,8 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
 - **Layout changes only through the formatter**: Rider's *Reformat Code*, and then
   `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word, since CI checks with it.
+- **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
+  their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it (N7.5 step 2, 2026-12-21).
 - **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
   long line is wrapped by hand.
 - **A rename goes through Rider's rename refactoring**, never search and replace.

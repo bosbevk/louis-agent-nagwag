@@ -66,12 +66,15 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
    `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
    A red case inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack
-   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13). A check that holds
-   a guarantee that already holds (a cross-check, a contract, a pin) can't fail against today's code. Prove it on a
-   changed copy of the code in your own scratchpad folder, made to fail, then remove the copy: a third way, beside a
-   stub and a reproduction. For a repository-rule test with no code to stub, the red run is the real repository
-   failing the rule, and each planted case is proved by an exact expected list that holds a passing case beside each
-   failing one (2026-12-21, `AgentPointerTests`).
+   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13). A check of a
+   guarantee that already holds (a cross-check, a contract, a pin) can't fail against today's code: prove it on a
+   changed copy in your own scratchpad folder, made to fail, then remove the copy (a third way, beside a stub and a
+   reproduction). For a repository-rule test with no code to stub, the red run is the real repository failing the
+   rule, and each planted case is proved by an exact expected list holding a passing case beside each failing one
+   (2026-12-21, `AgentPointerTests`). Code under test on its own thread (`Task.Run`): move a `FakeTimeProvider` one
+   tick short of the deadline, let real time pass briefly, then move the last tick, since the whole deadline at once
+   can expire work still answering (N7.5, 2026-12-21). A git read is the only command in its Bash call: the git
+   guard refuses a chain after git.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: a suite may count more than its cases. The git guard's suite counts each case, then one more
@@ -86,19 +89,15 @@ real device, in the part that brings it, and every place the two differ is writt
 **The rules that need judgement**, which no test holds, are checked by hand in its review, against
 [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
-checks it ran and what each found.
-
-A test of a refusal asserts the words that name its reason, not only that it stopped. A non-zero exit or a thrown
-error is what every refusal gives, so a check that refuses for another reason turns the test green with the code
-broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
-request past its limit is the first place this matters ([decision record 0004][n0004]).
+checks it ran and what each found. A test of a refusal asserts the words that name its reason, not only that it
+stopped: a non-zero exit or a thrown error is what every refusal gives, so a check that refuses for another reason
+turns the test green with the code broken. A case that must pass sits beside each one, to prove the comparison was
+made. A device that refuses a request past its limit is the first place this matters ([decision record 0004][n0004]).
 
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
-real one refuses. Otherwise the test passes on broken code.
-
-A docs-only or configuration-only step has no test first. A change the tests can't reach says so when it is shown,
-with how it was checked instead.
+real one refuses. Otherwise the test passes on broken code. A docs-only or configuration-only step has no test
+first. A change the tests can't reach says so when it is shown, with how it was checked instead.
 
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
 a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
