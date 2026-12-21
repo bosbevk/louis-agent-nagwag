@@ -15,3 +15,4 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | A price came from a search engine's copy | Mark it "confirm live" | quote it as read that day |
 | A listing says 120 degrees in its title and 100 in its description | Name every rating and size from the worst, and mark the part not confirmed | quote the better figure |
 | A part row has one shop link | Add a Takealot link and one other shop, or say none found, and say what differs in a compatible part | list one shop only |
+| "Full part list, every cable, plug, tool, with links" | Name every cable, plug, pin and tool from the wire table, each with a Takealot link and another shop, or "none found" | leave a cable or a tool off the list |

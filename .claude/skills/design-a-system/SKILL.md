@@ -34,6 +34,7 @@ Map an agreed goal to the parts responsible for delivering it.
    reading is right again.
 9. Never take a part's "nothing seen" as proof that nothing is there: it may be dead, blind or looking the wrong way.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
+   When a part stops to protect itself, say what goes on and which promise pages name it.
 
 ## Checks
 
