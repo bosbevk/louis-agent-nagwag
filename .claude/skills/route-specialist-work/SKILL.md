@@ -22,7 +22,11 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    assignment is blocked. Continue independent work. Never describe an ordinary response as a specialist run.
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
-   Pass an owner or builder opus with high or sonnet with medium, and a reviewer no model and no effort. Ask
+   Pass an owner or builder opus with high or sonnet with medium, and a reviewer no model and no effort. Every
+   brief's first line names the model and the effort, and why; a reviewer's names the pair its agent file pins,
+   Opus 5.5 at high, which holds because the model hook refuses a reviewer started with any pair of its own. A
+   review brief also gives the pull request's CI result on its last push, and whether a boundary review runs
+   beside it. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.

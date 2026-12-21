@@ -84,6 +84,8 @@ once, or when getting it wrong costs a lot.
      `.claude/README.md`'s table. Both name exactly the skills there are.
    - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
    - A guide that should send Claude to it gets one line with the link.
+   - Codex's pointer, `.agents/skills/{name}/SKILL.md`, whose description is the source's whole, or the source's cut
+     before its first " Use ", changed whenever the source's is; `SkillPointerTests` in `tests/Nagwag.Rules.Tests` holds it.
 7. **Try it in real work.** `tests.md` holds the scenarios the skill must handle; the next real work that meets one
    is its trial, and Louis sees how it went. A job run alone, on his word, runs in a fresh session given only its
    setup and words, since a loaded skill stays loaded and loading is judged only there. For a skill the framework
@@ -161,13 +163,8 @@ What makes it good, by Anthropic's guide:
 
 ## The header's fields
 
-Claude Code reads more fields than `name` and `description`. Use one only when the job needs it.
-
-| Field | Use it when |
-|---|---|
-| `paths` | The skill is wanted only once a matching file is open. It stays out of the list until then, so never use it for a job that starts before its file exists |
-| `disable-model-invocation: true` | Only a person should start it, with `/name`, never Claude on its own |
-| `argument-hint` | It takes what it works on after the command, as `[part number]` |
+Claude Code reads more fields than `name` and `description`: `paths`, `disable-model-invocation` and
+`argument-hint`. When each fits is in [header-fields.md](header-fields.md).
 
 ## Checks before it is shown
 
@@ -180,14 +177,16 @@ Claude Code reads more fields than `name` and `description`. Use one only when t
 - It has `## An example` from real work, and `## References` with every source linked.
 - It has its three jobs in `tests.md`, and says which real work has tried them so far, and which are untried.
 - At most 200 lines, its rows are in `docs/CLAUDE.md` and `.claude/README.md`, and its files are in `Nagwag.slnx`.
+- After a change to a rule in `docs/CLAUDE.md`, a grep of `.claude/skills/`, `.claude/agents/` and `.codex/agents/` for
+  its old phrases, such as "goes to Louis", "on a card" and "wait for his pick", finds each sentence it made false.
 
 ## Handing it over
 
 Show Louis the whole file, the research it rests on with links, and which jobs real work tried, and how.
-A choice the research doesn't settle, such as which of two skills a job belongs to, goes to him on its own, with
-three options and the one you recommend. When the job turns out not to be a new skill, because it is a hard stop or
-another skill covers it, hand that over the same way, with the draft text for where it does go. On his word it is
-committed on its own.
+A choice the research doesn't settle, such as which of two skills a job belongs to, goes to its owner on its own
+(`/put-a-finding`), and its pick is taken; another skill that covers the job goes the same way, with the draft
+text for where it does go. A job that is a hard stop goes to him with three options and the draft text for
+`docs/CLAUDE.md`, and waits. On his word it is committed on its own.
 
 ## References
 

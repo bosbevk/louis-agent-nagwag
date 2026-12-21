@@ -7,11 +7,11 @@ answer names it read, and how a PDF and a long draft are handled.
 
 From one review or one brief, they are answered one by one, each under its own heading with its own claims checked, its
 three options, its pick and its own paste block, so the session that asked can act on one and leave another. Two that
-share a cause say so, and each still gets its pick. In a thread each gets its own card, one at a time, as
-[`/put-a-finding`](../put-a-finding/SKILL.md) holds.
+share a cause say so, and each still gets its pick. In a thread each pick is reported on its own, and a hard stop gets
+its own card, one at a time, as [`/put-a-finding`](../put-a-finding/SKILL.md) holds.
 
-A finding whose premise depends on another finding's pick is answered after that pick, and its card says so: "answered
-after <the other finding>'s pick", with what the premise is. Until then it is listed, not answered.
+A finding whose premise depends on another finding's pick is answered after that pick, and its answer says so:
+"answered after <the other finding>'s pick", with what the premise is. Until then it is listed, not answered.
 
 ## A second gap found on the way
 
@@ -23,7 +23,9 @@ be investigated as a finding of its own (N2.2.1.2.4's B3, which exposed `ToolGat
 
 A domain owner's answer holds three options and a pick. When it can't give them, it says why, and what research would
 let it: a data sheet it could not read, a probe only the session can run, a source behind a login. It never gives a
-pick with fewer options because the rest were hard to find, and never gives one it could not support.
+pick with fewer options because the rest were hard to find, and never gives one it could not support. It never leaves
+the pick "for Louis" either: his standing rule of 2026-12-21 takes the owner's pick, so only a hard stop is his, and
+the answer says which hard stop it is.
 
 ## What the answer names it read
 

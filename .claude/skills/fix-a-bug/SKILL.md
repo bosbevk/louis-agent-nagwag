@@ -32,7 +32,7 @@ conditions differ. Use /test-on-the-bench for hardware and report any physical c
 - **From `main`**, after a fetch, when the broken code is on `main`.
 - **From the feature branch's tip**, when the code it fixes exists only on a feature branch that is not merged.
   The fix then merges back into that feature, or into `main` after it.
-- **Not clear which: ask Louis**, with [`/put-a-finding`](../put-a-finding/SKILL.md). Where an earlier fix was
+- **Not clear which: ask its owner**, with [`/put-a-finding`](../put-a-finding/SKILL.md). Where an earlier fix was
   built is not a rule to copy.
 
 ## Small fixes share a branch
@@ -63,7 +63,7 @@ passing on both. So the next fault of that kind is caught with no hardware.
 
 **When the pretend twin, or the code the fault names, is not built yet**, no test can be seen failing. Read the
 project first and say that it is empty. A fault seen on a real device is opened, with its GitHub issue and evidence, and stays
-open. A fault in something nothing has run gets no id yet. Either way, put it to Louis with
+open. A fault in something nothing has run gets no id yet. Either way, send it to its owner with
 [`/put-a-finding`](../put-a-finding/SKILL.md) before building any of the missing part.
 
 **A failure seen only where it broke**, in the checks on GitHub or on the bench, is reproduced there, or in

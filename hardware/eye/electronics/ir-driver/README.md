@@ -133,7 +133,16 @@ The heartbeat input reaches only the watchdog's trigger pin, and any rising edge
 can't tell where an edge came from. The cutoff therefore protects the LEDs from a stopped service only if every
 heartbeat edge is made by a pass of the safety loop that has just finished, and by nothing else. That rules out a
 timer of its own, a background task, a kernel LED trigger, PWM, a GPIO clock and a `config.txt` line on GPIO22, and
-it rules out a `config.txt` line holding GPIO27 high.
+it rules out a `config.txt` line holding GPIO27 high. This is
+[decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)'s rule: the lights' heartbeat
+edge is made only by a completed pass of the driver's safety loop, never by anything that can outlive the loop.
+
+A pass counts as completed only when it read the board, trusted what it read, and found nothing to trip. That is how
+the driver's own loop already marks a pass: `LightsMonitor` stamps a pass completed only after a reading it trusts,
+and a pass whose read fails or can't be trusted loses monitoring and stops before that stamp. So the edge is made at
+the end of the pass, after its inspection, never at the start or after a loss of monitoring or a trip. A dead
+current sensor then stops the heartbeat by itself, and the watchdog drops the lights within 6 to 10 s, even if the
+inhibit the driver asserts on a loss of monitoring never reached the board.
 
 The driver keeps its pins in fixed roles. It always drives the command (GPIO27), the heartbeat (GPIO22) and the
 inhibit (GPIO26) as outputs, low unless it means otherwise, and never leaves them as inputs, with or without a pull.
@@ -284,6 +293,7 @@ below come first, in this order.
 | J3 open, before D5 is fitted | Bench supply limited to 50 mA in place of the pack, the light commanded on, ramped from 24 to 40 V | both gates within 20 V of their sources (the zeners hold them near 15 V); back at 24 V, the heartbeat stopped, dark |
 | J3 open, D5 fitted | The same supply, still limited to 50 mA, ramped until it reaches its limit, held for no more than 5 s | the rail held near 30 V by D5, both gates within 20 V; D5 still reads as a diode afterwards. No test blows the fuse on purpose |
 | Dummy load | Pi brown-out | dark, and the INA219's Calibration reads 0 afterwards |
+| Dummy load | Lit, then every read made to fail (the INA219's SDA lifted at J4), a scope on GPIO22 | no heartbeat edge after the first failed pass, and dark at once by the inhibit. Run again with J2.10's socket moved, Pi unplugged, from GPIO26 to the Pi's 3V3 pin 1, so the inhibit can't act: dark within 6 to 10 s by the watchdog alone |
 | LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 2.2 V of headroom worked out above |
 | LEDs | A meter in series once, against the INA219 | they agree |
 | LEDs | One group of ten lit and filmed before the other thirty are soldered | the controlled optical test decides whether 940 nm is bright enough |

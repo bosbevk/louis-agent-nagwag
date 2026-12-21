@@ -33,20 +33,22 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
    Git holds [projects/](projects/README.md) (how each project works), [architecture/](architecture/README.md) (how
    the whole is laid out) and [adr/](adr/README.md) (why). Update them rather than duplicating them.
-10. **Ask about every finding, with three options.** When a step turns up a choice the plan or the brief doesn't
-    settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
-    written as asked, a part that doesn't fit), don't choose. First send each finding to the agent that owns its
+10. **Send every finding to its owner, and take its pick.** When a step turns up a choice the plan or the brief
+    doesn't settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that
+    can't be written as asked, a part that doesn't fit), don't choose. Send each finding to the agent that owns its
     domain in `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own,
     several side by side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send
     it for investigation first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet
     medium for wording, naming or a doc's claim; Opus high, both passed to an owner and none to the investigator,
     for a design choice, a limit, a state, storage, concurrency, a boundary, hardware or a part; Fable only on his
-    word; named with why in the line that starts it. Then put each to Louis, from its answer, with three options,
-    each with what it changes and what it costs, and the one you recommend and why. Wait for his pick.
-    A mechanical call (a local variable's name, a test's wording) is not a finding.
-11. **Look up the pattern, then give three options.** A design choice is never "your call" and never the first
-    pattern that comes to mind: look up the patterns that fit, then put three options to Louis as rule 10 says, each
-    naming its pattern in plain words, with the sources and the one you recommend.
+    word; named with why in the line that starts it. Take its pick (Louis, 2026-12-21: "all findings go to
+    specialists and choose their reconmendation"), and tell Louis after what was found, picked and changed; a point
+    left open for him goes back to the owner. No owner's pick approves a hard stop or a change to a tool, an agent
+    file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three options, and waits. A
+    mechanical call (a local variable's name, a test's wording) is not a finding.
+11. **Look up the pattern, then weigh three options.** A design choice is never the session's call and never the
+    first pattern that comes to mind: its owner looks up the patterns that fit and weighs three options, each naming
+    its pattern in plain words, with the sources and its pick, taken as rule 10 says.
 
 ## Nagwag's three standing rules
 
@@ -104,11 +106,9 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
   review, by `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way.
   A boundary is also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
   [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
-  [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and
-  [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
+  [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
 - **A new package.** Three options first, with what speaks for and against each.
 - **A new decision record, or a new rule in one.** Propose it in a few lines and wait.
-- **A design choice the plan doesn't settle** (rules 10 and 11).
 - **A commit.** Show the step first, and wait for his ok.
 - **The next step.** Stop after each one (rule 5).
 
@@ -123,8 +123,8 @@ thread never writes it itself (Louis's pick, 5 December 2026, as the framework's
 the commit, the push, the pull request and the merge, and it is his yes to one code review of the last push, run
 without asking him, with its boundary review beside it where one is needed (Louis's pick, 6 December 2026); a
 second review still waits for his word. It never covers anything bought, a part from overseas, a
-change that can sound a siren, switch a relay or disarm, a new decision record, a new package, a paid run or a
-design choice. Each of those goes to him on a card, and the work that doesn't depend on it carries on.
+change that can sound a siren, switch a relay or disarm, a new decision record, a new package or a paid run. Each
+of those goes to him on a card, and the work that doesn't depend on it carries on.
 
 **The framework's frontend freeze covers Nagwag's app and wall display** (Louis's pick, 5 December 2026). No new
 screen, theme or component is started because it is interesting. A new piece of work starts only for a need that was
@@ -168,7 +168,7 @@ Use [the index](../.claude/README.md) for scoped rules.
 
 | Group | Job | Skill |
 |---|---|---|
-| Plan | A choice the plan or the brief doesn't settle goes to Louis with three options | `/put-a-finding` |
+| Plan | A choice the plan or the brief doesn't settle takes its owner's pick, or goes to Louis on a hard stop or a tool, agent file or hook change | `/put-a-finding` |
 | Plan | Louis brings a finding, and it is researched in three layers before a pick | `/investigate-a-finding` |
 | Plan | A plan is written, changed or finished, by the product manager and each part's owner | `/plan-a-feature` |
 | Plan | A plan is reviewed before Louis approves it | `/review-a-plan` |

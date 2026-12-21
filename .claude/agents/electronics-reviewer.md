@@ -55,8 +55,10 @@ keeping the layout. First check that `git rev-parse HEAD` is the reviewed commit
 project `sym-lib-table` and `.kicad_sym`. Run `kicad-cli` on the copy; the guard refuses an input outside your
 own folder. After it has run, make the same two checks again and `cmp <path> <own folder>/<path>` for each file. Name
 the commit in the review, and if any check fails, say so and report no ERC. git runs only as one plain call with
-nothing after it, so `git show … >` is refused, and a path that spells g, i, t together, such as `digital/`, is
-refused even under `cat`: hand that one back to the session to copy. A clean ERC is never a measured result.
+nothing after it, so `git show … >` is refused, and a path that spells git, such as `.git/`, `github/` or
+`kicad-git/`, is refused even under `cat`: only a letter or digit right before the g lets it pass, as in `digital/`.
+The refusal says where it matched, and you hand that one back to the session to copy. A clean ERC is never a
+measured result.
 
 Write no file but those outputs, all in your own folder. Return the whole review as your reply; the session that started you saves it, and
 where the skill says to record the result in the part's write-up, the part's builder records it from your reply.

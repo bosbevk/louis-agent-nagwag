@@ -53,8 +53,8 @@ heading. Leave out a section that has nothing to say, never write "n/a".
    A long branch is told in three groups, in this order: the plan's steps by number, the review's fixes, then the
    commits that changed the way of working (skills, agents, hooks), so the code reads apart from the process
    (N2.2.1.2.4's 51 commits, 2026-12-13).
-3. **Why this design.** Louis's pick of the three options, in his own words, the pattern by its plain name and its
-   source. What was weighed and left out.
+3. **Why this design.** The pick of the three options, its owner's or, on a hard stop, Louis's in his own words, the
+   pattern by its plain name and its source. What was weighed and left out.
 4. **What was wrong.** A fix only: what was seen, and its proven cause.
 5. **Records.** Which of Nagwag's decision records the change keeps or touches, by number and linked, and the
    framework's ADRs as "the framework's ADR 00xx". A record it changes or adds, with Louis's yes.

@@ -23,6 +23,9 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.
+   For a hardware watchdog or interlock, name the exact code point that feeds it, read in the driver's code, such as
+   the end of a pass of the lights' safety loop ([decision record 0004][n0004]). When that code doesn't exist yet,
+   say so and hand it on as a duty for the software engineer, never as a feed that is there.
 6. Before a part goes into a schematic, confirm a `.co.za` shop has it in stock, read on that shop's own page that day
    ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
    the schematic and goes to the orchestrator as missing.
@@ -68,5 +71,6 @@ for the cable revision. Do not approve the drawing from the parts list.
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
 [n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
 [n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md

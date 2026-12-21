@@ -1,9 +1,9 @@
 ---
 name: put-a-finding
-description: Puts a choice to Louis in Nagwag's repository with three researched options and a recommendation, then takes its owner's pick and reports it to him, or waits for his own on a hard stop. Use whenever work on Nagwag turns up something the plan or the brief doesn't settle, such as a design point, how to shape a class, a package, a rule that clashes with the ask, a layout or naming question, a test that can't be written as asked, a part no South African shop has, or a choice that rests on a board's data sheet. Holds the research, Nagwag's decision records first, the three options and what follows his pick.
+description: Sends a choice in Nagwag's repository to the agent that owns its domain for three researched options and a recommendation, then takes the owner's pick and reports it to Louis, or puts a hard stop, or a change to a tool, an agent file or a hook, to him and waits for his own pick. Use whenever work on Nagwag turns up something the plan or the brief doesn't settle, such as a design point, how to shape a class, a package, a rule that clashes with the ask, a layout or naming question, a test that can't be written as asked, a part no South African shop has, or a choice that rests on a board's data sheet. Holds the research, Nagwag's decision records first, the three options and what follows the pick.
 ---
 
-# Put a finding to Louis
+# Send a finding to its owner, and take its pick
 
 A design choice is never the session's call: it is its owner's, or Louis's for a hard stop. Four stops come first.
 
@@ -85,8 +85,10 @@ The order matters. The research comes before anything is said, so the recommenda
 
 Louis, 2026-12-21: "all findings go to specialists and choose their reconmendation". A finding goes to its owner as
 step 1 says, the owner's recommendation is taken as the pick, and the session reports it to Louis afterwards, with the
-options and what each costs, so he can change it. Every hard stop of
-[docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, each on its own card.
+options and what each costs, so he can change it. A point the owner leaves open "for Louis" goes back to the owner for
+its pick. Every hard stop of [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops) still goes to him first, and so does
+a change to a tool, an agent file or a hook, each on its own card, in the form its stop names or else with three
+options, since no owner's pick can approve one (rule 10).
 
 ## What Louis has already said he prefers
 
@@ -100,12 +102,12 @@ Offer these first, where they fit.
   in South Africa, and every device tool has a pretend twin ([decision record 0001][n0001]). An option that breaks
   one says so, and a part from overseas is never the plan.
 
-## After his pick
+## After the pick
 
 - **Name the pick** in the commit and in the explanation of the step, with what it was chosen over. The class's
   `<remarks>` say what the code is and why, never who picked it or what lost ([the framework's ADR 0050][f0050]).
 - **If it changes an approved plan**, add it under the plan's *Approved during the build*, with the date and his
-  words.
+  words, or the owner's pick taken under his standing rule.
 - **If later work must follow it**, it wants a decision record. Propose it in a few lines, the rule and its reason,
   and wait for his yes. No record is written without it.
 

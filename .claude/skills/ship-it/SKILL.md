@@ -20,7 +20,7 @@ stops come first.
 4. **"Finish unattended" lifts the shipping stops only**: the stop after each step, the commit, the push, the pull
    request and the merge, and it is his yes to one code review of the last push (his pick, 6 December 2026). It
    never covers anything bought, a part from overseas, a change that can sound a siren, switch a relay or disarm, a
-   new decision record, a new package, a paid run or a design choice. Each goes to him on a card.
+   new decision record, a new package or a paid run. Each goes to him on a card.
 5. **Every commit is authored as Louis, a merge of `main` too** (*The commit*).
 6. **Never rebase a branch that is on the remote.** It rewrites pushed history, and Louis may have pushed to it.
 7. **One pull request at a time.** The last one is merged before the next branch starts, and fix branches are

@@ -543,6 +543,83 @@ for who in $sample; do
     expect "$who" 2 'g`it commit -m x'
 done
 
+# git counts only where no letter or digit stands right before its g, since bash joins that letter into the same word,
+# and no such word is git: digital, digit, legit and Logitech, in a URL or a path, spell no git, so a command that holds
+# nothing else passes unread, from Bash or PowerShell. A letter after it still counts, since gitk, git-upload-pack and
+# GitHub's settings and paths start that way. So do a quote, a backslash or a backtick before the g, and a $ and one
+# digit, each of which bash can turn into a word of its own or into nothing, and a word of no git beside one that is.
+for who in $sample; do
+    expect "$who" 0 'curl -s https://www.pishop.co.za/store/raspberry-pi-digital-camera'
+    expect "$who" 0 'echo digit'
+    expect "$who" 0 'ls /c/tools/kicad/legit/footprints'
+    expect "$who" 0 'cat C:/Users/louis/Logitech/Notes.txt'
+    expect_ps "$who" 0 'Invoke-WebRequest https://www.pishop.co.za/store/raspberry-pi-digital-camera'
+    expect_ps "$who" 0 'Get-Content C:/tools/kicad/Logitech/legit.txt'
+    expect "$who" 2 'g"i"t add y'
+    expect "$who" 2 'g\it add y'
+    expect "$who" 2 '/usr/bin/git commit -m x'
+    expect "$who" alone 'gitk --all'
+    expect "$who" alone 'git-upload-pack .'
+    expect "$who" alone 'legit git push'
+    expect "$who" alone 'curl -s https://www.pishop.co.za/store/digital; git push'
+    expect "$who" alone '$1git commit -m x'
+    expect "$who" alone 'env -u x$IFS"git" commit -m x'
+    expect "$who" alone 'env -u x`echo " "`git commit -m x'
+    expect_ps "$who" 2 '& "C:/tools/legit/git.exe" commit -m x'
+done
+
+# A refusal that comes from the command spelling git names where it does, in a short piece of the command around it,
+# never the whole command: the word that holds it, at most twelve characters either side.
+says 2 software-engineer 'ls .git && echo digital' 'The command counts as git because it spells git at ".git".'
+says 2 software-engineer 'curl -s https://www.pishop.co.za/store/digital; git push' 'spells git at "git"'
+says 2 software-engineer 'g"i"t add y' 'spells git at "g"i"t"'
+says 2 software-engineer '$1git commit -m x' 'spells git at "$1git"'
+says 2 software-engineer 'cat "$APPDATA/GitHub CLI/hosts.yml"' 'spells git at ""$APPDATA/GitHub"'
+says 2 software-engineer 'curl -s https://www.pishop.co.za/store/camera-module-git-edition' \
+    'spells git at "mera-module-git-edition"'
+says 2 software-engineer "\$'\\147it' push" "holds a \$' quote at \"\$'\\147it'\""
+judge 2 'this PowerShell command spells git, or GitHub, at "headless-git.exe"' \
+    "$(json 'headless-git.exe commit -m x' PowerShell software-engineer "$worktree")" 'PowerShell: headless-git.exe'
+judge 2 'this PowerShell command spells git, or GitHub, at "git"' \
+    "$(json 'Invoke-WebRequest https://www.pishop.co.za/digital; git status' PowerShell software-engineer "$worktree")" \
+    'PowerShell: digital; git status'
+
+# A backslash or a backtick followed by letters or digits is an escape a program can decode, as printf, echo -e and
+# PowerShell decode \n, \012, \x0a or `n, into a line break or a space, so it counts before the g as a quote does: its
+# letters are never joined into git's word. A word after one that runs into git, as C:\tools\legit does, counts again,
+# and an escape with no git after it still passes.
+for who in $sample; do
+    expect "$who" alone "printf 'x\\ngit commit -am y' | bash"
+    expect "$who" alone "printf 'x\\tgit push' | sh"
+    expect "$who" alone "printf 'x\\012git push' | sh"
+    expect "$who" alone "echo -e 'x\\x0agit push' | bash"
+    expect "$who" alone "printf 'x\\u000agit push' | bash"
+    expect "$who" alone "printf 'a\\tdigital\\n'"
+    expect "$who" 0 "printf 'a\\tdata\\n'"
+    expect_ps "$who" 2 'Invoke-Expression "echo x`ngit commit -am y"'
+    expect_ps "$who" 2 'iex "x`rgit push"'
+    expect_ps "$who" 2 'iex "x`0git push"'
+    expect_ps "$who" 2 'Get-Content C:\tools\kicad\legit.txt'
+    expect_ps "$who" 0 'Write-Output "a`tdata"'
+done
+says 2 software-engineer "printf 'x\\ngit commit -am y' | bash" "spells git at \"'x\\ngit\""
+says 2 software-engineer "sh -c \"\$(printf 'x\\ngit push')\"" "spells git at \"'x\\ngit\""
+judge 2 'this PowerShell command spells git, or GitHub, at "x`ngit"' \
+    "$(json 'Invoke-Expression "echo x`ngit commit -am y"' PowerShell software-engineer "$worktree")" \
+    'PowerShell: echo x`ngit'
+
+# PowerShell's own `u{..} escape spells any letter while the command is parsed, as bash's $' quote does, so a
+# PowerShell command that holds one is refused, whether it spells git or a check mark; a u{ with no backtick passes.
+for who in $sample; do
+    expect_ps "$who" 2 '& "`u{67}it" status'
+    expect_ps "$who" 2 '& "`u{67}it" commit -m x'
+    expect_ps "$who" 2 'Write-Output "`u{2713}"'
+    expect_ps "$who" 2 "& \"\`u{67}it\" status # \$'x'"
+    expect_ps "$who" 0 'Write-Output "u{2713}"'
+done
+judge 2 'this PowerShell command holds a `u{ escape at ""`u{67}it"", whose code can spell git' \
+    "$(json '& "`u{67}it" status' PowerShell software-engineer "$worktree")" 'PowerShell: `u{67}it status'
+
 # A call this hook can't read is refused.
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash"'
 raw 2 software-engineer '{"agent_type":"software-engineer","tool_name":"Bash","tool_input":{"command":"git add \q"}}'

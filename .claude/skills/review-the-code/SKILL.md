@@ -25,8 +25,8 @@ wrong, what is missing and what is good. Seven stops come first.
 5. **Nothing from memory.** A rule is read in its record or its rules file that day, a name of code is opened in
    the code, and a fact about a package, a board or a platform is read in its own docs. What could not be checked
    is said plainly, with what would check it.
-6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to Louis on its own
-   card through [`/put-a-finding`](../put-a-finding/SKILL.md), and is never settled in a fix.
+6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to its owner on its
+   own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken, and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
    Every change, a docs-only one too (Louis, 2026-12-19: "the review must also go to the correct agent"), goes to
    `code-reviewer`, started by [the check-in](check-in.md) and told the change, its plan, and to change nothing; as
@@ -38,14 +38,18 @@ wrong, what is missing and what is good. Seven stops come first.
 2. **Say what is reviewed**: the commit, the branch or the pull request, its base, and what is left out. Run
    `git fetch origin main`, and read the change as `git diff origin/main...HEAD`, never from a summary of it. When the brief says to read in place with no fetch, the
    base is the commit's own parent, and the review says so ([review-file.md](review-file.md#when-the-brief-says-to-read-in-place-with-no-fetch)).
+   Read each file at the reviewed commit, `git show <sha>:<path>`, never the live checkout, and name any edit that
+   appears in the checkout during the review as outside it.
 3. **Read what the change answers to** in the Nagwag GitHub issue, its linked plan or fix evidence,
-   Louis's picks in the thread and the commit messages.
+   the picks in the thread, Louis's and each owner's, and the commit messages.
 4. **Read the rules that apply, that day**: `.claude/rules/design-rules.md`, the rules file of each kind of file
    the change touches (`.claude/README.md` has the table), each of Nagwag's records in `docs/adr/` that the change
    comes near, and each of the framework's ADRs those name, on louis-agent's `origin/main`.
 5. **Pass one, the design.** Read the whole change once for what it does (*What pass one asks*).
 6. **Pass two, every line.** Read each changed file whole, not only its changed lines, and hold it to the rules
-   (*What pass two checks*). Open every name the change calls, in the code or the package.
+   (*What pass two checks*). Open every name the change calls, in the code or the package. When it changes a rule
+   in `docs/CLAUDE.md`, grep `.claude/agents/` and `.codex/agents/` for the rule's old words: a sentence it made false
+   is a finding.
 7. **Run what proves it** (*What is run*).
 8. **Rank the findings**, write the review file, run its checks, and hand it over.
 
@@ -79,7 +83,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Does it take packages only from the one list, and the framework as released packages only? | A new line in `Directory.Packages.props` with no yes from Louis in the plan, which `PackagesTests` can't see ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)); a framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |
 | Does it sit in the right place? | A product named in a pack, a pack that leans on a pack ([the framework's ADR 0027][f0027]) |
 | Does the repo or a maintained package already hold a part it builds? | A second parser, a hand-made retry ([the framework's ADR 0030][f0030]) |
-| Is a design choice in it one Louis picked? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |
+| Is a design choice in it one that was picked, by its owner or, on a hard stop, by Louis? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |
 | Would each test fail if the code were broken? | A test that passes with the method's body removed. No test seen failing first ([the framework's ADR 0014][f0014]) |
 | What happens when the model, the network or a device fails or is slow? | A failure with no reason carried, a call that can hang ([the framework's ADR 0005][f0005]) |
 | Can text from the model reach a shell, a path or a query? | An argument built into a command line ([the framework's ADR 0004][f0004]) |
@@ -127,7 +131,7 @@ fix or the choice. It is about the code, never about who wrote it, and it says w
 | Rank | It is | What happens to it |
 |---|---|---|
 | Blocks the merge | A bug, a broken rule or record, a missing test, a safety hole | Fixed by the thread that built it before the merge |
-| A choice for Louis | More than one good answer, or a rule that clashes with the plan | A card through `/put-a-finding`, the one that changes the most first |
+| A choice | More than one good answer, or a rule that clashes with the plan | To its owner through `/put-a-finding`, the one that changes the most first, and a card to Louis only on a hard stop |
 | Small | Polish no rule asks for | Listed as "Nit", his to take or leave |
 | Good | Something done well, said plainly | Kept in the review |
 
@@ -137,7 +141,7 @@ says "the style guide is the absolute authority".
 ## The review file
 
 It holds the model and the effort first, the base and the commit, the name of the agent that wrote it, *Checked*,
-*What was run*, the *Findings* by rank, *Could not check*, *Louis's picks* and last *Resolved*. Where it is saved,
+*What was run*, the *Findings* by rank, *Could not check*, *The picks* and last *Resolved*. Where it is saved,
 what each part says and how a review with no fetch is based are in [review-file.md](review-file.md).
 
 ## Checks before it is shown
@@ -151,8 +155,8 @@ what each part says and how a review with no fetch is based are in [review-file.
 ## Handing it over
 
 Post the review with a few lines: how many findings block the merge, how many are choices, and the one that matters
-most, explained the way a friend would. Put the choices to Louis one at a time. The fixes go to the thread that
-built the work, with the review file. The reviewer commits none of them.
+most, explained the way a friend would. The choices go to their owners one at a time, and a hard stop to Louis. The
+fixes go to the thread that built the work, with the review file. The reviewer commits none of them.
 
 ## Before a merge
 

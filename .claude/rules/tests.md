@@ -79,6 +79,8 @@ that brings a test for one takes it off the list in the same commit.
   kind (`.claude/README.md`).
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
   a doc, skill, rule or agent file by the technical writer.
+- A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
+  never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 
 ## Golden files, and the rule tests
 

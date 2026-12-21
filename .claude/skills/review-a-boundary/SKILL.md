@@ -97,8 +97,12 @@ A guard is probed by feeding its hook the call as JSON on its standard input, an
 never by running the command it judges. The reviewer runs under the same guards, so expect them to refuse a probe
 that spells git or holds `$'`. Writing the `g` as `\u0067` in the JSON works only against the git guard, which
 decodes it itself; the read-only guard does not. A probe of both hooks builds the word with `printf` instead. Say in
-the report which way each probe was written. A probe the guard refuses is not a finding about the change. The hook suites take about ten minutes together, so start
-them in the background, with their output in a file in your own folder, before reading the change.
+the report which way each probe was written. A probe the guard refuses is not a finding about the change. A change
+that narrows or loosens a guard is probed against the old guard's answers, from the diff's removed lines or
+`git show <base>:<hook>`, with names built while the command runs and each shell's own escapes (bash's `$'…'` and a
+`printf '\n…'` piped to a shell, PowerShell's `` `n `` and `` `u{…} ``), in every shell the guard judges. The hook
+suites take about ten minutes together, so start them in the background, with their output in a file in your own
+folder, before reading the change.
 
 ## The lifecycle
 
@@ -154,8 +158,10 @@ limits*, and *Could not check*.
 ## Handing it over
 
 Post the report with a few plain lines: how many findings block the merge, and the one that matters most,
-explained as a friend would. A choice goes to Louis on its own card through
-[`/put-a-finding`](../put-a-finding/SKILL.md). The fixes go to the thread that built the work.
+explained as a friend would. A choice goes to its owner on its own through
+[`/put-a-finding`](../put-a-finding/SKILL.md), and to Louis on a card when it is a hard stop, such as what can sound
+a siren, switch a relay or disarm, or when its fix changes a guard, a hook or an agent file, which changes only on
+his word ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 10). The fixes go to the thread that built the work.
 
 ## An example
 

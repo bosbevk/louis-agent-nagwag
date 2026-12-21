@@ -13,7 +13,7 @@ Its first line is the model and the effort. Then one paragraph: what was reviewe
 base, whether the work is this thread's own, and the name of the agent that wrote the review, so the session can
 resume that same agent for a second review. Then *What it does* in a few plain lines, *Checked* with a line per
 record and rule (pass, finding or does not apply), *What was run* with the numbers, the *Findings* by rank, *Could
-not check*, *Louis's picks* with the date and his words, and last *Resolved*.
+not check*, *The picks* with the date and whose each is, his in his words, and last *Resolved*.
 
 ## When the brief says to read in place, with no fetch
 
@@ -23,8 +23,8 @@ own diff, not its distance from `origin/main`, and what a later commit on the br
 ## Before a merge
 
 The review is of the last push, once. A second review of the fixes runs only on Louis's yes. A finding that blocks
-the merge is fixed and its check passes. A choice has his pick, built or put in the work log by his word. A nit is
-fixed, or he said to leave it. The review file ends with *Resolved*: a row per finding, with fixed and its commit,
+the merge is fixed and its check passes. A choice has its pick, its owner's or on a hard stop his, built or put in
+the work log. A nit is fixed, or he said to leave it. The review file ends with *Resolved*: a row per finding, with fixed and its commit,
 or left and his words. A finding with no row means no merge.
 
 A second review fills the first review's *Resolved* table and adds no table of its own. It adds a row for each of its
