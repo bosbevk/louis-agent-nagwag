@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 
@@ -15,12 +15,15 @@ code that stops them must be the code that runs on the farm, not a copy that onl
 written once, against a small port for its hardware, and the pretend hardware and the real board each fill that port.
 The tests run the very driver that will ship, on Windows and in CI, long before the real board is on the bench.
 
+The presence radar needs its own care of another kind: what it reports comes as bytes on a serial port, and a
+broken frame must never be read as an empty room. So the library also holds the reader of the radar's report frames.
+
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
-`InfraredLightsDriver`, with the history it keeps. The story below walks through the port, then the pretend hardware
-that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it
-qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
-trips for over-current and heat, the exposure record, and its stop. The table after it is the place to look things
-up.
+`InfraredLightsDriver`, with the history it keeps; and the radar's frame reader, `RadarFrameReader`. The story below
+walks through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then
+the driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the
+marker, its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Last
+comes the radar's frame reader. The table after it is the place to look things up.
 
 ## How it works
 
@@ -403,6 +406,43 @@ Everything its protection does is sent as a `ProtectionNote`, a `ProtectionCause
 to the `IProtectionJournal` it was given. The driver logs nothing and holds no message text. It sends its notes only
 after its turn is let go and its state is saved, and a journal that throws changes nothing that was done.
 
+### 17. The radar's report frames
+
+The presence radar, Hi-Link's LD2410C, tells the board what it sees over its serial port, in a stream of small
+report frames. Each frame is 23 bytes. It opens with the header F4 F3 F2 F1 and two bytes of length, which for the
+basic report always says 13. Then come the 13 bytes of data: a data type, 0x02 for the basic report, a head byte of
+0xAA, the target state, the moving target's distance in cm and its energy, the still target's distance in cm and its
+energy, the distance the radar detects at in cm, a tail byte of 0x55 and a check byte of 0x00. The frame closes with
+F8 F7 F6 F5. Each distance is two bytes, low byte first. That layout is section 2.3 of the maker's serial protocol,
+V1.07.
+
+`RadarFrameReader`, in `Presence/Radar/Reports/`, turns those bytes into reports. Its one job is to make sure a
+report is only ever believed when its frame passes every check, so broken bytes can never be read as "nobody there".
+It doesn't care how the bytes arrive. A frame split over two reads waits for its rest, several frames in one read are
+each reported in order, and the reader keeps nothing beyond the frame or the header it is still waiting on. Each
+report is a `RadarReport`, with its `RadarTargetState` and its distances and energies as the frame gave them.
+
+Every frame that fails a check gives no report and is counted, by its reason, as a `FrameRefusal`. The reader checks
+the data type and the length as soon as their bytes are in, so a frame that claims a length the radar never sends is
+refused at once, and the reader never waits for bytes that won't come. Once the whole frame is in, it checks the
+data's head, its tail, its check byte and the frame's tail, and last that the target state is one the maker defines.
+After a refusal the reader doesn't trust the broken frame to say where it ended. It looks for the next header
+from just past the broken one's first byte, so a good frame whose header fell inside a frame cut short is still
+found. Bytes before any header, such as the end of a frame the reader joined late, are skipped and counted once as
+out of sync, however many reads they run over. The bytes skipped after a refusal belong to that refusal and aren't
+counted again. `RefusedCount` adds up every refusal, and `CountOf` gives the count for one reason.
+
+The target state says what the radar sees: nobody (0x00), someone moving (0x01), someone still (0x02), or both
+(0x03). Three more states, 0x04 to 0x06, belong to the radar's own background-noise detection: measuring, done, and
+failed. A report in one of those is still reported, but its `IsOk` is false, because the radar isn't watching the
+room while it measures it. A state the maker doesn't define, 0x07 and above, is refused as an unknown target state.
+
+The radar has a second kind of report, engineering mode, which adds each distance gate's energy and has a data type
+of 0x01 and a length of 35. Nothing in Nagwag turns engineering mode on, and the reader refuses such a frame as the
+wrong data type, while the basic frames around it still come through.
+
+The reader is pure logic. It opens no port and keeps no clock, so it is tested on byte sequences alone.
+
 ## Structure
 
 | File | What it holds |
@@ -437,6 +477,11 @@ after its turn is let go and its state is saved, and a journal that throws chang
 | `InfraredLights/Notes/ProtectionCause.cs` | Why protection acted: the lockouts' causes, the trips, the holds, an exposure, lights lit while off, lost monitoring, a current not measured and recommissioning's answers, each with the wire name the history saves |
 | `InfraredLights/Notes/ProtectionNote.cs` | A `Cause` and the `Failure` behind it, if any |
 | `InfraredLights/Notes/IProtectionJournal.cs` | `Write(note)`, where the program keeps what protection did |
+| `Presence/Radar/Reports/RadarFrameReader.cs` | The radar's bytes in, its checked reports out: `Read(arrived)`, `RefusedCount` and `CountOf(refusal)` |
+| `Presence/Radar/Reports/ReportFrameLayout.cs` | Where each byte of the basic report frame sits and what it must hold; `FindStartRefusal`, `FindRefusal`, `ReportOf` and `CountHeaderStartAtEnd` |
+| `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, and `IsOk` |
+| `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
+| `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
 
 ## Tests
 
@@ -554,8 +599,23 @@ switch after a read's deadline, and that the pass, when its switch answers at la
 dark and the trip saved. The port's contract tests run with the pretend devices' tests, `LightsHardwareContract`: a
 hardware just made is dark and reads back off, on then off reads back off, readings are finite or not measured, the
 limits are stated, the inhibit asserted twice keeps on dark, and the inhibit completes while a read is held and while a
-switch is held, with the LEDs dark once each lets go. Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+switch is held, with the LEDs dark once each lets go.
+
+The radar's frame reader has its tests in `Presence/Radar/Reports/`, on byte sequences built by `ReportFrames` from
+section 2.3 of the maker's protocol, the maker's own two examples among them. `RadarFrameReaderTests` holds that the
+maker's basic example reads as the maker explains it; that a distance is read low byte first, so 600 cm is never 88;
+that a frame cut at any point between two reads, or sent one byte at a time, is one report with nothing refused; that
+several frames in one read are each reported in order; that bytes before a header are skipped and counted once, and
+junk running over several reads with a header split across the last two counts once too; and that each of the seven
+target states is reported, the four that watch the room ok and the three of the noise detection not. `FrameRefusalTests`
+holds that a frame broken in one place, its length, its data's head, tail or check byte, or the frame's tail, is
+refused for that reason alone while the good frame behind it in the same read is reported; that a target state of
+0x07, 0x08 or 0xFF is refused; that the maker's engineering-mode example is refused as the wrong data type, counted
+once; that a huge length is refused at once, without waiting for its bytes; that a frame cut short is refused and the
+frame whose header fell inside it is reported, with nothing counted as out of sync; that a frame not yet whole waits
+and refuses nothing; and that the counts add up over a stream.
+
+Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 ## Limits and plans
 
@@ -563,7 +623,8 @@ The lights' driver qualifies, keeps its history, switches the lights behind its 
 checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record, is recommissioned with a durable
 commit and stops in order. Every limit
 the pretend lights state is provisional until part 7 picks the LED and its driver at a South African shop and
-measures them. What comes next is in [the work log](../work-log.md).
+measures them. The radar's frame reader reads and checks the basic report frames, but nothing feeds it yet: no
+driver uses it, and no serial port is opened. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
