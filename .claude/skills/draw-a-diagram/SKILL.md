@@ -36,9 +36,9 @@ a kind you have not written in this session.
    read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
    which draws the folder it is given and finds only folders named `diagrams`; `--check` works after it the same way.
-   An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it. Windows' Smart App Control can block
-   the tool in its own build folder (Code Integrity events 3033 and 3077). Run the copy built into
-   `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
+   An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
+   Windows' Smart App Control can block the tool in its own build folder (Code Integrity events 3033 and 3077). Run
+   the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
    arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Look at the SVG yourself. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which

@@ -38,11 +38,12 @@ The electronics engineer drafts a circuit proposal for the approved part.
    the end of a pass of the lights' safety loop ([decision record 0004][n0004]). When that code doesn't exist yet,
    say so and hand it on as a duty for the software engineer, never as a feed that is there.
    For every protection that can clear by itself (a thermal switch, a watchdog, a self-resetting fuse), say what keeps
-   the load off until a new command, and where it is read, or that nothing does and the load comes back on its own.
+   the load off until a new command, and where it is read. If nothing does, the load comes back on its own, which
+   breaks [decision record 0004][n0004], so the design is changed.
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.
-6. Before a part goes into a schematic, confirm a `.co.za` shop has it in stock, read on that shop's own page that day
+6. Before a part goes into a schematic, confirm a `.co.za` or `.net.za` shop has it in stock, read on that shop's own page that day
    ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
    the schematic and goes to the orchestrator as missing.
 
@@ -50,7 +51,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
 
 A draft another session began is read whole before a line of it changes: its schematic, its notes and its open items.
 Keep its reference designators, its net names and its decisions, and mark each change with its date and who made it,
-as [`/plan-a-feature`](../plan-a-feature/SKILL.md) does for a plan. Re-check every `.co.za` stock line and every
+as [`/plan-a-feature`](../plan-a-feature/SKILL.md) does for a plan. Re-check every `.co.za` or `.net.za` stock line and every
 maker revision it names, since they are the part of a draft that goes stale first. Say in the handover which parts
 are yours and which you kept as found.
 
