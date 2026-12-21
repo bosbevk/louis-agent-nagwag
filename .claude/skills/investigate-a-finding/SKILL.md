@@ -159,8 +159,9 @@ left open "for Louis" back to the owner for its pick. Only a hard stop, or a too
 goes to him on a card, and it is still his pick even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
-another's pick, a second gap, the three options an owner gives or why it can't, the commit or tag each answer names,
-a standard read only through a summary, a PDF, and a draft too long for one command.
+another's pick, a pick that changes another owner's, a second gap, the three options an owner gives or why it can't,
+the commit or tag each answer names, a standard read only through a summary, a PDF, and a draft too long for one
+command.
 
 ## An example
 

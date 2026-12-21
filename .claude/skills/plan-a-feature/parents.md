@@ -52,6 +52,12 @@ A question for an architect, such as where a boundary falls, is not something Lo
 in its own section, *Open points for an architect*, kept apart from *Waiting for you* so his list holds only what is
 his. Each point names its owner, the architect it goes to, and what the plan does until it is answered.
 
+## A hardware adapter's design stub
+
+The design stub for an adapter over a hardware library, such as a serial port or a pin, asks three things together:
+where it lives, when it opens and who releases it. A plan that settles only the first leaves the owner of the
+resource unsaid.
+
 ## Evidence that stays on Louis's machine
 
 *Sources* may list evidence that is not in any repository, such as a photo, a meter reading or a log kept on his

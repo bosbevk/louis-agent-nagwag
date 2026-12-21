@@ -47,9 +47,8 @@ Capture this in the step's existing record without adding a reporting task.
   ([repo-map.md](../../rules/repo-map.md)).
 - **What the step waits on outside the repository**, such as a package version, a tag or a token, is checked
   first. A missing one stops the step before any file changes, and is said with what would unblock it. The
-  framework's feed is one: its token is the session's alone. A builder runs `dotnet` plainly, from the packages
-  already on the machine, and a restore error that names the feed, such as a 401, stops the step until the session
-  has run the restore with the feed's sign-in.
+  framework's feed is one: its token is the session's alone, so a builder runs `dotnet` plainly, and a restore error
+  that names the feed, such as a 401, stops the step until the session has restored with the feed's sign-in.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.
@@ -64,22 +63,23 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    the test is written and puts the packages to Louis with [`/put-a-finding`](../put-a-finding/SKILL.md).
 2. **See it fail for the right reason.** Run just that test, with
    `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
-   `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Keep the output.
-   A red case inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack
-   trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13). A check of a
-   guarantee that already holds (a cross-check, a contract, a pin) can't fail against today's code: prove it on a
-   changed copy in your own scratchpad folder, made to fail, then remove the copy (a third way, beside a stub and a
-   reproduction). For a repository-rule test with no code to stub, the red run is the real repository failing the
-   rule, and each planted case is proved by an exact expected list holding a passing case beside each failing one
-   (2026-12-21, `AgentPointerTests`). Code under test on its own thread (`Task.Run`): move a `FakeTimeProvider` one
-   tick short of the deadline, let real time pass briefly, then move the last tick, since the whole deadline at once
-   can expire work still answering (N7.5, 2026-12-21). A git read is the only command in its Bash call: the git
-   guard refuses a chain after git.
+   `throw new NotImplementedException()`, so the test compiles and fails on its assertion. Where that throw would
+   fire before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0,
+   false, a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults
+   lets the cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case
+   inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
+   (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
+   today's code: prove it on a changed copy in your own scratchpad folder, made to fail, then remove the copy. A
+   rules test the repository already passes is proved red by stubbing its readers to find nothing, so its planted
+   cases and self-check fail; with no code to stub, each planted case is proved by an exact expected list holding a
+   passing case beside each failing one (`AgentPointerTests`). Code under test on its own thread (`Task.Run`): move
+   a `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5).
+   A test of such a loop waits through a helper that asserts it finished within the wait, so a red run fails on an
+   assertion, not a timeout. A git read is the only command in its Bash call: the git guard refuses a chain after it.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
-   why, and check it did: a suite may count more than its cases. The git guard's suite counts each case, then one more
-   for each new passing Bash case that spells git with no operator in it (its contract) and for each passing heredoc
-   into the agent's own folder.
+   why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
+   spells git with no operator in it and for each passing heredoc into the agent's own folder.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,
@@ -89,7 +89,7 @@ real device, in the part that brings it, and every place the two differ is writt
 **The rules that need judgement**, which no test holds, are checked by hand in its review, against
 [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
-checks it ran and what each found. A test of a refusal asserts the words that name its reason, not only that it
+checks it ran. A test of a refusal asserts the words that name its reason, not only that it
 stopped: a non-zero exit or a thrown error is what every refusal gives, so a check that refuses for another reason
 turns the test green with the code broken. A case that must pass sits beside each one, to prove the comparison was
 made. A device that refuses a request past its limit is the first place this matters ([decision record 0004][n0004]).
@@ -97,12 +97,11 @@ made. A device that refuses a request past its limit is the first place this mat
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
 real one refuses. Otherwise the test passes on broken code. A docs-only or configuration-only step has no test
-first. A change the tests can't reach says so when it is shown, with how it was checked instead.
+first, and a change the tests can't reach says how it was checked instead.
 
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
 a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
-Nested in the wall's class it is charged to the class, which already calls the target, so it would pass unproved
-(N2.2.1.2.4's L1, 2026-12-13).
+Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
 
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
 removed test case only stops running, so it can't fail: when a list like that is all there is, say so when the
@@ -113,10 +112,12 @@ code's inside "without changing its observable behavior", so the tests already t
 must pass before and after, unchanged. When it is shown, name those tests and what they assert, and say that no
 new one was written. Logic that only moves, into a new class too, stays held by them. A refactor that adds logic the
 old code didn't have, or changes what a caller sees, is not pure: that part gets its test first. If no test holds
-the behaviour that moves, say so before moving it, and send it to its owner with `/put-a-finding`.
+the behaviour that moves, say so before moving it, and send it to its owner with `/put-a-finding`. A pure move of a
+nested class to its own file is proved by a diff after dedenting, where only access modifiers and the type's own name
+differ; after Rider's safe delete, check the file is gone. Rider's move-to-namespace doesn't move the file, so a move
+to a new folder is the namespace move plus a byte-identical file move.
 
-The shared fakes and how a test project is added are in the framework's [Write and run tests][guide], which
-[tests.md](../../rules/tests.md) names part by part.
+The shared fakes and how a test project is added are in the framework's [Write and run tests][guide].
 
 ## Which tests to run while you build
 
@@ -126,11 +127,10 @@ suite".
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it
   changed.
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
-  `FolderSizeTests` hold `csharp.md`'s sizes, and `SolutionListsEveryProjectTests` that every project in `src/` and
-  `tests/` is in `Nagwag.slnx` and every project it lists is one of them, and `ProjectNameTests` that a project is
-  named for its namespace and starts `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of
-  packages, by fixing which build files may exist and what each holds. No test can see Louis's yes for a new line on
-  that list, so a review finds it in the plan
+  `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
+  projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
+  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages. No test can see Louis's
+  yes for a new line on it, so a review finds it in the plan
   ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
@@ -149,9 +149,10 @@ model does which work* names for that kind of step, or the default `docs/CLAUDE.
 model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent
 hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
 the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. Before a
-brief names a new file, the session counts its folder's source files, `.cs` and `.razor` as the framework's
-`FolderSizeTests` counts them, against `csharp.md`'s six; a folder already full is a finding before the brief goes
-(N2.2.1.2.4's golden step, 2026-12-13, whose brief named a full `Hosting/` and stopped the agent). A review
+brief names a new file, the session counts its folder's source files, as `FolderSizeTests` counts them, against
+`csharp.md`'s six, and the code lines of each file the brief adds cases or members to, test files too, against the
+200 and 400; a folder already full is a finding before the brief goes (the golden step's full `Hosting/`). It also
+searches the plan for "open", "settles" and "before step <n>" beside the step's items, and settles each first. A review
 finding briefed as a fix has its path and its claim checked first with a Grep, since a reviewer's path and premise can
 both be wrong (PR #43's outside review, whose `LightsSwitch` was in the drivers and whose missing test existed). The
 agent follows this skill and hands back the files it changed, the test failing and then passing, the tests it ran,

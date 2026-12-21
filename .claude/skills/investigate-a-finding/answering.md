@@ -19,6 +19,11 @@ One the finding's answer exposes in another step or file is not folded into the 
 the end, *Found on the way*, with what was seen and its file and line, and no pick: the session that asked sends it to
 be investigated as a finding of its own (N2.2.1.2.4's B3, which exposed `ToolGate.Settle`'s answer to a late *off*).
 
+## A pick that changes another owner's pick
+
+A pick that changes one another owner already gave, and the session took, names that pick and its owner. It is sent to
+that owner before the build step that needs it, never built on while the two stand side by side.
+
 ## An owner gives three options and a pick
 
 A domain owner's answer holds three options and a pick. When it can't give them, it says why, and what research would

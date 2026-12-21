@@ -62,8 +62,9 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # reopen backoff, Reports/ with the frame reader and its
                                # reports), Notes/ (the journal and its notes), and Hardware/,
                                # the ports ISensorLine, IRadarConnection and IRadarSerialPort
-                               # with PresenceLimits, and in Gpio/ the adapter over
-                               # System.Device.Gpio; and InfraredLights/Hardware/, the lights'
+                               # with PresenceLimits, in Gpio/ the adapter over
+                               # System.Device.Gpio, and in Serial/ SerialRadarPort and its
+                               # connection, over System.IO.Ports; and InfraredLights/Hardware/, the lights'
                                # port ILightsHardware with its LightsLimits, over the
                                # contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver, with its sealed history
