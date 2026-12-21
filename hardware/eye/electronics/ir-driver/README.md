@@ -1,10 +1,12 @@
 # Eye infrared illuminator, revision B.2
 
-This reference shows the electronics reviewer the Eye's night light as it can be built today: forty 940 nm LEDs in
-four aimed groups, four simple current sources, and a cutoff that keeps every LED dark unless the device's own
-safety loop keeps asking for light. Every part of it comes from a South African shop's own stock. It is a draft, not
-yet built, powered or measured, so keep it unpowered until
-[the review before integration](../wiring-and-electrical-review.md#electrical-review-before-integration) is done.
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here. The Eye's light is
+> [the white light](../parts.md#the-white-light), which starts from the same ideas: a watchdog, a latch, a current limit
+> and a heat limit.
+
+This reference shows an infrared night light for the Eye as it is drawn: forty 940 nm LEDs in four aimed groups, four
+simple current sources, and a cutoff that keeps every LED dark unless the device's own safety loop keeps asking for
+light. Every part of it comes from a South African shop's own stock. It is a draft, not built, powered or measured.
 After the circuit, this page says what the software must do for the cutoff to hold, which Pi it was designed for,
 the parts to buy, the checks the bench must make, and then the earlier carrier, revision A, which is held because no
 South African shop stocks its parts.
@@ -83,19 +85,24 @@ so the bench checks that sheath unpowered.
 Each of the four groups is one string of ten Kingbright L-53F3BT LEDs, fed by its own LM317 wired as a current
 source. TI's sheet gives the current as 1.25 V over the resistor between the regulator's output and its adjust pin,
 so 39 Ω holds each string at about 32 mA. A 47 Ω resistor gives about 27 mA instead, if the LEDs run too warm in the
-housing. Kingbright's sheet gives each LED a 940 nm peak, half its intensity at 30° from its centre line, 1.2 V
-typical and 1.6 V at most at 20 mA, within ±0.1 V, and limits of 50 mA and 80 mW at 25 °C. Its curve of voltage
-against current is a picture that couldn't be read, so the sums here assume about 1.3 V per LED typical at 32 mA and
-1.75 V at worst: the 1.6 V maximum, its 0.1 V tolerance, and about 0.05 V more for the step from 20 to 32 mA. At
-worst a string of ten then needs about 17.5 V, plus up to 1.3 V across the resistor and the 3 V the LM317 needs
-between input and output, 21.8 V in all. That leaves about 2.2 V to spare at 24.0 V, about 1 V with the pack 5% low
-(22.8 V), and none at 10% low (21.6 V), where the strings simply dim. Each group is aimed at its own part of the
-camera's view, and the faceplate's holders set those angles.
+housing. Kingbright's sheet gives each LED a 940 nm peak, a beam 30° across at half its intensity (15° either side of
+its centre line), 1.2 V typical and 1.6 V at most at 20 mA, within ±0.1 V, and limits of 50 mA and 80 mW at 25 °C. Its
+curve of voltage against current shows about 1.23 V at 32 mA. The sums here keep a slightly higher 1.3 V per LED
+typical, and 1.75 V at worst: the 1.6 V maximum, its 0.1 V tolerance, and about 0.05 V more for the step from 20 to
+32 mA. At worst a string of ten then needs about 17.5 V, plus up to 1.3 V across the resistor and the 3 V the LM317
+needs between input and output, 21.8 V in all.
 
-At 32 mA each LED takes about 42 mW typical (1.3 V) and about 56 mW at worst (1.75 V). The LEDs take about 1.7 W together, and each LM317
-between 0.3 and 0.4 W in free air. That is far less heat than the stars of revision A needed, and no heatsink is
-drawn. It is also far less light. The sheet gives 30 mW/sr typical at 50 mA, with a minimum of 7, and the real reach
-is a bench result, never a promise of this page.
+The pack's voltage loses a little on its way there. D1, in series with the supply, drops at most 0.39 V at 1 A by
+onsemi's [1N5822 sheet](https://www.onsemi.com/pdf/datasheet/1n5820-d.pdf), and less at the 0.13 A the strings draw. Q1
+and Q3 together drop about 0.03 V, at the 0.117 Ω Infineon gives the IRF9540N, and the current sensor's shunt about
+0.01 V. That leaves about 1.8 V to spare at 24.0 V and about 0.6 V with the pack 5% low (22.8 V). At 10% low (21.6 V)
+it is about 0.6 V short, and the strings simply dim. Each group is aimed at its own part of the camera's view, and the
+faceplate's holders set those angles.
+
+At 32 mA each LED takes about 42 mW typical (1.3 V) and about 56 mW at worst (1.75 V). The LEDs take about 1.7 W
+together, and each LM317 between 0.3 and 0.4 W in free air. That is far less heat than the stars of revision A needed,
+and no heatsink is drawn. It is also far less light. The sheet gives 30 mW/sr typical at 50 mA, with a minimum of 7,
+and the real reach is a bench result, never a promise of this page.
 
 ## How it connects
 
@@ -196,7 +203,8 @@ SWRB's 2.18 V assumes the pack at 24.0 V, and it falls to about 2.07 V with the 
 ## Which parts set the limits
 
 The LEDs follow Kingbright's [L-53F3BT sheet](https://kyohritsu.com/eclib/OTHER/DATASHEET/LED/l53f3bt.pdf),
-DSAA5211 V.10 of 30 January 2008, whose derating curve is a picture that couldn't be read. The current sources follow
+DSAA5211 V.10 of 30 January 2008, which gives its limits at 25 °C only and has no curve for lowering the current when
+it is hotter. The current sources follow
 TI's [LM317 sheet](https://www.ti.com/lit/ds/symlink/lm317.pdf), SLVS044Z of April 2025: 3 to 40 V between input and
 output, a 1.2 to 1.3 V reference and 50 to 100 µA from the adjust pin. The two switches are IRF9540 P-MOSFETs. Their
 ±20 V gate limit comes from Infineon's sheet for the IRF9540N, and the brand Communica supplies is read at the
@@ -208,7 +216,10 @@ label or sheet is read.
 
 ## The parts to buy
 
-This list is a proposal for Louis, never an order. Each line names the schematic references it fills, so it can be
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy nothing from this list, and its total is in no sum.
+> The white light takes some of the same small parts, and [its own list](../parts.md#the-white-light) counts them.
+
+This list is what the drawing would take, never an order. Each line names the schematic references it fills, so it can be
 counted against the netlist. Prices include VAT and were read on Communica's and PiShop's own data on 20 and
 21 December 2026, every line listed as available. Delivery isn't published by either shop and comes on top.
 
@@ -271,6 +282,7 @@ below come first, in this order.
 | Unpowered | The 1.5KE30CA's, the 1N5822's and J1's pins in the protoboard's holes | each passes through and solders; otherwise the hole is opened or the part stands on its leads |
 | Unpowered | The INA219 breakout's printed pin names against J4's six signals | wired to match, soldered with no socket |
 | Unpowered | Pin order of the LM317s, the 2N7000s, the zeners' bands and the 74HCT74 (TI's page 3) | as drawn; each zener's band at its MOSFET's source |
+| Unpowered | Each LED's direction in its string, with a diode tester (the cathode is the shorter lead, on the flat side) | every LED conducts the same way, as drawn; one fitted backwards could see more than its 5 V reverse limit |
 | Unpowered | The INA219's shunt | its value is written down (0.1 Ω assumed) |
 | Unpowered | +24V, +24V_SW and +24V_LED to each of J2's eleven pins | open |
 | Unpowered | REQ_S to GND | open (Q5 not shorted) |
@@ -294,10 +306,11 @@ below come first, in this order.
 | J3 open, D5 fitted | The same supply, still limited to 50 mA, ramped until it reaches its limit, held for no more than 5 s | the rail held near 30 V by D5, both gates within 20 V; D5 still reads as a diode afterwards. No test blows the fuse on purpose |
 | Dummy load | Pi brown-out | dark, and the INA219's Calibration reads 0 afterwards |
 | Dummy load | Lit, then every read made to fail (the INA219's SDA lifted at J4), a scope on GPIO22 | no heartbeat edge after the first failed pass, and dark at once by the inhibit. Run again with J2.10's socket moved, Pi unplugged, from GPIO26 to the Pi's 3V3 pin 1, so the inhibit can't act: dark within 6 to 10 s by the watchdog alone |
-| LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 2.2 V of headroom worked out above |
+| LEDs | Each string's voltage at 32 mA, and the pack's at full load | written down against the 1.8 V of headroom worked out above |
 | LEDs | A meter in series once, against the INA219 | they agree |
 | LEDs | One group of ten lit and filmed before the other thirty are soldered | the controlled optical test decides whether 940 nm is bright enough |
-| LEDs | Thirty minutes lit in the housing | LED and LM317 temperatures, and the DS18B20's reading, set the heat trip |
+| LEDs | An LED temperature limit written down before the next check, from Kingbright's own answer or by the qualified professional, since the sheet gives no current or power limit above 25 °C | the limit and who gave it are on record |
+| LEDs | Thirty minutes lit in the housing | the LEDs stay under that limit, or the 47 Ω resistors (about 27 mA) go in and it is run again; LED and LM317 temperatures, and the DS18B20's reading, then set the heat trip |
 
 ## Revision A, the carrier, held
 

@@ -81,7 +81,7 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    `opcode.def`; and a metadata row, a MemberRef or a TypeRef, counted as a use, when one row serves every use of a
    member. The same cause found at another site of the shared type goes among the claims checked, since it changes
    how the options compare, and still under *Found on the way* for its own pick. A case the code can't easily reach
-   is often staged on the pretend twin.
+   is often staged on the pretend twin. Where a part is replaced, ask whether an earlier pick's reason still holds.
    If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
    true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
    table (N2.2.1.2.4's B4 named part 3 for part 5's). When a finding says one caller of a shared helper is exposed,

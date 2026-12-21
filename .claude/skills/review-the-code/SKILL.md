@@ -102,7 +102,7 @@ The rules are in the files step 4 reads, and the review quotes them from there.
 | A program | A setting with no default in `appsettings.json`, a secret in a file | `hosts.md`, the framework's ADR 0139 |
 | A prompt | A name or a date in a text the model reads | `prompts.md` |
 | A test | A test that only runs on Windows, a fake that doesn't fail the way the real thing does | `tests.md`, `/do-a-step` |
-| A doc | A statement the code doesn't hold, build history, a list where a doc should talk | `docs.md`, `/write-the-docs` |
+| A doc | A statement the code doesn't hold, build history, a list where a doc should talk. For hardware, sums not redone, a shop figure not read at its source, a linked picture or PDF not opened | `docs.md`, `/write-the-docs` |
 | A picture | An SVG edited by hand, or not what its JSON draws | `/draw-a-diagram` |
 | Git | A commit not authored as Louis, a line that names Claude other than the co-author line | `docs/CLAUDE.md` |
 | The records | The work log's rows, the plan, the project's design doc, the write-up | `/finish-a-step`, `/finish-a-feature` |
@@ -117,7 +117,7 @@ result in the review with its numbers.
    holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
-   "0 stale, 0 that can't be drawn".
+   "0 stale, 0 that can't be drawn"; for a hardware page, `-- --docs hardware --check`.
 4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it
    passed, at which commit and why not if it failed, marked "from the session"; none goes under *Could not check*.
 

@@ -1,12 +1,59 @@
-# The Nagwag Eye: wiring for the 940 nm desk demo, and the electrical review before integration
+# The Nagwag Eye: the whole Eye's wiring on one page, the sensor pins and the electrical review
 
-This is a reference with the how-to steps for the wiring: the 940 nm desk demo, the four-LED wiring, the PIR and radar pin plan, the electrical review the Eye's [infrared illuminator](ir-driver/README.md) must pass before it is powered, and what is not yet verified. The electrical parts list is in [parts.md](parts.md). The bench-camera start and the assembly order are in [Connect the bench camera](../guides/connect-the-bench-camera.md) and [Assemble the Eye](../guides/assemble-the-eye.md). The casing, its print plans and its fit and camera checks are in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md), and the mechanical parts are in [the mechanical parts list](../parts.md).
+This is a reference with the how-to steps for the wiring. It starts with the whole Eye on one page: every part, what it
+is powered from, how much it draws and its pins on the Pi. Then come the motion sensor's and radar's wiring, the
+checks the white light must pass before it is powered, and what is not yet verified. The four-LED desk demo and the notes
+on the two infrared lights are kept only as a reference: **the Eye has no infrared light, so buy and build nothing
+infrared.** The parts and prices are in
+[the electrical parts list](parts.md). The bench-camera start and the assembly order are in
+[Connect the bench camera](../guides/connect-the-bench-camera.md) and [Assemble the Eye](../guides/assemble-the-eye.md).
+The casing, its print plans and its fit and camera checks are in
+[the mechanical assembly doc](../ir-ring-kit-and-assembly.md), and the mechanical parts are in
+[the mechanical parts list](../parts.md).
 
-![The wiring and electrical review at a glance: the four-LED wiring, the PIR and radar pins and the review before the 850 nm ring is powered](diagrams/wiring-and-electrical-review-overview.svg)
+![The wiring and electrical review at a glance: the whole Eye on one page, the PIR and radar pins, the white light's review before power, and the infrared wiring that isn't used](diagrams/wiring-and-electrical-review-overview.svg)
 
-The [picture guide with parts and numbered connections](Eye-one-supply-wiring-guide.pdf) goes with this file.
+## The whole Eye on one page
+
+This is a pin and power plan, not a drawn circuit. The camera is decided, the Pi, the motion sensor and the radar are
+already here, and the rest is [proposed](parts.md#still-to-buy-all-of-it). Pins are given as GPIO numbers. "Not found" means no
+maker's figure was found, so it is measured on the bench.
+
+| Part | Powered from | Most it draws | Pins on the Pi |
+| --- | --- | --- | --- |
+| Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply | |
+| Camera Module 3, standard | the Pi, through the ribbon | not found | the camera socket |
+| HC-SR501 motion sensor | the Pi's 5 V | under 0.05 mA, by the shop | GPIO23 |
+| LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, which stays [disconnected until its labels and level are verified](#pir-and-radar-pin-plan) |
+| Thermal camera, 80 by 62 | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, reset on GPIO16, ready on GPIO5 |
+| Microphone board and speaker | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, its button on GPIO17, its own lamps on GPIO10 and 11 |
+| White light, four LEDs on their driver | the 24 V pack | about 0.45 A at 24 V, 10 to 11 W | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
+| Current sensor, in the light driver's minus wire | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
+| Two temperature probes, one on the LED plate and one beside the camera | the Pi's 3.3 V | about 1.5 mA each | GPIO4, shared, each by its own number |
+| Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck, 1.6 A at 5 V | GPIO12 and 13 |
+| Motor angle reader | the Pi's 3.3 V | under 1 mA | GPIO2 and 3, address 0x48 |
+
+**No two parts want the same pin**, except where sharing is meant to work. GPIO2 and 3 are one shared line where each
+part answers to its own address: 0x40 for the thermal camera, 0x41 for the current sensor and 0x48 for the angle reader.
+The microphone board has an address there too, which is read off the board first. Only GPIO8 stays free.
+
+Two things are still to be checked. The microphone board's own little lamps sit on the thermal camera's data line and
+may flicker while it is read. And that board offers GPIO12 and 13 on a spare plug, so nothing goes into that plug once
+the motors use them.
+
+**Two supplies, one ground.** The Pi keeps its own 5 V pack. The 24 V pack feeds only the light and the motors,
+about 0.45 A for the light and 0.4 A for two stuck motors, well under its 2.5 A. Their grounds meet at one point, and no
+5 V from the converter ever joins the Pi's 5 V. The Pi's own pack has to carry the camera, the sound, the thermal camera
+and the radar at once, and that sum isn't known until the bench measures it at start-up and at its busiest.
+
+**The white light's circuit isn't drawn yet.** It stays unpowered until it has passed
+[the electrical review](#electrical-review-before-integration).
+
+The [picture guide with parts and numbered connections](Eye-one-supply-wiring-guide.pdf) goes with the sensor pins below. Use only its camera, power and sensor pages. Its LED pages show the infrared desk demo, which isn't used.
 
 ## The 940 nm desk demo
+
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
 [Print the parts and wire-by-wire diagrams](Eye-one-supply-wiring-guide.pdf).
 
@@ -15,6 +62,8 @@ Lead handling: point the anode toward the arrow. Support each lead with pliers a
 The carrier prints, the emitter bore and the fit checks for the desk demo are in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md); the wiring and its electrical checks follow here.
 
 ## Wire four IR LEDs from the Pi's 5 V pins
+
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
 
 ![Top view of the Pi Zero 2 WH with all 40 physical pin positions numbered and pins 2, 4, 6, 9, 16 and 18 highlighted](pi-header-pin-numbers.png)
 
@@ -58,11 +107,12 @@ leg (anode) and negative leg (cathode) with its documentation and a diode tester
 
 ## PIR and radar pin plan
 
-This is a proposed later bench connection. Leave both sensors unplugged during the LED test.
+This is a proposed later bench connection. It doesn't need the infrared desk demo above.
 Have the actual board markings, supply specifications, and output voltage checked before attaching
 either signal to the Pi. The radar manual has conflicting signal positions. Use verified labels on
 the actual board instead of counting pins or trusting wire colour. Leave radar TX and RX disconnected
-and insulated separately.
+and insulated separately until their labels and their voltage level are verified. The pins planned for them, GPIO14 and
+GPIO15, are in [the table above](#the-whole-eye-on-one-page) and nothing is wired to them yet.
 
 ![Rear view showing the PIR below the lens, radar to its right and both 1 kΩ resistors inline in the proposed OUT wires near the Pi on the lid](rear-faceplate-sensor-wires.png)
 
@@ -98,53 +148,64 @@ The firmware does not yet assign these inputs. GPIO18, at physical pin 12, remai
 
 ## Electrical review before integration
 
-The Eye's night light is [the infrared illuminator](ir-driver/README.md), revision B.2: forty 940 nm LEDs in four
-groups on LM317 current sources, behind two switches in series that a watchdog, a latch and an inhibit line hold
-dark unless the safety loop keeps asking for light. It stays unpowered until this review is done. The electronics
-reviewer checks the circuit, and a qualified electronics professional looks at the cutoff, the heat and the optical
-exposure. Then the bench works through the checks on
-[the illuminator's page](ir-driver/README.md#what-the-bench-must-check), on a dummy load first, and records each
-result before the light is used. That page holds the circuit, its limits, what the software must do and its parts.
+The white light stays unpowered until this review is done. Its circuit isn't drawn yet, so these are the checks waiting
+for it. What the drawing must hold, and how the bench shows each point, is in
+[the white light's own section](parts.md#what-drives-it).
 
-The illuminator answers the old review's demand for darkness in hardware, since software alone can't guarantee it.
-Its outputs are off by default. Its supply is switched by a normally-off pair of switches with an inhibit of their
-own. It reads its switches and its latch back as fault feedback, and its temperature probe and current sensor give
-the software what an overtemperature shutdown needs. Its bench checks are set out to show it dark through start-up, a
-stopped heartbeat, a broken wire, the Pi's power lost and an overvoltage. The software's own part, and the heat trip, are
-settled by those checks and the driver, not by this page.
+**The circuit first.** The electronics reviewer checks the drawing, and a qualified electronics professional looks at the
+cutoff, the heat and the brightness for people's eyes. Then the bench works on a dummy load before any LED, and writes
+each result down. It shows the light dark through start-up, a stopped heartbeat, a broken wire, the Pi's power lost, an
+overvoltage and a plate at 60 °C, and dark still after each of those ends, until a new command.
 
-The Pi's pins have to be shared out with care. The illuminator's harness takes physical pin 4 for its 5 V and pin 14
-for ground, so the desk demo's four LEDs come off pins 4 and 6 before it is fitted. Its signals are GPIO4, 6, 22, 25,
-26 and 27 and the I2C pins 3 and 5. None of them is GPIO18, which stays reserved for the
-[ReSpeaker](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/)'s I²S bit clock. Check its
-[schematic](https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mics-pi-hat-schematics.pdf)
+**The pins.** The light uses GPIO4, 6, 22, 25, 26 and 27, and GPIO2 and 3 for its current sensor. None of them is GPIO18,
+which stays reserved for the [ReSpeaker](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/)'s I²S bit clock. Check
+its [schematic](https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mics-pi-hat-schematics.pdf)
 against the actual board revision and enabled overlays. None of them is GPIO23 or GPIO24 either, the PIR's and the
 radar's in the plan above.
 
-Heat and exposure are measured, never assumed. The
-[DS18B20 probe on the parts list](parts.md#temperature-sensor-price-read-2026-12-16) reads the air near the LED groups
-and is a supplementary measurement only. LED and LM317 temperatures are measured to stability in the closed
-enclosure, at worst-case load and ambient, before the heat trip is set. Infrared exposure is assessed through the
-actual optics and during servicing, and shielding and exposure controls are approved before the light is energised.
+**Heat and brightness are measured, never assumed.** One [DS18B20 probe](parts.md#temperature-sensor-price-read-2026-12-16)
+reads the LEDs' metal plate, and a second reads the air at the camera, whose
+[limit is 50 °C](https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf). Neither reads an LED
+itself. So the LED, driver, plate and camera temperatures are measured until they settle, in the closed housing, at the
+heaviest load and the hottest air, before the two stops are set. The light's exposure is assessed through the actual
+lenses and windows and during servicing, and shielding and exposure controls are approved before the light is energised.
 
-Power is checked at the Pi too. The
+**The Pi's power.** The
 [Pi Zero 2 W brief](https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008359-DS-1-raspberry-pi-zero-2-w-product-brief.pdf)
-recommends 5 V at 2.5 A. The illuminator's logic now draws from the Pi's 5 V as well, about 23 mA through its bleed
-resistor plus its three chips. So measure the rail's voltage and current at simultaneous camera, processor, sensor,
-audio and illuminator peaks, start-up included. Check the wiring, strain relief, supply isolation, backfeed,
-polarity and short-circuit protection. Leave the PIR and [radar](https://www.hlktech.net/index.php?id=65) outputs
-disconnected until their exact revisions, pinouts, supply voltages, output levels and GPIO compatibility are
-verified.
+recommends 5 V at 2.5 A, and the light's logic takes a little from the Pi's 5 V too. So measure the rail's voltage and
+current at simultaneous camera, processor, sensor, audio and light peaks, start-up included. Check the wiring, strain
+relief, supply isolation, backfeed, polarity and short-circuit protection.
+
+**The sensors.** Leave the PIR and [radar](https://www.hlktech.net/index.php?id=65) outputs disconnected until their exact
+revisions, pinouts, supply voltages, output levels and GPIO compatibility are verified.
+
+### The infrared illuminator
+
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
+
+[The infrared illuminator](ir-driver/README.md), revision B.2, is a drawing of forty 940 nm LEDs in four groups on LM317
+current sources, behind two switches in series that a watchdog, a latch and an inhibit line hold dark unless the safety
+loop keeps asking for light. It was never powered. Its page holds the circuit, its limits, what the software must do and
+[its bench checks](ir-driver/README.md#what-the-bench-must-check).
+
+It gives darkness in hardware, since software alone can't guarantee it. Its outputs are off by default. Its supply is
+switched by a normally-off pair of switches with an inhibit of their own. It reads its switches and its latch back as
+fault feedback, and its temperature probe and current sensor give the software what an overtemperature shutdown needs.
+Its harness takes physical pin 4 for its 5 V and pin 14 for ground, with signals on GPIO4, 6, 22, 25, 26 and 27 and the
+I2C pins 3 and 5. Its probe reads the air near the LED groups, and its logic draws about 23 mA from the Pi's 5 V through
+its bleed resistor, plus its three chips.
 
 ### The held 850 nm ring
 
-The earlier design, a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, is held, because its stars and driver
-were to come from RS, which [record 0001](../../../docs/adr/0001-three-standing-rules.md) no longer allows (see
-[the parts list](parts.md)). Keep its stars and any integrated assembly unpowered, and use the enclosure for dry
+> **Not used:** the Eye has no infrared light. Kept as a reference; buy and build nothing here.
+
+The earlier design, a ring of four 850 nm OSLON stars on a Mean Well LDD-300L, isn't used, because its stars and driver
+come from RS, which [record 0001](../../../docs/adr/0001-three-standing-rules.md) doesn't allow (see
+[the parts list](parts.md#the-held-850-nm-parts)). Keep its stars and any integrated assembly unpowered, and use the enclosure for dry
 fitting only. Leave the LDD's input, output and control pins disconnected and individually insulated, and don't
 hot-plug its LEDs.
 
-What its review had found stays true of it, if it ever comes back. [RS 149-581](https://za.rs-online.com/web/p/led-drivers/0149581)
+What its review found: [RS 149-581](https://za.rs-online.com/web/p/led-drivers/0149581)
 was the pinned LDD-300L, read against the
 [Mean Well pin drawing](https://www.meanwell.com.cn/upload/pdf/LDD-L/LDD-L-SPEC-CN.PDF) for the actual part; the lead
 colours of the wired W variant don't apply. Allowing the driver 3 V of headroom at 11.4 V left 8.4 V before cable
@@ -161,11 +222,11 @@ fit only, and free-air readings or a nearby air probe can't establish case tempe
   with the dummy out and the real disc in. What the casing does if it fails is in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md).
 - Whether speech reaches the mics well through the two 2.5 mm wall holes is a bench test.
 
-Delivery charges and the pack's polarity are in [the parts list](parts.md#not-priced-or-not-verified). Everything the
-illuminator still has to show is in [its bench checks](ir-driver/README.md#what-the-bench-must-check).
+Delivery charges and the pack's polarity are in [the parts list](parts.md#not-priced-or-not-verified). The pins and
+draws marked above as not found, and everything about the white light, are open until the bench has measured them.
 
 The hole patterns, the camera stack, the star pad extents, the acrylic's transmission and shop, the ReSpeaker's mounting holes and stack height, the speaker's size and the ASA nozzle are in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md#not-verified).
 
-Sources: [the infrared illuminator](ir-driver/README.md) and the data sheets it links; RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked above, for the held ring; the Mean Well LDD-L spec, the ReSpeaker wiki and schematic, the Raspberry Pi Zero 2 W brief and reduced schematics, and the HLK radar page, all linked above; PiShop product pages (the DS18B20 probe's included); Communica search feed.
+Sources for the one-page table: the shop and maker pages linked in [the parts list](parts.md); Waveshare's and Seeed's pages for their boards' pins; TI's sheets for the INA219 (SBOS448G) and the ADS1115 (SBAS444E). The temperature probes' draw is a usual figure, since its sheet couldn't be opened. For the rest: [the infrared illuminator](ir-driver/README.md) and the data sheets it links; RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked above, for the held ring; the Mean Well LDD-L spec, the ReSpeaker wiki and schematic, the Raspberry Pi Zero 2 W brief and reduced schematics, and the HLK radar page, all linked above; PiShop product pages (the DS18B20 probe's included); Communica search feed.
 
-[Docs index](../../../docs/README.md) · Related: [the infrared illuminator](ir-driver/README.md), [electrical parts](parts.md), [mechanical assembly](../ir-ring-kit-and-assembly.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [electrical parts](parts.md), [the unused infrared illuminator](ir-driver/README.md), [mechanical assembly](../ir-ring-kit-and-assembly.md), [the guides](../guides/README.md)

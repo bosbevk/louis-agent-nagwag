@@ -16,6 +16,18 @@ Review a circuit or a board revision. Record the result in the existing part wri
 2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units.
 3. Run the electrical rules check with `kicad-cli sch erc` when source files exist, its `--output` a file in the reviewer's own scratchpad folder, `<scratchpad>/agents/electronics-reviewer/`. `kicad-cli` writes beside its input, so first check that `git rev-parse HEAD` is the reviewed commit and `git status --porcelain -- <project folder>` is empty, copy each file of the project, from `git ls-files -- <project folder>`, with its own `cat <path> > <own folder>/<path>`, keeping the layout (the root and child sheets, the `.kicad_pro` with the same base name, any project `sym-lib-table` and `.kicad_sym`), run it on the copy, check the same again with `cmp` for each file after, and name that commit in the review. The guard refuses an input outside that folder. Explain each exception and name the physical measurement still needed.
 
+## A light source
+
+An LED or a lamp has four checks beyond the supply, and the review names each, read from the sheet's curves as
+pictures, never from extracted text.
+
+1. **Beam angle.** Is the viewing angle given as full or half? Text hides which, and a misread halves or doubles the beam.
+2. **Intensity tolerance.** The sheet's minimum and typical differ, sometimes by two or more. Size the light from the minimum, and say which figure a number is.
+3. **Intensity in the cold.** Read the curve of intensity against temperature at the coldest the device sits in, and say what the sheet gives there.
+4. **Eye exposure, as a worst case.** Work it out from the highest intensity the part can give, at the shortest distance a person can stand. Where the sheet gives no maximum, the exposure is unknown, never a margin. Say so.
+
+Then compare the data sheet the shop links with the maker's newest revision, and name each revision. A shop's link is often an older sheet whose figures differ.
+
 ## A draft that is not committed
 
 A draft that is not committed is reviewed by reading, and the review reports no ERC: the check needs a commit to name (step 3). The ERC runs on the commit that holds the draft, before anything is soldered, and its result goes to the builder as an addendum to the review.
