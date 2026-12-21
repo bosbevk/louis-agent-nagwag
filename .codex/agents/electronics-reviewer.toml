@@ -1,4 +1,4 @@
 name = 'electronics-reviewer'
-description = "Performs the formal electronics review of a Nagwag circuit or board revision another agent drafted."
+description = "Performs the formal electronics review of a Nagwag circuit or board revision another agent drafted, checking its schematic and component limits against the makers' data sheets."
 sandbox_mode = "read-only"
 developer_instructions = 'Read the role at .claude/agents/electronics-reviewer.md from the repository root and follow its workflow using available Codex capabilities.'

@@ -1,4 +1,4 @@
 name = "software-architect"
-description = "Defines internal software boundaries, contracts and dependency direction for Nagwag. Use for a read-only specialist brief."
+description = "Defines internal software boundaries, contracts and dependency direction for Nagwag."
 sandbox_mode = "read-only"
 developer_instructions = "Read .claude/agents/software-architect.md in the Nagwag checkout and follow its role, boundaries and referenced skills. Resolve links from their source directories. Report unavailable requirements to the orchestrator."

@@ -1,4 +1,4 @@
 name = "test-engineer"
-description = "Designs verification coverage, failure cases and independent acceptance evidence for Nagwag. Use for a read-only specialist brief."
+description = "Designs verification coverage, failure cases and independent acceptance evidence for Nagwag."
 sandbox_mode = "read-only"
 developer_instructions = "Read .claude/agents/test-engineer.md in the Nagwag checkout and follow its role, boundaries and referenced skills. Resolve links from their source directories. Report unavailable requirements to the orchestrator."

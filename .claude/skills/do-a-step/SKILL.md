@@ -69,7 +69,9 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    trace in the trx too, and say which assertion or throw failed it (N2.2.1.2.4's L1, 2026-12-13). A check that holds
    a guarantee that already holds (a cross-check, a contract, a pin) can't fail against today's code. Prove it on a
    changed copy of the code in your own scratchpad folder, made to fail, then remove the copy: a third way, beside a
-   stub and a reproduction.
+   stub and a reproduction. For a repository-rule test with no code to stub, the red run is the real repository
+   failing the rule, and each planted case is proved by an exact expected list that holds a passing case beside each
+   failing one (2026-12-21, `AgentPointerTests`).
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: a suite may count more than its cases. The git guard's suite counts each case, then one more

@@ -1,4 +1,4 @@
 name = 'mechanical-reviewer'
-description = "Performs the formal mechanical review of a Nagwag printed part or enclosure another agent designed."
+description = "Performs the formal mechanical review of a Nagwag printed part or enclosure another agent designed, checking its fit, service access and exposure evidence against its measurements."
 sandbox_mode = "read-only"
 developer_instructions = 'Read the role at .claude/agents/mechanical-reviewer.md from the repository root and follow its workflow using available Codex capabilities.'
