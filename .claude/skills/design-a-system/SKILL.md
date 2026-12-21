@@ -26,6 +26,7 @@ Map an agreed goal to the parts responsible for delivering it.
 6. For every state that is stored, say what happens at the first start, with a damaged file, when a save fails, after a
    power cut mid-save, on a machine that can't save safely, and with a file an older version wrote. Each answer says
    whether the state is kept, reset or refused, who sees it, and what test proves it.
+7. For every age or deadline, say which clock measures it, since the time of day can jump.
 
 ## Checks
 

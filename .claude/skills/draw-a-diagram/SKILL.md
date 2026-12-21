@@ -35,7 +35,8 @@ a kind you have not written in this session.
    picture under `docs/` whose SVG differs from its JSON, names each one it writes, and names a JSON it can't
    read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
-   which draws the folder it is given; `--check` works after it the same way. Windows' Smart App Control can block
+   which draws the folder it is given and finds only folders named `diagrams`; `--check` works after it the same way.
+   An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it. Windows' Smart App Control can block
    the tool in its own build folder (Code Integrity events 3033 and 3077). Run the copy built into
    `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
    arguments. If a rebuild is blocked there too, put it to Louis.

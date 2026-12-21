@@ -52,8 +52,8 @@ both plans say so: the earlier one names the work it takes, and each later one s
 
 A step that gives a caller a new power, such as a tool that changes a setting, never lands before the lock that
 guards it. Both are in the same step, and the plan lists every action that can reach the power and says what the lock
-does to each: a change, a read, a restart, and "back to defaults", which can move the very value the lock protects
-(N2.6's lock refuses it too while the lock is shut).
+does to each: a change, a read, a restart, and "back to defaults", which can move the very value the lock protects,
+so the plan must answer what the lock does to it.
 
 ## A step that waits on another part
 

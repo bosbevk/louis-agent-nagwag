@@ -31,6 +31,7 @@ in from the bench:
   can keep the house asleep, which the sensors may never do.
 - The longest the line can sit high and the longest it can sit low in normal use, and what the code does at each.
 - How it behaves at power-up, before the code has set the pin.
+- What the line reads when the part behind it is dead, and what notices.
 
 ## Bench and live-driver evidence is committed, one folder per run
 
