@@ -30,8 +30,11 @@ Map an agreed goal to the parts responsible for delivering it.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.
+   Ask too whether a sensor moves with the part it steers, what it reports while it moves, and how long until its
+   reading is right again.
 9. Never take a part's "nothing seen" as proof that nothing is there: it may be dead, blind or looking the wrong way.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
+   When a part stops to protect itself, say what goes on and which promise pages name it.
 
 ## Checks
 

@@ -56,6 +56,11 @@ The electronics engineer drafts a circuit proposal for the approved part.
    survive that and not only the voltage where the guard starts (a 27 V converter behind a 30 V guard fails).
    Say where the device hangs, its height and tilt, and how near each sensor's eyes sit to a light. Each sensor has
    its own mounting height, so give it one.
+8. For wires through a moving joint, count them, bundle them, give their length, and say what a broken one takes down.
+   Check that a stacked board leaves the pins under it reachable. Two equal plugs can be swapped by mistake, so key
+   them, or mark both ends where they can't be keyed. List the wires in a wire table: from, to, plug at each end,
+   length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
+   doldering also so crymping might be better").
 
 ## Taking over another session's draft
 

@@ -4,13 +4,13 @@
 
 | Kind | Done | Open |
 |---|---|---|
-| Parts (`N`) | 9 | 33 |
+| Parts (`N`) | 9 | 34 |
 | Fixes (`NFX`) | 1 | 0 |
 | Cleanups (`NCL`) | 0 | 3 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (36)
+## Open (37)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -41,6 +41,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
 | [N2.8](https://github.com/bosbevk/louis-planning/issues/257) | The Eye steers itself: the radar's direction turns the head to a person and keeps on them, and a quiet radar no longer ends a visit ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)); nine steps | After the bench demo of 28 February |
 | [N2.9](https://github.com/bosbevk/louis-planning/issues/258) | The brain follows: one look after another, "still there", "out of sight" or "can't see", and the end of a visit by a picture; seven steps | After N2.8 |
+| [N2.10](https://github.com/bosbevk/louis-planning/issues/261) | A camera that is too warm takes fewer pictures, keeps pointing where its radar last saw the person and tells Louis ([record 0006](adr/0006-what-nagwag-may-do-alone.md)); six steps | After N7.5.3, before the motors |
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
 | N5 | What Nagwag may do alone | After N4 |

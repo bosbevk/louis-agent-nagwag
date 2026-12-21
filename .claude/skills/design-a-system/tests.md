@@ -9,3 +9,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Just fix a spelling error | Refer the local edit to its owner | redesign the system |
 | A setting is saved to a file | Answer first start, damaged file, failed save, power cut, a machine that cannot save and an older file, each kept, reset or refused | cover only the happy save |
 | A stored state has a 10 second deadline | Say which clock measures it | measure it by the time of day |
+| A sensor is mounted on the part it steers | Ask what it reports while it moves and how long until its reading is right again | take its reading as true while the part turns |

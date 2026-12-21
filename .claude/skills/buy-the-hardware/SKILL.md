@@ -65,6 +65,9 @@ Louis, 2026-12-21: "look for all parts if they are also at takealot, or compatib
 the takealot link and another shop". Every part row carries a Takealot link and the link of one other shop, and says
 "none found" where there is none, in every list of parts. A compatible part in place of the exact one says what differs.
 
+A full order list names every cable, plug, pin and tool, each with both links or "none found", counted from the wire table that `/design-a-circuit` has the electronics engineer make (Louis,
+2026-12-21: "full part list every cable plug tool etc", "and where to buy it with links").
+
 ## Check the order quantity
 
 For each exact maker code subtract verified stock and bundled items from the build quantity. Round the remaining quantity up to whole supplier packs. Show unused spares separately and price the actual pack count.
