@@ -1,6 +1,6 @@
 # 0004. A device's limits live in the device, never in the model
 
-**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (From the device contract of Rev L, Louis's earlier design files. Accepted by Louis on 5 December 2026: "The model requests; the device enforces.") · **Amended:** 2026-12-07, every call to a device's driver is bounded, on the review of PR #33; 2026-12-08, a part that has lost its position refuses every move, on the boundary review of PR #38; 2026-12-09, the service enforces operational limits and a part's driver protects it from physical damage, in N2.2.1.2.3; 2026-12-20, two exceptions for the Pi bench; 2026-12-21, the lights' heartbeat edge comes only from a completed pass of the safety loop
+**Status:** Accepted · **Date:** 2026-12-05 · **Recorded:** 2026-12-05 (From the device contract of Rev L, Louis's earlier design files. Accepted by Louis on 5 December 2026: "The model requests; the device enforces.") · **Amended:** 2026-12-07, every call to a device's driver is bounded, on the review of PR #33; 2026-12-08, a part that has lost its position refuses every move, on the boundary review of PR #38; 2026-12-09, the service enforces operational limits and a part's driver protects it from physical damage, in N2.2.1.2.3; 2026-12-20, two exceptions for the Pi bench; 2026-12-21, the lights' heartbeat edge comes only from a completed pass of the safety loop; 2026-12-21, the radar's exception covers its serial port, and the bench exceptions hold for all of part 7 and may hold together
 
 ![0004 at a glance: A limit on what a device may do is checked by code in the device itself, a request past it is refused with its reason, a part's driver protects it from heat and current whoever asked and whatever the service is doing, every call to a device's driver is bounded, and a part that has lost its position refuses every move](diagrams/0004-a-devices-limits-live-in-the-device.svg)
 
@@ -26,16 +26,19 @@ Louis, 5 December 2026: "A device must enforce its own physical and operational 
 
 ## Exceptions
 
-Two exceptions to the line that no real driver is wired in before N2.2.1.8, each approved by Louis on 20 December 2026 and ending when N2.2.1.8 lands.
+Three exceptions to the line that no real driver is wired in before N2.2.1.8, the first two approved by Louis on 20 December 2026 (the radar's amended on 21 December) and the third on 21 December 2026, all ending when N2.2.1.8 lands.
 
 - (approved 20 December 2026, "yes to both") "Until N2.2.1.8 is built, the real camera may be wired into the device service on the Pi bench alone, for N7.1, N7.2 and N7.3: each still (`rpicam-still`) and each live view (`rpicam-vid`) runs as a child process whose call the service bounds by its own deadline, ends on cancellation, and is reaped before the camera is freed; a process that can't be reaped is a camera module fault; and the camera's alarm relies on no reader. The exception ends when N2.2.1.8 lands, and covers no other part."
-- (approved 20 December 2026, "yes to the 0004 exception") "Until N2.2.1.8 is built, the PIR's and the radar's drivers may be wired into the device service on the Pi bench alone, for N7.5: each reads its sensor's output line through a call the service bounds by its own deadline and ends on cancellation; a read that can't complete is a fault of that sensor; and the camera's alarm relies on no reader. The exception ends when N2.2.1.8 lands, and covers no other part."
+- (approved 20 December 2026, "yes to the 0004 exception"; amended 21 December 2026, "yes to all three") "Until N2.2.1.8 is built, the PIR's and the radar's drivers may be wired into the device service on the Pi bench alone, for N7.5. The PIR's driver reads its output line. The radar's driver reads its output line and its serial port: one reader the driver owns takes the radar's reports, stops when the service stops it, and closes the port within a deadline the service sets; each command to the radar, reading or setting its own settings, is a call the service bounds by its own deadline and ends on cancellation. Each reading the service asks for is a call it bounds by its own deadline and ends on cancellation. A read that can't complete, reports that stop or fail their check, and a radar whose settings don't match the ones its driver expects are each a fault of that sensor, never a reading of nobody. The camera's alarm relies on no reader. The exception ends when N2.2.1.8 lands, and covers no other part."
+- (approved 21 December 2026, "yes to all three") "Until N2.2.1.8 is built, the two bench exceptions above hold for part 7 (N7) and every child of it, not only the children they name, and may hold together in one device service on the Pi bench: the real camera and the real PIR and radar served side by side, every other part's hardware pretend. Each call to a real driver keeps its own exception's conditions whoever makes it, a tool call or the camera's own controller, and a call to one part that is stuck or fails is that part's fault alone and holds up no call to another part. Neither exception covers any other device part, and both end when N2.2.1.8 lands."
 
 ## What it costs
 
 A limit that should change needs a new build of the program that drives that hardware, the device service for a camera or a light and the siren's board's program for the house siren, and not a new sentence in a prompt. That is the point: nobody changes it by accident, and no picture of a sign can.
 
 The bench exceptions cost a Pi bench that runs real hardware before N2.2.1.8's supervision is built, so until it lands only the call's own deadline and its reaping stand between a stuck process or read and the device service.
+
+Two real parts in one process share its memory and the camera's controller, so the bench shows that one part's stuck call holds up no other's.
 
 Every limit is written twice, once for the real device and once for its pretend twin, and the two have to be kept the same.
 
