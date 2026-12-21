@@ -4,11 +4,11 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
-It takes one package, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and it is the only project that
-does.
+It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and `System.IO.Ports`, .NET's
+library for serial ports, and it is the only project that takes either.
 
 ## Purpose
 
@@ -30,13 +30,14 @@ Today the library holds the lights' hardware port, its limits and its readings, 
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
 limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
 serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
-`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; and the board's
-real lines on its GPIO pins, `GpioLines`, which fill that port. The story below walks through the port, then the
-pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its history on the
-disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and
-watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader,
-the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, and
-the real lines on the board's pins. The table after them is the place to look things up.
+`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
+real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
+`SerialRadarPort`, which fills the radar's. The story below walks through the port, then the pretend hardware that
+fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it qualifies
+at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the trips for
+over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat sensor's
+watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real lines on
+the board's pins and the real serial port to the radar. The table after them is the place to look things up.
 
 ## How it works
 
@@ -582,7 +583,8 @@ it needs, `IRadarSerialPort`, in `Presence/Hardware/`, whose one call, `OpenAsyn
 `IRadarConnection`. A link has one call too, `ReadAsync`, which fills a buffer with the bytes that have come and says
 how many, none meaning the far end closed it. The loop owns each link it opens: it closes it, by disposing it, and
 never reads a link again once it has failed. The pretend radar port in
-[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fills the port today.
+[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fills the port in the tests, and the board's real serial port
+fills it through `SerialRadarPort`, as section 23 tells.
 
 The loop is given one stop token and reads until it is cancelled; no other token reaches it, so nothing but that stop
 ends the reading. It opens a link and reads it into a buffer of 256 bytes, room for several 23-byte frames however
@@ -683,6 +685,33 @@ pins. The presence sensor's driver never disposes a line it was given, since a l
 lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
 only this project takes the package; `HardwareLibrariesTests`, in `Nagwag.Rules.Tests`, holds both.
 
+### 23. The real serial port, to the radar
+
+On the board, the radar's report frames come in on one of the Pi's serial ports, and `SerialRadarPort`, in
+`Presence/Hardware/Serial/`, is what opens it. It reaches the port through `System.IO.Ports`, .NET's own library for
+serial ports, and its `SerialPort`. It is made from the port's name, the board's UART device, and refuses a blank one
+when it is made rather than at its first open. It holds nothing between opens: each `OpenAsync` makes a new
+`SerialPort` at the radar's own wire, which the maker's serial protocol (LD2410C, V1.07) fixes at 256000 baud, eight
+data bits, no parity, one stop bit and no flow control, opens it, and hands back a `SerialRadarConnection`, the link
+that owns that port. So a port a failure left half-closed is never used again, as the reader loop of section 20
+wants.
+
+An open whose caller has already given up opens nothing and ends as a cancellation. An open that fails lets its port
+go and hands the library's own exception on as it is, which the reader loop notes as a lost link before it tries
+again. The library documents an open refused because access is denied or the port is already open, a setting it
+can't take and a port in a bad state; on Linux the runtime turns any failure to open the device into an
+`UnauthorizedAccessException`, with the system's own error inside it. Linux's runtime also opens the device for this
+process alone, so a second open of the same port fails rather than sharing it. An open can't be stopped once it has
+begun, so a stop that came during it closes the port it gave and ends as a cancellation too.
+
+The link reads through the port's own stream, with the read's own token, and closing it disposes the port, once,
+however often it is asked, since the reader's stop and its own close after a loss may both ask, on two threads. The
+port's dispose flushes and closes its stream, and on Linux that ends the stream's own loop and fails a read still
+waiting, which is how the stop of section 20 ends a read that hangs. On Linux the stream never gives a read of none
+while its buffer has room: a read waits for bytes instead, so on the board a link is lost by a read that fails, never
+by a far end that closed. Only this folder, and its mirror in the tests, names the library in code, and only this
+project takes the package, which `HardwareLibrariesTests` holds as it does for the GPIO library.
+
 ## Structure
 
 | File | What it holds |
@@ -732,6 +761,8 @@ only this project takes the package; `HardwareLibrariesTests`, in `Nagwag.Rules.
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
 | `Presence/Hardware/Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
+| `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
+| `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report()`, `Health`, the same health without it counting as shown, and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
@@ -959,6 +990,16 @@ a pin already given is refused as an argument and a negative one as out of range
 given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
 a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
 
+The real serial port has its tests in `Presence/Hardware/Serial/`. `SerialRadarConnectionTests` reads the link over a
+`MemoryStream` and over `HeldStream`, a stream with nothing coming in whose read waits until a test fails it, its
+token is cancelled or the stream is disposed, and which counts its disposals. It holds that the bytes come in the
+order the stream gives them, however small the buffer; that a stream at its end gives none; that a read the stream
+fails throws that same failure; that a waiting read ends when its token is cancelled; that closing disposes the port
+once, asked twice; and that closing fails a read still waiting. `SerialRadarPortTests` holds that a blank name is
+refused; that an open already given up ends as a cancellation for a port that isn't there, so nothing was opened; and
+that a port that isn't there fails to open with one of the failures the library's open documents. No test opens a
+real port, so the radar's speed on the board's kernel and the UART's name are proved only on the bench.
+
 The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
 in the pretend devices' tests, runs every one of its cases on this driver, through `PresenceSensorDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
@@ -972,8 +1013,8 @@ checks they are dark while they should be, trips or holds them on over-current a
 is recommissioned with a durable commit and stops in order. Every limit the pretend lights state is provisional until
 part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
 both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The real
-lines, `GpioLines`, are here, but no test has read them on the board, and nothing makes them yet; the radar's port is
-filled only by the pretend port, so no real serial port is read; and the device service doesn't make the driver yet,
+lines, `GpioLines`, and the real serial port, `SerialRadarPort`, are here, but no test has read either on the board,
+and nothing makes them yet; and the device service doesn't make the driver yet,
 so nothing in the device starts it. Their numbers are provisional until the
 bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
 read back from the radar. What comes next is in [the work log](../work-log.md).

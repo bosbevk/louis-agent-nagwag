@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real GPIO pins fill through GpioLines.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "folder",
             "title": "Nagwag.Devices.Drivers",
             "look": "highlight",
-            "text": "A library. It references the contract and Nagwag.Storage, and nothing else of Nagwag's, and alone takes System.Device.Gpio."
+            "text": "A library. It references the contract and Nagwag.Storage, and nothing else of Nagwag's, and alone takes System.Device.Gpio and System.IO.Ports."
           }
         ]
       },
@@ -92,6 +92,12 @@
             "text": "The radar's serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
           },
           {
+            "id": "serial",
+            "icon": "exchange",
+            "title": "SerialRadarPort",
+            "text": "The board's real serial port to the radar: each open a fresh port at the radar's 256000 baud, its link closing the port once, and every failure passed on as it is."
+          },
+          {
             "id": "gpio",
             "icon": "exchange",
             "title": "GpioLines",
@@ -119,6 +125,7 @@
       { "from": "presence", "to": "lines" },
       { "from": "presence", "to": "heat" },
       { "from": "radarloop", "to": "radar" },
+      { "from": "radarloop", "to": "serial" },
       { "from": "lines", "to": "gpio" },
       { "from": "port", "to": "limits" },
       { "from": "port", "to": "reading" },
