@@ -25,15 +25,25 @@ Check South African parts, availability and delivered cost. Record the result in
 
 ## The shops, and how each can be read
 
-What the electronics engineer found on 2026-12-20. A shop's site changes, so try it again and write down what you
-saw today.
+What the electronics engineer found on 2026-12-20 and 2026-12-21. A shop's site changes, so try it again and write
+down what you saw today. Check a shop's domain against the rule above before its stock counts: the domain is `.co.za`
+or the shop is out.
 
 | Shop | How it can be read |
 |---|---|
-| Communica (communica.co.za) | Its search endpoint works. Its product pages rate-limit, so read stock and price from search results and open a product page only for one part |
-| PiShop (pishop.co.za) | Its product pages work. Its search URL gave a 404 |
-| Mantech (domain not confirmed) | Its search gives an error page |
-| DIYElectronics (domain not confirmed) | Returns a 403 |
+| Communica (communica.co.za) | Its search endpoint works. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't |
+| PiShop (pishop.co.za) | Its product pages work. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL) |
+| Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
+| DIYElectronics (diyelectronics.co.za) | Answered 403 |
+| Rabtron (www.rabtron.co.za) | Search answered 403, but a product page opened and showed price ("Tax included") and stock wording. It said it was shut until 4 January |
+| Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages opened. Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
+| ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
+| MiRO (www.miro.co.za) | Search opened, but price and stock are hidden from guests |
+| Micro Robotics (robotics.org.za) | Not a `.co.za` domain, so out under [decision record 0001][n0001]. It also answered 403 |
+| Leobot (leobot.net), Takealot (a `.com`) | Not `.co.za` domains, so out, however good the stock |
+
+A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker missing from a listing is "not stated", and the part is not counted
+as the one wanted.
 
 A shop that can't be read is said so in the write-up, never priced from memory.
 

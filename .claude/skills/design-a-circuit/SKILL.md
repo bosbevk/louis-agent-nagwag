@@ -15,12 +15,21 @@ The electronics engineer drafts a circuit proposal for the approved part.
 
 1. Read the exact maker drawings, errata and application notes online. Record revision, source and date for
    each part. Ask the orchestrator for missing measurements and continue the unaffected work.
+   A data sheet's curves (intensity against current, angle or temperature) are read as pictures: open the page as an
+   image, never from extracted text, which drops the plot and its axes. Check whether a viewing angle is given as
+   full or half (2θ½ or θ½): extracted text shows a bare number and hides which, and a half angle read as a full one
+   gives a beam twice as wide or half as wide. Say which the sheet gives, and read values off the plot, since two
+   revisions of one part's sheet can differ. Read the sheet version the shop links as well as the maker's newest,
+   and name both.
 2. List interfaces by endpoint, connector, pin name, voltage domain, direction and permitted operating range.
    Show startup and disconnected states. Flag any unsupported pairing before selecting it.
 3. Draw the proposed connections in the handover. Label supply, reference, connector orientation and test
    points. Give each component a reference, value, tolerance, source and purpose.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
+   Count every series drop from the supply to the load (a diode, a switch, a shunt), not only the load's own.
+   An optical sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
+   typical figure set against a limit.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.
    For a hardware watchdog or interlock, name the exact code point that feeds it, read in the driver's code, such as
@@ -52,7 +61,7 @@ as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so
 A net may say relay where the board's own part is a relay. Grep the schematic for armed, siren, relay and disarm
 before the handover, and read each hit.
 
-KiCad leaves `.kicad_prl` files in the project folder. Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to
+KiCad leaves `.kicad_prl` files in the project folder, and `kicad-cli` can leave one after an export too. Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to
 the project folder, so an unset `C` stops the command instead of widening it.
 
 ## Handing it over
