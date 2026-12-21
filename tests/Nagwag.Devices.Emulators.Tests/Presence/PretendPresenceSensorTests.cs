@@ -5,7 +5,8 @@ using Nagwag.Devices.Emulators.Presence;
 namespace Nagwag.Devices.Emulators.Tests.Presence;
 
 /// <summary>
-/// The pretend presence sensor senses nothing until a test says what it senses, then answers just that.
+/// The pretend presence sensor senses nothing until a test says what it senses, then answers just that, and answers
+/// each part's health as a test set it. What every presence sensor keeps is in the shared contract's tests.
 /// </summary>
 public class PretendPresenceSensorTests
 {
@@ -31,11 +32,6 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(someone));
     }
 
-    /// <summary>Its radar reaches 5 metres, the LD2410C manual's maximum.</summary>
-    [Test]
-    public void ItsRadar_ReachesFiveMetres() =>
-        Assert.That(new PretendPresenceSensor().RadarReachMetres, Is.EqualTo(5.0));
-
     /// <summary>A reading further than the radar's reach is still kept as data, never refused.</summary>
     [Test]
     public async Task AReadingPastTheReach_IsStillRead()
@@ -48,12 +44,6 @@ public class PretendPresenceSensorTests
 
         Assert.That(reading, Is.EqualTo(far));
     }
-
-    /// <summary>A read whose caller has already given up answers nothing.</summary>
-    [Test]
-    public void AReadAlreadyCancelled_Throws() =>
-        Assert.That(async () => await new PretendPresenceSensor().ReadAsync(new CancellationToken(canceled: true)),
-            Throws.InstanceOf<OperationCanceledException>());
 
     /// <summary>A new sensor answers for the radar and the heat sensor apart, both ok.</summary>
     [Test]

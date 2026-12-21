@@ -23,8 +23,8 @@ public sealed class PretendPresenceSensor : IPresenceSensor
     private readonly PretendHealth _health = new([.. IPresenceSensor.Parts]);
     private PresenceReading _reading = Nothing;
 
-    /// <summary>Its radar reaches 5 metres, the most the LD2410C's manual declares for the real one.</summary>
-    /// <seealso href="https://www.sudo.is/docs/esphome/components/ld2410/HLK-LD2410C_manual_v1.00.pdf">Hi-Link, the LD2410C manual, sections 1 and 5.2</seealso>
+    /// <summary>Its radar reaches 5 metres, the farthest Hi-Link declares the real LD2410C senses.</summary>
+    /// <seealso href="https://www.hlktech.net/index.php?id=1095">Hi-Link, the HLK-LD2410C's page: the farthest sensing distance can reach 5 meters</seealso>
     public double RadarReachMetres => 5.0;
 
     /// <summary>Makes the sensors read this from now on.</summary>

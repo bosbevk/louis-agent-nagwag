@@ -89,8 +89,9 @@ device service included, so a camera given no folder finds its own wherever it r
 
 `PretendPresenceSensor` keeps the contract's `IPresenceSensor`. At first it senses nothing: the radar sees nothing, at
 0 metres, and nothing is warm. A test calls `Sense` with a `PresenceReading`, and from then on `ReadAsync` answers
-just that reading. Its radar reaches 5 metres, the most the LD2410C's manual declares for the real one, and a reading
-a test sets further off is still answered as it was set.
+just that reading. Its radar reaches 5 metres, the farthest Hi-Link's own page for the
+[HLK-LD2410C](https://www.hlktech.net/index.php?id=1095) says the real one senses, and a reading a test sets further
+off is still answered as it was set.
 
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
@@ -219,7 +220,8 @@ terms. Beside the allowed ones, it refuses a non-commercial, a no-derivatives an
 name with another licence's link. It holds that each expected observation has a type
 and a count inside its range, that the empty garden expects nothing, and that every picture starts FF D8.
 `PretendPresenceSensorTests`, `PretendThermalSensorTests` and `PretendSpeakerTests` hold that each starts with
-nothing, answers what a test set, in order, and throws for a caller that has already given up. The thermal sensor's
+nothing and answers what a test set, in order. The thermal sensor's and the speaker's also hold that each throws for a
+caller that has already given up, the presence sensor's being held by its contract's tests below. The thermal sensor's
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
 
@@ -231,11 +233,22 @@ failed a picture fails naming the module and the reason, while a camera with onl
 `PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is what a read answers and
 changes the next answer when set again, each read is counted, with its module failed a read fails naming the module
 while a failed head alone does not, and a read already cancelled throws and isn't counted. `PretendPresenceSensorTests`
-holds that the radar and the heat sensor answer apart, that the radar failed leaves the heat sensor ok, and that the
-speaker's health is refused. It also holds that the radar reaches 5 metres, and that a reading past the reach is still
-read as it was set. The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
+holds that a new sensor answers the radar and the heat sensor ok, that the radar failed leaves the heat sensor ok, and
+that the speaker's health is refused. It also holds that a reading past the radar's reach is still read as it was set.
+The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
 and that once failed each fails its call naming itself and the reason: the thermal sensor though a test had it sense
 someone and set it only degraded, and the speaker keeping nothing as said.
+
+`PresenceSensorContract`, in `Presence/`, is what every presence sensor keeps, written against the contract's
+`IPresenceSensor` alone, so the same tests can run on the real driver. It is one generic fixture over a rig that gives
+it the sensor, and it runs today on two rigs of the pretend sensor: `PretendEmptyRoomRig`, the sensor as it is made,
+and `PretendSomeoneThereRig`, which senses someone three and a half metres off and warm. Whatever is in front of the
+sensor, it holds that a read answers within a second, the device service's presence read deadline by default, with
+both the radar's and the heat sensor's reading, and that a radar that sees nothing reads 0 metres. A read whose caller
+has already given up reads nothing and ends as a cancellation, and the next read still answers in time. A health
+check answers within five seconds, the service's check deadline by default, for the radar and then the heat sensor,
+each once, whatever each one's condition. And the radar's reach is 5 metres, the farthest Hi-Link declares the
+LD2410C senses, which the pretend radar and the real one both are.
 
 `PretendEventFlowTests`, in `Events/`, holds that an outcome and a control sent one after the other are read in that
 order, each as it was sent, that a reader waits for an input not yet sent and gets it once it is, and that a reader
