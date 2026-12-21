@@ -29,12 +29,12 @@ public sealed class PretendPresenceSensor : IPresenceSensor
 
     /// <summary>
     /// Makes the sensors read this from now on. A radar that sees no one can't give a distance, so that reading is
-    /// refused.
+    /// refused; someone at no distance it measured is taken.
     /// </summary>
     public void Sense(PresenceReading reading)
     {
         if (reading.Radar is { Detected: false, Metres: > 0 })
-            throw new ArgumentException("A radar that sees no one gives no distance.", nameof(reading));
+            throw new ArgumentException(null, nameof(reading));
 
         lock (_gate)
             _reading = reading;

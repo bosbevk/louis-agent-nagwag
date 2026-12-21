@@ -45,7 +45,10 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(far));
     }
 
-    /// <summary>A radar that sees no one can't give a distance, so a reading that says both is refused.</summary>
+    /// <summary>
+    /// A radar that sees no one can't give a distance, so a reading that says both is refused, naming the reading as
+    /// what's wrong.
+    /// </summary>
     [Test]
     public void ARadarThatSeesNoOneButGivesADistance_IsRefused()
     {
@@ -53,14 +56,18 @@ public class PretendPresenceSensorTests
 
         var refusal = Assert.Throws<ArgumentException>(() => new PretendPresenceSensor().Sense(impossible));
 
-        Assert.That(refusal.Message, Does.Contain("no distance").IgnoreCase);
+        Assert.That(refusal.ParamName, Is.EqualTo("reading"));
     }
 
-    /// <summary>The readings a radar can give are all taken: someone with or without a distance, no one at 0.</summary>
+    /// <summary>
+    /// The readings a radar can give are all taken: someone at a distance, at 0 or at no distance measured, and no
+    /// one at 0.
+    /// </summary>
     [TestCase(true, 3.0)]
     [TestCase(true, 0.0)]
+    [TestCase(true, null)]
     [TestCase(false, 0.0)]
-    public async Task AReadingTheRadarCanGive_IsTaken(bool detected, double metres)
+    public async Task AReadingTheRadarCanGive_IsTaken(bool detected, double? metres)
     {
         var sensor = new PretendPresenceSensor();
         var possible = new PresenceReading(new RadarReading(detected, metres), new HeatReading(false));

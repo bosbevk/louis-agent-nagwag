@@ -60,10 +60,12 @@ public sealed class PresenceEdges(ControllerOptions options)
     };
 
     /// <summary>
-    /// The zone by the radar, which alone knows how far someone is; with the radar left out, nothing is said of it.
+    /// The zone by the radar, which alone knows how far someone is; with the radar left out, or sensing someone at no
+    /// distance it measured, nothing is said of it.
     /// </summary>
     private Evidence InZone(PresenceReply reading) => reading.Radar switch
     {
+        { Detected: true, Metres: null } => Evidence.Unknown,
         { Detected: true } radar when radar.Metres <= options.InteractionDistanceMetres => Evidence.Seen,
         not null => Evidence.NotSeen,
         null => Evidence.Unknown

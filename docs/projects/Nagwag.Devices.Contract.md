@@ -119,6 +119,12 @@ refuses one that isn't a number or is endless, then a negative one, naming `Metr
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
 
+A radar can also sense someone without knowing how far off they are. The real radar has an output line that goes
+high when it senses someone, beside the frames that carry the distance, and when only the line says so, nothing
+measured a distance. That reading has `Detected` true and `Metres` empty, written as `null` in the JSON. It is never
+written as 0, since 0 is a distance: right at the sensor. Only someone sensed may lack a distance, so the
+constructor refuses nobody with no distance, naming `Metres`; nobody there is always at 0 metres.
+
 A caller over MCP gets a `PresenceReply` instead. It holds the same two readings, but each is empty when its sensor
 isn't working, and `LeftOut` holds each sensor left out as a `PartHealth`: which part, how it is and why. A failed
 sensor's "nobody there" looks just like a working one's, so the reply never carries it. A sensor whose health check
@@ -327,7 +333,7 @@ This is the place to look things up.
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
-| `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative |
+| `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative, or empty when someone is sensed at no distance measured |
 | `Presence/HeatReading.cs` | `Detected` |
 | `Thermal/IThermalSensor.cs` | The thermal sensor: `FindHotspotsAsync(cancellationToken)`, and its health through `IReportsHealth` |
 | `Thermal/Hotspot.cs` | A warm region: `Column`, `Row`, `Width` and `Height`, wholly on the grid, and `PeakCelsius`, finite |
@@ -408,8 +414,10 @@ holds that a hotspot on the grid is kept, the whole grid and each far corner inc
 a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
 holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
-are refused, naming `Metres`. `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the
-heat sensor, in that order, and that no reader can change them.
+are refused, naming `Metres`. It holds that someone sensed with no distance is kept, that nobody with no distance is
+refused, naming `Metres`, and that no distance is written in the JSON as `null`, never 0, and reads back as it was.
+`PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the heat sensor, in that order, and
+that no reader can change them.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the twelve codes, each by its wire name, in order. It

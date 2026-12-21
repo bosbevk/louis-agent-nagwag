@@ -485,7 +485,9 @@ answers anyway, after the state or the call ended, is never answered: its readin
 left, so the call ends cancelled instead. The answer is the
 contract's `PresenceReply`, a typed record, sent as MCP's structured content: a JSON object with five parts,
 `radar`, `heat`, `leftOut`, `unseen` and `changedDuringRead`. The radar says whether it saw something move and how
-far away, in metres, and the heat sensor whether it felt a body's warmth. They stay two parts, never folded into one
+far away, in metres, and the heat sensor whether it felt a body's warmth. A radar that senses something with its
+`metres` null can't say how far, and the tool's own words tell the model that distance is unknown, neither near nor
+far, and never 0. They stay two parts, never folded into one
 verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying no,
 and never an error.
 
@@ -1060,7 +1062,10 @@ counts detects them. Nobody is there only when the radar counts and says so, wit
 it counts too. The heat sensor is a PIR, which feels a change as warmth moves across it, so someone standing still
 feels like nobody: on its own, its movement still says someone is there, but its quiet is unknown. Someone is in the
 zone when the radar sees them within `InteractionDistanceMetres`, 3 metres by default, since the radar alone knows
-how far someone is, and with the radar left out nothing is said of the zone at all. With no half that counts, or
+how far someone is, and with the radar left out nothing is said of the zone at all. A radar that senses someone with
+no distance, because only its output line says so and no frame measured how far, is someone sensed, but it says
+nothing of the zone either: never in it, since nobody measured, and never out of it, since a zone nobody can measure
+is not an empty one. With no half that counts, or
 only the heat sensor feeling nobody, nothing is said, neither someone nor nobody: unknown is not absence.
 
 So with the radar out, a visit the camera is in can't end by presence. Detection still moves on through the board's
@@ -1410,7 +1415,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
@@ -1912,7 +1917,8 @@ thirty days. `WaitLimitsTests`, in `Settings/`, holds both ends allowed and ever
 held to the platform: .NET's delay takes the longest wait on the device's clock and refuses a millisecond more, and its
 timer takes both ends and refuses a tick shorter or a millisecond longer. `PresenceEdgesTests`, in `Control/Presence/`,
 holds the edges on their own: someone sensed said once in a state and again in a new one, the radar within three metres
-in the zone and at 3.5 not, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
+in the zone and at 3.5 not, the radar at no distance sensed but saying nothing of the zone, so someone in it is never
+said to have left, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
 a window counted from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who
 steps back left only after the window. With no half that counts, nothing is said however long it lasts, and such a
 stretch starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the

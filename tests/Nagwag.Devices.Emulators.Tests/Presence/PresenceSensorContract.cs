@@ -33,7 +33,10 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
         });
     }
 
-    /// <summary>A radar that sees nothing gives no distance: its reading is 0 metres.</summary>
+    /// <summary>
+    /// A radar that sees nothing gives no distance: its reading is exactly 0 metres, never a distance it didn't
+    /// measure.
+    /// </summary>
     [Test]
     public async Task ARadarThatSeesNothing_GivesNoDistance()
     {
@@ -42,7 +45,7 @@ public sealed class PresenceSensorContract<TRig> where TRig : IPresenceRig, new(
         var reading = await sensor.ReadAsync(CancellationToken.None).WaitAsync(ReadDeadline);
 
         Assert.That(reading.Radar,
-            Has.Property(nameof(RadarReading.Detected)).True.Or.Property(nameof(RadarReading.Metres)).Zero);
+            Has.Property(nameof(RadarReading.Detected)).True.Or.Property(nameof(RadarReading.Metres)).EqualTo(0.0));
     }
 
     /// <summary>A read whose caller has already given up reads nothing, and says so as a cancellation.</summary>

@@ -59,12 +59,13 @@ public sealed class SensorTools
     /// </summary>
     [Description("""
         Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and
-        how far away in metres, and the heat sensor, with whether it feels a body's warmth. Nothing detected is a
-        reading, not an error. A sensor that isn't working gives no reading at all: its half is empty, and leftOut
-        names it, with its condition and why. A sensor whose health check can't see it now gives no reading either,
-        even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen say how each sensor
-        stands after the read. A sensor whose trust changed between the checks taken just before and just after the
-        read gives no reading this time, even if it is ok and seen now: its half is empty, and
+        how far away in metres, and the heat sensor, with whether it feels a body's warmth. A radar that sees
+        something with its metres null can't say how far: the distance is unknown, neither near nor far, never 0.
+        Nothing detected is a reading, not an error. A sensor that isn't working gives no reading at all: its half is
+        empty, and leftOut names it, with its condition and why. A sensor whose health check can't see it now gives
+        no reading either, even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen
+        say how each sensor stands after the read. A sensor whose trust changed between the checks taken just before
+        and just after the read gives no reading this time, even if it is ok and seen now: its half is empty, and
         changedDuringRead names it. That is no hardware failure, and asking again gives a fresh reading. A sensor
         can be named in more than one of these. An empty half is never evidence that nobody is there, nor that
         someone is: read leftOut, unseen and changedDuringRead to know why it is empty.
