@@ -7,6 +7,11 @@
 > [the mechanical parts list](../parts.md); the wiring and the electrical review are in
 > [the wiring doc](../electronics/wiring-and-electrical-review.md).
 
+> **Note, 2026-12-21.** The Eye's infrared light is dropped, and so is the separate spotlight. White LEDs built into
+> the Eye take their place, and they aren't designed yet. Don't buy or fit any infrared part, and don't expect an
+> infrared light in this casing. The camera is now the standard Camera Module 3, 76 degree. The rest of this guide
+> stays as it was until the new housing is approved.
+
 ![Assemble the Eye at a glance: the face and its optics, the light's carriers, camera and sensors, the harness, the lid and the body](diagrams/assemble-the-eye-overview.svg)
 
 ![The face's back: the two clamp bars over the four star pockets, the camera between them, the PIR upright below, the radar at the right and the bay above](../pictures/face-back.png)
@@ -27,11 +32,9 @@ eighth review caught the old order, which glued after the boards were in).
    clear neutral-cure silicone at the outer edge of its rebate. Keep the central 18 mm clear.
    Let the silicone cure before refitting the loose acrylic disc or electronics. See the joint
    table in [the mechanical parts list](../parts.md).
-2. For the 940 nm desk demo, described in [the casing doc](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo), fit the four wired carriers here and
-   skip the bars. The Eye's night light is now [the infrared illuminator](../electronics/ir-driver/README.md), and it
-   isn't built yet. Its bench checks come first, and its page gives no fitting steps for this casing, so nothing of it
-   goes in at this step. The pockets and clamp bars below belong to the held 850 nm ring, and you use them only for an
-   unpowered fit check of its stars. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar
+2. Don't fit the four wired carriers of the 940 nm desk demo, described in [the casing doc](../ir-ring-kit-and-assembly.md#the-940-nm-desk-demo): the infrared light is dropped. Nothing of
+   [the infrared illuminator](../electronics/ir-driver/README.md) goes in at this step either. The pockets and clamp
+   bars below belong to the held 850 nm ring, and you use them only for an unpowered fit check of its stars. The four **LED stars** drop into their pockets from behind, lens first. Hold the bar
    over its two pockets and turn each star so its two 2 mm holes sit under the bar's two feet: the feet sit on short
    diagonal arms, so the bare strip through the holes runs at 45 degrees ACROSS the bar, never along
    it (the strip is tangential, perpendicular to the line from the face's centre; the first write-up
@@ -49,16 +52,14 @@ eighth review caught the old order, which glued after the boards were in).
    the joint and cuts free cleanly with a blade when the thermal module takes this spot next month.
    Friction alone is not its retention: the bay is cut 0.45 loose a side on purpose, so the plug goes
    in and out without a fight.
-5. Dry-route the desk demo's carrier harness (or the held stars’ 200 mm leads) and the 200 mm camera ribbon
+5. Dry-route the held stars’ 200 mm leads and the 200 mm camera ribbon
    through the drum. Reserve space for the PIR and radar jumpers and the speaker lead.
    Leave those three accessories disconnected; the reason is in [the electrical review](../electronics/wiring-and-electrical-review.md#electrical-review-before-integration).
-   The illuminator's eleven-wire harness to the Pi isn't routed here. Its page says it runs to the Pi in its own
-   sleeve, never bundled or tied with the 24 V or LED wires ([what protects the Pi](../electronics/ir-driver/README.md#what-protects-the-pi)).
+   The infrared illuminator's harness to the Pi isn't routed: that light is dropped.
 6. Dry-fit only. Omit the LDD, which belongs to the held ring. Keep all power wiring disconnected, as [the electrical review](../electronics/wiring-and-electrical-review.md#electrical-review-before-integration) explains.
    The **Pi with the ReSpeaker pHAT on its header** mounts on the **lid**: Pi on its standoffs (M2.5 x 8). For the held
    star build, the buck and the LDD driver went there too, under zip ties through the lid's slots, with the two
-   terminal blocks stuck beside the cable entry. The illuminator's page doesn't say where its protoboard sits, so nothing
-   here places it. The **speaker** rests over the bottom vent slots; its
+   terminal blocks stuck beside the cable entry. No infrared protoboard is placed. The **speaker** rests over the bottom vent slots; its
    printed cradle comes once it is measured.
 7. The **face screws to the body** with four M3 x 16 through the disc's loose holes into the front of
    four bosses, so the same four screws hold the disc down; the **lid closes the back** with four
