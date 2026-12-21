@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it, and beside the driver the radar's frame reader, which turns the radar's serial bytes into checked reports, the radar's watch, which judges its health from its frames and its line, the radar's reader loop, which reads its serial port and opens a fresh link after a loss, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 
@@ -21,17 +21,19 @@ The heat sensor, the PIR beside the radar, can fail by its line sticking high, w
 for ever, so the library holds a watch over that line too. And a radar that falls quiet, sends garbage or contradicts
 its own output line can't be trusted to say the room is empty, so a second watch judges the radar's health from its
 frames and its line. A serial link can drop, too, so a reader loop reads the radar's port, feeds the frame reader and
-the watch, and opens a fresh link after a loss.
+the watch, and opens a fresh link after a loss. The presence sensor's driver joins them: its own loops read both
+lines and the radar's frames all the time, so whoever asks gets an answer from memory at once.
 
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
-limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; and the
-radar's serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`. The story below walks through
-the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its
-history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety
-loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
-reader, the heat sensor's watch, the radar's watch and the radar's reader loop. The table after them is the place to
-look things up.
+limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
+serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
+`PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`. The story below
+walks through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then
+the driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the
+marker, its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then
+come the radar's frame reader, the heat sensor's watch, the radar's watch, the radar's reader loop, and the presence
+sensor's driver that joins them. The table after them is the place to look things up.
 
 ## How it works
 
@@ -537,7 +539,12 @@ Someone is there when the radar's last good frame, while younger than the stale 
 when its line was last read high. The answer is a `RadarSighting`. When the frame sees someone, its distance is the
 frame's detection distance in metres, a measured number even at 0, which `RadarReport` gives as `DetectionMetres`.
 When only the line says so and no fresh frame measured how far, the sighting has no distance at all. Nobody there is
-not detected at 0. The contract's `RadarReading` always carries a distance, so nothing turns a sighting into one yet.
+not detected at 0. The presence sensor's driver turns a sighting into the contract's `RadarReading`, which carries no
+distance in that one case too.
+
+A read of the line that fails is told to the watch with `ObserveOutUnreadable`. It is no fault, and it changes no
+health of its own. It leaves the line unknown: a disagreement with the frames that was running ends, none starts while
+the line stays unread, and the line no longer says someone is there, so only a fresh frame can.
 
 Its numbers come from `PresenceLimits`: `StaleAge` and `CrossCheckBound`, each refused unless it is longer than one
 `LinesPeriod`, and `RefusedRunToFault` and `GoodFramesToRecover`, each refused below one. The limits also hold the
@@ -584,6 +591,47 @@ fail. Whoever comes first, the stop or the loop, closes the link, and it is clos
 stop has come, the failure that close gives a read included, is the stop: the loop ends quietly, notes nothing and tells
 the watch nothing. A stop during the wait between tries ends it without another open.
 
+### 21. The presence sensor's driver
+
+`PresenceSensorDriver`, in `Presence/`, is the presence sensor the device service sees, through the contract's
+`IPresenceSensor`. It is made from the heat sensor's line, the radar's line, the radar's serial port, the limits, a
+journal and a clock. Each line comes through a port of one call, `ISensorLine.Read`, in `Presence/Hardware/`, which
+says whether the line is high now and throws when it can't be read, so a line that can't be read is never taken for
+one that is low. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill it today. Its
+radar reaches 5 metres, the farthest Hi-Link declares the LD2410C senses.
+
+Its start, `QualifyAsync`, reads both lines once, starts two loops and returns. It never fails for one part: a radar
+whose port won't open, or a line that can't be read, shows in that part's health, and the other part works on. A start
+whose caller has already given up starts nothing and ends as a cancellation, and so does one given up after the lines
+were read. A second start does nothing, and nor does a start after a stop.
+
+The first loop is `LinesLoop`, in `Presence/`. Once every `LinesPeriod`, on a periodic timer of the driver's clock, it
+reads the heat sensor's line into its watch, then the radar's line into the radar's, each read stamped with the clock's
+monotonic time. Each read is caught on its own: a heat sensor line that fails leaves the heat sensor unknown, and a
+radar line that fails only ends the radar's disagreement with its frames, as section 19 says. Neither ends the loop.
+The timer is made before the start returns, so the first period counts from the start. The second loop is the radar's
+reader loop of section 20. Both run on the driver's own stop token, never a caller's, so a caller that gives up never
+stops the watching. Every change a watch gives back goes to the journal once the watch is let go, and a journal that
+throws is ignored.
+
+A read, `ReadAsync`, answers both halves from memory at once: the radar's sighting as a `RadarReading`, at no distance
+when only its line says someone is there, and the heat sensor's last level. A health check, `CheckHealthAsync`,
+answers the radar's health and then the heat sensor's, from their watches, at once. Both honour a token already
+cancelled and do nothing for it, and the next call answers.
+
+The service learns a part's health from a check every refresh, and also from a part's failure thrown by a call, which
+marks the part down at once. So the first read after a part turns from ok to a fault throws that part's failure, a
+`PartFailedException` with its reason, once, to whichever read comes first, however many come at once. Every read after
+answers both halves again, and the service leaves out the faulted half by its health. The driver keeps which parts
+a read last saw ok, and looks at each watch's health without that counting as a health check showing the fault, so a
+thrown onset never lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is
+thrown first and the heat sensor's at the next read.
+
+The stop, `StopAsync`, marks the driver stopped, cancels its stop token and waits for both loops, which closes the
+radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
+hangs on its close. A second stop does nothing more. Letting the driver go, `DisposeAsync`, signals the same stop and
+waits for nothing.
+
 ## Structure
 
 | File | What it holds |
@@ -628,9 +676,12 @@ the watch nothing. A stop during the wait between tries ends it without another 
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
 | `Presence/Radar/Loop/ReopenBackoff.cs` | The waits between tries: `TakeDelay()`, doubling from the first to the longest, and `Reset()` |
-| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, `Report()` and `Reading` |
+| `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync` and `DisposeAsync`; `RadarReachMetres` |
+| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted |
+| `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, `Report()`, `Health`, the same health without it counting as shown, and `Reading` |
 | `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
-| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, and `Sighting(now)` |
+| `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Sighting(now)` |
 | `Presence/Radar/RadarSighting.cs` | Whether the radar says someone is there, `Detected`, and how far, `Metres`, none when only its line says so |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `Fault`, `Cleared` or `Latched`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
@@ -819,6 +870,22 @@ open; and that a journal that throws never ends the reader. `ReopenBackoffTests`
 first to the longest, start from the first again after a reset, and come from the limits given, a first equal to the
 longest included.
 
+The presence sensor's driver has its tests in `Presence/`, over the pretend lines and the pretend radar port, on the
+lights' bench clock. `PresenceSensorDriverTests` holds that before any frame the radar's line alone reads someone at no
+distance while the radar answers no response, never ok, and the heat sensor's line is its own half; that good frames
+bring the radar up with their distance; that the heat sensor's line stuck high is a fault the driver's own loop finds
+and notes; that a part turning faulty is thrown once, at the next read, with its part and reason, and every read after
+answers both halves, the working heat sensor's included; that sixteen reads at once after the onset see one throw; that
+a read and a check whose caller has given up end as a cancellation and the loops carry on; that a start with the port
+failing returns, the radar answering no response and the heat sensor ok; that a start already given up reads no line
+and opens no port; that the stop ends both loops and closes the link, a read held past its token included; that the
+stop walks away at the caller's deadline from a link that hangs on its close, having asked it to close, with
+`StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `LinesLoopTests` holds that
+both lines are read at the end of each period and not a tick before; that a heat sensor line that can't be read leaves
+the heat sensor at no response while the radar's line is still read; that a radar line read high against frames of
+nobody faults the radar past the cross-check bound while one that can no longer be read ends that disagreement, the
+radar staying ok; and that a journal that throws never ends the loop.
+
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 ## Limits and plans
@@ -826,12 +893,11 @@ Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,
 checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record,
 is recommissioned with a durable commit and stops in order. Every limit the pretend lights state is provisional until
-part 7 picks the LED and its driver at a South African shop and measures them. The radar's reader loop reads a serial port, feeds the frame reader and the radar's watch, and opens a
-lost link again, but only the pretend port fills its port today: no real serial port is opened, and no driver runs
-the loop, so nothing in the device starts it yet. The heat sensor's watch finds a stuck line, clears and latches, but
-nothing reads the line into it yet: no driver uses it. The radar's watch judges the radar's health and says whether
-someone is there, but nothing reads the radar's line into it yet. Their numbers are provisional until the bench times
-the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
+part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
+both lines and the radar's serial port with its two loops, and answers reads and health from its watches, but only
+the pretend lines and the pretend port fill its ports today: no real line or serial port is read, and the device
+service doesn't make the driver yet, so nothing in the device starts it. Their numbers are provisional until the
+bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
 read back from the radar. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

@@ -1,0 +1,305 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Drivers.Presence;
+using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Drivers.Presence.Notes;
+using Nagwag.Devices.Drivers.Presence.Radar.Reports;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Emulators.Presence;
+
+namespace Nagwag.Devices.Drivers.Tests.Presence;
+
+/// <summary>
+/// The presence sensor's driver over the pretend lines and radar: each line and the radar's frames read into their
+/// own half, a part that turns faulty thrown once at the next read, a caller that gives up stopping nothing, and the
+/// stop ending both loops by the caller's deadline.
+/// </summary>
+public sealed class PresenceSensorDriverTests
+{
+    private static readonly TimeSpan LinesPeriod = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan StuckHighBound = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(2);
+    private static readonly RadarReport Nobody = new(RadarTargetState.None, 0, 0, 0, 0, 0);
+    private static readonly RadarReport SomeoneAt150 = new(RadarTargetState.Moving, 150, 60, 0, 0, 150);
+    private static readonly PartHealth RadarOk = PartHealth.Ok(DevicePart.Radar);
+    private static readonly PartHealth HeatOk = PartHealth.Ok(DevicePart.HeatSensor);
+
+    private static readonly PartHealth RadarUnheard =
+        new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+
+    private Bench _bench = null!;
+
+    /// <summary>A fresh driver for each test, not yet started.</summary>
+    [SetUp]
+    public void MakeTheBench() => _bench = new Bench(new PretendRadarPort());
+
+    /// <summary>Lets the driver go, so its loops end.</summary>
+    [TearDown]
+    public async Task DisposeTheDriverAsync() => await _bench.Driver.DisposeAsync();
+
+    /// <summary>
+    /// Before the radar sends a frame its line alone says someone is there, at no distance, while its health stays
+    /// unanswered; the heat sensor's line is its own half.
+    /// </summary>
+    [Test]
+    public async Task BeforeAnyFrame_TheRadarsLineAlone_IsSomeoneAtNoDistance_ButNeverOk()
+    {
+        _bench.Pir.Set(true);
+        _bench.RadarOut.Set(true);
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+
+        var reading = await _bench.Driver.ReadAsync(CancellationToken.None);
+        var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That((reading, health), Is.EqualTo((
+            new PresenceReading(new RadarReading(true, null), new HeatReading(true)),
+            new[] { RadarUnheard, HeatOk })));
+    }
+
+    /// <summary>Good frames bring the radar up, and its half then carries the frames' distance.</summary>
+    [Test]
+    public async Task GoodFrames_BringTheRadarUp_WithTheirDistance()
+    {
+        _bench.RadarOut.Set(true);
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+
+        await _bench.BringTheRadarUpAsync(SomeoneAt150);
+        var reading = await _bench.Driver.ReadAsync(CancellationToken.None);
+        var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That((reading, health), Is.EqualTo((
+            new PresenceReading(new RadarReading(true, 1.5), new HeatReading(false)),
+            new[] { RadarOk, HeatOk })));
+    }
+
+    /// <summary>The heat sensor's line stuck high past its bound is a fault the driver's loop finds.</summary>
+    [Test]
+    public async Task ThePirsLineStuckHigh_IsAFault_FoundByTheDriversLoop()
+    {
+        _bench.Pir.Set(true);
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+
+        _bench.Clock.Advance(StuckHighBound + LinesPeriod);
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.Fault));
+        var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That((_bench.Journal.Notes, health[1]), Is.EqualTo((
+            new[] { new PresenceNote(DevicePart.HeatSensor, PresenceCause.Fault) },
+            new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.BadReadings))));
+    }
+
+    /// <summary>
+    /// A part that turns faulty is thrown once, at the first read after, naming the part and why; every read after
+    /// answers both halves again, the working heat sensor's included.
+    /// </summary>
+    [Test]
+    public async Task APartTurningFaulty_IsThrownOnce_AtTheNextRead_ThenBothHalvesAnswer()
+    {
+        _bench.Pir.Set(true);
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        await _bench.BringTheRadarUpAsync(Nobody);
+        var whileOk = await _bench.Driver.ReadAsync(CancellationToken.None);
+
+        _bench.Clock.Advance(StaleAge);
+        var onset = Assert.ThrowsAsync<PartFailedException>(() => _bench.Driver.ReadAsync(CancellationToken.None));
+        var after = await _bench.Driver.ReadAsync(CancellationToken.None);
+        var again = await _bench.Driver.ReadAsync(CancellationToken.None);
+
+        var someoneWarm = new PresenceReading(new RadarReading(false, 0), new HeatReading(true));
+        Assert.That((whileOk, onset?.Part, onset?.Reason, after, again),
+            Is.EqualTo((someoneWarm, DevicePart.Radar, PartReason.NoResponse, someoneWarm, someoneWarm)));
+    }
+
+    /// <summary>Many reads at once after a part turns faulty see its onset thrown exactly once between them.</summary>
+    [Test]
+    public async Task ManyReadsAtOnce_AfterAPartTurnsFaulty_SeeOneThrow()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        await _bench.BringTheRadarUpAsync(Nobody);
+        await _bench.Driver.ReadAsync(CancellationToken.None);
+
+        _bench.Clock.Advance(StaleAge);
+        var reads = Enumerable.Range(0, 16)
+            .Select(_ => Task.Run(() => ThrewAsync(_bench.Driver.ReadAsync(CancellationToken.None))));
+        var threw = await Task.WhenAll(reads);
+
+        Assert.That(threw.Count(thrown => thrown), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A read or a check whose caller has given up does nothing and says so as a cancellation, and the loops carry
+    /// on: frames sent after still bring the radar up.
+    /// </summary>
+    [Test]
+    public async Task ACallerThatGaveUp_StopsNothing()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        var givenUp = new CancellationToken(canceled: true);
+
+        var read = async () => await _bench.Driver.ReadAsync(givenUp);
+        var check = async () => await _bench.Driver.CheckHealthAsync(givenUp);
+        Assert.Multiple(() =>
+        {
+            Assert.That(read, Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(check, Throws.InstanceOf<OperationCanceledException>());
+        });
+        await _bench.BringTheRadarUpAsync(Nobody);
+
+        Assert.That(await _bench.Driver.CheckHealthAsync(CancellationToken.None),
+            Is.EqualTo(new[] { RadarOk, HeatOk }));
+    }
+
+    /// <summary>
+    /// A start with the radar's port failing still returns, never failing for one part: the radar shows no response
+    /// and the heat sensor is ok.
+    /// </summary>
+    [Test]
+    public async Task AStartWithThePortFailing_Returns_TheRadarUnheard_TheHeatSensorOk()
+    {
+        _bench.Port.FailNextOpen();
+
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.RadarLinkLost));
+        var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+
+        Assert.That(health, Is.EqualTo(new[] { RadarUnheard, HeatOk }));
+    }
+
+    /// <summary>A start whose caller has given up starts nothing: no line is read, and the port isn't opened.</summary>
+    [Test]
+    public void AStartGivenUp_StartsNothing()
+    {
+        var start = async () => await _bench.Driver.QualifyAsync(new CancellationToken(canceled: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(start, Throws.InstanceOf<OperationCanceledException>());
+            Assert.That((_bench.Port.Tries, _bench.Pir.Reads, _bench.RadarOut.Reads), Is.EqualTo((0, 0, 0)));
+        });
+    }
+
+    /// <summary>
+    /// The stop ends both loops and closes the link, a read held past its token included: after it, no line is read
+    /// and the port is not opened again.
+    /// </summary>
+    [Test]
+    public async Task TheStop_EndsBothLoops_AndClosesTheLink()
+    {
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        var link = await _bench.OpenedAsync(1);
+        link.IgnoreCancellation();
+        await link.Waiting.WaitAsync(LightsBench.Wait);
+
+        using var deadline = new CancellationTokenSource(LightsBench.Wait);
+        await _bench.Driver.StopAsync(deadline.Token);
+        var readsAtTheStop = _bench.Pir.Reads;
+        _bench.Clock.Advance(LinesPeriod * 4);
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
+
+        Assert.That((link.IsDisposed, _bench.Port.Tries, _bench.Pir.Reads), Is.EqualTo((true, 1, readsAtTheStop)));
+    }
+
+    /// <summary>
+    /// A link that hangs on even its close never holds the stop: it walks away when the caller's token ends, as a
+    /// cancellation, having asked the link to close.
+    /// </summary>
+    [Test]
+    public async Task TheStop_WalksAwayAtTheCallersDeadline_FromALinkThatHangsOnItsClose()
+    {
+        var stuck = new StuckRadarPort();
+        var bench = new Bench(stuck);
+        await bench.Driver.QualifyAsync(CancellationToken.None);
+        await stuck.Opened.WaitAsync(LightsBench.Wait);
+
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        var stopping = bench.Driver.StopAsync(deadline.Token);
+
+        Assert.That(async () => await stopping, Throws.InstanceOf<OperationCanceledException>());
+        await Task.WhenAny(stuck.CloseAsked, Task.Delay(LightsBench.Wait));
+        Assert.That(stuck.CloseAsked.IsCompleted, Is.True);
+    }
+
+    /// <summary>A stop before the start, given twice, leaves nothing to start: no line read, no port opened.</summary>
+    [Test]
+    public async Task AStopBeforeTheStart_GivenTwice_LeavesNothingToStart()
+    {
+        await _bench.Driver.StopAsync(CancellationToken.None);
+        await _bench.Driver.StopAsync(CancellationToken.None);
+
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        _bench.Clock.Advance(LinesPeriod * 2);
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
+
+        Assert.That((_bench.Port.Tries, _bench.Pir.Reads), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>Whether the read ended by throwing a part's failure.</summary>
+    private static async Task<bool> ThrewAsync(Task<PresenceReading> read)
+    {
+        try
+        {
+            await read;
+            return false;
+        }
+        catch (PartFailedException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The driver over the pretend lines and a radar port, on the bench's clock, with three good frames to recover
+    /// and every other limit as the reader's tests use them.
+    /// </summary>
+    private sealed class Bench
+    {
+        private static readonly PresenceLimits Limits = new(LinesPeriod, StuckHighBound, TimeSpan.FromSeconds(30), 3,
+            TimeSpan.FromHours(24), StaleAge, 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
+            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
+
+        private readonly IRadarSerialPort _port;
+
+        /// <summary>A driver over this port, not yet started.</summary>
+        public Bench(IRadarSerialPort port)
+        {
+            _port = port;
+            Driver = new PresenceSensorDriver(Pir, RadarOut, port, Limits, Journal, Clock);
+        }
+
+        /// <summary>The bench's clock, which only the test moves.</summary>
+        public BenchClock Clock { get; } = new(new DateTimeOffset(2026, 12, 21, 22, 0, 0, TimeSpan.Zero));
+
+        /// <summary>The heat sensor's pretend line.</summary>
+        public PretendSensorLine Pir { get; } = new();
+
+        /// <summary>The radar's pretend line.</summary>
+        public PretendSensorLine RadarOut { get; } = new();
+
+        /// <summary>The pretend radar's port, when the bench was given it.</summary>
+        public PretendRadarPort Port => (PretendRadarPort)_port;
+
+        /// <summary>Every note the driver sent.</summary>
+        public RecordingPresenceJournal Journal { get; } = new();
+
+        /// <summary>The driver under test.</summary>
+        public PresenceSensorDriver Driver { get; }
+
+        /// <summary>The link the port gave at that open, asserted to come in time.</summary>
+        public async Task<PretendRadarConnection> OpenedAsync(int number)
+        {
+            var opened = Port.OpenedAsync(number);
+            await Task.WhenAny(opened, Task.Delay(LightsBench.Wait));
+            Assert.That(opened.IsCompleted, Is.True);
+            return await opened;
+        }
+
+        /// <summary>Sends three good frames of this report on the first link, and waits for the radar.</summary>
+        public async Task BringTheRadarUpAsync(RadarReport report)
+        {
+            var link = await OpenedAsync(1);
+            for (var sent = 0; sent < 3; sent++)
+                link.Send(PretendRadarFrames.Of(report));
+            await LightsBench.EventuallyAsync(() => Journal.Causes.Contains(PresenceCause.RadarRecovered));
+        }
+    }
+}

@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, and the pretend radar port, which fills the drivers' radar serial port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, and the pretend sensor line, which fills the drivers' line port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -93,8 +93,9 @@ device service included, so a camera given no folder finds its own wherever it r
 just that reading. Its radar reaches 5 metres, the farthest Hi-Link's own page for the
 [HLK-LD2410C](https://www.hlktech.net/index.php?id=1095) says the real one senses, and a reading a test sets further
 off is still answered as it was set. A radar that sees no one can't give a distance, so `Sense` refuses a reading
-that says no one is there at more than 0 metres, naming why; someone at 0 metres, no one at 0 metres and someone at a
-distance are all taken.
+that says no one is there at more than 0 metres, naming the reading as what's wrong; someone at 0 metres, no one at 0
+metres, someone at a distance and someone at no distance measured, as the real radar's line alone can say, are all
+taken.
 
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
@@ -199,11 +200,17 @@ more.
 `RadarReport`, laid out as section 2.3 of Hi-Link's serial protocol V1.07 says, and `Garbled(report)` the same frame
 with its check byte wrong, which the driver's reader refuses. So the pretend radar speaks the same wire as the real one.
 
+The presence sensor's two output lines are pretended at the wire as well. The heat sensor and the radar each raise a
+line while they sense someone, and the driver reads both through its `ISensorLine` port. `PretendSensorLine`, in
+`Presence/`, fills it: it reads low until a test calls `Set` with a level, and from then on reads that level. After
+`FailReads`, every read throws an `IOException`, as a pin that can't be read, until a test sets the line again.
+`Reads` counts every read, the failed ones included, so a test can wait for the driver's loop to have read it.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, and PretendSensorLine fills the drivers' ISensorLine](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -213,6 +220,7 @@ This is the place to look things up.
 | `Presence/PretendRadarPort.cs` | The radar's serial port with no radar, filling `IRadarSerialPort`: each `OpenAsync` a fresh link; `OpenedAsync(number)`, `FailNextOpen()` and `Tries` |
 | `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
 | `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
+| `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()` and `Reads` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -279,7 +287,8 @@ someone and set it only degraded, and the speaker keeping nothing as said.
 it the sensor, and it runs today on two rigs of the pretend sensor: `PretendEmptyRoomRig`, the sensor as it is made,
 and `PretendSomeoneThereRig`, which senses someone three and a half metres off and warm. Whatever is in front of the
 sensor, it holds that a read answers within a second, the device service's presence read deadline by default, with
-both the radar's and the heat sensor's reading, and that a radar that sees nothing reads 0 metres. A read whose caller
+both the radar's and the heat sensor's reading, and that a radar that sees nothing reads exactly 0 metres, never an
+empty distance. A read whose caller
 has already given up reads nothing and ends as a cancellation, and the next read still answers in time. A health
 check answers within five seconds, the service's check deadline by default, for the radar and then the heat sensor,
 each once, whatever each one's condition; one whose caller has already given up checks nothing and ends as a

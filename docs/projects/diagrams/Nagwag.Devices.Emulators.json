@@ -58,6 +58,12 @@
             "icon": "exchange",
             "title": "PretendRadarPort",
             "text": "The radar's serial port with no radar: each open a fresh link that reads the frames a test sends, until it fails or closes."
+          },
+          {
+            "id": "line",
+            "icon": "exchange",
+            "title": "PretendSensorLine",
+            "text": "An output line of the heat sensor or the radar with no sensor: low until a test sets it, or makes its reads fail."
           }
         ]
       },
@@ -73,7 +79,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware and IRadarSerialPort."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort and ISensorLine."
           }
         ]
       }
@@ -85,7 +91,8 @@
       { "from": "top", "to": "speaker" },
       { "from": "top", "to": "flow" },
       { "from": "top", "to": "lights" },
-      { "from": "top", "to": "radarport" }
+      { "from": "top", "to": "radarport" },
+      { "from": "top", "to": "line" }
     ]
   }
 }

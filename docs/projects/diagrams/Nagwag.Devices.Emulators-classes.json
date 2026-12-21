@@ -146,6 +146,22 @@
         ]
       },
       {
+        "id": "pline",
+        "name": "PretendSensorLine",
+        "kind": "class",
+        "members": [
+          "+Set(high), FailReads(), Reads"
+        ]
+      },
+      {
+        "id": "line",
+        "name": "ISensorLine",
+        "kind": "interface",
+        "members": [
+          "+Read(): high now, throws when unreadable"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -187,7 +203,8 @@
       { "from": "plights", "to": "lightsPort", "kind": "implements" },
       { "from": "pradarport", "to": "radarPort", "kind": "implements" },
       { "from": "pradarlink", "to": "radarLink", "kind": "implements" },
-      { "from": "pradarport", "to": "pradarlink", "kind": "holds" }
+      { "from": "pradarport", "to": "pradarlink", "kind": "holds" },
+      { "from": "pline", "to": "line", "kind": "implements" }
     ]
   }
 }

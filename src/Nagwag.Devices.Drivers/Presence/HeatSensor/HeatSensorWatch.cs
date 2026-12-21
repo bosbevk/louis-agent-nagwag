@@ -56,18 +56,34 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             _readable = false;
     }
 
+    /// <summary>The health as it stands, which a read may look at without it counting as shown.</summary>
+    public PartHealth Health
+    {
+        get
+        {
+            lock (_gate)
+                return Current();
+        }
+    }
+
     /// <summary>The health a check answers, which also counts as the current fault having been shown.</summary>
     public PartHealth Report()
     {
         lock (_gate)
         {
-            if (_latched) return Unavailable(PartReason.ProtectionLockout);
-            if (!_readable) return Unavailable(PartReason.NoResponse);
-            if (!_faulted) return PartHealth.Ok(DevicePart.HeatSensor);
-
-            _shown = true;
-            return Unavailable(PartReason.BadReadings);
+            // Only a stuck spell waits to be shown before it may clear; the others hold whatever is shown.
+            var health = Current();
+            if (health.Reason == PartReason.BadReadings) _shown = true;
+            return health;
         }
+    }
+
+    /// <summary>The health as it stands now.</summary>
+    private PartHealth Current()
+    {
+        if (_latched) return Unavailable(PartReason.ProtectionLockout);
+        if (!_readable) return Unavailable(PartReason.NoResponse);
+        return _faulted ? Unavailable(PartReason.BadReadings) : PartHealth.Ok(DevicePart.HeatSensor);
     }
 
     /// <summary>A read of the line high: a fault once it has stayed high past the bound since its last low.</summary>

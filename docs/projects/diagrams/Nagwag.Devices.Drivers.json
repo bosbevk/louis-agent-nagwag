@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect a device's hardware, each written once over a small hardware port that the pretend hardware fills today and the real board at part 7, the reader of the radar's report frames with the watch over the radar's health and the loop that reads its serial port, and the watch over the heat sensor's line.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines.",
   "cards": {
     "rows": [
       {
@@ -24,10 +24,20 @@
             "text": "The lights, protected: a sealed history with its marker, a safety loop and watchdog, trips, recommissioning and an orderly stop."
           },
           {
-            "id": "radar",
-            "icon": "checks",
-            "title": "RadarFrameReader",
-            "text": "The radar's serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
+            "id": "presence",
+            "icon": "users",
+            "title": "PresenceSensorDriver",
+            "text": "The radar and the heat sensor, watched by its own loops: reads and health answered from memory, a part's fault thrown once at its onset, and a stop by the caller's deadline."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "port",
+            "icon": "exchange",
+            "title": "ILightsHardware",
+            "text": "The lights' port: switch and read back the output, read the current and the board's temperature, assert the inhibit, state the limits."
           },
           {
             "id": "radarwatch",
@@ -42,20 +52,16 @@
             "text": "Reads the radar's serial port into the frame reader and the watch, and opens a fresh link after a loss, waiting longer after each loss in a row."
           },
           {
+            "id": "lines",
+            "icon": "exchange",
+            "title": "LinesLoop",
+            "text": "Reads the heat sensor's line and the radar's line once a period into their watches; a line that can't be read leaves only its own part unknown."
+          },
+          {
             "id": "heat",
             "icon": "shield",
             "title": "HeatSensorWatch",
             "text": "The PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
-          }
-        ]
-      },
-      {
-        "cards": [
-          {
-            "id": "port",
-            "icon": "exchange",
-            "title": "ILightsHardware",
-            "text": "The lights' port: switch and read back the output, read the current and the board's temperature, assert the inhibit, state the limits."
           }
         ]
       },
@@ -78,6 +84,12 @@
             "icon": "box",
             "title": "PretendLightsHardware",
             "text": "In Nagwag.Devices.Emulators: the port with no LEDs, provisional limits, and any call held or failed."
+          },
+          {
+            "id": "radar",
+            "icon": "checks",
+            "title": "RadarFrameReader",
+            "text": "The radar's serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
           }
         ]
       },
@@ -94,11 +106,13 @@
     ],
     "links": [
       { "from": "top", "to": "driver" },
-      { "from": "top", "to": "radar" },
-      { "from": "top", "to": "radarwatch" },
-      { "from": "top", "to": "radarloop" },
-      { "from": "top", "to": "heat" },
+      { "from": "top", "to": "presence" },
       { "from": "driver", "to": "port" },
+      { "from": "presence", "to": "radarwatch" },
+      { "from": "presence", "to": "radarloop" },
+      { "from": "presence", "to": "lines" },
+      { "from": "presence", "to": "heat" },
+      { "from": "radarloop", "to": "radar" },
       { "from": "port", "to": "limits" },
       { "from": "port", "to": "reading" },
       { "from": "port", "to": "pretend" },

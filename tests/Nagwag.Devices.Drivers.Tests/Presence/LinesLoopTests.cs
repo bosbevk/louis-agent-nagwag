@@ -1,0 +1,153 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Presence;
+using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Drivers.Presence.HeatSensor;
+using Nagwag.Devices.Drivers.Presence.Notes;
+using Nagwag.Devices.Drivers.Presence.Radar;
+using Nagwag.Devices.Drivers.Presence.Radar.Reports;
+using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Emulators.Presence;
+
+namespace Nagwag.Devices.Drivers.Tests.Presence;
+
+/// <summary>
+/// The driver's loop over the two lines: both read once a period and no sooner, a line that can't be read leaving
+/// only its own part unknown, and a journal that throws never ending it.
+/// </summary>
+public sealed class LinesLoopTests
+{
+    private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
+    private static readonly TimeSpan Period = TimeSpan.FromMilliseconds(500);
+    private static readonly RadarReport Nobody = new(RadarTargetState.None, 0, 0, 0, 0, 0);
+
+    private static readonly PresenceLimits Limits = new(Period, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), 3,
+        TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
+
+    private CancellationTokenSource _stopping = null!;
+    private BenchClock _clock = null!;
+    private PretendSensorLine _pir = null!;
+    private PretendSensorLine _radarOut = null!;
+    private RecordingPresenceJournal _journal = null!;
+    private HeatSensorWatch _heat = null!;
+    private RadarWatch _radar = null!;
+    private Task _running = Task.CompletedTask;
+
+    /// <summary>Fresh lines and watches for each test, the loop not yet started.</summary>
+    [SetUp]
+    public void MakeTheLines()
+    {
+        _stopping = new CancellationTokenSource();
+        _clock = new BenchClock(new DateTimeOffset(2026, 12, 21, 22, 0, 0, TimeSpan.Zero));
+        _pir = new PretendSensorLine();
+        _radarOut = new PretendSensorLine();
+        _journal = new RecordingPresenceJournal();
+        _heat = new HeatSensorWatch(Limits, _clock);
+        _radar = new RadarWatch(Limits, _clock);
+    }
+
+    /// <summary>Stops the loop and waits for it, at most a while.</summary>
+    [TearDown]
+    public async Task StopTheLoopAsync()
+    {
+        await _stopping.CancelAsync();
+        await Task.WhenAny(_running, Task.Delay(LightsBench.Wait));
+        _stopping.Dispose();
+    }
+
+    /// <summary>Both lines are read at the end of each period, not a tick before.</summary>
+    [Test]
+    public async Task BothLines_AreReadEachPeriod_NotATickBefore()
+    {
+        Start();
+
+        _clock.Advance(Period - Tick);
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
+        var readsOneTickShort = (_pir.Reads, _radarOut.Reads);
+        _clock.Advance(Tick);
+        await ReadsReachAsync(1);
+
+        Assert.That((readsOneTickShort, _pir.Reads), Is.EqualTo(((0, 0), 1)));
+    }
+
+    /// <summary>
+    /// A heat sensor line that can't be read leaves the heat sensor unanswered, while the radar's line is still read
+    /// into the radar's sighting.
+    /// </summary>
+    [Test]
+    public async Task APirLineThatCantBeRead_LeavesOnlyTheHeatSensorUnknown()
+    {
+        _pir.Set(true);
+        _heat.Observe(false, _clock.GetTimestamp());
+        _pir.FailReads();
+        _radarOut.Set(true);
+        Start();
+
+        await AdvanceAndReadAsync(1);
+        await AdvanceAndReadAsync(2);
+
+        Assert.That((_heat.Report(), _radar.Sighting(_clock.GetTimestamp())), Is.EqualTo((
+            new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse),
+            new RadarSighting(true, null))));
+    }
+
+    /// <summary>
+    /// A radar line read high against frames that see nobody is a disagreement that faults the radar past its bound;
+    /// a line that can no longer be read ends that disagreement, so the radar stays ok and the heat sensor too.
+    /// </summary>
+    [TestCase(true, PartCondition.Unavailable)]
+    [TestCase(false, PartCondition.Ok)]
+    public async Task ARadarLineThatCantBeRead_EndsOnlyItsDisagreement(bool readable, PartCondition radarCondition)
+    {
+        _radarOut.Set(true);
+        for (var frame = 0; frame < 3; frame++)
+            _radar.ObserveFrame(Nobody, _clock.GetTimestamp());
+        Start();
+        await AdvanceAndReadAsync(1);
+
+        if (!readable) _radarOut.FailReads();
+        for (var read = 2; read <= 20; read++)
+        {
+            await AdvanceAndReadAsync(read);
+            _radar.ObserveFrame(Nobody, _clock.GetTimestamp());
+        }
+
+        var now = _clock.GetTimestamp();
+        Assert.That((_radar.Report(now).Condition, _heat.Report()),
+            Is.EqualTo((radarCondition, PartHealth.Ok(DevicePart.HeatSensor))));
+    }
+
+    /// <summary>A journal that throws never ends the loop: the fault is kept, and the lines are read after.</summary>
+    [Test]
+    public async Task AJournalThatThrows_NeverEndsTheLoop()
+    {
+        _journal.Break();
+        _pir.Set(true);
+        Start();
+        await AdvanceAndReadAsync(1);
+
+        _clock.Advance(TimeSpan.FromSeconds(11));
+        await ReadsReachAsync(2);
+        await AdvanceAndReadAsync(3);
+
+        Assert.That((_journal.Causes, _pir.Reads >= 3), Is.EqualTo((new[] { PresenceCause.Fault }, true)));
+    }
+
+    /// <summary>Starts the loop, which has made its timer by the time this returns.</summary>
+    private void Start()
+    {
+        var loop = new LinesLoop(_pir, _radarOut, _heat, _radar, Limits, _journal, _clock);
+        _running = loop.RunAsync(_stopping.Token);
+    }
+
+    /// <summary>Moves the clock a period, and waits for the reads to reach that count.</summary>
+    private async Task AdvanceAndReadAsync(int reads)
+    {
+        _clock.Advance(Period);
+        await ReadsReachAsync(reads);
+    }
+
+    /// <summary>Waits until both lines have been read that many times, failing the test if they never are.</summary>
+    private async Task ReadsReachAsync(int reads) =>
+        await LightsBench.EventuallyAsync(() => _pir.Reads >= reads && _radarOut.Reads >= reads);
+}

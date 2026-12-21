@@ -72,19 +72,13 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     }
 
     /// <summary>Takes one read of the radar's line, and gives back what changed.</summary>
-    public IReadOnlyList<PresenceCause> ObserveOut(bool high, long at)
-    {
-        lock (_gate)
-        {
-            var changes = new List<PresenceCause>();
-            Settle(at, changes);
+    public IReadOnlyList<PresenceCause> ObserveOut(bool high, long at) => TakeOut(high, at);
 
-            _out = high;
-            UpdateAgreement(at);
-            Settle(at, changes);
-            return changes;
-        }
-    }
+    /// <summary>
+    /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault, but no disagreement with
+    /// the frames either, and no sighting by the line. Gives back what changed.
+    /// </summary>
+    public IReadOnlyList<PresenceCause> ObserveOutUnreadable(long at) => TakeOut(null, at);
 
     /// <summary>
     /// Takes the loss of the radar's serial link, and gives back what changed, the loss itself included; how old its
@@ -111,11 +105,17 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     {
         lock (_gate)
         {
-            if ((FaultAt(now) ?? _fault) is not { } fault) return PartHealth.Ok(DevicePart.Radar);
-
-            _shownFault = fault;
-            return new PartHealth(DevicePart.Radar, PartCondition.Unavailable, ReasonFor(fault));
+            var fault = FaultAt(now) ?? _fault;
+            if (fault is not null) _shownFault = fault;
+            return HealthOf(fault);
         }
+    }
+
+    /// <summary>The health at that time, which a read may look at without it counting as shown.</summary>
+    public PartHealth HealthAt(long now)
+    {
+        lock (_gate)
+            return HealthOf(FaultAt(now) ?? _fault);
     }
 
     /// <summary>Whether the radar says someone is there now, by its fresh last good frame or by its line.</summary>
@@ -143,6 +143,21 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         if (_disagreeingSince is { } since && time.GetElapsedTime(since, at) > limits.CrossCheckBound)
             return PresenceCause.RadarCrossCheckFailed;
         return null;
+    }
+
+    /// <summary>Takes the line's level at that time, none if it can't be read, and gives back what changed.</summary>
+    private IReadOnlyList<PresenceCause> TakeOut(bool? level, long at)
+    {
+        lock (_gate)
+        {
+            var changes = new List<PresenceCause>();
+            Settle(at, changes);
+
+            _out = level;
+            UpdateAgreement(at);
+            Settle(at, changes);
+            return changes;
+        }
     }
 
     /// <summary>Holds the fault the radar shows at that time, noting a new one, and restarts the recovery.</summary>
@@ -194,6 +209,11 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     /// <summary>Whether a frame was refused within the stale age before that time.</summary>
     private bool WasRefusedWithin(long at) =>
         _lastRefusedAt is { } refused && time.GetElapsedTime(refused, at) < limits.StaleAge;
+
+    /// <summary>The radar's health with this fault, ok with none.</summary>
+    private static PartHealth HealthOf(PresenceCause? fault) => fault is { } held
+        ? new PartHealth(DevicePart.Radar, PartCondition.Unavailable, ReasonFor(held))
+        : PartHealth.Ok(DevicePart.Radar);
 
     /// <summary>The reason the radar's health gives for a fault.</summary>
     private static PartReason ReasonFor(PresenceCause fault) => fault switch
