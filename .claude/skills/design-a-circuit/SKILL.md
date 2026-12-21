@@ -23,6 +23,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
    and name both.
 2. List interfaces by endpoint, connector, pin name, voltage domain, direction and permitted operating range.
    Show startup and disconnected states. Flag any unsupported pairing before selecting it.
+   Before one circuit is drawn, make a whole-device table of every part: its supply, its peak draw, its pins and its
+   bus address. Check it for clashes (a pin used twice, two parts on one address, a supply over budget).
 3. Draw the proposed connections in the handover. Label supply, reference, connector orientation and test
    points. Give each component a reference, value, tolerance, source and purpose.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
@@ -61,8 +63,9 @@ as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so
 A net may say relay where the board's own part is a relay. Grep the schematic for armed, siren, relay and disarm
 before the handover, and read each hit.
 
-KiCad leaves `.kicad_prl` files in the project folder, and `kicad-cli` can leave one after an export too. Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to
-the project folder, so an unset `C` stops the command instead of widening it.
+KiCad leaves `.kicad_prl` files in the project folder, and `kicad-cli` can leave one after an export too.
+Remove them with `rm -f "${C:?}"/*.kicad_prl`, `C` set to the project folder, so an unset `C` stops the
+command instead of widening it.
 
 ## Handing it over
 
@@ -71,7 +74,7 @@ Ask for the electronics reviewer to use /review-the-electronics and qualified hu
 
 ## An example
 
-The Eye parts list includes a Pi Zero 2 WH and Camera Module 3 NoIR Wide. Label both cable endpoints
+The Eye parts list includes a Pi Zero 2 WH and standard Camera Module 3, 76 degree. Label both cable endpoints
 from the maker drawings. If only the advertised length is known, leave the mating check open and ask
 for the cable revision. Do not approve the drawing from the parts list.
 

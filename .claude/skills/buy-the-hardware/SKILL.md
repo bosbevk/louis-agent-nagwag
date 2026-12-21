@@ -32,18 +32,21 @@ or the shop is out.
 | Shop | How it can be read |
 |---|---|
 | Communica (communica.co.za) | Its search endpoint works. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't |
-| PiShop (pishop.co.za) | Its product pages work. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL) |
+| PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL) |
 | Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
-| DIYElectronics (diyelectronics.co.za) | Answered 403 |
-| Rabtron (www.rabtron.co.za) | Search answered 403, but a product page opened and showed price ("Tax included") and stock wording. It said it was shut until 4 January |
-| Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages opened. Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
+| Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
+| A marketplace such as Fruugo | It may ship from overseas. Read the shipping origin on the listing, and a part that ships from abroad is out under [decision record 0001][n0001] |
+| DIYElectronics (diyelectronics.co.za) | Refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. Its search page showed prices, not stock |
+| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its product page source carries a stock count, which the rendered page may hide. It closes over December, so a page can be stale |
+| Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages and searches opened. Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
 | ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
 | MiRO (www.miro.co.za) | Search opened, but price and stock are hidden from guests |
 | Micro Robotics (robotics.org.za) | Not a `.co.za` domain, so out under [decision record 0001][n0001]. It also answered 403 |
+| RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 | Leobot (leobot.net), Takealot (a `.com`) | Not `.co.za` domains, so out, however good the stock |
 
-A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker missing from a listing is "not stated", and the part is not counted
-as the one wanted.
+A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
+missing from a listing is "not stated", and the part is not counted as the one wanted.
 
 A shop that can't be read is said so in the write-up, never priced from memory.
 
@@ -61,7 +64,7 @@ Give Louis the cost to complete the build separately from its replacement cost, 
 
 ## An example
 
-The Eye list records an owned Camera Module 3 NoIR Wide. Check the supplied cable against the Pi before adding a cable to the order.
+The Eye list records the standard Camera Module 3, 76 degree, as its camera. Check the supplied cable against the Pi before adding a cable to the order.
 
 ## References
 

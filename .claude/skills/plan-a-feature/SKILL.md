@@ -99,9 +99,6 @@ Do this first, and write the plan from what you found. Each writer does it for i
   may be gone. Take its ideas, and every path, type and count from today's code, opened that day. The plan's
   *Context* says the draft was stale where it was.
 
-The plan's *Context* says what was looked up. What could not be confirmed is said plainly, with the step that
-will confirm it.
-
 ## Where the plan goes
 
 Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
@@ -154,8 +151,6 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 8. **Approved during the build.** Empty at first.
 9. **Sources.** Every page and file read, with the day it was read, and a line for evidence kept on Louis's machine.
 
-A design choice the plan would have to make goes to its owner before the plan is written, with `/put-a-finding`, and its pick is taken.
-
 ## The records that go with it
 
 Give each child its own task and link it to its parent. A plan's pictures sit beside it in the planning
@@ -169,26 +164,31 @@ Mark the plan Done and keep its history. First move what lasts, including any de
 that later work must follow into a decision record, which needs Louis's approval before it is written, the rest
 into the project's design doc or the write-up.
 
+## When a plan removes a part
+
+Ask first whether the part's replacement needs the same code, since then it is changed, not removed. Count what goes
+from the code, never from memory. Find who else uses its helpers, so a shared one stays. Name the records, golden
+files and docs that mention it, and search approved plans, records and promises made outside for the part. Check
+whether it overturns an earlier pick of Louis's. Order the steps from the callers inwards, each leaving the build green.
+
 ## An example
 
-The framework's own, CL64, its prompts in the skill shape. Its plan opened with its context in Louis's words, drew
-its pictures from JSON in `diagrams/`, had a namespace map and numbered steps, and kept a change he made during the
-build under *Approved during the build*: on 2026-11-18 he narrowed it to the guide alone, since the cook and Puls
-move to their own repos. When the work was done, what lasted went into the guide's design doc and the
-context-engineering write-up, and the plan and its pictures were deleted.
+The framework's own, CL64, its prompts in the skill shape. Its plan opened with Louis's words, drew its pictures from
+JSON, had a namespace map and numbered steps, and kept his change of 2026-11-18, narrowing it to the guide alone,
+under *Approved during the build*. When done, what lasted went into the guide's design doc and a write-up, and the
+plan and its pictures were deleted.
 
 ## References
 
-- [docs.md](../../rules/docs.md), a plan's sections and its lifecycle, and [docs/CLAUDE.md](../../../docs/CLAUDE.md),
+- [docs.md](../../rules/docs.md), a plan's sections and lifecycle, and [docs/CLAUDE.md](../../../docs/CLAUDE.md),
   rules 3 and 8 and the hard stops
-- [Decision record 0001][n0001], and records [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014] for a
-  step that reaches a siren, a relay or the armed state
+- [Decision record 0001][n0001], and [0004][n0004], [0006][n0006], [0010][n0010] and [0014][n0014] for a step that
+  reaches a siren, a relay or the armed state
 - [repo-map.md](../../rules/repo-map.md), `hosts.md` and the five programs
-- [`/put-a-finding`](../put-a-finding/SKILL.md), for each open choice
-- [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), for the plan's pictures
-- [`/ship-it`](../ship-it/SKILL.md), for the branch's name
-- The patterns: [Refactoring.Guru](https://refactoring.guru/design-patterns), Fowler's
-  [catalog of patterns](https://martinfowler.com/eaaCatalog/), and Microsoft's
+- [`/put-a-finding`](../put-a-finding/SKILL.md) for each open choice, [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
+  for the pictures, [`/ship-it`](../ship-it/SKILL.md) for the branch's name
+- Patterns: [Refactoring.Guru](https://refactoring.guru/design-patterns), Fowler's
+  [catalog](https://martinfowler.com/eaaCatalog/), Microsoft's
   [.NET design guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/)
 - The framework's [plan-a-feature](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/plan-a-feature/SKILL.md),
   rewritten here
