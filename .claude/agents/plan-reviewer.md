@@ -1,6 +1,6 @@
 ---
 name: plan-reviewer
-description: Reviews a plan in Nagwag's the private nagwag/docs folder before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's records and finding what it leaves out. Use for the review-a-plan procedure when a session hands it a saved plan, not for writing or changing a plan, reviewing code or investigating a single finding.
+description: Reviews a plan in Nagwag's private nagwag/docs folder before Louis approves it or before its first step, proofreading it against his picks, the code and Nagwag's records and finding what it leaves out. Use for the review-a-plan procedure when a session hands it a saved plan, not for writing or changing a plan, reviewing code or investigating a single finding.
 model: claude-opus-5-5
 effort: high
 skills:
