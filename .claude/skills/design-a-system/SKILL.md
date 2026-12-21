@@ -29,7 +29,7 @@ Map an agreed goal to the parts responsible for delivering it.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
-   see at least what that part will see.
+   see more than that part already sees before it turns, and needs to reach no further than what wakes the device.
 9. Never take a part's "nothing seen" as proof that nothing is there: it may be dead, blind or looking the wrong way.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
 

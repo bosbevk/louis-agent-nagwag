@@ -33,6 +33,9 @@ one table answers for the whole merge.
 
 ## What a review of an amended record or a dropped page checks
 
-An amended record is compared with the words Louis approved, sentence by sentence: a sentence the approval doesn't
-hold is a blocker, however sensible it reads. A page marked "not used" or retired is searched for a buying line left
-live (a shop link, a price, "order") and any is a finding. The review's pass two points here, since `SKILL.md` is full.
+An amended record is compared with the words Louis approved, sentence by sentence: a rule the approval doesn't hold is
+a blocker, however sensible it reads. The status line, a link and a true "Not built yet" marker are expected, and the
+marker is checked against `src/`. The review also searches `hardware/` for sentences the amendment makes false, and
+checks a new row of the runtime view's table against the promise the quality page makes for that table. A page marked
+"not used" or retired is searched for a buying line left live (a shop link, a price, "order") and any is a finding.
+The review's pass two points here, since `SKILL.md` is full.

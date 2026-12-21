@@ -39,7 +39,7 @@ they decide when a part ships.
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
 | A marketplace such as Fruugo | It may ship from overseas. Read the shipping origin on the listing, and a part that ships from abroad is out under [decision record 0001][n0001] |
 | DIYElectronics (diyelectronics.co.za) | Refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. Its search page showed prices, not stock |
-| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its stock is on its product page. Its product page source carries a stock count, which the rendered page may hide. It closes over December, so a page can be stale |
+| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its stock is on its product page, and the source carries a stock count which the rendered page may hide. It closes over December, so a page can be stale |
 | Make Electronics, Durban (make.net.za) | A product page opened on 2026-12-21 and showed the price including VAT, a stock count and "Durban Stock". It closes for the year on 22 December and reopens on 6 January |
 | Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages and searches opened. Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
 | ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
@@ -49,7 +49,7 @@ they decide when a part ships.
 | Leobot (leobot.net) | Neither `.co.za` nor `.net.za`, so out, however good the stock |
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
 
-A shop that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
+A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
 missing from a listing is "not stated", and the part is not counted as the one wanted.
 
 When one shop page gives two figures for a part, name both and use the lower. When a listing contradicts itself in

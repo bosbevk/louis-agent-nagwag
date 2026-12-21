@@ -35,19 +35,19 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | N2.2.1.5 | Listening: the transcriber, `audio_listen`, `audio_stop_listening`, bounded windows | After N2.2.1.4 |
 | N2.2.1.8 | Bounded driver calls ([record 0004](adr/0004-a-devices-limits-live-in-the-device.md)): a deadline the service sets for every driver operation and health check, cancellation reaching the driver and honoured, a truthful health state on a timeout (N2.2.1.2.3's qualification deadline is its first case: the walk-away, the register's hold and `driver_timed_out`, which this extends to every call, keeping its cap: a driver with an abandoned call still running is not called again until it ends), no orphaned operation still acting on the hardware, a rule to recover or isolate a driver that can't be stopped, and tests with a driver that ignores cancellation | Before N2.2.1.6 relies on the controller's reader, and before any real driver |
 | N2.2.1.6 | The camera's alarm: `audio_play_alarm`, `audio_stop_alarm`, the event's fail-safe, its own lifecycle; open events and alert causes survive a process restart, and completed event records have a bounded lifecycle without losing the ability to handle duplicate or delayed outcomes safely | After N2.2.1.5 and N2.2.1.8 |
-| N2.2.1.7 | The whole camera unit proved: every state change on the pretend unit, and the policy for a visit the radar can't end ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)), how it is surfaced and handled without PIR quiet as gone, a prerequisite for closing it, and whether Recovery's clear period counts through presence it can't read | After N2.2.1.6 |
+| N2.2.1.7 | The whole camera unit proved: every state change on the pretend unit, and what is left of the policy for a visit the radar can't end once N2.8 builds the visit that [record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md) now bounds, how it is surfaced and handled without PIR quiet as gone, a prerequisite for closing it, and whether Recovery's clear period counts through presence it can't read | After N2.2.1.6 |
 | N2.3 | Each sensor's reach and the halo's states | After N2.2, beside N3 |
 | N2.4 | Who may call: the device's certificate, its check of the token, its address past loopback | After N1's token-server pick, before N7 |
 | N2.5 | The picture read into a typed record, and pictures of people deleted after set days | After N2.2 |
-| N2.8 | The Eye steers itself: the radar's direction turns the head to a person and keeps on them, and a quiet radar no longer ends a visit ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)); nine steps | After the bench demo of 28 February |
-| N2.9 | The brain follows: one look after another, "still there", "out of sight" or "can't see", and the end of a visit by a picture; seven steps | After N2.8 |
+| [N2.8](https://github.com/bosbevk/louis-planning/issues/257) | The Eye steers itself: the radar's direction turns the head to a person and keeps on them, and a quiet radar no longer ends a visit ([record 0017](adr/0017-the-camera-keeps-its-own-operating-state.md)); nine steps | After the bench demo of 28 February |
+| [N2.9](https://github.com/bosbevk/louis-planning/issues/258) | The brain follows: one look after another, "still there", "out of sight" or "can't see", and the end of a visit by a picture; seven steps | After N2.8 |
 | N3 | The night, replayed | Before the bench demo of 28 February |
 | N4 | Events wake the brain; three children | After N3, to about 29 March with N5 and N6 |
 | N5 | What Nagwag may do alone | After N4 |
 | N6 | Wake the house, reach a phone; four children, and the first relay after the wall | 6 to 29 March, after N5 |
 | N7 | Our own camera, on the bench | Before the bench demo of 28 February |
-| N7.10 | The strong light on top of the Eye's own body, added last. No issue yet | After the rest of N7 |
-| N7.11 | The real radar, the LD2450, which wakes the Eye and points it; the LD2410C's driver goes after it; seven steps | After the bench demo of 28 February, after its buy |
+| [N7.10](https://github.com/bosbevk/louis-planning/issues/259) | The strong light on top of the Eye's own body, added last | After the rest of N7 |
+| [N7.11](https://github.com/bosbevk/louis-planning/issues/260) | The real radar, the LD2450, which wakes the Eye and points it; the LD2410C's driver goes after it; seven steps | After the bench demo of 28 February, after its buy |
 | N9 | On your wall: the seven nights; the backup unit comes after the wall | 30 March to about 12 April |
 | N10 | Farm to farm | Later |
 | N11 | The brand | Beside N0, to the end of January |

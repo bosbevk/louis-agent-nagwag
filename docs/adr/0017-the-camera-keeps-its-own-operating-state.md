@@ -53,9 +53,9 @@ And the end of a visit:
 > time, goes back to watching and says that it doesn't know whether they left. Neither ending says that nobody is there, neither
 > ends an alarm, and the next movement is a new event."
 
-The second replaces the reading, in the Decision above, under which the radar's quiet ends a visit, and it bounds the visit that *What it costs* left open for N2.2.1.7. Those older words stay as history.
+The second replaces the reading, in the Decision above, under which the radar's quiet ends such a visit, one where a picture has found a person, and it bounds the visit that *What it costs* left open for N2.2.1.7. Those older words stay as history.
 
-Not built yet: the camera does not turn itself, and nothing follows or ends a visit by a picture. Today rows 10 and 11 of `TransitionTable` still move Tracking and Interaction to Recovery when the presence it reads is gone or the target leaves. Turning by itself is N2.8, and following and the end of a visit are N2.8 and N2.9. "Too dark" and the siren's part are in [record 0006](0006-what-nagwag-may-do-alone.md) and [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md).
+Not built yet: the camera does not turn itself towards a person, and nothing follows or ends a visit by a picture. By itself it only sweeps in Watching and turns home in Recovery. Today rows 10 and 11 of `TransitionTable` still move Tracking and Interaction to Recovery when the presence it reads is gone or the target leaves. Turning by itself is N2.8, following and the end of a visit are N2.8 and N2.9, and the real radar that gives a direction is N7.11. "Too dark" and the siren's part are in [record 0006](0006-what-nagwag-may-do-alone.md) and [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md).
 
 ## What it costs
 

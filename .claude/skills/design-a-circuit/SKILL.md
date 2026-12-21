@@ -47,8 +47,11 @@ The electronics engineer drafts a circuit proposal for the approved part.
    ([decision record 0001][n0001]), and record the line: shop, price and stock. A part with no such line stays out of
    the schematic and goes to the orchestrator as missing.
    Takealot counts as a shop here as in [`/buy-the-hardware`](../buy-the-hardware/SKILL.md), with its two links for
-   every part, and a price or stock that cannot be read is left marked for Louis to read, as it says there.
-7. Before a layout, hand the board sizes, mounting holes and connectors to the mechanical engineer, and wait for the
+   every part. A price or stock that cannot be read is left marked for Louis to read, and until he has read it the part
+   has no stock line, so it stays out unless the other shop's line was read.
+7. Check how full each board is before its size goes to the mechanical engineer. Every electronic part has its board.
+   An adjustable converter gets a guard on its output. Before a layout, hand the board sizes, mounting holes and
+   connectors to the mechanical engineer, and wait for the
    fit. Check every part on a supply, not only a driver, against what the spike guard lets through, since each must
    survive that and not only the voltage where the guard starts (a 27 V converter behind a 30 V guard fails).
    Say where the device hangs, its height and tilt, and how near each sensor's eyes sit to a light. Each sensor has

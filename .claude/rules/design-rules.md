@@ -114,8 +114,8 @@ join this list when Louis picks what the app and the wall display show.
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
 - The brain orders the house siren and only the siren's board switches it, within its own limits; the board also
   starts it when the brain can't judge, and neither stops the other; "too dark to tell" is a way of saying it can't
-  judge and the only one with a setting, kept on the board, on by default and on when unreadable, and with it off
-  the board sends Louis a message instead and changes nothing else: [record 0014][n0014].
+  judge and the only one with a setting, kept on the board, on by default and on when unreadable, and with it off the
+  board doesn't start the siren for that answer and Louis gets a message instead, and nothing else changes: [record 0014][n0014].
 - The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
   released as a new version first: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
