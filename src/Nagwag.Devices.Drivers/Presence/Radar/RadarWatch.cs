@@ -78,8 +78,8 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
 
     /// <summary>
     /// Takes a read of the radar's line that failed, which leaves the line unknown: no fault, no disagreement with the
-    /// frames and no sighting by the line, and a fault of the line's own held until it reads again. Gives back what
-    /// changed, the start of a spell of failed reads among it, once a spell.
+    /// frames and no sighting by the line, and a fault of the line's own held, its count toward clearing started
+    /// again. Gives back what changed, the start of a spell of failed reads among it, once a spell.
     /// </summary>
     public IReadOnlyList<PresenceCause> ObserveOutUnreadable(long at) => TakeOut(null, at);
 
@@ -160,6 +160,10 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             if (level is null && !_outFailing) changes.Add(PresenceCause.RadarLineUnreadable);
             _outFailing = level is null;
             _out = level;
+
+            // A line fault clears only on frames that agree with a line that read, so a failed read between two
+            // frames starts their count again.
+            if (IsLineFaultUnchecked) _goodRun = 0;
             UpdateAgreement(at);
             Settle(at, changes);
             return changes;

@@ -118,6 +118,41 @@ public sealed class RadarWatchLineTests
     }
 
     /// <summary>
+    /// A failed read of the line between two agreeing frames starts the count toward clearing a line fault again,
+    /// though the line reads before the next frame, so the fault holds until the whole count follows it.
+    /// </summary>
+    [Test]
+    public void AFailedReadBetweenFrames_StartsTheLineFaultsRecoveryCountAgain()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Out(false, S(0.5));
+        radar.Up(S(1));
+        radar.Out(true, S(1.5));
+        radar.Frames(S(2), S(2.5), S(3), S(3.5));
+        radar.Out(true, S(3.5) + Tick);
+        var shown = radar.Report(S(3.6));
+
+        // One frame short of the three that clear it, then a read that fails and the line reading again at once.
+        radar.Out(false, S(3.7));
+        radar.Frames(S(3.8), S(3.9));
+        radar.OutUnreadable(S(4));
+        radar.Out(false, S(4.05));
+        radar.Frame(S(4.1));
+        var afterTheFailedRead = radar.Report(S(4.1));
+        radar.Frame(S(4.2));
+        var oneShort = radar.Report(S(4.2));
+        radar.Frame(S(4.3));
+
+        Assert.That((shown, afterTheFailedRead, oneShort, radar.Report(S(4.3)), radar.Noted),
+            Is.EqualTo((BadReadings, BadReadings, BadReadings, Ok,
+                new[]
+                {
+                    PresenceCause.RadarRecovered, PresenceCause.RadarCrossCheckFailed,
+                    PresenceCause.RadarLineUnreadable, PresenceCause.RadarRecovered
+                })));
+    }
+
+    /// <summary>
     /// A spell of failed reads of the line is noted once, on its first, and a good read then a new failure is a new
     /// spell.
     /// </summary>

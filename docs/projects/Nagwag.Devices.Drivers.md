@@ -552,7 +552,9 @@ health of its own. It leaves the line unknown: a disagreement with the frames th
 the line stays unread, and the line no longer says someone is there, so only a fresh frame can. A cross-check fault
 already raised is the exception to the count of good frames: while the line can't be read, no frame can show the two
 agree again, so good frames don't count toward clearing it. It clears only after `GoodFramesToRecover` good frames in a
-row that agree with a line that reads. The first failed read of a spell, at the start or after a read that worked,
+row that agree with a line that reads. A failed read starts that count again on the read itself, so even a single one
+that falls between two frames, with the line reading again before the next, leaves the fault raised until the whole
+count of good frames has followed it. The first failed read of a spell, at the start or after a read that worked,
 gives back `RadarLineUnreadable`, once for the spell, as the heat sensor's line does.
 
 A frame that sees nobody reads as nobody, not detected at 0, whatever detection distance it carries, since only a frame
@@ -873,9 +875,10 @@ frames disagreeing for the bound is fine and a tick longer is bad readings; that
 the line say so, at the frame's distance, even 0, and at no distance when only the line says so; that a line high with
 the frames stale is someone at no distance while the radar stays unavailable; that a cross-check fault holds through a
 line that can't be read, however many good frames come, and clears only after the count of good frames agreeing with
-the line once it reads; that each spell of failed reads of the line is noted once; and that a frame that sees nobody
-is nobody at no distance, whatever distance it carries. Both run the radar through `RadarFeed`, its frames and line
-on a fake clock, with the limits they share.
+the line once it reads; that one failed read between two agreeing frames starts that count again, so the fault holds
+until the whole count follows it; that each spell of failed reads of the line is noted once; and that a frame that
+sees nobody is nobody at no distance, whatever distance it carries. Both run the radar through `RadarFeed`, its frames
+and line on a fake clock, with the limits they share.
 
 The radar's reader loop has its tests in `Presence/Radar/Loop/`, over the pretend radar port, with frames built by
 `PretendRadarFrames`, on the lights' bench clock, which keeps each one-shot timer it makes so a test can wait for the
