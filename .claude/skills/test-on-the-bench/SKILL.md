@@ -44,6 +44,10 @@ in from the bench:
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
   switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
+- For each stop rule, name who sees it, on what, and what happens if that goes quiet. Give the person at the plug no
+  other job.
+- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
+- Before you call a real fault untestable, look for a setting in the maker's own software that makes the same failure.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

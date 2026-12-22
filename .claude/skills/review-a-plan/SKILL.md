@@ -104,6 +104,7 @@ For each row, the plan either answers it or says why it doesn't apply.
 | Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
 | Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
 | Tests | Would each step's test actually fail if the step were broken? |
+| Timers | Add up each bench case's waits. Can any timer in the code act by itself before the case ends? |
 
 **The pre-mortem.** Imagine the part shipped and failed six months later. Write down every reason it could have
 failed, then keep those the plan doesn't already guard against. This is Gary Klein's pre-mortem: assume the project

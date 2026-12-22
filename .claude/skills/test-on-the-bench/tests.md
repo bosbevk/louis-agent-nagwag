@@ -16,5 +16,8 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |
 | One case takes a fitting apart that later cases rest on | Run it before them | run it in the middle and trust the fitting after |
 | Prove a lost sensor is noticed on the bench | Look first in its maker's schematic for a supply or enable line the system already switches, and name a safe way with the electronics engineer's yes | unplug it with the power on |
+| A powered run has a stop rule | Name who sees it, on what, and what happens if that goes quiet, and give the person at the plug nothing else to do | ask the person at the plug to read the log too |
+| Check two motors are wired to their own channels | Move one alone | send both to the same place and call the wiring right |
+| "We can't test that fault on the bench" | Look first for a setting in the maker's own software that makes the same failure | call it untestable unlooked |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |

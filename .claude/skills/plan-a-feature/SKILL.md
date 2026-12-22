@@ -135,8 +135,9 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to
      Louis first, with `/put-a-finding`.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
-   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A review stop
-   after each. Under them, *Which model does which work*: each kind of work, its model and effort, and why.
+   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
+   more than about ten test rows is split, or says why not. A review stop after each. Under them, *Which model does
+   which work*: each kind of work, its model and effort, and why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).

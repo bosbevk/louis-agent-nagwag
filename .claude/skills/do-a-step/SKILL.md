@@ -82,7 +82,10 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    deadline, let real time pass briefly, then move the last tick (N7.5).
    Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
    timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
-   command in its Bash call: the git guard refuses a chain after it.
+   command in its Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay
+   that makes the race certain: the old test then fails, the new one passes, and the new one still fails when what it
+   waits for never comes. A planted mistake that goes red on the real thing and stays green on the fake means the
+   fake's test is too blunt: sharpen it until it goes red too.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
