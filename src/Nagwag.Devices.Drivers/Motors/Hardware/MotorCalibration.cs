@@ -75,6 +75,9 @@ public sealed record MotorCalibration
     public double DegreesAt(PulseWidth pulse) =>
         DegreesBetween(First.Pulse.Microseconds, Second.Pulse.Microseconds, pulse.Microseconds);
 
+    /// <summary>The volts the angle wire gives with the head this many degrees from home.</summary>
+    public double VoltsAt(double degreesFromHome) => ValueBetween(First.Volts, Second.Volts, degreesFromHome);
+
     /// <summary>The head's degrees from home that these volts mean, unless the motor can't have given them.</summary>
     public bool TryReadDegrees(double volts, out double degreesFromHome)
     {
@@ -104,9 +107,6 @@ public sealed record MotorCalibration
     /// <summary>The pulse's length at this angle, whether or not a motor takes it.</summary>
     private double MicrosecondsAt(double degreesFromHome) =>
         ValueBetween(First.Pulse.Microseconds, Second.Pulse.Microseconds, degreesFromHome);
-
-    /// <summary>The wire's volts at this angle.</summary>
-    private double VoltsAt(double degreesFromHome) => ValueBetween(First.Volts, Second.Volts, degreesFromHome);
 
     /// <summary>How far outside the motor's two ends these volts lie, less than nothing when they are inside.</summary>
     private double VoltsPastTheEnds(double volts)

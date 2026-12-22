@@ -70,8 +70,8 @@ public sealed class MotorCalibrationTests
     }
 
     /// <summary>
-    /// Every angle is counted from the head's home, wherever home lies on the points' scale, in the pulse, in the angle
-    /// a pulse stands for and in the angle volts mean.
+    /// Every angle is counted from the head's home, wherever home lies on the points' scale, in the pulse, in the
+    /// volts, in the angle a pulse stands for and in the angle volts mean.
     /// </summary>
     [Test]
     public void EveryAngle_IsCountedFromHome()
@@ -89,6 +89,8 @@ public sealed class MotorCalibrationTests
             Assert.That(offCentre.PulseAt(0).Microseconds, Is.EqualTo(1433.333).Within(0.001));
             Assert.That(offCentre.DegreesAt(new PulseWidth(1500)), Is.EqualTo(-3).Within(0.001));
             Assert.That(ReadDegrees(offCentre, 1.65), Is.EqualTo(-3).Within(0.001));
+            Assert.That(bare.VoltsAt(35), Is.EqualTo(2.2917).Within(0.0001));
+            Assert.That(offCentre.VoltsAt(-3), Is.EqualTo(1.65).Within(0.0001));
         });
     }
 

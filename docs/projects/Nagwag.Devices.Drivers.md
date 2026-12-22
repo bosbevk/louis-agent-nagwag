@@ -46,8 +46,8 @@ history on the disk, how it qualifies at the start, recommissioning, how it answ
 loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
 reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins
 them, the real lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter
-and the camera's driver, and last the two adapters the motors' driver will stand on, the angle chip and a motor's pulse.
-The table after them is the place to look things up.
+and the camera's driver, then the two adapters the motors' driver will stand on, the angle chip and a motor's pulse, and
+last the parts of that driver that only think. The table after them is the place to look things up.
 
 ## How it works
 
@@ -1003,6 +1003,54 @@ set and a letting go take turns, under one lock. A call that throws leaves the p
 motors' driver's to say. Only this folder, and its mirror in the tests, names the library or writes the kernel's path,
 which `HardwareLibrariesTests` and `GuardedStringsTests` hold.
 
+### 28. What the head's driver thinks with
+
+The motors' driver isn't here yet, but three parts of it are. They touch no hardware. Each answers one question from
+what it is told, so each can be tested on its own.
+
+The first question is whether the head stands still, and where. `SteadyRun`, in `Motors/Loop/`, is told each pass's
+reading, pan and tilt together. The head is steady once its readings have agreed for 0.2 s, at least three of them, with
+the lowest and the highest no more than 1 degree apart on either axis. Time alone isn't enough, since two readings a
+second apart say nothing of what happened between them. Looking only at the step from one reading to the next isn't
+enough either, since a head that creeps takes only small steps. A reading outside the band begins a new run. So does one
+that comes more than 0.25 s after the one before it, `LongestEdgeGap`, since nobody saw what the head did in between, and
+a head that had settled is then no longer settled. And so does being told to start again, which is for a reading that was
+refused or a pulse that changed.
+
+The head has settled at the last reading of the run, taken once, as the run becomes steady. That is where the motors
+are now. Later readings inside the band don't move it, or a head resting at 7.5 degrees would flicker between an aim of
+7 and one of 8. As an aim it is rounded to whole degrees, a half going away from home.
+
+The second question is whether a reading may set a pulse. The angle chip's bus has no checksum, so one wrong reading can
+pass as an angle, and a pulse set from it would swing the head there. `ReadingFit` judges a reading by the one before
+it. A motor turns from its last reading towards its pulse, so a good reading lies between those two, give or take
+6 degrees, and a motor with no pulse stays within 6 degrees of its last one. In a turn two good readings may lie far
+apart, so being close to the last one isn't what counts.
+
+It also gives the angle to hold the motor at, and that never lies outside those two. Say the last reading was 10 degrees
+and the pulse stands for 30. A reading of 25 holds at 25, one of 36 holds at 30, and one of 4 holds at 10. That matters
+at the end of the head's reach. The turning end meets its post at 40.25 degrees, by
+[the housing's drawing](../../hardware/eye/housing.md), and a hold at a wrong 41 would press on that post with too small
+an error to count as a stall.
+
+Two things it can't see. A wrong reading that lies on the way still passes, so the head may turn on, but never past the
+angle its pulse already stands for. And with no pulse both ends are the last reading, so the motor's first pulse is that
+one's. If that reading was the wrong one, the motor may start up to 6 degrees from where it stands.
+
+The third question is whether the head may turn at all. `HeadState`, in `Motors/`, holds what the driver knows, under
+one short lock: where the head last settled, what each motor's pulse does, when the last pass ended, and every reason
+against a turn. A pulse is unknown until a call to its motor returns, since a program that died may have left it running,
+and unknown again after a call that throws. That failed call is a fault only a new driver clears, even when a later stop
+works.
+
+Its health is the first reason in a fixed order. A stopped driver says so first, as `protection_lockout`. Then comes a
+lost position, `position_lost`, then a failed call, `hardware_fault`. Last comes a head that has never settled, as
+`no_response`: a fault found on the way there says more. Settling again ends a lost position and none of the others.
+
+A loop that finishes no pass for longer than a second counts as a lost position too. That second is `SupplyOpenTime`,
+within which the switch in the motors' supply opens by itself once the driver falls silent, so by then the motors have
+no power. The next pass doesn't end that. Only a steady run does.
+
 ## Structure
 
 | File | What it holds |
@@ -1082,8 +1130,12 @@ which `HardwareLibrariesTests` and `GuardedStringsTests` hold.
 | `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
+| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, and `PulseOf(axis)`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `FinishPass()` and `MarkStopped()` |
+| `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
+| `Motors/Loop/SteadyRun.cs` | When the head is steady, and where: `Count(reading)`, `StartAgain()` and `Settled`, a `Reading` of both axes with `ToAim()` |
+| `Motors/Loop/ReadingFit.cs` | Whether a reading may set a motor's pulse, and the angle to hold at: `TryFit(readingDegrees, lastDegrees, pulseDegrees, out holdDegrees)` |
 | `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together, when an axis's calibration can't cover its reach, or when the heat limit, which is what the probe on a motor's case reads, is outside 40 to 50 °C; `Provisional`, the values until the bench measures the head |
-| `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)` and `CanDrive(reach, degreesBeyond)`; `Provisional`, the maker's sheet for a bare motor |
+| `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `VoltsAt(degreesFromHome)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)` and `CanDrive(reach, degreesBeyond)`; `Provisional`, the maker's sheet for a bare motor |
 | `Motors/Hardware/PulseWidth.cs` | A pulse from 500 to 2,500 µs, one outside refused; `IsPossible(microseconds)` |
 | `Motors/Hardware/IPulseOutput.cs` | One motor's pulse as a port: `Set(width)`, and `Stop()`, which comes back only once the pulse has been read as off |
 | `Motors/Hardware/Pwm/PwmPulseOutput.cs` | That port over the library's channel: `Create(chip, channel)`, `Set(width)`, which makes the channel at the first pulse, once any old one has been read as off, `Stop()` on the kernel's own switch, and `Dispose()` |
@@ -1385,8 +1437,8 @@ The driver also keeps the same contract the pretend camera keeps: `CameraContrac
 pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
-The motors have no driver yet, so their tests hold what it will stand on: the limits, the calibration, the voltage input
-and the pulse.
+The motors have no driver yet, so their tests hold what it will stand on, the limits, the calibration, the voltage input
+and the pulse, and the parts of it that only think.
 `BoundedVoltageInputTests`, in `Adc/`, runs on a fake clock over an input whose reads hang until the test answers them.
 A read that never answers ends at its deadline as a timeout, and its input is told to stop. While it still hangs, the
 next caller starts no read beside it and ends at a deadline of its own; once it has answered, a caller still waiting
@@ -1417,6 +1469,14 @@ turned through gears, whose volts and pulse fall as its angle rises, every angle
 `HeadLimitsTests` holds each relation between the limits, broken and just kept, a reach past the motor's ends or its
 pulses, a heat limit at each of its bounds and one step of the probe outside them, and the provisional numbers.
 
+`SteadyRunTests`, in `Motors/Loop/`, holds that neither enough readings nor enough time makes a head steady alone, that a
+refused reading or a gap over 250 ms starts the run again, that an axis that creeps by small steps is never steady, and
+that the head settles once, at the run's last reading. `ReadingFitTests`, beside it, holds which readings may set a pulse
+and the angle each holds at, turning either way and with no pulse. `HeadStateTests`, in `Motors/`, holds the order of
+the reasons, each alone and in pairs, that a loop silent for a tick over a second has lost the head until a pass and a
+steady run, and what each kind of call leaves of a motor's pulse. All three run on the provisional limits, and the two
+that need the time on a fake clock.
+
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
@@ -1429,7 +1489,8 @@ part 7 picks the LED and its driver at a South African shop and measures them. T
 both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The camera's
 driver takes its stills through its adapter over the still utility.
 
-The two motors that turn the head have no driver here yet. What is here is what one will stand on: the head's limits,
+The two motors that turn the head have no driver here yet. Its parts that only think are here, `SteadyRun`,
+`ReadingFit` and `HeadState`, and nothing uses them yet. So is what the driver will stand on: the head's limits,
 `HeadLimits`, each axis's calibration, `MotorCalibration`, the port a motor's angle wire is read through,
 `IVoltageInput`, with its deadline, `BoundedVoltageInput`, and the chip that fills it, `Ads1115`, and the port a motor's
 pulse goes out through, `IPulseOutput`, with the adapter that fills it, `PwmPulseOutput`. Nothing makes the chip or the

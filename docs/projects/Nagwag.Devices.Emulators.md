@@ -18,10 +18,10 @@ bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
 event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
-the radar's serial port, the two sensors' output lines, and the camera's. The story below follows one pan of the camera,
-then a picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
-hardware, the radar's serial port with the output lines, and last the camera's hardware. The table after it is the place
-to look things up.
+the radar's serial port, the two sensors' output lines, the camera's, and a motor of the head. The story below follows
+one pan of the camera, then a picture it takes, then the three others, each set by a test, the health each one answers,
+the flow, the lights' hardware, the radar's serial port with the output lines, the camera's hardware, and last the
+motor. The table after it is the place to look things up.
 
 ## How it works
 
@@ -241,6 +241,28 @@ back after its call-off, or a child the port says it couldn't reap. A second hol
 refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
 set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
 
+### 12. A motor of the head, for a driver still to come
+
+The pretend camera of part 1 has no motor at all. The real head has two, and each has a wire that says where it stands.
+`PretendServo`, in `Head/`, is one of them. It fills both of the drivers' ports for a motor, the pulse that goes in,
+`IPulseOutput`, and the volts that come out, `IVoltageInput`. A test makes one for each axis, on that axis's own
+calibration and at the angle it rests at. The motors' driver isn't built yet, so today only the twin's own tests use it.
+
+Give it a pulse, and it turns to the angle the pulse stands for as the test's clock moves, at 60 degrees in 0.13 s, the
+maker's slowest figure for a motor with nothing on its shaft. It never jumps there, since a driver tested on a motor that
+does would never see a turn halfway. With no pulse it stays where it stands. A real limp motor may sag, and nobody has
+measured that yet. How the shaft moves is a part of its own, `PretendShaft`, which a test reaches only through the motor.
+
+A test can make it go wrong. `Freeze` holds it still whatever its pulse asks. `LandOffBy` makes it come to rest a little
+beside its angle. `Wander` makes every second reading that far off while the motor itself stands still. `FailReads`
+makes its wire unreadable, and `FailWrites` makes every pulse and every stop throw, with the pulse left as it was. `Mend`
+ends them all. `HangRead` makes the next read hang, and hands the test a `HungCall`: `Reached` is done once the read is
+in, and `LetGo` lets it answer. A read that hangs ignores its caller's token, as a stuck bus would.
+
+`Writes` keeps every pulse it was sent, in order, and `Stops` counts the stops, those that failed too. `AnsweredReads`
+counts the reads answered by volts or by a refusal. `Degrees` is where the motor really stands and `Pulse` the pulse it
+has now, so a test can tell what happened from what the driver believes.
+
 ## Structure
 
 This is the place to look things up.
@@ -267,6 +289,9 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
+| `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `Wander(degrees)`, `LandOffBy(degrees)`, `FailReads()` and `FailWrites()` until `Mend()`; `HangRead()`, a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
+| `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock allows, `Degrees`, `Freeze()`, `LandOffBy(degrees)` and `Mend()`; reached only through its motor, which holds the lock |
+| `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 
 ## Configuration
 
@@ -408,15 +433,21 @@ measured no read gives it, off, lit or leaking, while the board is still read; a
 gives it, off or lit, while the current is still read; and once the current is measured again, a read gives it again.
 And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve values, each written out in the test.
 
+`PretendServoTests`, in `Head/`, moves a fake clock and holds that the pretend motor turns as time passes and never at
+once, that it stays put with no pulse, and that its wire gives the volts of its own axis's calibration, written out in
+the test, on an axis whose volts and pulse fall as its angle rises too. Each way it can go wrong has a test of its own,
+and so has each of the three things it counts. All but the hung read, which its test lets go, are mended there too.
+
 ## Limits and plans
 
-Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. What
-waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, and
-whatever a test holds on purpose. The device service serves the tools of all four parts, and nothing in the product
-reads `pictures.json`. The pretend radar port, the pretend lines and the pretend camera hardware are used by tests
-alone. The real drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over them there, and when the device
-service fits one of those drivers in the product, it runs over the board's own hardware. What comes next is in
-[the work log](../work-log.md).
+Almost everything here happens at once: the camera turns at once and the speaker plays at once. Only the pretend motor
+takes time to turn, on its test's clock. What waits is a pretend radar link's read, until a test sends it bytes, fails
+it, closes it or the reader gives up, and whatever a test holds on purpose. The device service serves the tools of all
+four parts, and nothing in the product reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
+camera hardware and the pretend motor are used by tests alone. The real drivers in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over the first three there, and when the device service fits one
+of those drivers in the product, it runs over the board's own hardware. The motor waits for its driver. What comes next
+is in [the work log](../work-log.md).
 
 ## Related docs
 

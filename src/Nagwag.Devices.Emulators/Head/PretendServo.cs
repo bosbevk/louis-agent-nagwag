@@ -1,0 +1,198 @@
+using Nagwag.Devices.Drivers.Adc;
+using Nagwag.Devices.Drivers.Motors.Hardware;
+
+namespace Nagwag.Devices.Emulators.Head;
+
+/// <summary>
+/// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
+/// moves, and stays put with no pulse. A test can freeze it, make it miss, make its wire wander, and hang or fail its
+/// calls.
+/// </summary>
+/// <remarks>
+/// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
+/// made for each axis, on that axis's own calibration.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
+public sealed class PretendServo(TimeProvider clock, MotorCalibration calibration, double restDegrees)
+    : IPulseOutput, IVoltageInput
+{
+    private readonly Lock _gate = new();
+    private readonly PretendShaft _shaft = new(clock, calibration, restDegrees);
+    private readonly List<PulseWidth> _writes = [];
+    private PulseWidth? _pulse;
+    private int _stops;
+    private int _answeredReads;
+    private bool _readsFail;
+    private bool _writesFail;
+    private double _wanderDegrees;
+    private bool _isAstray;
+    private HungCall? _hungRead;
+
+    /// <summary>Where the motor really stands, in the head's degrees from home, whatever its wire says.</summary>
+    public double Degrees
+    {
+        get
+        {
+            lock (_gate)
+            {
+                _shaft.Turn(_pulse);
+                return _shaft.Degrees;
+            }
+        }
+    }
+
+    /// <summary>The pulse the motor has now, or none.</summary>
+    public PulseWidth? Pulse
+    {
+        get
+        {
+            lock (_gate)
+                return _pulse;
+        }
+    }
+
+    /// <summary>Every pulse it was sent, in order, one that failed included.</summary>
+    public IReadOnlyList<PulseWidth> Writes
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _writes];
+        }
+    }
+
+    /// <summary>How many times it was told to stop, one that failed included.</summary>
+    public int Stops
+    {
+        get
+        {
+            lock (_gate)
+                return _stops;
+        }
+    }
+
+    /// <summary>How many reads it has answered, by volts or by a refusal.</summary>
+    public int AnsweredReads
+    {
+        get
+        {
+            lock (_gate)
+                return _answeredReads;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Set(PulseWidth width)
+    {
+        lock (_gate)
+        {
+            _writes.Add(width);
+            Follow(width);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            _stops++;
+            Follow(null);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<double> ReadVoltsAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (TakeTheHungRead() is { } hung) await hung.WaitAsync();
+
+        return Answer();
+    }
+
+    /// <summary>Holds the motor where it stands, whatever its pulse asks, until it is mended.</summary>
+    public void Freeze() => Change(_shaft.Freeze);
+
+    /// <summary>
+    /// Makes every second reading this many degrees off, while the motor itself stands still, until it is mended.
+    /// </summary>
+    public void Wander(double degrees) => Change(() => (_wanderDegrees, _isAstray) = (degrees, false));
+
+    /// <summary>Makes the motor come to rest this many degrees from its pulse's angle, until it is mended.</summary>
+    public void LandOffBy(double degrees) => Change(() => _shaft.LandOffBy(degrees));
+
+    /// <summary>Makes every read of the angle wire fail, until it is mended.</summary>
+    public void FailReads() => Change(() => _readsFail = true);
+
+    /// <summary>Makes every pulse and every stop fail and leave the pulse as it was, until it is mended.</summary>
+    public void FailWrites() => Change(() => _writesFail = true);
+
+    /// <summary>
+    /// Makes the motor and its wire work as they should again. A read that hangs still waits for its test.
+    /// </summary>
+    public void Mend() => Change(() =>
+    {
+        _shaft.Mend();
+        _readsFail = _writesFail = false;
+        _wanderDegrees = 0;
+    });
+
+    /// <summary>
+    /// Makes the next read hang until the test lets it go. It ignores its caller's token, as a stuck bus would.
+    /// </summary>
+    public HungCall HangRead()
+    {
+        var hung = new HungCall();
+        Change(() => _hungRead = hung);
+
+        return hung;
+    }
+
+    /// <summary>Changes how the motor behaves from this moment, and not before it.</summary>
+    private void Change(Action change)
+    {
+        lock (_gate)
+        {
+            _shaft.Turn(_pulse);
+            change();
+        }
+    }
+
+    /// <summary>Gives the motor this pulse, or none, unless its writes fail. Under the gate.</summary>
+    private void Follow(PulseWidth? pulse)
+    {
+        if (_writesFail) throw new IOException();
+
+        // It turned by its old pulse until this moment.
+        _shaft.Turn(_pulse);
+        _pulse = pulse;
+    }
+
+    /// <summary>Takes the hang meant for the next read, so it holds only one.</summary>
+    private HungCall? TakeTheHungRead()
+    {
+        lock (_gate)
+        {
+            var hung = _hungRead;
+            _hungRead = null;
+
+            return hung;
+        }
+    }
+
+    /// <summary>Answers one read, with the volts of where the wire says the motor stands, or a refusal.</summary>
+    private double Answer()
+    {
+        lock (_gate)
+        {
+            _shaft.Turn(_pulse);
+            _answeredReads++;
+            if (_readsFail) throw new IOException();
+
+            double astray = _isAstray ? _wanderDegrees : 0;
+            _isAstray = !_isAstray;
+
+            return calibration.VoltsAt(_shaft.Degrees + astray);
+        }
+    }
+}

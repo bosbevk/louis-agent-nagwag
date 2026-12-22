@@ -41,7 +41,9 @@ measured again is read again, and that a leak keeps its current past the inhibit
 contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
 can't drift apart. Only the aim mount's part of the camera's contract is the pretend camera's alone, since the real head
 has no motor. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and
-every still refused for it, until the test mends it. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse
+as the test's clock moves, never at once, and each way a test can make it go wrong. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -553,10 +555,12 @@ go at once.
 
 Its `Motors/` and `Adc/` tests hold what the motors' driver will stand on: that the head's limits and each axis's
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
-no second one started beside one that hangs. Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's
-bytes, one conversion at a time, and a failure for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a
-motor's pulse over fakes of the library's channel and the kernel's switch: no pulse before one is asked for, and no stop
-believed before it is read back. What these tests, the camera's and the presence sensor's hold, file by file, is in
+no second one started beside one that hangs. They also hold the parts of that driver that only think: when the head is
+steady and where, which reading may set a pulse, and which reason against a turn comes first. Under `Adc/I2c/` they hold
+the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure for whatever it can't
+answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel and the kernel's
+switch: no pulse before one is asked for, and no stop believed before it is read back. What these tests, the camera's
+and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
