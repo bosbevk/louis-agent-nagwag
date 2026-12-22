@@ -71,11 +71,12 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
    (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
    today's code: seed the defect in the tree with Edit, name its red output, and revert it, or prove it on a
-   changed copy in your own scratchpad folder, made to fail, then remove the copy. A
-   rules test the repository already passes is proved red by stubbing its readers to find nothing, so its planted
-   cases and self-check fail; with no code to stub, each planted case is proved by an exact expected list holding a
-   passing case beside each failing one (`AgentPointerTests`). Code under test on its own thread (`Task.Run`): move
-   a `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5).
+   changed copy in your own scratchpad folder, made to fail, then remove the copy. Plant and revert a seeded defect
+   as whole lines, mark it with one word, and grep for that word after each revert. A rules test the repository
+   already passes is proved red by stubbing its readers to find nothing, so its planted cases and self-check fail;
+   with no code to stub, prove each planted case by an exact expected list, a passing case beside each failing one
+   (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a `FakeTimeProvider` one tick short of the
+   deadline, let real time pass briefly, then move the last tick (N7.5).
    Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
    timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
    command in its Bash call: the git guard refuses a chain after it.
@@ -126,8 +127,7 @@ the file is gone. Rider's move-to-namespace leaves the file, so a move to a new 
 Louis, 2026-11-07: "We should only run the tests of the code we touched, and when done at the end run a full
 suite".
 
-- **The projects the step touches.** That is the step's own test project, and the project that tests anything it
-  changed.
+- **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting

@@ -60,7 +60,8 @@ Software steps need no hardware form.
       diff it returns, and put such a file back from git if it was formatted. It still gets steps 3 to 5;
    3. Rider's inspections on each (its file-problems or lint tool), instead of re-reading the file;
    4. the `//` and `///` lines over 120 wrapped by hand: Rider's formatter never wraps a comment (JetBrains issue
-      RSRP-225809), and where no Rider runs (a cloud session) every long line is wrapped by hand;
+      RSRP-225809), and where no Rider runs (a cloud session) every long line is wrapped by hand. Run
+      `LineLengthTests` alone straight after formatting, since the formatter leaves a long comment as it is;
    5. `dotnet format Nagwag.slnx --include <its .cs files>` once, last: it moves usings. Never a whole-solution
       `dotnet format` in a loop.
 

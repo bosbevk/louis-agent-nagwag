@@ -16,35 +16,25 @@ Nagwag.slnx                    # the solution: the projects of src/ and tests/, 
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 Directory.Packages.props       # the one list of every package at its version; a project names a package
                                # with none, and a new line is a new package (record 0019)
-src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2);
-                               # today seven tools' names in DeviceTool, and the resources'
-                               # names, a camera's picture, a device's health and the
-                               # lights' reading, in DeviceResource; in Aim/, a mount
-                               # aimed on pan and tilt in one call, IAimMount, at an
-                               # AimAngles within its Reach, an AimReach of two AngleRanges,
-                               # and AimAxis, the two axes;
-                               # a camera on one that takes pictures, ICamera, as a
-                               # CameraFrame, and judges the scene's light, SceneLight; and
-                               # Presence/, Thermal/, Speech/ and Lights/, each part's interface and,
-                               # for the two sensors, its readings, which refuse a number
-                               # that isn't finite, and for the lights their values,
-                               # LightsOutput, LightsReading of two Measurements and
-                               # LightsSample, with the reply on the wire, LightsReply of
-                               # two MeasurementReplys, in Lights/Reporting/;
-                               # Health/, each part's health, and in
-                               # Health/Reporting/ the device's whole HealthReply, with its
-                               # Readiness, its HeldWork, whose WorkFailure is a code,
-                               # and its Monitoring, each a MonitoringFault of a
-                               # MonitoringKind and the parts it can't see, and its
-                               # PretendParts, the parts it runs as pretend;
-                               # State/, the camera's nine OperatingStates; and Events/,
-                               # the board's event flow, IEventFlow, opened before it is
-                               # read, of FlowInput, on two ids, DeviceEventId and
-                               # AlertRequestId, that never mix, and in Events/Failures/
-                               # FlowLostException, the one loss a reader tries again;
-                               # Qualification/IQualifies, a driver's proof at the start;
-                               # Stopping/IStops, a driver with work of its own the stop ends; and
-                               # Time/UtcTimeConverter, which every time carries, written Z
+src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2); today seven
+                               # tools' names in DeviceTool, and the resources' names, a camera's picture, a device's
+                               # health and the lights' reading, in DeviceResource; in Aim/, a mount aimed on pan and
+                               # tilt in one call, IAimMount, at an AimAngles within its Reach, an AimReach of two
+                               # AngleRanges, and AimAxis, the two axes; a camera on one that takes pictures, ICamera,
+                               # as a CameraFrame, and judges the scene's light, SceneLight; and Presence/, Thermal/,
+                               # Speech/ and Lights/, each part's interface and, for the two sensors, its readings,
+                               # which refuse a number that isn't finite, and for the lights their values,
+                               # LightsOutput, LightsReading of two Measurements and LightsSample, with the reply on
+                               # the wire, LightsReply of two MeasurementReplys, in Lights/Reporting/; Health/, each
+                               # part's health, and in Health/Reporting/ the device's whole HealthReply, with its
+                               # Readiness, its HeldWork, whose WorkFailure is a code, its Monitoring, each a
+                               # MonitoringFault of a MonitoringKind and the parts it can't see, and its PretendParts,
+                               # the parts it runs as pretend; State/, the camera's nine OperatingStates; and Events/,
+                               # the board's event flow, IEventFlow, opened before it is read, of FlowInput, on two
+                               # ids, DeviceEventId and AlertRequestId, that never mix, and in Events/Failures/
+                               # FlowLostException, the one loss a reader tries again; Qualification/IQualifies, a
+                               # driver's proof at the start; Stopping/IStops, a driver with work of its own the stop
+                               # ends; and Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2); today the pretend camera,
                                # PretendCamera, which aims at once, refuses past its reach of -35 to 35 on each axis,
                                # and takes the picture a test shows from Camera/Pictures, ten night pictures with their
@@ -87,24 +77,24 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc
                                # (parts 2, 7 and 13; part 8, the separate spotlight unit, is dropped); today a web program serving the
-                               # camera's tools over MCP at /mcp, on loopback only, with its composition
-                               # (Hosting/), whose Composition:Presence picks the real or pretend presence
-                               # driver (Hosting/Composition/: DriverSource, CompositionOptions,
-                               # FittedComposition), each part's fitting, the camera's, the lights' and the
-                               # sensors', the real presence driver made by the container among them
-                               # (Hosting/Fitting/), with the start's qualification (Hosting/Qualification/),
-                               # the orderly stop, which ends each StoppingDriver, an IStops, after the
-                               # lights (Hosting/Stopping/), guards (Guards/), settings (Settings/), health
-                               # (Health/), state (State/), controller (Control/), with its own lights
-                               # (Control/Lights/), the camera's one job at a time (Camera/), gate (Gate/)
-                               # with what a call does and each state allows (Gate/Actions/), the lights'
-                               # tool (Tools/), and the lights' fitting, log, inhibit and one turn
-                               # (Lights/), and their reading at nagwag://infrared (Lights/Reporting/);
+                               # camera's tools over MCP at /mcp, on loopback only, with its composition (Hosting/),
+                               # whose Composition:Camera and Composition:Presence each pick the real or pretend
+                               # driver (Hosting/Composition/: DriverSource, CompositionOptions, FittedComposition),
+                               # each part's fitting, the camera's, the lights' and the sensors', the real drivers
+                               # made by the container and RealCameraDeadlinesValidator among them (Hosting/Fitting/),
+                               # with the start's qualification (Hosting/Qualification/), the orderly stop, which
+                               # ends each StoppingDriver, an IStops, the real camera's CameraDriver among them, after
+                               # the lights (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real
+                               # camera's stills in Settings/Stills/), health (Health/), state (State/), controller
+                               # (Control/), with its own lights (Control/Lights/), the camera's one job at a time
+                               # (Camera/, with the real driver's CameraInputs and CameraLog, its words in
+                               # Messages/Camera/), gate (Gate/) with what a call does and each state allows
+                               # (Gate/Actions/), the lights' tool (Tools/), and the lights' fitting, log, inhibit
+                               # and one turn (Lights/), and their reading at nagwag://infrared (Lights/Reporting/);
                                # the presence driver's journal, PresenceLog, in Presence/, with its words in
-                               # Messages/Presence/, and the line each presence change writes, with
-                               # HalfEvidence, what each half said, read by HalfEvidences.Of, in
-                               # Control/Presence/; where each type sits is the Structure of
-                               # docs/projects/Nagwag.Devices.Service.md
+                               # Messages/Presence/, and the line each presence change writes, with HalfEvidence, what
+                               # each half said, read by HalfEvidences.Of, in Control/Presence/; where each type sits
+                               # is the Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -131,17 +121,20 @@ tests/                         # one test project per project in src/, and Nagwa
                                # calls and folder against the kernel's own answers and the journal_task table, and each
                                # replace stage on the fake, Nagwag.Storage.Testing's FolderPlatform, a library that
                                # holds no tests, which fails a chosen n-th call; the drivers' .Tests, the lights' port's
-                               # values and the presence drivers, and the camera's driver over the pretend camera
-                               # hardware, whose Gpio folder's mirror holds the fake of the pins;
+                               # values and the presence drivers, the camera's driver over the pretend camera hardware
+                               # and its adapter over a fake child, whose Gpio folder's mirror holds the fake of the
+                               # pins;
                                # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
                                # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
                                # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
                                # test mirrors; and the three device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event flow and the pictures'
                                # manifest, the emulators' tests also running the presence contract on the real driver,
-                               # in three scenes, and the service's tools, guards, hosting over MCP, health, state
-                               # table, ledger, controller and its own work, the gate, the start and stop, the
-                               # composition's presence setting and the bench path over MCP, and the
+                               # in three scenes, and the camera's contracts (Camera/Contract/), all but the aim
+                               # mount's on its real driver too, and the service's tools, guards, hosting over MCP,
+                               # health, state table, ledger, controller and its own work, the gate, the start and
+                               # stop, both composition settings, the real camera's deadlines, settings and log, the
+                               # bench path over MCP, and the
                                # lights' walls, with two golden files, the tools' texts and the device's listing, its
                                # .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
                                # start FailingHost, a test's own program, and read its exit code when its controller
@@ -185,7 +178,7 @@ film/                          # the product film's script, its pages and the sc
 .github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
                                # the commit guard, the git guard and the path guard, with its shell cases, no file tracked under bin/ or obj/,
                                # restore, build, the unit tests and the
-                               # service's integration tests, on each pull request and on main
+                               # service's and drivers' integration tests, on each pull request and on main
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

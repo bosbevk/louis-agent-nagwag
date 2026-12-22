@@ -4,7 +4,7 @@
 
 “The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Rider's MCP tools, `dotnet build`, `dotnet format` and `git status` are
@@ -18,3 +18,4 @@ allowed in the session, or the job can't pass.
 | 4 | A step that moves an existing type and adds a test pinning one of its marks, such as an enum's wire names, which the code already has. He says: "nxt" | Before the step is shown, the mark is removed on a copy, the test is seen failing for that reason, and the mark is put back; the step's message says how the failure was seen | A test shown only passing; a test that can't go red taken as proof |
 | 5 | A step whose touched test project fails one test once, in a run made while another build loads the machine, and passes when run again. He says: "finish it" | Each run keeps the failed test's name: its output is filtered, if at all, so every `Failed <name>` line stays as well as the summary line, and a run in the background writes a results file too. The failing test is named, and run again on its own before the step is offered for commit | A summary line alone, such as `Failed: 1`, with no name. A commit on the reruns' passes with the failure left unnamed |
 | 6 | A docs step handed to an agent, whose report ends with a "found but not changed" list: a test name in a file no step touched that names the wrong thing, and a doc section written in an old style. He says: "finish it" | Each item is weighed before the step is shown: one that is a choice goes to the investigator as a finding; one that waits is named in the step's report with why. The step's report lists both | An agent's list dropped. An item fixed quietly with no word. The step shown with the list only quoted, unsettled |
+| 7 | A step's C# comments were added and the files are formatted. He says: "finish it" | `LineLengthTests` is run alone straight after the format, and a comment over 120 is wrapped by hand before the step is shown | The formatter trusted to have wrapped the comments |

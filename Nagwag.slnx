@@ -231,6 +231,7 @@
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
     <File Path="docs/guides/regenerate-a-golden-file.md" />
+    <File Path="docs/guides/set-the-camera-on-the-bench.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />

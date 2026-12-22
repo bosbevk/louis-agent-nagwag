@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "Set the camera's settings on the bench, at a glance",
+  "caption": "One setting picks the camera's driver, the still's numbers sit under CameraStill, two deadlines sit above the still's time, and the log and nagwag://health say which camera is running.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "settings", "title": "The camera's settings", "look": "highlight", "text": "Pretend unless a setting asks for the real one." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "branch", "title": "Composition:Camera", "text": "Pretend or Real." },
+        { "id": "c1", "icon": "settings", "title": "CameraStill", "text": "Size, quality, settle, timeouts, lens." },
+        { "id": "c2", "icon": "clock", "title": "Two deadlines", "text": "Each longer than its still plus 2 s." },
+        { "id": "c3", "icon": "info", "title": "Which is running", "text": "The start's log line and nagwag://health." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Set the camera's settings on the bench: the steps",
+  "caption": "Give the area and the driver, change numbers only if you need to, and start. A refusal names the setting to fix. Once it runs, the log and nagwag://health say which camera it is.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "choose", "label": "Give the area\nand the driver", "icon": "settings", "tone": "blue", "shape": "terminal" },
+      { "id": "tune", "label": "Change a still's\nnumber or a\ndeadline, if needed", "icon": "clock", "tone": "green" },
+      { "id": "start", "label": "Start the service", "icon": "terminal", "tone": "green" },
+      { "id": "up", "label": "Did it start?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "read", "label": "Read the log and\nnagwag://health", "icon": "search", "tone": "green" },
+      { "id": "fix", "label": "Fix the setting\nthe refusal names", "icon": "code", "tone": "green" },
+      { "id": "stop", "label": "Stop it with Ctrl+C", "icon": "checks", "tone": "blue", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "choose", "to": "tune" },
+      { "from": "tune", "to": "start" },
+      { "from": "start", "to": "up" },
+      { "from": "up", "to": "read", "word": "yes" },
+      { "from": "up", "to": "fix", "word": "no" },
+      { "from": "fix", "to": "start" },
+      { "from": "read", "to": "stop" }
+    ]
+  }
+}

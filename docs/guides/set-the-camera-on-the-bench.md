@@ -1,0 +1,153 @@
+# Set the camera's settings on the bench
+
+> **How-to.** Choose which camera driver the device service runs, tune the real camera's stills, and check which
+> camera is running. **Elsewhere:** every setting and what checks it, in
+> [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
+> camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
+
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, two deadlines sit above the still's time, and the log and nagwag://health say which camera is running](diagrams/set-the-camera-on-the-bench.svg)
+
+The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
+[decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
+run a real camera, and where.
+
+No run of the service with the real camera has been made yet, so no still has been taken through it. What this guide
+says about a real camera comes from the code and its tests.
+
+## Before you start
+
+You need the .NET SDK and a checkout of the repository. A real camera also needs Raspberry Pi's still program at
+`/usr/bin/rpicam-still`. That path is written in the code, and no setting changes it.
+
+The real camera runs only beside the pretend event flow. The service's program always gives it that one, so there's
+nothing for you to set.
+
+## The steps
+
+![The steps: give the camera's area and the driver, change the still's numbers or the deadlines only if you need to, start the service, and if it stops read the refusal, fix the setting and start again; once it runs, read the log and nagwag://health](diagrams/set-the-camera-on-the-bench-flow.svg)
+
+1. Give the camera's area and choose the driver, from the repository's folder:
+
+   ```bash
+   dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard --Composition:Camera=Real
+   ```
+
+   `front-yard` is an example. `Device:Area` has no default, and the service doesn't start without it.
+   `Composition:Camera` takes `Pretend` or `Real`, in any case, and leaving it out gives `Pretend`.
+
+2. Add any of the still's numbers or deadlines you want to change, the same way, such as
+   `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
+3. Start it and read what it says. If it stops, find the words under [*If it won't start*](#if-it-wont-start).
+4. Check [which camera is running](#see-which-camera-is-running).
+5. Stop it with Ctrl+C.
+
+### Give a setting in the environment instead
+
+Write each `:` as `__`:
+
+```bash
+export Device__Area=front-yard
+export Composition__Camera=Real
+export CameraStill__Settle=00:00:02
+```
+
+An argument on the command line wins over the environment, and both win over `appsettings.json`
+([Microsoft's configuration page](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)). A variable
+left over in your shell still counts, so look before a run:
+
+```bash
+env | grep -E '^(Composition|CameraStill|Camera|Qualification|Device)__'
+```
+
+## The still's numbers
+
+These sit under `CameraStill`. Each has a default and a range the camera's driver holds in code. They're checked at
+every start, with a pretend camera too, but only a real camera takes a still with them.
+
+| Setting | Default | From and to |
+|---|---|---|
+| `CameraStill:Width` | `2304` | 1 to 4608 pixels |
+| `CameraStill:Height` | `1296` | 1 to 2592 pixels |
+| `CameraStill:Quality` | `93` | 1 to 100 |
+| `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
+| `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
+| `CameraStill:WarmTimeout` | `00:00:05` | the settle plus 2 seconds, to 30 seconds |
+| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
+| `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
+
+`ColdTimeout` is for every still until the first good one, and `WarmTimeout` for those after it.
+
+## The two deadlines
+
+The service gives up on a call after its own deadline. With a real camera, each deadline must be longer than the
+still's time plus 2 seconds, which is what a stuck still may take to be cleaned up. Equal isn't enough.
+
+| Deadline | Default | Must be longer than |
+|---|---|---|
+| `Camera:CaptureDeadline` | `00:00:10` | `CameraStill:WarmTimeout` plus 2 seconds |
+| `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
+
+So if you raise a still's time to 8 seconds or more, raise its deadline too.
+
+## If it won't start
+
+The service stops with an error that carries these words. Fix the setting it names and start it again.
+
+| What it says | What to do |
+|---|---|
+| `The settings name no area for the camera` | Give `Device:Area` |
+| `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
+| `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
+| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
+| `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` also raises the lowest either timeout may be |
+| `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
+| `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
+| `The device service was given real drivers for these parts` | A real driver met an event flow that isn't the pretend one. The program as written gives the pretend one, so look at what was changed in `Program.cs` |
+
+## See which camera is running
+
+At its start the service logs which parts are pretend. With the pretend camera the list begins with
+`camera_module, head_position`:
+
+```text
+The device service is starting with these parts pretend: camera_module, head_position, radar, heat_sensor,
+thermal_sensor, infrared_lights, speaker, board_link.
+```
+
+With a real camera those two are missing from the list. The log then also says, once: `The camera's head has no
+motor, so it stays at home and refuses every move.`
+
+For the same answer while it runs, read `nagwag://health`. On the machine that runs the service:
+
+```bash
+curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"nagwag://health"}}'
+```
+
+The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real camera has neither `camera_module` nor
+`head_position` in it. With a real camera, expect `head_position` to be `unavailable` for `hardware_fault`, since
+there's no motor, and the `state` to be `fault`. A picture may still be asked for in that state, and a turn is
+refused.
+
+## If a still fails
+
+`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`.
+
+| The log says | The module's reason | Where to look |
+|---|---|---|
+| `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
+| `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
+| `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
+| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone |
+| `no whole picture` | `bad_readings` | What the program said, on the same line |
+| `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality` |
+| `ran past its time` | `no_response` | `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
+
+If the first still at the start fails, the module stays down until you start the service again. After a good start, a
+failed still holds it down for 30 seconds, and then the next request may try again.
+
+---
+[Docs index](../README.md) · Related: [Guides](README.md) ·
+[Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md) ·
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md)

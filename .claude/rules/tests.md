@@ -103,8 +103,9 @@ that brings a test for one takes it off the list in the same commit.
   outside `Camera/Hardware/Rpicam/`.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
-- No unit test starts a real presence composition over the board's own lines or serial port: `Composition:Presence`
-  set to `Real` is run only on the Pi bench. The unit tests run the real driver over the pretend lines and radar port.
+- No unit test starts a real camera or presence composition over the board's own hardware: `Composition:Camera` or
+  `Composition:Presence` set to `Real` is run over it only on the Pi bench. The unit tests run the real drivers over the
+  pretend camera hardware, lines and radar port.
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
   a doc, skill, rule or agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
