@@ -19,5 +19,7 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan postpones a part | Ask what it was quietly correcting, which safety rules lean on it, and each parent's Done when | postpone it without a look |
 | A plan of a child changes a number its sister drafts use | Search the unapproved sister plans and fix the number in the same go, and relist the picks before handing back | leave a sister plan with the old number |
 | A step of a drafted plan has sixteen test rows | Split it, or say in the step why not | leave it large with no word |
+| A plan adds a check that a later part will take out | Give it a second test that pins why it is there, so the later part turns it red | let the later part remove the check with every test green |
+| A plan moves more than a few files | Make the move a commit of its own, counted in the number he approves | fold the move into a step with a change of behaviour, or leave it uncounted |
 | A step is added to a plan of ten steps | Say again which step splits and which one leaves | add the eleventh with the old cut standing |
 | A new pick lands while a fold is under way, on a plan that leans on a rule not yet built | The fold names its files and commits before it starts, the pick goes into the next one unless it changes safety, and the plan names the part that will build the rule | fold whatever arrives, or lean on a rule as if it were built |

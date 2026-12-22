@@ -3,6 +3,7 @@
 Read at step 5 of [the skill](SKILL.md), when you check each option's claims. Each line is a mistake to look for.
 
 - A part that only shows a value, taken for one that acts on it.
+- "A test can't show that", with no fake named that it was tried against. Name the fake, or say it wasn't tried.
 - A state a test has seen change, taken to mean that the old state's work is already told to stop.
   `CameraStates.TryChange` sets the new state first and cancels the old state's token after.
 - A start path read out of order. Trace it as the program runs it.

@@ -162,8 +162,9 @@ record, which needs Louis's approval before it is written, the rest into the pro
 
 ## Removing or postponing a part, a setting step, and a list of text changes
 
-What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, and how a
-list of text changes is checked are in [parents.md](parents.md).
+What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, how a
+list of text changes is checked, and, for any plan that moves code or has a check a later part takes out, what its steps
+must hold, are in [parents.md](parents.md).
 
 ## An example
 

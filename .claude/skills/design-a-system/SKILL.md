@@ -54,7 +54,8 @@ Map an agreed goal to the parts responsible for delivering it.
 15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
     Weigh it against a wait that doesn't grow at all.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
-17. Before a retry is made faster, read what the part keeps from the failed try, and for how long.
+17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
+    the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 
 ## Checks
 

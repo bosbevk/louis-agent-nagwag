@@ -100,6 +100,11 @@ whether it overturns an earlier pick of Louis's. Order the steps from the caller
 When a part is removed or only postponed, also ask what it was quietly correcting, which safety rules lean on it, and
 what each parent's *Done when* says about it.
 
+## A check a later part takes out, and a move
+
+A check that a later part takes out gets a second test that pins why it is there, so the later part turns it red. A
+move that touches more than a few files is a commit of its own, and is counted in the number of steps Louis approves.
+
 ## A step that lets a caller change a setting
 
 It is Opus high, locked or not, since it sets a range, a fallback and the gate's answer.

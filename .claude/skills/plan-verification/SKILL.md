@@ -39,6 +39,7 @@ Choose evidence that could disprove each requirement.
     result.
 18. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
     happening.
+19. A test that is meant to go red later names the step that turns it red, and that step may do what the test asks.
 
 ## Checks
 

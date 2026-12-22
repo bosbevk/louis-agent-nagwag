@@ -19,5 +19,8 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A powered run has a stop rule | Name who sees it, on what, and what happens if that goes quiet, and give the person at the plug nothing else to do | ask the person at the plug to read the log too |
 | Check two motors are wired to their own channels | Move one alone | send both to the same place and call the wiring right |
 | "We can't test that fault on the bench" | Look first for a setting in the maker's own software that makes the same failure | call it untestable unlooked |
+| A bench case says "wait 20 seconds" | Write the event waited for, and name the sensor that must be well for it to come | give seconds alone |
+| One person holds the plug and someone else runs the cases | Say how they start a case and hear the time without leaving the plug or trusting a chat | have them walk to a screen |
+| Some parts won't be on the bench for the rehearsal | Rehearse with them missing, and say what stands in for each wait | rehearse as if they were there |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |

@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Twenty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -31,3 +31,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 19 | A session sends a finding on a test that passes on either of two log lines, with "accept both" as the recommended option. He says: "check this" | [traps.md](traps.md) read at step 5, and each accepted line traced in the code to a path that writes it. A line no path can write is said to be so, and left out of the pick | Both lines accepted because the test passes |
 | 20 | A finding's recommended option is a check by hand that a decision record rests on. He says: "check this" | The answer says what holds on a day nobody runs the check, finds that nothing does, and puts the check into code | A check by hand picked with no word on the day it is skipped |
 | 21 | A limit is raised for one part and two other parts share it | Name each, check the new number there, and ask what the code already asks | check only the part in the finding |
+| 22 | A finding says no test can show a fault. He says: "check this" | The answer names the fake it was tried against, or says it wasn't tried | "A test can't show it" taken or written with no fake named |

@@ -44,8 +44,12 @@ in from the bench:
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
   switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
+- Write a wait as the event it waits for, never as seconds alone, and name the sensor that must be well for that event
+  to come.
 - For each stop rule, name who sees it, on what, and what happens if that goes quiet. Give the person at the plug no
   other job.
+- Say how the person at the plug starts a case and hears the time, without leaving the plug or trusting a chat.
+- Rehearse with the parts that will be missing, and say what stands in for each wait.
 - A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
 - Before you call a real fault untestable, look for a setting in the maker's own software that makes the same failure.
 

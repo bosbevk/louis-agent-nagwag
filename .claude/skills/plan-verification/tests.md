@@ -16,4 +16,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A mark from a sum is used in a second case, and a direction can flip | Name the case of the sum, check the second against it, and give each correction its own case | carry the mark over unchecked |
 | A part reads ok since its start | Say what last proved it, and how long ago that may be | take ok as proved now |
 | Write down a planted mistake for a guard | Follow it to the assert, and name anything on the way that gives the same result | name a mistake that another check would hide |
+| A test is written to go red when a later step lands | Name that step, and check that the step may do what the test asks | leave nobody knowing when or why it will fail |
 | A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |

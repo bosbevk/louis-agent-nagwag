@@ -64,6 +64,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    them, or mark both ends where they can't be keyed. List the wires in a wire table: from, to, plug at each end,
    length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
    doldering also so crymping might be better").
+   For every bought lead with bare ends, say how it is joined, and check its thickness against the terminal's range.
 9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or marked as a duty.
 10. A protection is proved by staging its input, never by changing its bound for the test. Feed the sensor a hot
     reading, or hold the line low, and watch the trip; a test that lowers the limit so the trip happens proves the

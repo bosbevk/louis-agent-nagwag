@@ -24,6 +24,7 @@ Check South African parts, availability and delivered cost. Record the result in
 1. Read the current maker drawings and package contents online. Check revision, connector, dimensions and ratings against the build.
 2. Reconcile owned items with required quantities, including cables, storage, power and tools. Distinguish spares from requirements.
 3. Open each South African supplier page that day. Link the exact item and record date, stock wording, VAT basis, lead time, delivery and returns.
+   Record the date and page of each closing date, and read it again on the day of the order.
 4. Anything crimped gets a wire-by-wire table: each wire with its two ends, plug, length and thickness, so the cables, plugs, pins and the crimp tool are all counted.
 5. A part that needs an adapter, a cable or a driver is not available until that is found in stock too, and the list counts them together.
 
@@ -37,7 +38,7 @@ they decide when a part ships.
 | Shop | How it can be read |
 |---|---|
 | Communica (communica.co.za) | Its search endpoint works, and its search prices leave out VAT. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't |
-| PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL). Its Laser page has camera stands |
+| PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL). Its Laser page has camera stands. Searching "zip tie" found ties that "cable tie" missed on its first page (2026-12-22) |
 | Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
 | A marketplace such as Fruugo | It may ship from overseas. Read the shipping origin on the listing, and a part that ships from abroad is out under [decision record 0001][n0001] |
@@ -54,7 +55,11 @@ they decide when a part ships.
 | RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 | Leobot (leobot.net) | Neither `.co.za` nor `.net.za`, so out, however good the stock |
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, and each offer's delivery estimate tells them apart, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
-| RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read (Communica's search prices leave it out). A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day |
+| RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read (Communica's search prices leave it out). A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day. On 2026-12-22 its home page opened and showed closing dates, while product pages still answered 403 |
+| Social Media Guru (www.socialmediaguru.co.za) | A product page opened on 2026-12-22 with price, "In stock" and delivery, but no stock count and no shipping origin. Its stock comes from suppliers, so ask whether the item ships from inside South Africa before it counts |
+| Automarine (www.automarine.co.za) | A product page opened on 2026-12-22 with price and a stock count. The price sits deep in the page |
+| A. Bassa (abassa.co.za) | A product page opened on 2026-12-22 with a stock count and a closing notice |
+| HellermannTyton's own shop | It showed stock, and prices without VAT, on 2026-12-22. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 
 A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. When a
 product page answers 429 but the shop's search feed works, the feed is the read, and the write-up names it as the

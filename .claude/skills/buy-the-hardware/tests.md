@@ -27,3 +27,5 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Communica's product page answers 429, and its search feed shows the part | Read price and stock from the feed and name the feed as the source | guess them, or call the part unread when the feed answered |
 | Hobbytronics shows a price with no VAT words | Say its VAT basis is "not stated" | add VAT, or take the price as including it |
 | A shop's home page shows this season's closing dates | Put the dates and the cut-off on the parts list beside the part | write the dates into this skill |
+| Order a part whose list shows a closing date from an earlier day | Keep the date and its page on the list, and read it again on the day of the order | trust the earlier reading |
+| Social Media Guru shows "In stock" and no shipping origin | Ask whether it ships from inside South Africa before it counts | take "In stock" as local stock |
