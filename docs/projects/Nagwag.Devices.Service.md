@@ -2407,10 +2407,10 @@ camera to Detection, a test that sets no wake rule of its own.
 `Composition__Camera` left in the environment never reaches a test's camera. Under `Composition:Camera=Real`, over the
 board's own hardware, the real driver is made and let go without a start. Every other test there gives
 `PretendCameraHardware`: health then names the other six parts pretend, and four when presence is real too; a first
-still that fails leaves the module down and the device in Fault, still on the real driver; with a good still the head
-reads `hardware_fault` and the device sits in Fault, where a capture over MCP answers a picture and a pan is refused
-for the state, the head still at home; and on the shipped settings the log says once that the head has no motor, though
-two pictures follow.
+still that fails leaves the module and the head down for `hardware_fault` and the device in Fault, still on the real
+driver; with a good still the head reads `hardware_fault` and the device sits in Fault, where a capture over MCP answers
+a picture and a pan is refused for the state, the head still at home; and on the shipped settings the log says once
+that the head has no motor, though two pictures follow.
 `RealPartsFlowTests` holds the rule that a real part runs only beside the pretend flow. A real camera beside
 `FlowReaderTests.ScriptedFlow`, one given that flow only after its composition, and its driver given as it is with no
 composition each stop the build in the words of `RealPartsWithoutPretendFlow`, naming `camera_module, head_position`.

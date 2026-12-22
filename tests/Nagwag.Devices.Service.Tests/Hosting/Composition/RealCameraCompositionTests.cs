@@ -154,6 +154,9 @@ public sealed class RealCameraCompositionTests
 
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
+            // The head alone already brings Fault, so the module's own reason is waited for first.
+            await ControllerRig.UntilAsync(() => register.Parts.Contains(Faulty(DevicePart.CameraModule)),
+                "The module's hardware fault");
             await ControllerRig.UntilAsync(() => states.Current == OperatingState.Fault, "The device's Fault");
             cameraParts = [.. register.Parts.Where(health => ICamera.Parts.Contains(health.Part))];
         });
@@ -162,12 +165,8 @@ public sealed class RealCameraCompositionTests
         {
             Assert.That(thrown, Is.Null);
             Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
-            Assert.That(cameraParts.Select(health => (health.Part, health.Condition)),
-                Is.EquivalentTo(new[]
-                {
-                    (DevicePart.CameraModule, PartCondition.Unavailable),
-                    (DevicePart.HeadPosition, PartCondition.Unavailable)
-                }));
+            Assert.That(cameraParts,
+                Is.EquivalentTo(new[] { Faulty(DevicePart.CameraModule), Faulty(DevicePart.HeadPosition) }));
         });
     }
 
@@ -199,9 +198,7 @@ public sealed class RealCameraCompositionTests
         Assert.Multiple(() =>
         {
             Assert.That(thrown, Is.Null);
-            Assert.That(head,
-                Is.EqualTo(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
-                    PartReason.HardwareFault)));
+            Assert.That(head, Is.EqualTo(Faulty(DevicePart.HeadPosition)));
             Assert.That(picture?.Content.OfType<ResourceLinkBlock>().SingleOrDefault()?.Uri,
                 Does.StartWith("nagwag://"));
             Assert.That(turn?.Content.OfType<TextContentBlock>().Single().Text,
@@ -247,6 +244,10 @@ public sealed class RealCameraCompositionTests
     private DeviceHostBuilder RealCamera(params string[] args) =>
         CameraComposition.Compose(CompleteCamera.Arguments([RealCameraArgument, .. args]), new PretendEventFlow())
             .WithCameraHardware(() => _hardware);
+
+    /// <summary>This part, down for a hardware fault.</summary>
+    private static PartHealth Faulty(DevicePart part) =>
+        new(part, PartCondition.Unavailable, PartReason.HardwareFault);
 
     /// <summary>Runs the service, reads the pretend parts its health names, and stops it.</summary>
     private static async Task<string?[]?> PretendPartsOfARunAsync(DeviceHost service, TestServer server)

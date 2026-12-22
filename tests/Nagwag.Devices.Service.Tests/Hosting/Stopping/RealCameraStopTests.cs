@@ -6,6 +6,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Stopping;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
@@ -75,15 +76,13 @@ public sealed class RealCameraStopTests
             still = _driver.CaptureAsync(CancellationToken.None);
             await held.Reached.WaitAsync(Wait);
         });
-        var reason = ModulesReason();
+
+        // The service and the driver give up at the same deadline, so the driver may mark its module just after.
+        await ControllerRig.UntilAsync(() => ModulesReason() == PartReason.HardwareFault, "The module's fault");
         held?.Release();
         await Task.WhenAny(still, Task.Delay(Wait));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(thrown, Is.InstanceOf<OrderlyStopFailedException>());
-            Assert.That(reason, Is.EqualTo(PartReason.HardwareFault));
-        });
+        Assert.That(thrown, Is.InstanceOf<OrderlyStopFailedException>());
     }
 
     /// <summary>A complete camera given the driver as it is, with these arguments, served in memory.</summary>
