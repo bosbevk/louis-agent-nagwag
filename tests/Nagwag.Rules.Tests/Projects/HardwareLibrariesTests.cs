@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Nagwag.Rules.Tests.Layout;
 using Nagwag.Rules.Tests.Projects.Packages;
 
@@ -53,6 +54,13 @@ public sealed class HardwareLibrariesTests
         new("System.Device.Spi", []),
         new("System.Device", [])
     ];
+
+    /// <summary>Every namespace that sits above a library, such as System, worked out from the libraries.</summary>
+    private static readonly HashSet<string> NamespacesAbove = Libraries
+        .SelectMany(library => library.Name.Select((letter, at) => (letter, at))
+            .Where(found => found.letter == '.')
+            .Select(found => library.Name[..found.at]))
+        .ToHashSet();
 
     /// <summary>
     /// Each guarded string, with the folders where it may be written: the camera's utilities only in their adapter's
@@ -281,6 +289,40 @@ public sealed class HardwareLibrariesTests
     }
 
     /// <summary>
+    /// A using that lets other code write a library's name short is named in any folder: an alias of a namespace above
+    /// a library, and a global using of a library, even in its adapter's folder. A plain using of either, and an alias
+    /// of anything else, aren't.
+    /// </summary>
+    [Test]
+    public void AUsingThatShortensALibrarysName_IsNamed()
+    {
+        Plant("src/Nagwag.A/Root.cs", "using S = System;\nclass R { S.Device.Pwm.PwmChannel c; }");
+        Plant("src/Nagwag.A/Parent.cs", "using I = global::System.IO;\nclass P { I.Ports.SerialPort p; }");
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Short.cs", "global using S = System;");
+        Plant($"{DriversFolder}/Presence/Hardware/Serial/Wide.cs", "global using System.IO.Ports;");
+        Plant("src/Nagwag.A/Plain.cs",
+            """
+            using System;
+            using System.IO;
+            using T = System.Text;
+            using P = System.IO.Path;
+            using D = System.ComponentModel.DescriptionAttribute;
+            """);
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Own.cs",
+            "using System.Device.Pwm;\nusing C = System.Device.Pwm.PwmChannel;");
+
+        var named = FindNamesOutside(CSharpFiles.In(_base));
+
+        Assert.That(named,
+            Is.EqualTo(new[]
+            {
+                "src/Nagwag.A/Parent.cs:1 names System.IO", "src/Nagwag.A/Root.cs:1 names System",
+                $"{DriversFolder}/Motors/Hardware/Pwm/Short.cs:1 names System",
+                $"{DriversFolder}/Presence/Hardware/Serial/Wide.cs:1 names System.IO.Ports"
+            }));
+    }
+
+    /// <summary>
     /// Each of the kernel's paths keeps to its own adapter's folder and its tests' mirror, plain or interpolated: one
     /// written in the other's folder is named, and a path in a comment or another of the kernel's isn't.
     /// </summary>
@@ -345,29 +387,62 @@ public sealed class HardwareLibrariesTests
             }));
     }
 
-    /// <summary>Each name of a library a file writes outside the library's two folders, with its line.</summary>
+    /// <summary>
+    /// Each name of a library a file writes outside the library's two folders, and each using anywhere that would let
+    /// other code write one short, with its line.
+    /// </summary>
     private static List<string> FindNamesOutside(IEnumerable<CSharpFiles.CSharpFile> files) =>
         files.SelectMany(file => NamesIn(file)
                 .Where(name => !Libraries.Single(library => library.Name == name.Library).Allows(file.Path))
+                .Concat(ShortcutsIn(file))
                 .Select(name => $"{file.Path}:{name.Line} names {name.Library}"))
             .Distinct().Order(StringComparer.Ordinal).ToList();
 
+    /// <summary>Each library a file names, with its line.</summary>
+    private static IEnumerable<(string Library, int Line)> NamesIn(CSharpFiles.CSharpFile file) =>
+        from name in DottedNamesIn(file.Root)
+        let library = LibraryOf(name.Dotted)
+        where library is not null
+        select (library, name.Line);
+
     /// <summary>
-    /// Each library a file names, with its line: every dotted name that starts at System is read whole from the file's
-    /// tokens, so a comment or a string, which hold no tokens of their own, never counts. A name belongs to the
-    /// longest library it is in.
+    /// Each using in a file that shortens a library's name for the code after it or in other files, as the name it
+    /// opens, with its line.
     /// </summary>
-    private static IEnumerable<(string Library, int Line)> NamesIn(CSharpFiles.CSharpFile file)
+    private static IEnumerable<(string Library, int Line)> ShortcutsIn(CSharpFiles.CSharpFile file) =>
+        from directive in file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+        from name in DottedNamesIn(directive.NamespaceOrType)
+        let opened = OpenedBy(directive, name.Dotted)
+        where opened is not null
+        select (opened, name.Line);
+
+    /// <summary>What a using of this name opens past the folders' rule, if anything.</summary>
+    private static string? OpenedBy(UsingDirectiveSyntax directive, string dotted) => directive switch
     {
-        var tokens = file.Root.DescendantTokens().ToList();
+        // Through an alias of a namespace above a library, the library is written without its own name.
+        { Alias: not null } when NamespacesAbove.Contains(dotted) => dotted,
+        // A global using reaches every file of the project, so its own file's folder says nothing.
+        _ when directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) => LibraryOf(dotted),
+        _ => null
+    };
+
+    /// <summary>The longest library this dotted name is in, if any.</summary>
+    private static string? LibraryOf(string dotted) =>
+        Libraries.Where(library => library.IsNamedBy(dotted)).MaxBy(library => library.Name.Length)?.Name;
+
+    /// <summary>
+    /// Every dotted name below this node that starts at System, with its line: read whole from the tokens, so a
+    /// comment or a string, which hold no tokens of their own, never counts.
+    /// </summary>
+    private static IEnumerable<(string Dotted, int Line)> DottedNamesIn(SyntaxNode node)
+    {
+        var tokens = node.DescendantTokens().ToList();
         for (int at = 0; at < tokens.Count; at++)
         {
             if (!StartsADottedName(tokens, at)) continue;
 
-            string dotted = DottedNameFrom(tokens, at);
-            int line = tokens[at].GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            var named = Libraries.Where(library => library.IsNamedBy(dotted)).MaxBy(library => library.Name.Length);
-            if (named is not null) yield return (named.Name, line);
+            yield return (DottedNameFrom(tokens, at),
+                tokens[at].GetLocation().GetLineSpan().StartLinePosition.Line + 1);
         }
     }
 

@@ -3,8 +3,9 @@ using static Nagwag.Rules.Tests.Projects.Packages.PackagesTests;
 namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
-/// Holds each build file to the few elements, items, attributes and properties Nagwag's own files use, every project
-/// reference to one of our projects in src/ or tests/, and the repository to no committed binary.
+/// Holds each build file to the few elements, items, attributes and properties Nagwag's own files use, its usings to
+/// NUnit's, every project reference to one of our projects in src/ or tests/, and the repository to no committed
+/// binary.
 /// </summary>
 public sealed class BuildFileAllowListTests
 {
@@ -156,8 +157,9 @@ public sealed class BuildFileAllowListTests
     [Test]
     [TestCase(Project, "<ItemGroup><PackageReference Include=\"Other\" PrivateAssets=\"all\" /></ItemGroup>",
         "PrivateAssets", "PackageReference")]
-    [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"X\" /></ItemGroup>", "Label", "ItemGroup")]
-    [TestCase(Project, "<ItemGroup><Using Include=\"X\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
+    [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"NUnit.Framework\" /></ItemGroup>", "Label",
+        "ItemGroup")]
+    [TestCase(Project, "<ItemGroup><Using Include=\"NUnit.Framework\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
     [TestCase(Project, "<ItemGroup><None Update=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
     [TestCase(Project, "<ItemGroup><None Include=\"x\" /></ItemGroup>", "Include", "None")]
     [TestCase(PackageListPath, "<ItemGroup><PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" /></ItemGroup>",
@@ -180,7 +182,8 @@ public sealed class BuildFileAllowListTests
         "the item PackageReference holds the element <PrivateAssets>")]
     [TestCase(Project, "<ItemGroup><PackageReference Include=\"O\"><Version>1</Version></PackageReference></ItemGroup>",
         "the item PackageReference holds the element <Version>")]
-    [TestCase(Project, "<ItemGroup><Using Include=\"O\"><versionoverride>1</versionoverride></Using></ItemGroup>",
+    [TestCase(Project,
+        "<ItemGroup><Using Include=\"NUnit.Framework\"><versionoverride>1</versionoverride></Using></ItemGroup>",
         "the item Using holds the element <versionoverride>")]
     [TestCase(PackageListPath,
         "<ItemGroup><PackageVersion Include=\"NUnit\"><version>$(V)</version></PackageVersion></ItemGroup>",
@@ -193,6 +196,24 @@ public sealed class BuildFileAllowListTests
         Plant(path, BuildFile(path, body));
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: {fault}" }));
+    }
+
+    /// <summary>
+    /// A using a build file gives a whole project is named unless it is NUnit's, part by part, in every build file and
+    /// whatever the item's case, one read from a property too.
+    /// </summary>
+    [Test]
+    [TestCase(Project, "<Using Include=\"System.Device.Pwm\" />", "Using System.Device.Pwm")]
+    [TestCase(Project, "<Using Include=\"NUnit.Framework; System.IO.Ports\" />", "Using System.IO.Ports")]
+    [TestCase(BuildPropsPath, "<Using Include=\"System.Device.Gpio\" />", "Using System.Device.Gpio")]
+    [TestCase(Project, "<using include=\"Nagwag.A.B\" />", "using Nagwag.A.B")]
+    [TestCase(Project, "<Using Include=\"$(Namespace)\" />", "Using $(Namespace)")]
+    public void AUsingOtherThanNUnits_IsNamed(string path, string item, string named)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, $"<ItemGroup>{item}</ItemGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the {named} is not NUnit.Framework" }));
     }
 
     /// <summary>A condition is named in every build file, not only in the list.</summary>

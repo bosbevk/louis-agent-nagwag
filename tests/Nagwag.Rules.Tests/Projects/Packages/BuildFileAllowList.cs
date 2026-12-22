@@ -5,8 +5,8 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 /// <summary>
 /// Holds an MSBuild file the build allows to what Nagwag's own build files use: a Project of property groups and item
 /// groups, a few properties (a hardware tool's few more), a few items each with its own attributes, and nothing inside
-/// a property or an item. A condition and the list's two switches are the content check's, which reads their values;
-/// names ignore case.
+/// a property or an item. A condition, the list's two switches and the namespace a using brings in are the content
+/// check's, which reads their values; names ignore case.
 /// </summary>
 public static class BuildFileAllowList
 {
@@ -21,6 +21,9 @@ public static class BuildFileAllowList
 
     /// <summary>The item only a project may hold, a reference to another of our projects.</summary>
     internal const string ProjectReference = "ProjectReference";
+
+    /// <summary>The item that gives a whole project a namespace, which the content check holds to NUnit's.</summary>
+    internal const string Using = "Using";
 
     /// <summary>The item only the list may hold, a package at its version.</summary>
     internal const string PackageVersion = "PackageVersion";
@@ -61,7 +64,7 @@ public static class BuildFileAllowList
     private static readonly Dictionary<string, string[]> Items = new(StringComparer.OrdinalIgnoreCase)
     {
         ["PackageReference"] = [Include],
-        ["Using"] = [Include],
+        [Using] = [Include],
         ["InternalsVisibleTo"] = [Include],
         ["None"] = ["Update", "CopyToOutputDirectory"]
     };

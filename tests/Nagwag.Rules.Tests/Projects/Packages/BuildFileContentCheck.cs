@@ -5,13 +5,18 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 /// <summary>
 /// Reads one MSBuild file the build allows: what the allow-list doesn't hold, and in what it does, an SDK of another
 /// maker's, a condition, the list's switches out of place or turned off, a list item's package or version read from a
-/// property, and a project reference to anything but one of our own projects. MSBuild ignores the case of a
-/// property's or an item's name, so this does too.
+/// property, a using of anything but NUnit's, and a project reference to anything but one of our own projects. MSBuild
+/// ignores the case of a property's or an item's name, so this does too.
 /// </summary>
 public static class BuildFileContentCheck
 {
     /// <summary>.NET's plain SDK and its web one, the only two a project may build on.</summary>
     private static readonly string[] AllowedSdks = ["Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"];
+
+    /// <summary>
+    /// The one namespace a build file may give every file of a project; another would let them use its types unnamed.
+    /// </summary>
+    private const string AllowedUsing = "NUnit.Framework";
 
     /// <summary>How a value reads a property, an item or metadata, each of which can be set outside the list.</summary>
     private static readonly string[] Expansions = ["$(", "@(", "%("];
@@ -45,6 +50,7 @@ public static class BuildFileContentCheck
             .Concat(SwitchesOutsideTheList(path, isList, elements))
             .Concat(SwitchesOffInTheList(path, isList, elements))
             .Concat(ExpandedListItems(path, elements))
+            .Concat(OtherUsings(path, elements))
             .Concat(ReferencesOutsideOurProjects(root, path, walk, elements));
     }
 
@@ -86,19 +92,30 @@ public static class BuildFileContentCheck
                 .Select(attribute => attribute.Name.LocalName)
                 .Select(name => $"{path}: the {item.Name.LocalName} {PackageOf(item)} holds a $(, @( or %( in {name}"));
 
+    /// <summary>Each part of a using's Include but NUnit's namespace, one that reads a property among them.</summary>
+    private static IEnumerable<string> OtherUsings(string path, List<XElement> elements) =>
+        PartsIncludedBy(elements, BuildFileAllowList.Using)
+            .Where(included => included.Part != AllowedUsing)
+            .Select(included => $"{path}: the {included.Item} {included.Part} is not {AllowedUsing}");
+
     /// <summary>
     /// Each part of a project reference's Include that can't be read without MSBuild, or that names no project the
     /// walk found in src/ or tests/.
     /// </summary>
     private static IEnumerable<string> ReferencesOutsideOurProjects(
         string root, string path, BuildFileWalk walk, List<XElement> elements) =>
+        PartsIncludedBy(elements, BuildFileAllowList.ProjectReference)
+            .Select(included => ReferenceFaultOf(root, path, walk, included.Item, included.Part))
+            .OfType<string>();
+
+    /// <summary>Each part of the Include of every item of this name, with the name as the file writes it.</summary>
+    private static IEnumerable<(string Item, string Part)> PartsIncludedBy(List<XElement> elements, string name) =>
         elements.Where(BuildFileAllowList.IsItem)
-            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, BuildFileAllowList.ProjectReference))
-            .SelectMany(reference => reference.Attributes()
+            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, name))
+            .SelectMany(item => item.Attributes()
                 .Where(attribute => BuildFileAllowList.IsNamed(attribute.Name.LocalName, BuildFileAllowList.Include))
                 .SelectMany(include => include.Value.Split(';', PartsOfAList))
-                .Select(part => ReferenceFaultOf(root, path, walk, reference.Name.LocalName, part)))
-            .OfType<string>();
+                .Select(part => (item.Name.LocalName, part)));
 
     /// <summary>What is wrong with one part of a project reference, if anything.</summary>
     private static string? ReferenceFaultOf(string root, string path, BuildFileWalk walk, string item, string part) =>

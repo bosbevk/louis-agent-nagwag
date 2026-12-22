@@ -96,11 +96,9 @@ that brings a test for one takes it off the list in the same commit.
   accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a
   limit copied into a field through a port, such as `hardware.Limits.StaleAge` (`csharp.md`).
 - The uses the cycle check can't read (`csharp.md`): a type reached through `var`, a name written from an enclosing
-  namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` or a project's `<Using>` item of
-  a Nagwag namespace.
-- A hardware library named through a shorter using, which `HardwareLibrariesTests` can't read, since it reads a
-  whole dotted name: `using System.Device;` and then `Gpio.PinMode`, or `using System;` and then
-  `IO.Ports.SerialPort`.
+  namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` of a Nagwag namespace.
+- A hardware library's type used in a file that never names the library, which `HardwareLibrariesTests` can't read,
+  since it reads names: one reached through `var`, or through a member of an adapter's own type.
 - A guarded string built from pieces, which `HardwareLibrariesTests` can't read, since it reads one token's text:
   `$"{"rpicam"}-still"`, or a name joined at run time.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
@@ -137,7 +135,8 @@ that brings a test for one takes it off the list in the same commit.
   framework feed's sign-in, since NuGet hands a sign-in to a feed by its name and an address could be a folder. So
   each build file holds only the elements, items and properties Nagwag's own files use, each item with only its own
   attributes, which leaves no target, no file brought in and no library referenced by its path. No build file
-  carries a condition, and the list has no line whose package or version reads a property. Every project reference
+  carries a condition, and the list has no line whose package or version reads a property. A `<Using>` in a build file
+  brings in only `NUnit.Framework`, which `BuildFileAllowListTests` holds. Every project reference
   points at a project the test's own walk finds in `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds
   every project `Nagwag.slnx` lists to the same, since a restore of the solution reads each one. Every project is a
   C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file.
@@ -149,19 +148,23 @@ that brings a test for one takes it off the list in the same commit.
   and mappings the two `<clear />`s in `nuget.config` remove, the command line, environment variables, a
   `Directory.Build.rsp` in a folder above the repository, and a package already in the machine's cache, which a
   restore takes without asking its feed.
-- **The hardware libraries stay in their adapters.** Code names `System.Device.Gpio` only under
-  `src/Nagwag.Devices.Drivers/Presence/Hardware/Gpio/` and its mirror in `tests/Nagwag.Devices.Drivers.Tests`, and
-  `System.IO.Ports` only under `.../Presence/Hardware/Serial/` and its mirror, so the rest of the drivers sees a pin
-  or a port only through its small port. Only the drivers' project takes either package. `HardwareLibrariesTests`, in
-  `tests/Nagwag.Rules.Tests`, holds both. For the code it reads every dotted name that starts at `System` from a
-  file's tokens, so a name in a comment or a string never counts. For the packages it reads every `PackageReference`
+- **The hardware libraries stay in their adapters,** so the rest of the drivers reaches a board only through a small
+  port. Each is named only in its adapter's folder under `src/Nagwag.Devices.Drivers/` and that folder's mirror in
+  `tests/Nagwag.Devices.Drivers.Tests`: `System.Device.Gpio` in `Presence/Hardware/Gpio/`, `System.IO.Ports` in
+  `Presence/Hardware/Serial/`, `System.Device.I2c` in `Adc/I2c/`, and `System.Device.Pwm` in `Motors/Hardware/Pwm/`.
+  `System.Device.Spi`, and what sits straight in `System.Device`, are named nowhere. No file has an alias of a
+  namespace above a library, such as `System` or `System.IO`, or a `global using` of a library. Only the drivers'
+  project takes the `System.Device.Gpio` or `System.IO.Ports` package. `HardwareLibrariesTests`, in
+  `tests/Nagwag.Rules.Tests`, holds all of this. For the code it reads every dotted name that starts at `System` from
+  a file's tokens, so a name in a comment or a string never counts. For the packages it reads every `PackageReference`
   in each build file the package walk allows, in any case and in a list written with semicolons too.
-- **A string that reaches an outside tool stays in its adapter.** The text `rpicam-`, the start of the camera
-  utilities' names, is written only under `src/Nagwag.Devices.Drivers/Camera/Hardware/Rpicam/` and its mirrors in
-  `tests/Nagwag.Devices.Drivers.Tests` and `tests/Nagwag.Devices.Drivers.IntegrationTests`, so no other code starts the
-  camera's program. `HardwareLibrariesTests` holds it, with a table where each guarded string and each library has its
-  own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an interpolation's
-  text, so a comment or a name never counts.
+- **A string that reaches an outside tool or the kernel stays in its adapter.** `rpicam-`, the start of the camera
+  utilities' names, is written only in `Camera/Hardware/Rpicam/`, its unit mirror and its mirror in
+  `tests/Nagwag.Devices.Drivers.IntegrationTests`. The kernel's path for the pulses, `/sys/class/pwm`, is written only
+  in `Motors/Hardware/Pwm/` and its mirror, and the path for the 1-Wire probes, `/sys/bus/w1`, only in
+  `Motors/Hardware/OneWire/` and its mirror. `HardwareLibrariesTests` holds these too, in a table where each string
+  has its own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
+  interpolation's text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
   type in `src/` that takes one of the contract's parts lives in the drivers or the pretend devices, only an interface
   may live in the contract too, and every `ILightsHardware` lives in the pretend devices. `DriverPlacementTests`, in
