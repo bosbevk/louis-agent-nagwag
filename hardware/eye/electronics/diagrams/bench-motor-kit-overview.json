@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The bench motor kit at a glance",
+  "caption": "The smallest kit that turns both motors and reads their angles on a table, before any housing. A proposal: Louis buys.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "tag", "title": "Bench motor kit", "look": "highlight", "text": "Reference: the parts, where to buy them, and how they plug together." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "The parts", "text": "Each with a Takealot link, another shop, the pick and its stock." },
+        { "id": "c1", "icon": "search", "title": "Why these", "text": "Why each differs from the full order list." },
+        { "id": "c2", "icon": "chip", "title": "How it is wired", "text": "How the supply, converter, motors and angle reader plug together." },
+        { "id": "c3", "icon": "shield", "title": "Checked and assumed", "text": "What was checked at its source, and what is assumed." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

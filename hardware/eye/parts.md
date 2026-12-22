@@ -19,9 +19,11 @@ metal.
 
 ## What Louis already has
 
-He has a Flashforge Adventurer 5M Pro, 1 kg of black ASA and 1 kg of black PETG. The PETG is enough for the bench
-stands, which need about half of it, so no more is needed. Some of the ASA may have gone into the first housing. Draft 0.6 needed about 0.9 kg, and the checker puts the pipe's
-printed pieces with their bench holders at about 778 g before supports, so one more kilogram is on the list.
+He has a Flashforge Adventurer 5M Pro, 1 kg of black ASA and 1 kg of black PETG. Six of the seven bench stands are
+PETG, about 209 g by the checker's volume weighed as ASA (it has no figure for PETG), well within the kilogram, so
+no more is needed. The radar's stand is ASA, since it is test print S5's coupon and must be the shell's plastic. Some of the ASA
+may have gone into the first housing. Draft 0.6 needed about 0.9 kg; the checker puts the pipe's printed pieces at
+about 532 g before supports, and with the radar's stand about 569 g of ASA, so one more kilogram is on the list.
 
 ## What it all comes to
 
@@ -69,7 +71,7 @@ These are what the housing needs whatever its outside, so they were the first gr
 | Foam strip, 3 mm thick, 5 m, sticky | 1 | seals round the microphones, the PIR, the speaker and the heat sensor's lens | Camco, R99, JHB https://www.takealot.com/x/PLID103876244 , or 12 mm wide, R159, CPT and DBN https://www.takealot.com/x/PLID90804405 | none found | **Takealot**, R99.00 | JHB |
 | Fine metal mesh: a 33 cm kitchen splatter screen, cut up with scissors | 1 | keeps insects out of the speaker's slots, the microphone holes and the four drains. **Its hole size isn't given.** Never in front of the radar | R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **Takealot**, R98.00 | JHB |
 | Silicone paste, 100 g | 1 | the turning parts and the printed gears | Spanjaard, R149, CPT, DBN and JHB https://www.takealot.com/x/PLID42433531 | Communica, says suitable for plastic bearings https://www.communica.co.za/products/silicon-paste | **Communica**, R120.75 | available |
-| ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces with their bench holders about 778 g by the model's volume | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
+| ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces about 532 g by the model's volume, 569 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
 
 PiShop has 80 inserts and this takes 70. No shop read has a special tip for pressing them in; the iron's plain cone
 tip does it, and a printed sample is the place to practise first.

@@ -1,8 +1,10 @@
 # The Eye's pins, in one place
 
-*The electronics engineer, 22 December 2026, Opus 5.5 at high effort. A draft for the electronics reviewer, against
-draft 0.8 of the pipe with a ball. Nothing here is built or measured. It replaces
-the old pin tables, which named the LD2410C radar and the four-LED light.*
+This is a reference: every pin of the Eye's Pi Zero 2 W, every address on its I2C bus and every input of its angle
+reader, for the finished Eye and for the bench today. It is a draft for the electronics reviewer, and nothing here is
+built or measured. It replaces the old pin tables, which named the LD2410C radar and the four-LED light.
+
+![The pins at a glance: the 40-pin header, the I2C bus, the angle reader's four inputs, the mute's read-back and what is still open](diagrams/pins-overview.svg)
 
 Every one of the Pi Zero 2 W's 26 usable GPIO pins, 2 to 27, has a job, and GPIO0 and 1 are left alone, as Raspberry
 Pi asks when no HAT memory sits on them. So a new signal never gets a pin of its own: it goes on the I2C bus, or on the
@@ -55,7 +57,7 @@ arrives.
 
 | Address | Part | Board |
 |---|---|---|
-| 0x1A | the ReSpeaker's codec, WM8960 | the ReSpeaker (address from common use, not read in its sheet today) |
+| 0x1A | the ReSpeaker's codec, WM8960 | the ReSpeaker; WM8960 Rev 4.2, page 63, gives 0011010 ([the data sheets](records/datasheets.md)) |
 | 0x40 | the thermal sensor | its own board, in the ball |
 | 0x41 | the ball light's current sensor, INA219 | the light board |
 | 0x44 | the top light's current sensor, INA219, later | the top light's board |
@@ -131,8 +133,8 @@ far below the sheet's 10 mA, and with the 100 nF it smooths the line in under a 
   lead, so both ends of each are marked. Swapped, each probe turns up on the other line, its ID is not where the
   driver expects it, and it counts as unreadable, which counts as too warm: safe, but the turning stops.
 
-*22 December 2026, the electronics engineer: the body probe moved from the sensors' board's lower edge to its own
-board beside the turning motor, on draft 0.9's `probe_option_m`.*
+The body probe sits on its own small board, in a clip on the plate beside the turning motor, and its lead plugs into a
+3-way socket on the sensors' board's lower edge, as [the housing](../housing.md) draws it in draft 0.10.
 
 ## Sources
 

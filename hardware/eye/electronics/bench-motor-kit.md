@@ -1,14 +1,21 @@
 # The bench motor kit
 
-*The electronics engineer, 22 December 2026, Opus 5.5 at high effort. Prices and stock read on each shop's own page
-today unless marked. A proposal: nothing is bought.*
+This is a reference: the smallest kit that lets the Pi Zero 2 WH turn both motors and read their angles on a table,
+before any housing. Everything plugs in or screws down, except the angle reader's pin strip (below).
 
-This is the smallest kit that lets the Pi Zero 2 WH turn both motors and read their angles on a table, before any
-housing. Everything plugs in or screws down, except the angle reader's pin strip (below).
+![The bench motor kit at a glance: the parts and where to buy them, why these, how it is wired, and what was checked and assumed](diagrams/bench-motor-kit-overview.svg)
+
+It is a proposal, and Louis buys. Most of it was ordered on 22 December 2026, by his own order pages: the two SER0047
+motors (shipped that day), the angle reader, the 24 V pack, the converter, the pack of sockets, the breadboard and a
+jumper kit, the 120-piece one in 10 cm rather than 20 cm. He also ordered two MG90S motors from Takealot, which turn the
+head on the bench until the SER0047s come. The 24 V pack has a European 2-pin mains plug, so it needs a 2-pin socket,
+or an adapter, to go into a South African 3-pin wall socket. The plug adapter below wasn't ordered, so it is still a
+proposal. [The order list's section on them](order-list.md#ordered-for-the-bench) gives each order and its
+prices. The prices and stock below were read on each shop's own page on 22 December 2026 unless a row says otherwise.
 
 | Part | Qty | Takealot | Other shop | Pick, price with VAT | Stock |
 |---|---|---|---|---|---|
-| Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | 4, read earlier today; the page answered 403 now, so read it live |
+| Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | ordered, and shipped on 22 December 2026 |
 | Angle reader, ADS1115 | 1 | overseas only https://www.takealot.com/x/PLID102732581 | Make R68.00, 21 in Durban https://make.net.za/product/ads1115-adc-module-16-bit/ | **PiShop**, R48.90 https://www.pishop.co.za/store/4-channels-ads1115-adc-module | 40 |
 | 24 V 1.5 A pack | 1 | 2.5 A, R473, DBN and JHB https://www.takealot.com/x/PLID102727192 | PiShop https://www.pishop.co.za/store/power-supply-power-adapter-24v--15a-dc-jack-output-od-55mm-id-21mm-available-in-eu-plug | **PiShop**, R189.90 | 4 |
 | Euro to SA plug adapter | 1 | R135, CPT and JHB https://www.takealot.com/x/PLID101995746 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 74 |

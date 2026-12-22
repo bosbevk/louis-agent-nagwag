@@ -44,9 +44,10 @@ DS18B20 temperature probe joined the plate. The checker began telling a stale ST
 and kept each build's source under `builds/`. Its tables are `handback-tables.md`, and `checks-probe-felt.txt` holds
 the probe's and the felt's sweep. The review of 0.9 found it ready for the bench and most of the test prints.
 
-**Draft 0.10** is the one in use, so its source, exports, checker and runs are one folder up. Only the tables handed
-to the reviewer, `draft-0.10/handback-tables.md`, are kept here, since [the housing doc](../housing.md) grew from
-them. It cut the felt's two layers to their own lengths, clipped the probe's board and tied its lead, set the service
+**Draft 0.10** is the one in use, so its source, exports, checker and runs are one folder up. A copy of its source,
+`draft-0.10/pipe.scad`, and of its exports with their stamps, `draft-0.10/cut/`, is kept here too, so that the next
+draft can replace the ones in use and 0.10 still stands whole. The tables handed to the reviewer,
+`draft-0.10/handback-tables.md`, are kept beside them, since [the housing doc](../housing.md) grew from them. It cut the felt's two layers to their own lengths, clipped the probe's board and tied its lead, set the service
 path for unplugging it, enlarged the drain patches, renamed the pipe's radius so it no longer hid OpenSCAD's circle
 constant, and made the checker keep each run's source under `runs/`.
 

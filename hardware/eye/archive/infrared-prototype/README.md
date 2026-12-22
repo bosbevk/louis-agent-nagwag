@@ -9,8 +9,9 @@ tried on the bench, and no size of the new housing follows from it. You'll find 
 `nagwag-eye-proto.scad`, and the 940 nm LED carrier it shares sizes with, `led-carrier.scad`; the casing doc with its
 versions, print plans and fit checks, [ir-ring-kit-and-assembly.md](ir-ring-kit-and-assembly.md); the first
 casing's parts list, [parts.md](parts.md); its six drawing sheets and the carrier's drawing in
-[drawings/](drawings/drawings.md); the cut files for the black disc and the lens window in `cut/`; and its renders in
-`pictures/`.
+[drawings/](drawings/drawings.md); the cut files for the black disc and the lens window in `cut/`; its renders in
+`pictures/`; and the guide that told how to put it together, [assemble-the-eye.md](assemble-the-eye.md), retired with
+it and marked so at its top.
 
 ---
 [Docs index](../../../../docs/README.md) · Related: [the housing](../../housing.md), [mechanical parts](../../parts.md), [the guides](../../guides/README.md)

@@ -35,7 +35,7 @@ Their prices and stock were read on the day each names.
 
 | File | What it was |
 |---|---|
-| [order-list-2026-12-22-draft.md](history/order-list-2026-12-22-draft.md) | The full order list as drafted on 22 December 2026, before it became [the order list](../order-list.md) |
+| [order-list-2026-12-22-draft.md](history/order-list-2026-12-22-draft.md) | The full order list as it stood on 22 December 2026, its prices and stock read on 21 December, before it became [the order list](../order-list.md) |
 | [bench-motor-kit-2026-12-22-draft.md](history/bench-motor-kit-2026-12-22-draft.md) | The bench motor kit as first drafted, before [the live kit](../bench-motor-kit.md) moved the angle reader's ground off pin 9 and added the PWM lines |
 | [buy-list-two-shops.md](history/buy-list-two-shops.md) | The buy list with a Takealot link and one other shop for every part (21 December 2026) |
 | [parts-list-eye.md](history/parts-list-eye.md) | The whole electrical parts list as it stood on 21 December 2026 |

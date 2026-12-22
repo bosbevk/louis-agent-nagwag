@@ -1,37 +1,42 @@
 # The Eye's full order list, the electronics engineer's side
 
-This is a proposal and never an order. Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, and nothing on it has been bought by us: Louis buys. The list is kept by hand, so a price or a count in it is only as fresh as that date and is read again before paying. The section "Bought for the bench, 22 December" is the exception to the counts: it names the parts already in Louis's carts or bought, which the totals above and below leave out.
+This is a reference: every electrical part, cable, plug and tool the Eye needs, where each is sold in South Africa,
+and what it cost when it was read. **It is a proposal, never an order, and Louis buys.** One section is different:
+"Ordered for the bench" names the parts Louis's own order pages showed as ordered on 22 December 2026, and the totals
+leave them out. Every other row is still a proposal.
 
-Read on 21 December 2026, for Louis to order from on 22 December. **It is a proposal, and nothing is ordered.** Prices
-include VAT and are for the whole quantity in the row. Screws, printing, foam, tape and heat paste are on the mechanical
-engineer's list.
+![The order list at a glance: order now, the parts ordered for the bench, order later, the wires end to end, and delivery](diagrams/order-list-overview.svg)
 
-**In a hurry?** Make Electronics closes for the year. Order and pay there by **12:30 on 22 December**, or it leaves on 6 January.
+Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026. Prices include VAT
+and are for the whole quantity in the row. The list is kept by hand, so a price or a count is only as fresh as that
+date, and it is read again before paying. Screws, printing, foam, tape and heat paste are on the mechanical engineer's
+list.
 
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| Order later | R1805.02 | | | R169.48 | R213.75 | R284.00 | **R2472.25** |
+| Order later | R1805.02 | | | R169.48 | R213.75 | R0.00 | **R2188.25** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R258.59 | | | | | | **R258.59** |
-| **All of it** | R2123.51 | R638.10 | R0.00 | R515.41 | R213.75 | R284.00 | **R3774.77** |
+| **All of it** | R2123.51 | R638.10 | R0.00 | R515.41 | R213.75 | R0.00 | **R3490.77** |
 
-Delivery and the making of the boards come on top. The top light, for last, isn't in here.
+The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
+of the boards come on top. The top light, for last, isn't in here.
 
 **How sure the prices are**
 
-- **PiShop, Make, Rabtron, Netram:** read on their own pages this evening. 
-- **Communica:** read this evening on its own search. It says only "available", never a count. Its single pages stopped
+- **PiShop, Make, Rabtron, Netram:** read on their own pages on the evening of 21 December 2026. 
+- **Communica:** read on its own search on the evening of 21 December 2026. It says only "available", never a count. Its single pages stopped
   answering later, so the shortest length it cuts wire to isn't known. Another wire there has a 10 m minimum.
-- **Takealot:** I can't open its product pages. A price marked † comes from a search today and its stock is **not read**.
-  The others were read earlier today with their warehouse. Check "In stock" and a CPT, JHB or DBN warehouse before paying.
-- **DIYElectronics:** refused my reads this evening. The motors' price and stock are from earlier today.
+- **Takealot:** its product pages couldn't be opened. A price marked † comes from a search on 21 December 2026 and its stock is **not read**.
+  The others were read earlier on 21 December 2026 with their warehouse. Check "In stock" and a CPT, JHB or DBN warehouse before paying.
+- **DIYElectronics:** refused reads on the evening of 21 December 2026. The motors' price and stock are from earlier that day.
 
 ## Order now
 
 These can't change any more, whatever the ball's size or the boards' drawing turn out to be.
 
-| Part | How many | For | Takealot | Other shop | My pick | Stock today |
+| Part | How many | For | Takealot | Other shop | My pick | Stock on 21 December 2026 |
 |---|---|---|---|---|---|---|
 | Camera cable for the Pi Zero, 22 to 15 pin, 500 mm | 1 | through the joint; the route is about 300 mm, so 300 has no slack | none found in this length; 200 mm is R116 https://www.takealot.com/x/PLID98441482 | PiShop https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-500mm | **PiShop**, R59.90 | 295 |
 | Crimping tool frame, 9ME5350 | 1 | every plug | none found | Make https://make.net.za/product/9me5350/ | **Make**, R272.00 | **4** |
@@ -48,40 +53,62 @@ These can't change any more, whatever the ball's size or the boards' drawing tur
 | DuPont socket pins, packs of 10 | 3 (30) | 13 needed, 17 to practise on and spare | none found | Make https://make.net.za/product/5me3207/ | **Make**, R6.00 | 382 |
 | DuPont plug bodies, 1-way, packs of 5 | 4 (20) | 13 needed | none found | Make https://make.net.za/product/5me3200/ | **Make**, R2.80 | 124 |
 
-## Bought for the bench, 22 December
+## Ordered for the bench
 
-Already in his carts or bought, so not in the counts above or below. Prices are as his carts showed them or as I read
-them today; the delivery is on top.
+Louis's own order pages showed these as ordered on 22 December 2026, so they are not in the counts above or below.
+Each price is the one his order page showed. Takealot's and DIYElectronics' include VAT. PiShop's order pages show each
+line without VAT, so those are written as shown, with each order's total as its page gave it.
 
-| Shop | Part | How many | Price | Takes the place of |
-|---|---|---|---|---|
-| Takealot | Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R280 each; the page doesn't say whether that is one or a pair | the SER0047s on the bench only |
-| Takealot | 24 V to 5 V converter LM2596S, screw terminals and display https://www.takealot.com/x/PLID97549182 | 1 | R128 | the LM2596 with bare pads |
-| Takealot | 5.5 × 2.1 mm sockets with screw terminals, 10 https://www.takealot.com/x/PLID68092032 | 1 pack | R89 | the socket for the pack's plug |
-| Takealot | Tracking radar, Hi-Link LD2450, with its cable https://www.takealot.com/x/PLID99134985 | 1 | R355 | |
-| PiShop | Angle reader, ADS1115 | 1 | R48.90 | |
-| PiShop | 24 V 1.5 A pack | 1 | R189.90 | |
-| PiShop | Plug adapter, Euro to South African | 1 | R10.90 | |
-| PiShop | Microphone board, ReSpeaker 2-Mics Pi HAT | 1 | R357.90 | |
-| PiShop | Speaker, 8 ohm 5 W | 1 | R79.90 | |
-| PiShop | Speaker lead, JST-PH 2-pin, 200 mm | 1 | R10.90 | |
-| PiShop | Jumper wires, 120 (40 each of male-male, male-female, female-female) | 1 | R79.90 | the 40 socket-to-socket wires |
-| PiShop | Breadboard, 830 points | 1 | R19.90 | |
-| PiShop | Speaker wire, 2.5 mm | 3 m | not read by me | |
-| PiShop, earlier | Camera Module 3, standard 76° | 1 | R495.90 | |
-| PiShop, earlier | Acrylic stand for the camera and the Pi Zero | 1 | R69.90 | |
-| PiShop, earlier | PIR | 1 | not read by me | |
+**Takealot**, one order, delivery expected on 31 December 2026:
+
+| Part | How many | Price, with VAT | Takes the place of |
+|---|---|---|---|
+| Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R560 (R280 each) | the SER0047s on the bench, until they come |
+| Adjustable DC-DC buck converter with display, the LM2596S https://www.takealot.com/x/PLID97549182 | 1 | R128 | the LM2596 with bare pads |
+| DC power sockets with screw terminals, 5.5 × 2.1 mm, pack of 10 https://www.takealot.com/x/PLID68092032 | 1 pack | R89 | the socket for the pack's plug |
+| Tracking radar, Hi-Link LD2450 https://www.takealot.com/x/PLID99134985 | 1 | R355 | |
+
+**PiShop, first order**, being processed on 22 December 2026. Its total, with R121.74 courier and VAT, is R727.70:
+
+| Part | How many | Price, without VAT |
+|---|---|---|
+| PIR, HC-SR501 | 1 | R19.04 |
+| Camera Module 3, standard 76° | 1 | R431.22 |
+| Clear acrylic stand for the camera (V2 and Module 3) with a Pi Zero mount | 1 | R60.78 |
+
+**PiShop, second order.** Its sub-total is R715.03, and R121.74 courier, both before VAT:
+
+| Part | How many | Price, without VAT | Takes the place of |
+|---|---|---|---|
+| Breadboard, 830 points | 1 | R17.30 | |
+| Jumper wires, 120 pieces, 10 cm | 1 kit | R69.48 | the 40 socket-to-socket wires; the bench kit proposed the 20 cm kit |
+| Microphone board, ReSpeaker 2-Mics Pi HAT | 1 | R311.22 | |
+| Speaker, 8 ohm 5 W | 1 | R69.48 | |
+| Angle reader, ADS1115, 4 channels | 1 | R42.52 | |
+| Speaker wire, 2.5 mm, red and black | 3 m | R30.42 (R10.14 a metre) | |
+| Power supply, 24 V 1.5 A, 5.5 × 2.1 mm plug, EU 2-pin mains plug | 1 | R165.13 | |
+| Speaker lead, JST-PH 2-pin, 200 mm, opposite direction | 1 | R9.48 | |
+
+**DIYElectronics**, shipped on 22 December 2026:
+
+| Part | How many | Price, with VAT |
+|---|---|---|
+| Motor with angle feedback, DFRobot SER0047, 9 g metal https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | 2 | R284 (R142 each), and R99 shipping, R383 in all |
+
+The 24 V pack has a European 2-pin mains plug, so it needs a 2-pin socket, or an adapter, to go into a South African
+3-pin wall socket. The Euro to South African plug adapter isn't in either PiShop order, so it is still a proposal, in
+[the bench motor kit](bench-motor-kit.md).
 
 The ADS1115 still comes with its 10-way pin strip loose, so its ten joints are soldered before it reads the angles.
 The MG90S reports no angle, so on the bench the angle reader has nothing to read until the SER0047s come.
 
 ## Order later, and what each waits for
 
-| Part | How many | For | Takealot | Other shop | My pick | Stock today | Waits for |
+| Part | How many | For | Takealot | Other shop | My pick | Stock on 21 December 2026 | Waits for |
 |---|---|---|---|---|---|---|---|
 | Heat sensor, 80 × 62 | 1 | finds a warm body | none found | PiShop https://www.pishop.co.za/store/long-wave-ir-thermal-imaging-camera-module-8062-pixels | **PiShop**, R1670.52 | **4** | PiShop's answer: is its 40-pin connector already fitted, and is it pins or sockets? |
 | Jumper cap, 2.54 mm | 1 + 4 spare | joins the heat sensor's pins 19 and 20, no solder | none found | Communica https://www.communica.co.za/products/7201jr | **Communica**, R1.73 | available | the same answer |
-| Motor with angle feedback, SER0047 | 2 | nodding: straight on the shaft. Turning: geared 2 to 1. **Only at DIYElectronics: Louis's shops don't carry it; ask him at order time.** Communica and Make had none with feedback on 22 December, and RS showed none | none that fits; an MG90S reports no angle, R280 https://www.takealot.com/x/PLID100767250 | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 | 4, read early on 22 December; refused since | the full housing; the bench uses two MG90S |
+| Motor with angle feedback, SER0047 | 2 | nodding: straight on the shaft. Turning: geared 2 to 1. **Only at DIYElectronics: Louis's shops don't carry it; ask him at order time.** Communica and Make had none with feedback on 22 December, and RS showed none | none that fits; an MG90S reports no angle, R280 https://www.takealot.com/x/PLID100767250 | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **Ordered** from DIYElectronics on 22 December 2026, R284.00 ([above](#ordered-for-the-bench)) | 4, read early on 22 December; refused since | the full housing; the bench uses two MG90S until they come |
 | 3 W white LED star | 1 + 1 spare | the light | doesn't fit: takes 600 mA, we give 700 https://www.takealot.com/x/PLID99468862 | Rabtron https://www.rabtron.co.za/high-power-leds/4508-3w-high-power-led-white-160180lm.html | **Rabtron**, R70.00 | 102 | the light board's review |
 | 45° lens with holder | 1 + 1 spare | the light | none found | Rabtron https://www.rabtron.co.za/high-power-led-lenses-optics/7383-high-power-led-lens-45-deg.html | **Rabtron**, R23.00 | 66 | the light board's review |
 | LED driver, Mean Well LDD-700H | 1 | steady 700 mA | none that fits; the nearest is overseas https://www.takealot.com/x/PLID102725851 | Rabtron https://www.rabtron.co.za/700ma-led-drivers/10662-led-driver-mean-well-ldd-700h.html | **Rabtron**, R120.75 | **1** | the light board's review |
@@ -89,10 +116,10 @@ The MG90S reports no angle, so on the bench the angle reader has nothing to read
 | Current sensor board, INA219 | 1 | proves the light is on | overseas https://www.takealot.com/x/PLID98879064 | PiShop https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power | **PiShop**, R28.90 | 13 | the light board's review |
 | Temperature probe DS18B20, steel tip | 1 | the light's metal plate | R149, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R34.90 | 54 | the drawing |
 | DS18B20, bare | 2 | one for the air beside the camera, on its own 12 × 10 mm board; one on a second 12 × 10 mm board beside the turning motor, for the body's air there | on a bigger board, R103, no warehouse https://www.takealot.com/x/PLID98501277 | PiShop https://www.pishop.co.za/store/ds18b20-temperature-sensor-to-92 | **PiShop**, R43.80 | 643 | the drawing |
-| Tall 40-pin connector | 1 | lifts the sensors' board over the Pi | not searched there today | PiShop https://www.pishop.co.za/store/40-pin-gpio-connector-header-extender---extra-tall | **PiShop**, R26.90 | 156 | the drawing |
+| Tall 40-pin connector | 1 | lifts the sensors' board over the Pi | not searched there on 21 December 2026 | PiShop https://www.pishop.co.za/store/40-pin-gpio-connector-header-extender---extra-tall | **PiShop**, R26.90 | 156 | the drawing |
 | Mute switch, 8011PCB-SH, two poles (on-on) | 1 | one pole cuts the microphones, the other reads back | none in local stock: the small two-pole ones ship in 14 to 16 work days | Communica https://www.communica.co.za/products/8011pcb-sh | **Communica**, R35.07 | available | the drawing |
 | Hookup wire 0.22 mm², 5 m each of black, red, yellow, brown, grey | 25 m | 17.65 m needed, from the wire table; the rest is spare and practice | 22 AWG silicone†, price not read https://www.takealot.com/x/PLID100616169 | Communica https://www.communica.co.za/products/cab01-22mbk https://www.communica.co.za/products/cab01-22mrd https://www.communica.co.za/products/cab01-22myl https://www.communica.co.za/products/cab01-22mbr https://www.communica.co.za/products/cab01-22mgy | **Communica**, R61.75 | available | the drawing: lengths. He has some wire, thickness not recorded |
-| Two-core wire 0.5 mm², red and black | 1 m | 24 V, socket to power board to light board | not searched there today | Communica https://www.communica.co.za/products/cab02-50riprdbk | **Communica**, R5.69 | available | the drawing |
+| Two-core wire 0.5 mm², red and black | 1 m | 24 V, socket to power board to light board | not searched there on 21 December 2026 | Communica https://www.communica.co.za/products/cab02-50riprdbk | **Communica**, R5.69 | available | the drawing |
 | Cable ties 100 × 2.5 mm, black | 100 | hold each bundle to its clamp | 100 ties, 150 mm†, price not read https://www.takealot.com/x/PLID96383225 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available | comes with the wire |
 | Spiral wrap 6.4 mm, black | 1 m | the bundles in the body | 2 m†, width not given https://www.takealot.com/x/PLID90816217 | Communica https://www.communica.co.za/products/spiroband-6-4mm-blk | **Communica**, R6.88 | available | comes with the wire |
 | 330 ohm 1 W resistor | 4 | bench: stands in for the light | none found | Communica https://www.communica.co.za/products/cfr100j-330r | **Communica**, R4.14 | available | the light's bench test |
@@ -102,14 +129,14 @@ The MG90S reports no angle, so on the bench the angle reader has nothing to read
 The board maker solders these. It may buy them itself, so send it this list and **order nothing here until its quote is
 back**. Takealot has none of them unless a link is given.
 
-| Part | How many | For | Takealot | Other shop | My pick | Stock today |
+| Part | How many | For | Takealot | Other shop | My pick | Stock on 21 December 2026 |
 |---|---|---|---|---|---|---|
 | 74HCT4538E and 74HCT74E, each in its socket | 1 of each | light timer and latch | none found | Communica https://www.communica.co.za/products/74hct4538e https://www.communica.co.za/products/74hct74e https://www.communica.co.za/products/std16p-icsoc https://www.communica.co.za/products/std14p-icsoc | **Communica**, R20.22 | available |
 | IRF9540 | 1 + 1 spare | cuts the 24 V to the light | none found here | Communica https://www.communica.co.za/products/irf9540 | **Communica**, R51.75 | available |
 | 2N7000 | 4 + 1 spare | small switches | none found | Communica https://www.communica.co.za/products/2n7000 | **Communica**, R12.07 | available |
 | 15 V zener, BZX79C15V | 2 + 1 spare | guards the IRF9540 and the 2N7000 | none found | Communica https://www.communica.co.za/products/bzx79c15v | **Communica**, R1.90 | available |
 | Spike guard 1.5KE30CA | 1 + 1 spare | on the 24 V | none found | Communica https://www.communica.co.za/products/1-5ke-30ca | **Communica**, R12.08 | available |
-| Spike guard 1.5KE6.8A | 1 + 1 spare | on the motors' 5 V | not searched there today | Communica https://www.communica.co.za/products/1-5ke-6-8a | **Communica**, R16.22 | available |
+| Spike guard 1.5KE6.8A | 1 + 1 spare | on the motors' 5 V | not searched there on 21 December 2026 | Communica https://www.communica.co.za/products/1-5ke-6-8a | **Communica**, R16.22 | available |
 | 1N5822, and 1N4148 × 5 | 1 + 5 | swapped wires; the latch | kit, R260, no warehouse https://www.takealot.com/x/PLID97387126 | Communica https://www.communica.co.za/products/1n5822 https://www.communica.co.za/products/1n4148 | **Communica**, R7.13 | available |
 | 2.2 µF 100 V film | 5 + 1 spare | the light timer | none found | Communica https://www.communica.co.za/products/2-2uf-100vpb22-emb | **Communica**, R77.28 | available |
 | Capacitors: 100 nF × 13, 10 µF × 2, 100 µF 63 V × 2, 470 µF 16 V × 2 | 19 | steady the supplies; one smooths the mute read-back | none in stock | Communica https://www.communica.co.za/products/x7r0104k52t https://www.communica.co.za/products/10uf-63vr https://www.communica.co.za/products/100uf-63vr https://www.communica.co.za/products/470uf-16vr | **Communica**, R37.61 | available |
@@ -128,13 +155,13 @@ fuses above are now the ceramic ones.
 
 The repository doesn't say. Order only what is missing.
 
-| Part | How many | For | Takealot | Other shop | My pick | Stock today |
+| Part | How many | For | Takealot | Other shop | My pick | Stock on 21 December 2026 |
 |---|---|---|---|---|---|---|
 | Wire stripper, 125 mm, adjustable | 1 | baring 0.22 mm² wire | Jokari 40025, 20 to 30 AWG†, price not read https://www.takealot.com/x/PLID72402673 | PiShop https://www.pishop.co.za/store/mini-5-125mm-wire-strippers . Communica CP-108, 10 to 30 AWG, R126.50 https://www.communica.co.za/products/prk-cp-108 | **PiShop**, R79.90 | **3** |
 | Side cutters | 1 | cutting wire and ties | Kaufmann 200 mm, R214† https://www.takealot.com/x/PLID49983993 | PiShop 200 mm https://www.pishop.co.za/store/diagonal-cutter-200mm . Communica 128 mm, neater, R220.80 https://www.communica.co.za/products/prk-1pk-705 | **PiShop**, R89.90 | not read |
 | Small screwdrivers, set of 6 | 1 | screw terminals | Bebona 14-piece, R120† https://www.takealot.com/x/PLID99454540 | PiShop https://www.pishop.co.za/store/mini-screwdriver-set-of-6 | **PiShop**, R18.89 | **7** |
 | Multimeter that beeps | 1 | every check before power | DT-830B, R199† https://www.takealot.com/x/PLID94009930 | PiShop https://www.pishop.co.za/store/lcd-digital-multimeter-acdc-7501000v-with-probe-3951 | **PiShop**, R69.90 | 23 |
-| 9 V battery | 1 | that multimeter, sold without one | not searched there today | any supermarket | **nothing yet** | not read |
+| 9 V battery | 1 | that multimeter, sold without one | not searched there on 21 December 2026 | any supermarket | **nothing yet** | not read |
 
 **No soldering iron is on this list.** With the boards made for him, no joint is left for him to solder.
 
@@ -158,7 +185,7 @@ engineer. His list has the foam strip.
 
 ## Every wire, end to end
 
-Lengths follow draft 0.8. Its route from the joint board to the sensors' board is about 336 mm with its two slack loops, and I cut at 440: 40 more for slack and 30 at each end for the plug. The runs to the light board and the power board go some 100 mm higher, so they are 560.
+Lengths were worked out on draft 0.8 of the housing and haven't been checked again against draft 0.10. Draft 0.8's route from the joint board to the sensors' board is about 336 mm with its two slack loops, and I cut at 440: 40 more for slack and 30 at each end for the plug. The runs to the light board and the power board go some 100 mm higher, so they are 560.
 The heat sensor's wires start 80 mm further away, so they are 520. All are unproven until the wires are really laid. "Dup" is a DuPont socket on a pin.
 
 | Run | Wires | Length | Wire | One end | Other end | XH pins | Dup pins |

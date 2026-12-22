@@ -52,8 +52,8 @@ public static class BuildFileAllowList
     private const string HardwareFolder = "hardware/";
 
     /// <summary>
-    /// What a tool kept under hardware/ may also set: how it builds and runs, its collector, its optimiser and the
-    /// Windows screens a drawing tool shows, none of which steers a restore.
+    /// What a tool kept under hardware/ may also set: its garbage collector, its optimiser and the Windows screens a
+    /// drawing tool shows. None of them steers a restore.
     /// </summary>
     private static readonly string[] HardwareToolProperties = ["ServerGarbageCollection", "Optimize", "UseWPF"];
 

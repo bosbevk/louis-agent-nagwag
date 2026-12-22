@@ -1,0 +1,76 @@
+## source pipe.scad sha256 6725b6d4ab950924965020dfbe4fca3893c7437dc243fa5d1f2a176c4ce4c6cf, written 2026-12-22 06:22:33Z; checker 2aae01dd0636a0cf; run 2026-12-22 07:29:17Z; jobs manifest gap:probe_lead_m:servo_pan gap:probe_lead_m:hub_gear gap:probe_lead_m:pinion gap:probe_m:servo_pan
+## every one of 54 exports is stamped from this source
+## inputs' content: 69 files, together sha256 446210485946da61 (draft 0.6's ball, 15 files, read as it is)
+##   bench_board_light.stl 825a275e687c
+##   bench_board_power.stl 366377033aca
+##   bench_pi.stl 55c1912a76de
+##   bench_pir.stl 2b1560f6e2b1
+##   bench_radar.stl af8508a3a15b
+##   bench_turn.stl 9351e3413865
+##   bench_yoke.stl a4465ebe627d
+##   cap_l.stl 60356073237e
+##   cap_plug.stl 56bd386278ed
+##   cap_r.stl 01e40467972b
+##   cap.stl 4010a0419ac6
+##   collar_back.stl d09f4da4859c
+##   collar_front.stl 9c88d29f4e54
+##   drain_mesh.stl 548d0bedb539
+##   fasteners.echo f6ca0527f937
+##   felt.stl b00550a58187
+##   gland.stl 11f15a0b9a82
+##   hood.stl cb0b09cadd4c
+##   hub_gear.stl 6af2b17b8e50
+##   jack_m.stl 3c8fea3e336c
+##   joint_board_m.stl 4e2443b6b22b
+##   joint_carrier.stl 26b9485177ee
+##   ksd_screws.stl 84006d6e7ad8
+##   lens_sleeve.stl e0d78132baab
+##   light_m.stl e0acd9099f5c
+##   light_tray.stl 06701befec09
+##   mesh.stl f7eb201a08e9
+##   mic_seals.stl b7e96d23eb7d
+##   mute_holder.stl 828a009f2f4b
+##   mute_m.stl 6558deb83be0
+##   mute_nut.stl 0b98552f46ae
+##   pad_felt.stl 3f3e7e13d17d
+##   pan_plate.stl edfc764dce3f
+##   pi_bracket.stl 4406ab16aa00
+##   pi_stack_m.stl 12cd20e782e5
+##   pin_l.stl 3a564e98d081
+##   pin_r.stl 96b6a189f051
+##   pinion.stl d062035f36ac
+##   pir_holder.stl 3413b69a6f7b
+##   pir_m.stl db635ab435d7
+##   plug_strip.stl 860924930d6c
+##   power_m.stl d283c66e1b99
+##   power_tray.stl 66e51397f4bd
+##   probe_lead_m.stl 5c5cb5345379
+##   probe_m.stl 7732c3868c1f
+##   radar_holder.stl 75276426796c
+##   radar_m.stl 723447e755d7
+##   radar_shield.stl b608107f91b5
+##   seam_plug.stl 2f89306a785b
+##   servo_pan.stl 756edaa29564
+##   shell_back.stl 8c96f4ed4cc7
+##   shell_front.stl 3e348587a929
+##   speaker_holder.stl 61f948d6ddfc
+##   speaker_m.stl 4c112f42b52b
+##   0.stl 9758ba72cd67
+##   1.stl f214b5ff49e8
+##   12.stl 9e8151457e81
+##   13.stl 7500993a91eb
+##   16.stl c4a8ba0ef388
+##   17.stl 14882b65e6e5
+##   18.stl 75a9015a0d01
+##   2.stl a192df0a5ab9
+##   3.stl 5f24c9dfcec2
+##   4.stl dd5c81c97d3c
+##   5.stl e1bfc4090f24
+##   6.stl 98b6e30844e2
+##   7.stl f607ecbd267d
+##   8.stl b8d66309dfb0
+##   9.stl 0b0ef6a6431f
+  probe_lead_m ~ servo_pan: least gap at rest >6 (the gap is read up to 6)
+  probe_lead_m ~ hub_gear: least gap at rest >6 (the gap is read up to 6)
+  probe_lead_m ~ pinion: least gap at rest >6 (the gap is read up to 6)
+  probe_m ~ servo_pan: least gap at rest 4.61 (the gap is read up to 6)
