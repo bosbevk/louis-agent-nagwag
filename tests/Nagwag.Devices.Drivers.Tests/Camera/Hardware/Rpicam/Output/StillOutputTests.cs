@@ -1,4 +1,5 @@
 using System.Text;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output;
@@ -23,7 +24,7 @@ public sealed class StillOutputTests
     [Test]
     public void AJpegThenItsMetadata_GivesTheJpegAlone_AndTheSensorsTime()
     {
-        var still = StillOutput.Split(Written(Jpeg, $"ExposureTime=33251\n{WallClockLine}\nAnalogueGain=1.5\n\n"));
+        var still = StillIn(Written(Jpeg, $"ExposureTime=33251\n{WallClockLine}\nAnalogueGain=1.5\n\n"));
 
         Assert.Multiple(() =>
         {
@@ -37,7 +38,7 @@ public sealed class StillOutputTests
     [Test]
     public void AJpegAlone_GivesTheJpeg_AndNoTime()
     {
-        var still = StillOutput.Split(Jpeg);
+        var still = StillIn(Jpeg);
 
         Assert.Multiple(() =>
         {
@@ -52,7 +53,7 @@ public sealed class StillOutputTests
     {
         byte[] withThumbnail = [0xFF, 0xD8, 0x01, 0xFF, 0xD8, 0x02, 0xFF, 0xD9, .. new byte[32], 0xFF, 0xD9];
 
-        var still = StillOutput.Split(Written(withThumbnail, $"{WallClockLine}\n\n"));
+        var still = StillIn(Written(withThumbnail, $"{WallClockLine}\n\n"));
 
         Assert.Multiple(() =>
         {
@@ -61,22 +62,10 @@ public sealed class StillOutputTests
         });
     }
 
-    /// <summary>
-    /// Output with no end marker is given whole as the JPEG, for the adapter to refuse, with no time.
-    /// </summary>
+    /// <summary>Output with no end marker is no still, even with a good time line after it.</summary>
     [Test]
-    public void OutputWithNoEndMarker_IsGivenWhole_WithNoTime()
-    {
-        byte[] broken = Written([0xFF, 0xD8, 0x00], $"{WallClockLine}\n");
-
-        var still = StillOutput.Split(broken);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(still.Jpeg, Is.EqualTo(broken));
-            Assert.That(still.SensorTimeUtc, Is.Null);
-        });
-    }
+    public void OutputWithNoEndMarker_IsNoStill() =>
+        Assert.That(StillOutput.Split(Written([0xFF, 0xD8, 0x00], $"{WallClockLine}\n")), Is.Null);
 
     /// <summary>
     /// A time line that is missing, empty, junk, signed, spaced, fractional, past a long or misnamed gives no time.
@@ -93,7 +82,7 @@ public sealed class StillOutputTests
     [TestCase("XFrameWallClock=1797973200123456700\n")]
     public void ATimeLineThatIsMissingOrBad_GivesNoTime_AndTheJpeg(string metadata)
     {
-        var still = StillOutput.Split(Written(Jpeg, metadata));
+        var still = StillIn(Written(Jpeg, metadata));
 
         Assert.Multiple(() =>
         {
@@ -110,7 +99,7 @@ public sealed class StillOutputTests
     {
         byte[] written = [.. Written(Jpeg, $"{WallClockLine}\n"), 0xC3, 0xA9, 0x0A];
 
-        var still = StillOutput.Split(written);
+        var still = StillIn(written);
 
         Assert.Multiple(() =>
         {
@@ -123,9 +112,17 @@ public sealed class StillOutputTests
     [Test]
     public void ATimeLineAtTheVeryEnd_IsStillRead()
     {
-        var still = StillOutput.Split(Written(Jpeg, WallClockLine));
+        var still = StillIn(Written(Jpeg, WallClockLine));
 
         Assert.That(still.SensorTimeUtc, Is.EqualTo(WallClock));
+    }
+
+    /// <summary>The still in this output, which must hold one.</summary>
+    private static CameraStill StillIn(byte[] written)
+    {
+        var still = StillOutput.Split(written);
+        Assert.That(still, Is.Not.Null, "the output holds no still");
+        return still!;
     }
 
     /// <summary>The JPEG's bytes and then the metadata's text, as the utility writes them on one pipe.</summary>

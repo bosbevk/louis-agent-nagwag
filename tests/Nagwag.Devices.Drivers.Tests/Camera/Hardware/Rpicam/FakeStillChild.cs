@@ -33,9 +33,28 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>A small whole still, starting FF D8 and ending FF D9, well over the smallest a still may be.</summary>
     public static byte[] Jpeg { get; } = [0xFF, 0xD8, .. new byte[2044], 0xFF, 0xD9];
 
+    /// <summary>Where the header of the still with a thumbnail ends, right after the thumbnail inside it.</summary>
+    public const int HeaderEnd = 1528;
+
+    /// <summary>
+    /// A whole still as the utility writes it: a header that states its own length, with a thumbnail over the smallest
+    /// a still may be at its end, and then the main picture.
+    /// </summary>
+    // The header's stated length, 05 F4 or 1524, counts its own two bytes, the 18 of EXIF and the thumbnail's 1504, but
+    // not the FF E1 before it. The main picture's bytes are above ASCII, as a real one's are.
+    public static byte[] JpegWithThumbnail { get; } =
+    [
+        0xFF, 0xD8, 0xFF, 0xE1, 0x05, 0xF4, .. new byte[18],
+        0xFF, 0xD8, .. Enumerable.Repeat((byte)0xA5, 1500), 0xFF, 0xD9,
+        .. Enumerable.Repeat((byte)0xA5, 4000), 0xFF, 0xD9
+    ];
+
     /// <summary>The small still followed by metadata text holding this line, as the utility writes it.</summary>
-    public static byte[] WithMetadata(string line) =>
-        [.. Jpeg, .. System.Text.Encoding.ASCII.GetBytes($"ExposureTime=33251\n{line}\nAnalogueGain=1.5\n\n")];
+    public static byte[] WithMetadata(string line) => WithMetadata(Jpeg, line);
+
+    /// <summary>These bytes of a still followed by metadata text holding this line.</summary>
+    public static byte[] WithMetadata(byte[] still, string line) =>
+        [.. still, .. System.Text.Encoding.ASCII.GetBytes($"ExposureTime=33251\n{line}\nAnalogueGain=1.5\n\n")];
 
     /// <summary>The arguments the adapter started it with.</summary>
     public IReadOnlyList<string> Arguments { get; }

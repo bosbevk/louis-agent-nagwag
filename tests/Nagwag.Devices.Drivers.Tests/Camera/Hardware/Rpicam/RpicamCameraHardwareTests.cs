@@ -88,6 +88,43 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
+    /// A whole still with a header and a thumbnail inside it comes back whole, with the sensor's time.
+    /// </summary>
+    [Test]
+    public async Task AWholeStillWithItsHeader_ComesBackWhole_WithItsTime()
+    {
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        _started.Single().Exit(0,
+            FakeStillChild.WithMetadata(FakeStillChild.JpegWithThumbnail, FakeStillChild.WallClockLine));
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture.Result.Jpeg, Is.EqualTo(FakeStillChild.JpegWithThumbnail));
+            Assert.That(capture.Result.SensorTimeUtc, Is.EqualTo(FakeStillChild.WallClock));
+        });
+    }
+
+    /// <summary>
+    /// A still cut off inside its header, right after its thumbnail or in its main picture is refused as invalid,
+    /// though the utility ended well: the thumbnail's own end never passes for the picture's.
+    /// </summary>
+    [Test]
+    public async Task AStillCutOffAfterItsThumbnail_IsRefusedAsInvalid(
+        [Values(FakeStillChild.HeaderEnd - 700, FakeStillChild.HeaderEnd, FakeStillChild.HeaderEnd + 700)]
+        int cutAt, [Values] bool withMetadata)
+    {
+        byte[] cut = FakeStillChild.JpegWithThumbnail[..cutAt];
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        _started.Single().Exit(0,
+            withMetadata ? FakeStillChild.WithMetadata(cut, FakeStillChild.WallClockLine) : cut);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(CameraCause.JpegInvalid));
+    }
+
+    /// <summary>
     /// A failing exit is named as a held camera only when the utility said so, a whole still with a failing exit is
     /// still a failure, and a clean exit with no whole still is refused as invalid, whatever the code.
     /// </summary>

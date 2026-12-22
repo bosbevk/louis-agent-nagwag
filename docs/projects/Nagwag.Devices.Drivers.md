@@ -803,10 +803,17 @@ one capture runs at a time, and a second is refused while it runs.
 
 What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
 acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked.
-First `StillOutput`, beside `StderrTail`, splits the output at the JPEG's last end marker, `FF D9`: the metadata is
-plain ASCII, which never holds the byte `FF`, so a thumbnail's own end marker inside the JPEG comes earlier and never
-splits it, and output with no end marker at all is kept whole as the JPEG. Only the JPEG part is checked: it must be
-at least the smallest still's length and start and end as a JPEG does, or the cause is an invalid JPEG.
+`StillOutput`, beside `StderrTail`, first finds where the picture ends. A JPEG ends with its own marker, `FF D9`, but
+so does the small thumbnail that sits inside its header. A picture cut off after its thumbnail would then still seem
+to end well. The header states its own length, so `StillOutput` skips the header by that length and only then looks
+for the last end marker. The metadata after the picture is plain ASCII, which never holds the byte `FF`, so it never
+hides that marker.
+
+Output with no end marker after its header is no picture, and the cause is an invalid JPEG. That is what a still cut
+off inside its header, right after its thumbnail or in its main picture gives, though the utility exited with zero.
+Otherwise only the JPEG part is checked: it must be at least the smallest still's length and start and end as a JPEG
+does, or the cause is an invalid JPEG too. The check doesn't decode the picture, so bytes lost from the middle of one
+that still has its end aren't seen.
 
 From the text after it, `StillOutput` reads the line that starts `FrameWallClock=`, a whole number of nanoseconds
 since 1970, into a time at offset zero. A line that is missing, empty, signed, spaced, fractional or too big for a
@@ -956,7 +963,7 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
-| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
+| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
 | `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and fails as the module's fault for a child it can't see gone, one an earlier still left unreaped too; `Reach`, home alone, and `Aim`, home |
@@ -1218,9 +1225,11 @@ room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.m
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
 cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
-`StillOutputTests` holds the split at the last end marker and every way a time line can be missing or bad. The cold
-first capture's file also holds that a still that fails after a good one leaves the camera warm, its next capture still on
-the warm timeout.
+`StillOutputTests` holds the split at the last end marker, that output without one is no still, and every way a time
+line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
+whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
+refused as invalid, with and without metadata after it. The cold first capture's file also holds that a still that
+fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,

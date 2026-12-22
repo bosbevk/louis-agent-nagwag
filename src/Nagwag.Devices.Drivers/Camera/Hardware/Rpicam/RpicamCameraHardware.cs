@@ -157,7 +157,8 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
         // Only the JPEG is judged: the metadata after it may be missing or junk and never fails the still.
         var still = StillOutput.Split(written);
-        if (!_limits.IsWholeJpeg(still.Jpeg)) throw new CaptureFailedException(CameraCause.JpegInvalid, said);
+        if (still is null || !_limits.IsWholeJpeg(still.Jpeg))
+            throw new CaptureFailedException(CameraCause.JpegInvalid, said);
         return still;
     }
 
