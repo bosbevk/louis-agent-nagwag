@@ -10,8 +10,8 @@ namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// The camera module on a head with no motor: stills through the camera's port, taken only once a still at the start
-/// has proved the module, and a head that stays at home. A failed still holds the module down for a while, and its
-/// stop calls off a still in flight and waits, within its deadline, for the child behind it to be gone.
+/// has proved the module, and a head that stays at home. A failed still holds the module down for a while, a child the
+/// port couldn't end for as long as it is held, and a stop calls off a still in flight and fails if a child is left.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the driver is written once over <see cref="ICameraHardware"/>, so the pretend hardware and the
@@ -69,7 +69,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
     public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk();
+        _state.ThrowUnlessOk(_hardware.HoldsAChild);
         var before = _clock.GetUtcNow();
         var still = await TakeStillAsync(cancellationToken);
 
@@ -86,7 +86,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk();
+        _state.ThrowUnlessOk(_hardware.HoldsAChild);
         await TakeStillAsync(cancellationToken);
         return SceneLight.Unknown;
     }
@@ -97,7 +97,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        IReadOnlyList<PartHealth> health = [_state.Health(), HeadWithoutMotor];
+        IReadOnlyList<PartHealth> health = [_state.Health(_hardware.HoldsAChild), HeadWithoutMotor];
         return Task.FromResult(health);
     }
 
@@ -123,7 +123,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
             return;
 
         await _stopping.CancelAsync();
-        if (await AllGoneAsync(inFlight, cancellationToken))
+
+        // The port is asked only once every still has ended, so a child the last of them left behind is counted too.
+        if (await AllEndedAsync(inFlight, cancellationToken) && !_hardware.HoldsAChild)
             return;
 
         _state.MarkUnreaped();
@@ -137,9 +139,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
     /// </summary>
     private async Task<CameraStill> TakeStillAsync(CancellationToken cancellationToken)
     {
-        var gone = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _state.Enter(gone.Task);
-        var childGone = true;
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _state.Enter(ended.Task);
         try
         {
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
@@ -150,19 +151,15 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
         }
         catch (CaptureFailedException failed)
         {
-            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure. A child
-            // left unreaped is marked here, before the finally lets the still leave, so a stop sees one or the other.
-            childGone = failed.Cause != CameraCause.Unreapable;
-            if (!childGone)
-                _state.MarkChildLeftBehind();
+            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
             _state.KeepFailure(failed.Reason);
             Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
             throw new PartFailedException(DevicePart.CameraModule, failed.Reason, failed.Detail);
         }
         finally
         {
-            _state.Leave(gone.Task);
-            gone.SetResult(childGone);
+            _state.Leave(ended.Task);
+            ended.SetResult();
         }
     }
 
@@ -211,13 +208,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
         }
     }
 
-    /// <summary>Whether every still in flight ended with its child gone before the deadline.</summary>
-    private static async Task<bool> AllGoneAsync(Task<bool[]> inFlight, CancellationToken cancellationToken)
+    /// <summary>Whether every still in flight ended before the deadline.</summary>
+    private static async Task<bool> AllEndedAsync(Task inFlight, CancellationToken cancellationToken)
     {
         try
         {
-            var gone = await inFlight.WaitAsync(cancellationToken);
-            return gone.All(childGone => childGone);
+            await inFlight.WaitAsync(cancellationToken);
+            return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

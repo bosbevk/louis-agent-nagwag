@@ -54,6 +54,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <inheritdoc />
+    public bool HoldsAChild => _reaper.HoldsAChild;
+
+    /// <inheritdoc />
     public async Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

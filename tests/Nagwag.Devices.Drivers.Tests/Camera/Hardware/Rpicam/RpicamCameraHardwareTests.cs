@@ -395,6 +395,35 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
     }
 
+    /// <summary>
+    /// The camera says it holds a child from the moment one can't be reaped until that one is seen gone, with no
+    /// capture asked in between.
+    /// </summary>
+    [Test]
+    public async Task HoldsAChild_UntilTheChildIsSeenGone()
+    {
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        var stuck = _started.Single();
+        stuck.ShrugsOffKill = true;
+        _clock.Advance(Settings.ColdTimeout);
+        await FakeStillChild.OutcomeOfAsync(stuck.Killed);
+        bool whileEnding = _camera.HoldsAChild;
+
+        _clock.Advance(RpicamLimits.Provisional.ReapBound);
+        await FakeStillChild.OutcomeOfAsync(capture);
+        bool onceUnreapable = _camera.HoldsAChild;
+        stuck.Exit(FakeStillChild.KilledExit, []);
+        bool onceGone = _camera.HoldsAChild;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileEnding, Is.False);
+            Assert.That(onceUnreapable, Is.True);
+            Assert.That(onceGone, Is.False);
+            Assert.That(stuck.IsDisposed, Is.True);
+        });
+    }
+
     /// <summary>A cancel whose child can't be reaped throws unreapable, never a plain cancellation.</summary>
     [Test]
     public async Task ACancelWhoseChildCannotBeReaped_ThrowsUnreapable_NotCancelled()

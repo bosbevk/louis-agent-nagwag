@@ -335,9 +335,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="676" y="246" text-anchor="start">ICameraHardware</text>
       <text class="pic-text" x="630" y="281" text-anchor="start">The camera's port: one call takes a</text>
-      <text class="pic-text" x="630" y="299" text-anchor="start">still and hands back its JPEG, and a</text>
-      <text class="pic-text" x="630" y="317" text-anchor="start">failed capture throws its cause as a</text>
-      <text class="pic-text" x="630" y="335" text-anchor="start">code.</text>
+      <text class="pic-text" x="630" y="299" text-anchor="start">still and hands back its JPEG, a failed</text>
+      <text class="pic-text" x="630" y="317" text-anchor="start">capture throws its cause as a code, and</text>
+      <text class="pic-text" x="630" y="335" text-anchor="start">it says whether a program it couldn't</text>
+      <text class="pic-text" x="630" y="353" text-anchor="start">end may still hold the camera.</text>
       <rect class="mrq-glass" x="0" y="425" width="131" height="340" rx="14" />
       <rect class="mrq-edge" x="28" y="424.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="443" width="34" height="34" rx="10" />

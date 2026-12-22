@@ -1,0 +1,82 @@
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Emulators.Camera;
+
+namespace Nagwag.Devices.Emulators.Tests.Camera;
+
+/// <summary>
+/// The pretend camera hardware holds a child it couldn't end the way the real port does: from the still that failed
+/// so until a test mends it, refusing every still in between.
+/// </summary>
+public sealed class PretendCameraHardwareTests
+{
+    /// <summary>
+    /// A still that fails as unreapable, by the cause set or at a hold, leaves a child held, and the next still is
+    /// refused for it with none started, until the stills are mended.
+    /// </summary>
+    [Test]
+    public async Task AnUnreapableStill_LeavesAChildHeld_AndRefusesEveryStill_UntilMended(
+        [Values] bool failedAtAHold)
+    {
+        var hardware = new PretendCameraHardware();
+        bool atFirst = hardware.HoldsAChild;
+        await FailAsUnreapableAsync(hardware, failedAtAHold);
+        bool onceFailed = hardware.HoldsAChild;
+
+        var refused = await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+        int startedWhileHeld = hardware.StillsStarted;
+        hardware.Mend();
+        var mended = await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atFirst, Is.False);
+            Assert.That(onceFailed, Is.True);
+            Assert.That(refused, Is.EqualTo(CameraCause.Unreapable));
+            Assert.That(startedWhileHeld, Is.EqualTo(1));
+            Assert.That(mended, Is.Null);
+            Assert.That(hardware.HoldsAChild, Is.False);
+        });
+    }
+
+    /// <summary>A still that fails for any other cause saw its child gone, so none is held.</summary>
+    [Test]
+    public async Task AStillThatFailsForAnotherCause_HoldsNoChild()
+    {
+        var hardware = new PretendCameraHardware();
+        hardware.Fail(CameraCause.TimedOut);
+
+        await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+
+        Assert.That(hardware.HoldsAChild, Is.False);
+    }
+
+    /// <summary>Fails one still as unreapable, by the cause set before it or by the hold it waits at.</summary>
+    private static async Task FailAsUnreapableAsync(PretendCameraHardware hardware, bool atAHold)
+    {
+        if (!atAHold)
+        {
+            hardware.Fail(CameraCause.Unreapable);
+            await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+            return;
+        }
+
+        var held = hardware.HoldPastItsCallOff();
+        var still = hardware.CaptureStillAsync(CancellationToken.None);
+        held.Fail(CameraCause.Unreapable);
+        await CauseOfAsync(still);
+    }
+
+    /// <summary>Why this still failed, or none when it came back.</summary>
+    private static async Task<CameraCause?> CauseOfAsync(Task still)
+    {
+        try
+        {
+            await still;
+            return null;
+        }
+        catch (CaptureFailedException failed)
+        {
+            return failed.Cause;
+        }
+    }
+}

@@ -33,7 +33,7 @@
             "id": "camera",
             "icon": "exchange",
             "title": "ICameraHardware",
-            "text": "The camera's port: one call takes a still and hands back its JPEG, and a failed capture throws its cause as a code."
+            "text": "The camera's port: one call takes a still and hands back its JPEG, a failed capture throws its cause as a code, and it says whether a program it couldn't end may still hold the camera."
           }
         ]
       },

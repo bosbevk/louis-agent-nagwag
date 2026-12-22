@@ -21,6 +21,20 @@ public sealed class PretendCameraHardware : ICameraHardware
     private HeldCapture? _hold;
     private DateTimeOffset? _sensorTime;
     private int _stillsStarted;
+    private bool _holdsAChild;
+
+    /// <summary>
+    /// Whether a still failed as unreapable and hasn't been mended since: that child is held, as the real port holds
+    /// one it couldn't end.
+    /// </summary>
+    public bool HoldsAChild
+    {
+        get
+        {
+            lock (_gate)
+                return _holdsAChild;
+        }
+    }
 
     /// <summary>How many stills were started, each asked with a token not yet cancelled.</summary>
     public int StillsStarted
@@ -39,11 +53,14 @@ public sealed class PretendCameraHardware : ICameraHardware
             _failing = cause;
     }
 
-    /// <summary>Makes the stills work again from now on.</summary>
+    /// <summary>Makes the stills work again from now on, a child still held gone too.</summary>
     public void Mend()
     {
         lock (_gate)
+        {
             _failing = null;
+            _holdsAChild = false;
+        }
     }
 
     /// <summary>
@@ -68,12 +85,28 @@ public sealed class PretendCameraHardware : ICameraHardware
     {
         cancellationToken.ThrowIfCancellationRequested();
         var (hold, failing, sensorTime) = Start();
-        if (hold is not null)
-            await hold.WaitAsync(cancellationToken);
-        if (failing is { } cause)
-            throw new CaptureFailedException(cause);
+        try
+        {
+            if (hold is not null)
+                await hold.WaitAsync(cancellationToken);
+            if (failing is { } cause)
+                throw new CaptureFailedException(cause);
+        }
+        catch (CaptureFailedException failed) when (failed.Cause == CameraCause.Unreapable)
+        {
+            // Held before the still ends, as the real port does it, so whoever sees the failure sees the child too.
+            HoldTheChild();
+            throw;
+        }
 
         return new CameraStill([.. _still.Value], sensorTime);
+    }
+
+    /// <summary>Keeps that a still's child couldn't be ended, until the stills are mended.</summary>
+    private void HoldTheChild()
+    {
+        lock (_gate)
+            _holdsAChild = true;
     }
 
     /// <summary>Sets the hold the next still takes; a second before the first is reached is refused.</summary>
@@ -90,12 +123,15 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Counts a still started, and takes the hold set on it, the failure that holds now and the sensor time it carries.
+    /// Counts a still started, and takes the hold set on it, the failure that holds now and the sensor time it carries;
+    /// while a child is held it refuses the still, starting none.
     /// </summary>
     private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime) Start()
     {
         lock (_gate)
         {
+            if (_holdsAChild)
+                throw new CaptureFailedException(CameraCause.Unreapable);
             _stillsStarted++;
             var hold = _hold;
             _hold = null;

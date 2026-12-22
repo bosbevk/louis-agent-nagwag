@@ -228,6 +228,11 @@ with a token already cancelled starts nothing, as the real port's doesn't, and `
 started. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work
 again.
 
+A still that fails because its child couldn't be reaped leaves that child held, as the real port keeps one, and
+`HoldsAChild` says so from that moment. Until then a cause that was only set holds nothing. While the child is held
+every still is refused for it and none is started, so a test can keep the camera busy for as long as it likes. `Mend`
+lets the child go too.
+
 `Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
 off while it waits, it ends at once as a cancellation, as a child that was killed and reaped does. `HoldPastItsCallOff`
 waits for the test whatever its call-off, as a child stuck in the kernel would, so a test can stage a still that comes
@@ -258,7 +263,7 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 
 ## Configuration
@@ -283,6 +288,10 @@ sees the pan of one with the tilt of the other. For pictures, it writes `b.jpg` 
 own, and holds that a capture answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`,
 `../a.jpg` and `A.JPG` are refused while `a.jpg` stays shown. It holds that an empty folder is refused, and that a
 camera given no settings takes its own `night-001.jpg`.
+
+`PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
+child held, that every still is refused for it with none started until the test mends it, and that a still that fails
+for another cause holds none.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,

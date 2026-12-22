@@ -777,6 +777,9 @@ knows the health its cause gives the camera module. A capture that can't start, 
 can't be read or can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out
 of time gives no response.
 
+The port answers one question besides, `HoldsAChild`: whether a program that couldn't be ended may still hold the
+camera. It answers at once and starts nothing, so a health check may ask it each time.
+
 `RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
 name any program, and the arguments go to the child one by one as data and never through a shell. They ask for no
@@ -813,8 +816,8 @@ reap bound. Errors that don't end by then are left out, and the failure goes on 
 The killing is `ChildReaper`'s, beside the adapter. It starts the bound, kills the child and waits, and answers
 whether the child was seen gone. Anything else, a kill or a wait that throws too, counts as not gone, since nobody saw
 it go. Such a child is kept, and every capture fails as unreapable at once until it is gone, so no second child ever
-meets the first on the camera. The adapter asks the reaper before each capture, and a kept child that has ended by
-then is let go.
+meets the first on the camera. The adapter asks the reaper before each capture, and passes its answer on as the port's
+`HoldsAChild`. A kept child that has ended by the time anyone asks is let go.
 
 What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
 acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked.
@@ -845,9 +848,10 @@ open after its child has gone. Only this folder, and its two mirrors in the test
 `CameraDriver`, in `Camera/`, is the camera the rest of the device sees: it keeps the contract's `ICamera`, as the
 pretend camera does, and proves itself at the start through `IQualifies`. It is written once over `ICameraHardware`,
 so the pretend camera hardware and the still utility on the board run the same driver. What it holds about the module,
-whether it qualified or stopped, the stills in flight, a child a still left unreaped, the last failure and when it
-came, and whether the sensor's time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the
-driver keeps the flow.
+whether it qualified or stopped, the stills in flight, the last failure and when it came, and whether the sensor's
+time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the driver keeps the flow. Whether a
+child is still held is the port's to know, so the driver keeps no copy of it: it asks the port each time, before it
+takes that lock.
 
 Nothing is let in before the module has proved itself. Its qualification first notes that the head has no motor,
 once, before its still, so the log says why the head refuses whether or not the still works. Then it takes one still
@@ -896,14 +900,16 @@ stop whose deadline passes with a child not seen gone notes that the child outli
 stop through the contract's `IStops`, as the presence sensor's does, so the device service's orderly stop takes it
 whether or not the module qualified.
 
-A capture can end before any stop with its child unreaped, when the port says so. That still has left, but its child
-may still hold the camera, and the port keeps it, refusing every capture at once until it is gone. So the driver keeps
-a mark that a still left its child behind, set before that still stops counting as in flight, so a stop always sees
-one or the other. While the mark is set, a stop fails at once, without waiting for its deadline, as the module's
-hardware fault, noting that the child outlived the stop, just as for a child in flight. A still that comes back clears
-the mark, since the port starts no child while it still holds one, so a stop after it ends well. The mark doesn't hold
-the module's health down: once the hold-off ends the health reads ok, and the next request is the trial that can prove
-the child gone.
+A capture can also end with its child unreaped and no stop in sight. Its child may still hold the camera, so while the
+port says it holds one the module is down as a hardware fault, however long ago the hold-off ended. The health check
+asks the port itself, so it says so the first time anyone asks. A capture and a scene read are refused for the same
+reason before they reach the port, so a refusal writes no new note and starts no new hold-off. Once the child is gone
+and the hold-off is over, the next health check reads ok, with no still needed to prove it.
+
+The stop asks the same question. It waits first for every still in flight to end, and only then asks whether a child
+is held, since the last of them may be the one that leaves a child behind. A held child fails the stop at once,
+without waiting for its deadline, as the module's hardware fault, noting that the child outlived the stop. A child
+that has gone by itself by then leaves nothing to fail, and the stop ends well.
 
 The driver logs nothing itself and holds no message text. It sends what it finds to the `ICameraJournal` it was given,
 in `Camera/Notes/`, as a `CameraNote`: the part, a `CameraFinding`, and for a failed still the port's own failure, or
@@ -970,11 +976,11 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
-| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(token)`, one still as a `CameraStill`; a missing or unreadable sensor time never fails it |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(token)`, one still as a `CameraStill`; a missing or unreadable sensor time never fails it; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, answered at once |
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
@@ -982,8 +988,8 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and fails as the module's fault for a child it can't see gone, one an earlier still left unreaped too; `Reach`, home alone, and `Aim`, home |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health()` and `ThrowUnlessOk()`, one rule; the stills in flight, a child a still left behind, which `KeepStill` clears and `TakeTheStop` hands the stop as not gone, the failure and its time, the qualification, the stop and the unreaped child; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module, down while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure and its time, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
@@ -1247,10 +1253,11 @@ whole with its time, and that one cut off inside its header, right after its thu
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
 read has its child killed and reaped before the camera is freed, is unreapable when the child won't go, and is a
 cancellation once the caller gave up; and that a child stopped at its time or its cap carries what it had said, its
-errors waited for no longer than the reap bound. `ChildReaperTests` holds that a child whose kill or whose wait
-throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a child reaped
-in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds that a still
-that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
+errors waited for no longer than the reap bound. And it holds that the port says it holds a child from the reap bound
+until that child is seen gone, with no capture asked in between. `ChildReaperTests` holds that a child whose kill or
+whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a
+child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
+that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,
@@ -1270,13 +1277,14 @@ a missing time noted once and again after a good one, a time before, after or a 
 and a caller who gave up after the port gave its still getting no picture and no note. `CameraRecoveryTests` holds
 the hold-off: down a tick before its end and ok at it, refusals in it with no still, the trial after it, a failed
 trial's new hold-off, a cancelled capture's none, and the notes of a failed still and of the module proved again,
-with a journal that throws. `CameraQualificationTests` holds what a qualification lets in: one finished in time, and
-none that failed, was called off before or during its still, or whose still came back after its call-off; a failed
-one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop: a still in flight
-reaped within the deadline, a child that won't end held until the deadline and no longer and noted, a port that says
-a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted, a stop after a
-later still came back ending well, a second stop, the refusals after a stop, and the stop outranking the hold-off's
-end.
+with a journal that throws. It also holds that a child still held keeps the module down a minute past the hold-off,
+with no new note, until that child is gone. `CameraQualificationTests` holds what a qualification lets in: one
+finished in time, and none that failed, was called off before or during its still, or whose still came back after its
+call-off; a failed one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop:
+a still in flight reaped within the deadline, a child that won't end held until the deadline and no longer and noted,
+a port that says a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted,
+a stop once that child has gone, or after a later still came back, ending well, a second stop, the refusals after a
+stop, and the stop outranking the hold-off's end.
 The driver also keeps the same contract the pretend camera keeps: `CameraContract` and `CameraFaultContract`, in the
 pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
@@ -1298,8 +1306,13 @@ bench times the PIR and measures the radar, the radar's no-one duration among th
 read back from the radar. The camera's adapter, `RpicamCameraHardware`, and its driver, `CameraDriver`, are here too,
 but nothing in the device makes either yet, and every number in the adapter's limits and settings, and the driver's
 hold-off, is provisional until the bench measures the Camera Module 3. The driver sends its notes to a journal, but no
-journal of the device's writes them to its log yet. What comes next
-is in [the work log](../work-log.md).
+journal of the device's writes them to its log yet.
+
+A camera that is still dead after a failed still reads ok once the hold-off ends, until the next still is asked for
+and fails, since only a still can show it. Only a child still held keeps it down for longer. Today that decides
+nothing: the head has no motor, and its fault keeps the device in Fault whatever the module says.
+
+What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

@@ -56,6 +56,37 @@ public sealed class CameraRecoveryTests
         });
     }
 
+    /// <summary>
+    /// A child that couldn't be ended keeps the module down long past the hold-off, a capture and a scene read refused
+    /// without reaching the port, and the module reads ok once that child is gone, with no still taken to prove it.
+    /// </summary>
+    [Test]
+    public async Task AnUnreapedChild_KeepsTheModuleDown_PastTheHoldOff_UntilItIsGone()
+    {
+        var bench = await FailedOnceAsync(CameraCause.Unreapable);
+        var stillsBefore = bench.Hardware.StillsStarted;
+        var notesBefore = bench.Journal.Notes.Count;
+
+        // Health is asked first, so it can't lean on what a refused capture found out.
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
+        var whileHeld = await bench.HealthOfAsync(DevicePart.CameraModule);
+        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
+
+        bench.Hardware.Mend();
+        var onceGone = await bench.HealthOfAsync(DevicePart.CameraModule);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileHeld?.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(scene, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(bench.Journal.Notes, Has.Count.EqualTo(notesBefore), "a refused call reached the port");
+            Assert.That(onceGone, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(stillsBefore));
+        });
+    }
+
     /// <summary>After the hold-off a capture reaches the port, and a still that comes back keeps it ok.</summary>
     [Test]
     public async Task ACaptureAfterTheHoldOff_ReachesThePort_AndAStillThatComesBack_KeepsTheModuleOk()

@@ -8,6 +8,11 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public interface ICameraHardware
 {
+    /// <summary>
+    /// Whether a program that couldn't be ended may still hold the camera. It answers at once and starts nothing.
+    /// </summary>
+    bool HoldsAChild { get; }
+
     /// <summary>Takes one still; a missing or unreadable sensor time never fails it.</summary>
     Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken);
 }

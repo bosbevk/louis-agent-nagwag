@@ -154,6 +154,26 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
+    /// A stop after a child that couldn't be reaped has gone by itself ends well, with no later still to prove it.
+    /// </summary>
+    [Test]
+    public async Task AStopOnceThatChildIsGone_EndsClean()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.Unreapable);
+        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        bench.Hardware.Mend();
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stop, Is.Null);
+            Assert.That(bench.Journal.Findings, Does.Not.Contain(CameraFinding.ChildOutlivedStop));
+        });
+    }
+
+    /// <summary>
     /// A still that comes back after one whose child couldn't be reaped proves that child gone, so a stop after it
     /// ends well.
     /// </summary>
