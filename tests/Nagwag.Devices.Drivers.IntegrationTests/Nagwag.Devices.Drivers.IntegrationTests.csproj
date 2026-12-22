@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The drivers' tests that start a real child process: the camera's adapter over the stand-in for its still
+       utility. They carry the Integration category, so the unit run leaves them out, the check on GitHub runs them in a
+       step of their own on Linux, and they run offline. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Drivers.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <!-- The drivers under test, and the stand-in the adapter starts, built beside the tests, so its path is known from
+       the type it holds. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
+    <ProjectReference Include="..\Nagwag.Devices.Drivers.ScriptedRpicamStill\Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

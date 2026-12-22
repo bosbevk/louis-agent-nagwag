@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility.",
   "cards": {
     "rows": [
       {
@@ -28,6 +28,12 @@
             "icon": "users",
             "title": "PresenceSensorDriver",
             "text": "The radar and the heat sensor, watched by its own loops: reads and health answered from memory, a part's fault thrown once at its onset, and a stop by the caller's deadline."
+          },
+          {
+            "id": "camera",
+            "icon": "exchange",
+            "title": "ICameraHardware",
+            "text": "The camera's port: one call takes a still and hands back its JPEG, and a failed capture throws its cause as a code."
           }
         ]
       },
@@ -62,6 +68,12 @@
             "icon": "shield",
             "title": "HeatSensorWatch",
             "text": "The PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
+          },
+          {
+            "id": "rpicam",
+            "icon": "shield",
+            "title": "RpicamCameraHardware",
+            "text": "The port over Raspberry Pi's still utility: one child for each still, bounded in time and size, its errors drained, and killed and reaped before the capture ends."
           }
         ]
       },
@@ -119,6 +131,8 @@
     "links": [
       { "from": "top", "to": "driver" },
       { "from": "top", "to": "presence" },
+      { "from": "top", "to": "camera" },
+      { "from": "camera", "to": "rpicam" },
       { "from": "driver", "to": "port" },
       { "from": "presence", "to": "radarwatch" },
       { "from": "presence", "to": "radarloop" },

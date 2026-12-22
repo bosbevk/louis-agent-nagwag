@@ -1,0 +1,104 @@
+namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
+
+/// <summary>
+/// Plays one scenario as the camera's still utility would: its still on standard output, its errors on standard
+/// error, and its exit code, or a hang that lasts until the test's adapter kills it.
+/// </summary>
+public static class StillScript
+{
+    /// <summary>The variable that names the scenario, by its wire name.</summary>
+    public const string ScenarioVariable = "NAGWAG_RPICAM_SCENARIO";
+
+    /// <summary>The variable that names the file the stand-in writes its process id into, first of all.</summary>
+    public const string IdFileVariable = "NAGWAG_RPICAM_PID_FILE";
+
+    /// <summary>The utility's exit code for every failure: its main returns -1, which the system reads 255.</summary>
+    public const int FailureExit = 255;
+
+    /// <summary>The stand-in's own code for a scenario missing or unknown, which no scenario gives.</summary>
+    public const int UnknownScenarioExit = 64;
+
+    /// <summary>The utility's words when another process holds the camera, as its source throws them.</summary>
+    public const string CameraHeldError = "ERROR: *** failed to acquire camera /base/soc/i2c0mux/i2c@1/imx708@1a ***";
+
+    /// <summary>The words of any other failure, in the utility's shape.</summary>
+    public const string OtherError = "ERROR: *** the scripted still failed on purpose ***";
+
+    /// <summary>The words the stand-in says when the test named no scenario it knows.</summary>
+    public const string UnknownScenario = "no scenario this stand-in knows was named";
+
+    /// <summary>How much the error flood writes, sixteen times what a pipe holds.</summary>
+    public const int FloodLength = 1024 * 1024;
+
+    /// <summary>Plays the scenario and gives its exit code, or never returns for one that waits to be killed.</summary>
+    public static async Task<int> PlayAsync(RpicamScenario scenario)
+    {
+        await using var output = Console.OpenStandardOutput();
+        await using var errors = Console.OpenStandardError();
+        return scenario switch
+        {
+            RpicamScenario.Jpeg => await WriteAsync(output, ScriptedJpeg.Bytes),
+            RpicamScenario.ExitFailure => await FailAsync(errors, OtherError),
+            RpicamScenario.NoOutput => 0,
+            RpicamScenario.Oversized => await FloodThenSleepAsync(output),
+            RpicamScenario.NotJpeg => await WriteAsync(output, ScriptedJpeg.WithoutMarkers),
+            RpicamScenario.Hang => await SleepUntilKilledAsync(),
+            RpicamScenario.StderrFlood => await FloodErrorsThenWriteAsync(errors, output),
+            RpicamScenario.CameraHeld => await FailAsync(errors, CameraHeldError),
+            _ => UnknownScenarioExit
+        };
+    }
+
+    /// <summary>Writes the bytes whole, and exits cleanly.</summary>
+    private static async Task<int> WriteAsync(Stream output, IReadOnlyList<byte> bytes)
+    {
+        await output.WriteAsync(bytes.ToArray());
+        await output.FlushAsync();
+        return 0;
+    }
+
+    /// <summary>Writes the error as one line, and fails as the utility does.</summary>
+    private static async Task<int> FailAsync(Stream errors, string words)
+    {
+        await errors.WriteAsync(System.Text.Encoding.UTF8.GetBytes($"{words}\n"));
+        await errors.FlushAsync();
+        return FailureExit;
+    }
+
+    /// <summary>
+    /// Writes without end; once the reader has gone, the stand-in doesn't exit but sleeps, so only a kill ends it.
+    /// </summary>
+    private static async Task<int> FloodThenSleepAsync(Stream output)
+    {
+        var chunk = ScriptedJpeg.Bytes.ToArray();
+        try
+        {
+            while (true)
+                await output.WriteAsync(chunk);
+        }
+        catch (IOException)
+        {
+            // The pipe closed under the write: carry on as a child that hangs.
+        }
+
+        return await SleepUntilKilledAsync();
+    }
+
+    /// <summary>Writes far more errors than a pipe holds, then the still, and exits cleanly.</summary>
+    private static async Task<int> FloodErrorsThenWriteAsync(Stream errors, Stream output)
+    {
+        var line = System.Text.Encoding.UTF8.GetBytes($"{OtherError}\n");
+        for (int written = 0; written < FloodLength; written += line.Length)
+            await errors.WriteAsync(line);
+        await errors.FlushAsync();
+
+        return await WriteAsync(output, ScriptedJpeg.Bytes);
+    }
+
+    /// <summary>Sleeps for good, so only a kill ends the stand-in.</summary>
+    private static async Task<int> SleepUntilKilledAsync()
+    {
+        await Task.Delay(Timeout.Infinite);
+        return UnknownScenarioExit;
+    }
+}

@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and `System.IO.Ports`, .NET's
@@ -26,18 +26,25 @@ frames and its line. A serial link can drop, too, so a reader loop reads the rad
 the watch, and opens a fresh link after a loss. The presence sensor's driver joins them: its own loops read both
 lines and the radar's frames all the time, so whoever asks gets an answer from memory at once.
 
+The camera module takes its pictures through a program of Raspberry Pi's, its still utility, which runs as a child
+process of ours for each still. A child that hangs, writes without end or stays behind after a capture would hold the
+camera from the next one, so the library holds the camera's port and its adapter, which bounds each child and sees it
+gone before a capture ends.
+
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
 limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
 serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
 `PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
 real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
-`SerialRadarPort`, which fills the radar's. The story below walks through the port, then the pretend hardware that
-fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how it qualifies
-at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the trips for
-over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat sensor's
-watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real lines on
-the board's pins and the real serial port to the radar. The table after them is the place to look things up.
+`SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
+`RpicamCameraHardware`, over Raspberry Pi's still utility. The story below walks through the port, then the pretend
+hardware that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how
+it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
+trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat
+sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real
+lines on the board's pins and the real serial port to the radar, and last the camera's port and its adapter. The
+table after them is the place to look things up.
 
 ## How it works
 
@@ -754,6 +761,46 @@ while its buffer has room: a read waits for bytes instead, so on the board a lin
 by a far end that closed. Only this folder, and its mirror in the tests, names the library in code, and only this
 project takes the package, which `HardwareLibrariesTests` holds as it does for the GPIO library.
 
+### 24. The camera's still, one child at a time
+
+The camera module takes its pictures through Raspberry Pi's still utility, and `ICameraHardware`, in
+`Camera/Hardware/`, is everything the rest of the drivers may ask of it: one call, `CaptureJpegAsync`, which takes a
+still and hands back its JPEG's bytes. A capture that fails throws a `CaptureFailedException`. It carries a
+`CameraCause`, a code for why it failed, with what the utility said, which is for the device's own log alone, and it
+knows the health its cause gives the camera module. A capture that can't start, ends badly, finds the camera held or
+can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out of time gives
+no response.
+
+`RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
+utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
+name any program, and the arguments go to the child one by one as data and never through a shell. They ask for no
+preview, the still's size and quality, a settle time or, with none, the first frame, the lens held at a position, by
+default its own hyperfocal one, and the still on standard output. No autofocus cycle is ever asked for.
+
+The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
+still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
+working number may be tuned in. `StillSettings` holds those working numbers, and the adapter refuses settings outside
+the limits when it is made, naming the one it refused. Both sets of numbers are provisional until the bench measures
+the Camera Module 3.
+
+A capture reads the child's still and its errors apart from the wait for its end, so a full pipe never stalls the
+child. The still is read up to its working cap, and as soon as more comes the child is killed. The errors are
+drained to their end by `StderrTail`, which keeps only the last part and counts the rest. All of it runs inside the
+capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A
+child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
+bound, and a capture called off throws only once its child is gone. One that can't be reaped is kept, and every
+capture fails as unreapable at once until it is gone, so no second child ever meets the first on the camera. Only
+one capture runs at a time, and a second is refused while it runs.
+
+What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
+acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked:
+it must be at least the smallest still's length and start and end as a JPEG does, or the cause is an invalid JPEG.
+
+The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
+over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
+open after its child has gone. Only this folder, and its two mirrors in the tests, writes the utilities' name,
+`rpicam-`, in a string, which `HardwareLibrariesTests` holds.
+
 ## Structure
 
 | File | What it holds |
@@ -811,6 +858,15 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureJpegAsync(token)`, one still's JPEG bytes, which the caller owns |
+| `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut` or `Unreapable` |
+| `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureJpegAsync`, one child for each still, bounded, drained, killed and reaped; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg` and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
+| `Camera/Hardware/Rpicam/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
+| `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
+| `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
 
 ## Tests
 
@@ -1062,7 +1118,18 @@ The presence sensor's driver also keeps the same contract the pretend presence s
 in the pretend devices' tests, runs every one of its cases on this driver in three scenes, an unheard radar, an empty
 room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
-Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests` and `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
+of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments, the
+stderr tail and the cold first capture each in their own file, and `CaptureFailedExceptionTests`, in
+`Camera/Hardware/`, holds the health each cause gives. `Nagwag.Devices.Drivers.IntegrationTests` runs the real
+adapter against a real child, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays
+the utility's scenarios: a still, a failing exit, a camera another process holds, no output, junk, too much, a hang
+and a flood of errors. Those tests see the child killed and gone, which a double can't show, and each fails naming
+its scenario if a child it started is still running after it. No test runs the real utility, so its words for a held
+camera and its timings are proved only on the bench.
+
+Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
+and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 ## Limits and plans
 
@@ -1075,7 +1142,9 @@ lines, `GpioLines`, and the real serial port, `SerialRadarPort`, are here, but n
 and nothing makes them yet; and the device service doesn't make the driver yet,
 so nothing in the device starts it. Their numbers are provisional until the
 bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
-read back from the radar. What comes next is in [the work log](../work-log.md).
+read back from the radar. The camera's adapter, `RpicamCameraHardware`, is here too, but nothing makes it yet, and
+every number in its limits and settings is provisional until the bench measures the Camera Module 3. What comes next
+is in [the work log](../work-log.md).
 
 ## Related docs
 

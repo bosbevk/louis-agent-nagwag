@@ -1,0 +1,280 @@
+using System.Diagnostics;
+using System.Globalization;
+using LouisAgent.Choices;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.ScriptedRpicamStill;
+
+namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam;
+
+/// <summary>
+/// The camera adapter over a real child, the stand-in for the still utility: a still bigger than a pipe comes back
+/// whole while its errors flood, every failure is named by its cause, and a child that writes too much, hangs or is
+/// called off is killed and gone before the capture ends.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public sealed class RpicamCameraHardwareTests
+{
+    /// <summary>How long a test waits in real time for a capture before it fails.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+
+    /// <summary>Settings with a short time, so a child that hangs is killed in two seconds.</summary>
+    private static readonly StillSettings Hurried = new()
+    {
+        Settle = TimeSpan.Zero,
+        WarmTimeout = RpicamLimits.Provisional.TimeoutMargin,
+        ColdTimeout = RpicamLimits.Provisional.TimeoutMargin
+    };
+
+    /// <summary>Settings with room for a cold start of the stand-in on a slow runner.</summary>
+    private static readonly StillSettings Roomy = new()
+    {
+        WarmTimeout = RpicamLimits.Provisional.LongestTimeout,
+        ColdTimeout = RpicamLimits.Provisional.LongestTimeout
+    };
+
+    private string _idFile = "";
+    private RpicamScenario _scenario;
+
+    /// <summary>A fresh file for the process ids of the children this test starts.</summary>
+    [SetUp]
+    public void NameTheIdFile()
+    {
+        _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-still-{Guid.NewGuid():N}.pid");
+        Environment.SetEnvironmentVariable(StillScript.IdFileVariable, _idFile);
+    }
+
+    /// <summary>Kills any child a test left running, and fails naming the scenario that left it.</summary>
+    [TearDown]
+    public void KillAnyChildLeft()
+    {
+        Environment.SetEnvironmentVariable(StillScript.ScenarioVariable, null);
+        Environment.SetEnvironmentVariable(StillScript.IdFileVariable, null);
+        var left = RunningChildren();
+        foreach (var child in left)
+        {
+            child.Kill(entireProcessTree: true);
+            child.Dispose();
+        }
+
+        File.Delete(_idFile);
+        Assert.That(left, Is.Empty, $"the {_scenario.Wire()} scenario left its child running");
+    }
+
+    /// <summary>A still four times what a pipe holds comes back whole.</summary>
+    [Test]
+    public async Task AStillBiggerThanAPipe_ComesBackWhole()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.Jpeg);
+
+        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+    }
+
+    /// <summary>A still written after a flood of errors comes back whole, since errors are read as they come.</summary>
+    [Test]
+    public async Task AStillAfterAFloodOfErrors_ComesBackWhole()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.StderrFlood);
+
+        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+    }
+
+    /// <summary>
+    /// A camera another process holds fails as held elsewhere, a fault, with the utility's words; any other failing
+    /// exit as an exit failure; and a clean exit with nothing or junk as an invalid still, bad readings.
+    /// </summary>
+    [TestCase(RpicamScenario.CameraHeld, CameraCause.HeldElsewhere, PartReason.HardwareFault)]
+    [TestCase(RpicamScenario.ExitFailure, CameraCause.ExitFailed, PartReason.HardwareFault)]
+    [TestCase(RpicamScenario.NoOutput, CameraCause.JpegInvalid, PartReason.BadReadings)]
+    [TestCase(RpicamScenario.NotJpeg, CameraCause.JpegInvalid, PartReason.BadReadings)]
+    public async Task AChildThatEndsBadly_IsNamedByItsCause(RpicamScenario scenario, CameraCause cause,
+        PartReason reason)
+    {
+        using var camera = Camera(Roomy, scenario);
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Cause, Is.EqualTo(cause));
+            Assert.That(failure?.Reason, Is.EqualTo(reason));
+        });
+    }
+
+    /// <summary>The utility's words on a held camera travel with the failure, for the device's log.</summary>
+    [Test]
+    public async Task AHeldCamera_CarriesTheUtilitysWords()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.CameraHeld);
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.That(failure?.Detail ?? "", Does.Contain(StillScript.CameraHeldError));
+    }
+
+    /// <summary>A child that writes without end is killed at the cap, and gone before the capture ends.</summary>
+    [Test]
+    public async Task AChildThatWritesWithoutEnd_IsKilledAtTheCap_AndGone()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.Oversized);
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Cause, Is.EqualTo(CameraCause.JpegOversized));
+            Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+        });
+    }
+
+    /// <summary>A child that hangs is killed at its time, gone before the capture ends, and named timed out.</summary>
+    [Test]
+    public async Task AChildThatHangs_IsKilledAtItsTime_AndGone()
+    {
+        using var camera = Camera(Hurried, RpicamScenario.Hang);
+        var clock = Stopwatch.StartNew();
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Cause, Is.EqualTo(CameraCause.TimedOut));
+            Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(clock.Elapsed, Is.LessThan(Hurried.ColdTimeout + RpicamLimits.Provisional.ReapBound));
+            Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+        });
+    }
+
+    /// <summary>A capture called off mid-way throws once its child is gone, and the next capture answers.</summary>
+    [Test]
+    public async Task ACaptureCalledOff_ThrowsOnceItsChildIsGone_AndTheNextAnswers()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.Hang);
+        using var callOff = new CancellationTokenSource();
+        var capture = camera.CaptureJpegAsync(callOff.Token);
+        await WaitForTheChildAsync();
+
+        await callOff.CancelAsync();
+        Assert.That(async () => await capture.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+
+        Play(RpicamScenario.Jpeg);
+        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+    }
+
+    /// <summary>A program that isn't there fails the capture as a start failure, with the system's reason.</summary>
+    [Test]
+    public async Task AProgramThatIsNotThere_FailsAsStartFailed()
+    {
+        string missing = Path.Combine(Path.GetTempPath(), $"nagwag-no-still-{Guid.NewGuid():N}");
+        using var camera = new RpicamCameraHardware(Roomy, RpicamLimits.Provisional, TimeProvider.System,
+            arguments => new ProcessStillChild(missing, arguments));
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Cause, Is.EqualTo(CameraCause.StartFailed));
+            Assert.That(failure?.InnerException, Is.TypeOf<System.ComponentModel.Win32Exception>());
+        });
+    }
+
+    /// <summary>The adapter over the stand-in, built beside the tests, playing this scenario.</summary>
+    private RpicamCameraHardware Camera(StillSettings settings, RpicamScenario scenario)
+    {
+        Play(scenario);
+        string folder = Path.GetDirectoryName(typeof(StillScript).Assembly.Location)!;
+        string standIn = Path.Combine(folder, $"{typeof(StillScript).Assembly.GetName().Name}{AppHostEnding}");
+        return new RpicamCameraHardware(settings, RpicamLimits.Provisional, TimeProvider.System,
+            arguments => new ProcessStillChild(standIn, arguments));
+    }
+
+    /// <summary>The ending of a program's own launcher on this system.</summary>
+    private static string AppHostEnding => OperatingSystem.IsWindows() ? ".exe" : "";
+
+    /// <summary>Names the scenario the next child plays.</summary>
+    private void Play(RpicamScenario scenario)
+    {
+        _scenario = scenario;
+        Environment.SetEnvironmentVariable(StillScript.ScenarioVariable, scenario.Wire());
+    }
+
+    /// <summary>One capture, which must finish within the test's patience.</summary>
+    private static async Task<byte[]> CaptureAsync(RpicamCameraHardware camera) =>
+        await camera.CaptureJpegAsync(CancellationToken.None).WaitAsync(Patience);
+
+    /// <summary>The capture's failure, or none when it gave a still; any other throw fails the test.</summary>
+    private static async Task<CaptureFailedException?> FailureOfAsync(RpicamCameraHardware camera)
+    {
+        try
+        {
+            await CaptureAsync(camera);
+            return null;
+        }
+        catch (CaptureFailedException failure)
+        {
+            return failure;
+        }
+        catch (Exception other)
+        {
+            Assert.Fail($"the capture threw {other.GetType().Name}, not a capture failure");
+            return null;
+        }
+    }
+
+    /// <summary>Waits until the child has written its process id.</summary>
+    private async Task WaitForTheChildAsync()
+    {
+        var waited = Stopwatch.StartNew();
+        while (!File.Exists(_idFile) || new FileInfo(_idFile).Length == 0)
+        {
+            Assert.That(waited.Elapsed, Is.LessThan(Patience), "the child never wrote its process id");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+    }
+
+    /// <summary>Whether any child this test started still runs.</summary>
+    private bool AnyChildRuns()
+    {
+        var running = RunningChildren();
+        running.ForEach(child => child.Dispose());
+        return running.Count > 0;
+    }
+
+    /// <summary>Every child that wrote its id in this test and still runs.</summary>
+    private List<Process> RunningChildren()
+    {
+        if (!File.Exists(_idFile)) return [];
+
+        var running = new List<Process>();
+        foreach (string line in File.ReadAllLines(_idFile))
+        {
+            if (!int.TryParse(line, CultureInfo.InvariantCulture, out int id)) continue;
+            var child = RunningProcess(id);
+            if (child is not null) running.Add(child);
+        }
+
+        return running;
+    }
+
+    /// <summary>The process with this id while it still runs.</summary>
+    private static Process? RunningProcess(int id)
+    {
+        Process child;
+        try
+        {
+            child = Process.GetProcessById(id);
+        }
+        catch (ArgumentException)
+        {
+            // No process has that id any more.
+            return null;
+        }
+
+        if (!child.HasExited) return child;
+        child.Dispose();
+        return null;
+    }
+}

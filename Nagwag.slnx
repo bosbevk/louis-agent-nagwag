@@ -288,6 +288,8 @@
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Drivers.IntegrationTests/Nagwag.Devices.Drivers.IntegrationTests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Drivers.ScriptedRpicamStill/Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.Tests/Nagwag.Devices.Drivers.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Emulators.Tests/Nagwag.Devices.Emulators.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.FailingHost/Nagwag.Devices.Service.FailingHost.csproj" />

@@ -1,0 +1,266 @@
+using System.ComponentModel;
+using System.Globalization;
+
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+
+/// <summary>
+/// The camera module through Raspberry Pi's still utility: one child process for each still, bounded in time and in
+/// what it may write, and killed and reaped before a capture ends. A child that can't be reaped is kept, and every
+/// capture fails at once until it is gone, so no second child ever meets the first on the camera.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md">the framework's ADR 0004: arguments as data</seealso>
+public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
+{
+    /// <summary>The utility, at its fixed place on the board: never a setting, which could name any program.</summary>
+    private const string Executable = "/usr/bin/rpicam-still";
+
+    /// <summary>The utility's words when another process holds the camera.</summary>
+    private const string HeldWords = "failed to acquire camera";
+
+    /// <summary>How much of the still is read at a time.</summary>
+    private const int ChunkBytes = 64 * 1024;
+
+    private readonly StillSettings _settings;
+    private readonly RpicamLimits _limits;
+    private readonly TimeProvider _clock;
+    private readonly Func<IReadOnlyList<string>, IStillChild> _start;
+    private readonly IReadOnlyList<string> _arguments;
+    private readonly Lock _gate = new();
+    private bool _busy;
+    private bool _warm;
+    private bool _disposed;
+    private IStillChild? _unreaped;
+
+    /// <summary>The camera on the board, through the installed utility.</summary>
+    public RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock)
+        : this(settings, limits, clock, arguments => new ProcessStillChild(Executable, arguments))
+    {
+    }
+
+    /// <summary>The camera through whatever child this starts for each still, within its limits.</summary>
+    internal RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock,
+        Func<IReadOnlyList<string>, IStillChild> start)
+    {
+        string? outside = limits.FindSettingOutside(settings);
+        if (outside is not null) throw new ArgumentOutOfRangeException(outside);
+
+        _settings = settings;
+        _limits = limits;
+        _clock = clock;
+        _start = start;
+        _arguments = ArgumentsFor(settings);
+    }
+
+    /// <inheritdoc />
+    public async Task<byte[]> CaptureJpegAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timeout = Take();
+        bool captured = false;
+        try
+        {
+            var jpeg = await RunAsync(timeout, cancellationToken);
+            captured = true;
+            return jpeg;
+        }
+        finally
+        {
+            Release(captured);
+        }
+    }
+
+    /// <summary>Lets go of a child that couldn't be reaped, if one is held, and refuses every capture after.</summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            _unreaped?.Dispose();
+            _unreaped = null;
+        }
+    }
+
+    /// <summary>
+    /// Runs one child to its end: its still read up to the cap and its errors drained, each apart from the wait for
+    /// its exit, all within the capture's time or the caller's call-off.
+    /// </summary>
+    private async Task<byte[]> RunAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var child = Start();
+        using var timer = new CancellationTokenSource(timeout, _clock);
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
+        var output = ReadOutputAsync(child.Output, bounded.Token);
+        var errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, bounded.Token);
+
+        byte[]? jpeg = null;
+        StderrTail? said = null;
+        bool oversized = false;
+        try
+        {
+            // Each wait gives up when the time runs out, even where a pipe's own read can't be called off.
+            jpeg = await output.WaitAsync(bounded.Token);
+            oversized = jpeg is null;
+            if (!oversized)
+            {
+                said = await errors.WaitAsync(bounded.Token);
+                await child.WaitForExitAsync(bounded.Token);
+            }
+        }
+        catch (OperationCanceledException) when (bounded.IsCancellationRequested)
+        {
+            // Out of time or called off before the child ended on its own: it is ended below.
+            said = null;
+        }
+
+        if (said is null) return await EndEarlyAsync(child, oversized, cancellationToken);
+
+        int exitCode = child.ExitCode;
+        child.Dispose();
+        return Judge(jpeg!, exitCode, said.Text);
+    }
+
+    /// <summary>
+    /// Ends a child that didn't finish on its own, then throws why: called off, past the cap or out of time.
+    /// </summary>
+    private async Task<byte[]> EndEarlyAsync(IStillChild child, bool oversized, CancellationToken cancellationToken)
+    {
+        // The reap bound starts before the kill, so a child that ignores the kill is never waited for past it.
+        using var reap = new CancellationTokenSource(_limits.ReapBound, _clock);
+        child.Kill();
+        try
+        {
+            await child.WaitForExitAsync(reap.Token);
+        }
+        catch (OperationCanceledException) when (reap.IsCancellationRequested)
+        {
+            Keep(child);
+            throw new CaptureFailedException(CameraCause.Unreapable);
+        }
+
+        child.Dispose();
+        cancellationToken.ThrowIfCancellationRequested();
+        throw new CaptureFailedException(oversized ? CameraCause.JpegOversized : CameraCause.TimedOut);
+    }
+
+    /// <summary>
+    /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera
+    /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked.
+    /// </summary>
+    private byte[] Judge(byte[] jpeg, int exitCode, string said)
+    {
+        if (exitCode != 0 && said.Contains(HeldWords, StringComparison.Ordinal))
+            throw new CaptureFailedException(CameraCause.HeldElsewhere, said);
+        if (exitCode != 0) throw new CaptureFailedException(CameraCause.ExitFailed, said);
+        if (!_limits.IsWholeJpeg(jpeg)) throw new CaptureFailedException(CameraCause.JpegInvalid, said);
+        return jpeg;
+    }
+
+    /// <summary>
+    /// Reads the still to its end, or gives none as soon as it passes the cap; a pipe torn down ends what was read.
+    /// </summary>
+    private async Task<byte[]?> ReadOutputAsync(Stream output, CancellationToken cancellationToken)
+    {
+        using var jpeg = new MemoryStream();
+        var chunk = new byte[ChunkBytes];
+        try
+        {
+            int read;
+            while ((read = await output.ReadAsync(chunk, cancellationToken)) > 0)
+            {
+                jpeg.Write(chunk, 0, read);
+                if (jpeg.Length > _settings.JpegCapBytes) return null;
+            }
+        }
+        catch (Exception torn) when (torn is IOException or ObjectDisposedException)
+        {
+            // The child's end of the pipe went away mid-read; what came is judged as it is.
+        }
+
+        return jpeg.ToArray();
+    }
+
+    /// <summary>Starts the child, or fails the capture as a start failure carrying why.</summary>
+    private IStillChild Start()
+    {
+        try
+        {
+            return _start(_arguments);
+        }
+        catch (Win32Exception failure)
+        {
+            throw new CaptureFailedException(CameraCause.StartFailed, null, failure);
+        }
+    }
+
+    /// <summary>
+    /// Takes the camera for one capture and gives its time, cold until a still has come back; or refuses it while
+    /// another capture runs or a child that couldn't be reaped may still hold the camera.
+    /// </summary>
+    private TimeSpan Take()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_busy) throw new InvalidOperationException();
+            if (_unreaped is { HasExited: true })
+            {
+                _unreaped.Dispose();
+                _unreaped = null;
+            }
+
+            if (_unreaped is not null) throw new CaptureFailedException(CameraCause.Unreapable);
+            _busy = true;
+            return _warm ? _settings.WarmTimeout : _settings.ColdTimeout;
+        }
+    }
+
+    /// <summary>Lets the camera go after a capture, warm for good once one gave a still.</summary>
+    private void Release(bool captured)
+    {
+        lock (_gate)
+        {
+            _busy = false;
+            _warm |= captured;
+        }
+    }
+
+    /// <summary>Holds on to a child that couldn't be reaped, or lets it go if the adapter is disposed.</summary>
+    private void Keep(IStillChild child)
+    {
+        lock (_gate)
+        {
+            if (_disposed) child.Dispose();
+            else _unreaped = child;
+        }
+    }
+
+    /// <summary>
+    /// The utility's arguments, each one item of data: no preview, the size and quality, a settle or the first frame,
+    /// the lens held at a position, and the still to standard output. No autofocus cycle is ever asked for.
+    /// </summary>
+    private static IReadOnlyList<string> ArgumentsFor(StillSettings settings)
+    {
+        var arguments = new List<string>
+        {
+            "--nopreview",
+            "--width",
+            Number(settings.Width),
+            "--height",
+            Number(settings.Height),
+            "--quality",
+            Number(settings.Quality)
+        };
+
+        // A timeout of zero would run for ever, so no settle takes the first frame instead.
+        arguments.AddRange(settings.Settle == TimeSpan.Zero
+            ? ["--immediate"]
+            : ["-t", Number((long)settings.Settle.TotalMilliseconds)]);
+        arguments.AddRange(["--lens-position", settings.LensDioptres is { } lens ? Number(lens) : "default"]);
+        arguments.AddRange(["-o", "-"]);
+        return arguments;
+    }
+
+    /// <summary>A number as the utility reads it, the same in every culture.</summary>
+    private static string Number(IFormattable value) => value.ToString(null, CultureInfo.InvariantCulture);
+}

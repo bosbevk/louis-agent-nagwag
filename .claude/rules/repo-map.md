@@ -68,15 +68,19 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # the ports ISensorLine, IRadarConnection and IRadarSerialPort
                                # with PresenceLimits, in Gpio/ the adapter over
                                # System.Device.Gpio, and in Serial/ SerialRadarPort and its
-                               # connection, over System.IO.Ports; and InfraredLights/Hardware/, the lights'
-                               # port ILightsHardware with its LightsLimits, over the
-                               # contract's LightsReading and LightsOutput; and the lights'
-                               # driver, InfraredLightsDriver (the Eye's lights are only proposals,
-                               # and the code still has this infrared one), with its sealed history
-                               # (History/), its notes (Notes/), its safety loop and
-                               # watchdog (Loop/), the time the loop watched (Time/),
-                               # its trips (Protection/) and its recommissioning
-                               # (Commissioning/)
+                               # connection, over System.IO.Ports; Camera/Hardware/, the camera's port
+                               # ICameraHardware, one JPEG a call, with CameraCause and CaptureFailedException,
+                               # and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still
+                               # for each still, bounded, drained, killed and reaped, with RpicamLimits,
+                               # StillSettings, StderrTail and the child's port IStillChild over
+                               # ProcessStillChild; and InfraredLights/Hardware/, the lights' port
+                               # ILightsHardware with its LightsLimits, over the contract's
+                               # LightsReading and LightsOutput; and the lights' driver,
+                               # InfraredLightsDriver (the Eye's lights are only proposals, and the
+                               # code still has this infrared one), with its sealed history
+                               # (History/), its notes (Notes/), its safety loop and watchdog
+                               # (Loop/), the time the loop watched (Time/), its trips
+                               # (Protection/) and its recommissioning (Commissioning/)
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -128,22 +132,24 @@ tests/                         # one test project per project in src/, and Nagwa
                                # library that holds no tests, which fails a chosen n-th call;
                                # the drivers' .Tests, the lights' port's values and the presence
                                # drivers, whose Gpio folder's mirror holds the fake of the pins;
-                               # HardwareLibrariesTests, in Rules.Tests, keeps
-                               # System.Device.Gpio and System.IO.Ports in their adapters'
-                               # folders (Presence/Hardware/Gpio and Serial) and their packages in
-                               # the drivers' project alone;
+                               # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and
+                               # System.IO.Ports in their adapters' folders (Presence/Hardware/Gpio and
+                               # Serial) and their packages in the drivers' project alone, and the text
+                               # rpicam- in the camera's adapter folder and its two test mirrors;
                                # and the three device projects' .Tests: the contract's names, range,
-                               # readings and event ids, the pretend devices, their event
-                               # flow and the pictures' manifest, the emulators' tests also
-                               # running the presence contract on the real driver, in three
-                               # scenes, and the service's tools,
-                               # guards, hosting over MCP, health, state table, ledger,
-                               # controller and its own work, the gate, the start and stop,
-                               # and the lights' walls, with two golden files, the tools'
-                               # texts and the device's listing, its .Tests also taking
-                               # Nagwag.Storage.Testing; and the service's
-                               # .IntegrationTests, which start FailingHost, a test's own
-                               # program, and read its exit code when its controller fails
+                               # readings and event ids, the pretend devices, their event flow and
+                               # the pictures' manifest, the emulators' tests also running the
+                               # presence contract on the real driver, in three scenes, and the
+                               # service's tools, guards, hosting over MCP, health, state table,
+                               # ledger, controller and its own work, the gate, the start and stop,
+                               # and the lights' walls, with two golden files, the tools' texts and
+                               # the device's listing, its .Tests also taking Nagwag.Storage.Testing;
+                               # and the service's .IntegrationTests, which
+                               # start FailingHost, a test's own program, and read its exit code when
+                               # its controller fails; and the drivers' .IntegrationTests, which start
+                               # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that
+                               # plays the still utility's scenarios (a still, a failing exit, a held
+                               # camera, no output, junk, too much, a hang, a flood of errors)
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

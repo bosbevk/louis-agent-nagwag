@@ -112,3 +112,8 @@ jobs:
       # lacks: they start a program built beside them and read how it ends, and bind real loopback sockets, offline.
       - name: Device service integration tests
         run: dotnet test tests/Nagwag.Devices.Service.IntegrationTests --no-build
+
+      # The drivers' integration tests: the camera's adapter starts the stand-in for its still utility, a program built
+      # beside them, as a real child, and must bound, drain, kill and reap it. Offline, and nothing the runner lacks.
+      - name: Drivers integration tests
+        run: dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests --no-build

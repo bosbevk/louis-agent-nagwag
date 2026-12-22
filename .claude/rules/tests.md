@@ -6,9 +6,10 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
-shared test library `Nagwag.Storage.Testing`, and `Nagwag.Devices.Service.FailingHost`, a test's own program. The C#
-rules in `csharp.md` apply to a test too.
+socket. Beside them are four more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
+shared test library `Nagwag.Storage.Testing`, and two programs of the tests' own, `Nagwag.Devices.Service.FailingHost`
+and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility. The C# rules in
+`csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -41,7 +42,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
   as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
-  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, keeps the same three rules.
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or
+  `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which the drivers' integration tests start, keeps the same three rules.
   `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
   `ProjectReferenceTests` does there.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
@@ -51,6 +53,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
   So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
   another thread still moves time and returns.
+- **A test of a child process's output writes more than one pipe's worth** (64 KiB), or a defect that reads only
+  after the child exits stays hidden.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
   crosses a bound says what the last input was.
 
@@ -64,7 +68,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
-  sockets. It doesn't replace the full suite run by hand before a pull request.
+  sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone. It
+  doesn't replace the full suite run by hand before a pull request.
 
 ## What is still checked by hand
 
@@ -85,6 +90,10 @@ that brings a test for one takes it off the list in the same commit.
 - A hardware library named through a shorter using, which `HardwareLibrariesTests` can't read, since it reads a
   whole dotted name: `using System.Device;` and then `Gpio.PinMode`, or `using System;` and then
   `IO.Ports.SerialPort`.
+- A guarded string built from pieces, which `HardwareLibrariesTests` can't read, since it reads one token's text:
+  `$"{"rpicam"}-still"`, or a name joined at run time.
+- A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
+  outside `Camera/Hardware/Rpicam/`.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
@@ -131,6 +140,12 @@ that brings a test for one takes it off the list in the same commit.
   `tests/Nagwag.Rules.Tests`, holds both. For the code it reads every dotted name that starts at `System` from a
   file's tokens, so a name in a comment or a string never counts. For the packages it reads every `PackageReference`
   in each build file the package walk allows, in any case and in a list written with semicolons too.
+- **A string that reaches an outside tool stays in its adapter.** The text `rpicam-`, the start of the camera
+  utilities' names, is written only under `src/Nagwag.Devices.Drivers/Camera/Hardware/Rpicam/` and its mirrors in
+  `tests/Nagwag.Devices.Drivers.Tests` and `tests/Nagwag.Devices.Drivers.IntegrationTests`, so no other code starts the
+  camera's program. `HardwareLibrariesTests` holds it, with a table where each guarded string and each library has its
+  own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an interpolation's
+  text, so a comment or a name never counts.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
