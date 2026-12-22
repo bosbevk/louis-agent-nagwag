@@ -549,8 +549,12 @@ that couldn't be ended for as long as it is held, and a stop that calls off a st
 Under `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`:
 one child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
 child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
-go at once. What these tests and the presence sensor's hold, file by file, is in
-[the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with `dotnet test
+go at once.
+
+Its `Motors/` and `Adc/` tests hold what the motors' driver will stand on: that the head's limits and each axis's
+calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
+no second one started beside one that hangs. What these tests, the camera's and the presence sensor's hold, file by
+file, is in [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with `dotnet test
 tests/Nagwag.Devices.Drivers.Tests`.
 
 The seventh is `Nagwag.Devices.Drivers.IntegrationTests`, which runs the camera's adapter against a real child process,

@@ -39,14 +39,14 @@ serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`;
 `PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
 real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
 `SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
-`RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`. The
-story below walks through the port, then the pretend
-hardware that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how
-it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
-trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat
-sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real
-lines on the board's pins and the real serial port to the radar, and last the camera's port, its adapter and the
-camera's driver. The table after them is the place to look things up.
+`RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`. It
+also holds the first pieces of the motors' driver, which *Limits and plans* names. The story below walks through the
+port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the driver: its
+history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety
+loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
+reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins
+them, the real lines on the board's pins and the real serial port to the radar, and last the camera's port, its adapter
+and the camera's driver. The table after them is the place to look things up.
 
 ## How it works
 
@@ -993,6 +993,11 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
+| `Adc/IVoltageInput.cs` | One wire's voltage as a port: `ReadVoltsAsync(token)`, which throws when the wire can't be read |
+| `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
+| `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together or when an axis's calibration can't cover its reach; `Provisional`, the values until the bench measures the head |
+| `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)` and `CanDrive(reach, degreesBeyond)`; `Provisional`, the maker's sheet for a bare motor |
+| `Motors/Hardware/PulseWidth.cs` | A pulse from 500 to 2,500 µs, one outside refused; `IsPossible(microseconds)` |
 
 ## Tests
 
@@ -1289,6 +1294,17 @@ The driver also keeps the same contract the pretend camera keeps: `CameraContrac
 pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
+The motors have no driver yet, so their tests hold the limits, the calibration and the voltage input it will stand on.
+`BoundedVoltageInputTests`, in `Adc/`, runs on a fake clock over an input whose reads hang until the test answers them.
+A read that never answers ends at its deadline as a timeout, and its input is told to stop. While it still hangs, the
+next caller starts no read beside it and ends at a deadline of its own; once it has answered, a caller still waiting
+gets a fresh read in what is left of its time. Two callers in the same instant start one read between them. A caller
+that gives up gets its own cancellation, never a timeout, and an input's own failure is passed on, or seen to have
+happened when its caller has already left. `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an
+angle and which mean a loose wire, an axis turned through gears, whose volts and pulse fall as its angle rises, every
+angle counted from home, and what is refused. `HeadLimitsTests` holds each relation between the limits, broken and just
+kept, a reach past the motor's ends or its pulses, and the provisional numbers.
+
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
@@ -1300,6 +1316,11 @@ is recommissioned with a durable commit and stops in order. Every limit the pret
 part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
 both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The camera's
 driver takes its stills through its adapter over the still utility.
+
+The two motors that turn the head have no driver here yet. What is here is what one will stand on: the head's limits,
+`HeadLimits`, each axis's calibration, `MotorCalibration`, and the port a motor's angle wire is read through,
+`IVoltageInput`, with its deadline, `BoundedVoltageInput`. Nothing fills that port yet, and nothing uses the limits.
+Their numbers are the makers' and arithmetic, provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the
