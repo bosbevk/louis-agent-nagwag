@@ -11,7 +11,7 @@
             "icon": "book",
             "title": "What Nagwag may do alone",
             "look": "highlight",
-            "text": "Accepted, 5 December 2026. Amended 16 December."
+            "text": "Accepted, 5 December 2026. Amended 16, 21 and 22 December."
           }
         ]
       },
@@ -27,7 +27,7 @@
             "id": "c1",
             "icon": "checks",
             "title": "Sensors can only wake",
-            "text": "If they show a person, \"nothing there\" is not believed."
+            "text": "\"Nothing\" never leaves an armed area asleep; \"an animal\" only on pictures read apart."
           },
           {
             "id": "c2",
