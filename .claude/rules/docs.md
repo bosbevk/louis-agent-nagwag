@@ -138,7 +138,7 @@ the records, links, and how big a file that Claude loads may be.
 - **A rule's conditions are written once.** Where a record, or a summary of it, needs a rule's conditions again,
   such as what a check covers, it points at the rule ("every condition of the point above") and names only what it
   adds, never a copied list, since a copy drifts when the rule gains a condition (record 0006's board check,
-  2026-12-22).
+  2026-12-22). An exclusion ("all but …") names an act, never a word the record already uses as a noun.
 - **A record's shape** (`docs/adr/`): Nagwag's own, numbered next free from 0001, with *Context*, *Decision* as a
   rule, *What it costs* and *Links*. [Its README](../../docs/adr/README.md) lists every one. A lasting decision
   gets its record in the same PR as the work.

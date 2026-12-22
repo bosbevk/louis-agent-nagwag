@@ -98,11 +98,11 @@ join this list when Louis picks what the app and the wall display show.
   and counts, gives directions, noticed something and was never full, each place it pointed and the PIR's whole field as
   fitted, once the PIR noticed or while it can't be counted, is in two clear pictures a few seconds apart, every picture
   the camera reported in the event is read alone, each clear, none a person, the animal in two, and no working thermal
-  sensor (in the ball, never the PIR) sees a person, which only adds reasons to wake; the board checks in code all but
-  each picture's reading, and the pictures' camera, event, bounded gap and light, from the camera's report, never the
-  brain's word; movement after the last picture is a new event; only Louis changes the PIR's field; a board setting, on
-  once his set-up writes it, off and said while missing or unreadable, set-up and changes his alone too: [record
-  0006][n0006].
+  sensor (in the ball, never the PIR) sees a person, which only adds reasons to wake; the board checks every term in
+  code, what each reading says too, plus the pictures' camera, event, bounded gap and light, from the camera's report,
+  never the brain's word, and only looking at a picture is a model's; movement after the last picture is a new event;
+  only Louis changes the PIR's field; a board setting, on once his set-up writes it, off and said while missing or
+  unreadable, set-up and changes his alone too: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls: [record 0007][n0007].
 - A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].
