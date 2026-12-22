@@ -154,7 +154,7 @@ over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's
 
 **The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes quietly shows
 there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts
-from 2 s after the LED has come on for good. **From then on, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
+from 2 s after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
 [N7.7.2's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.2-verification.md), which has the steps, the other
 marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor is
 joined.**
@@ -174,8 +174,9 @@ wire moves.
 This needs no soldering. It takes two 3-way screw terminals, one for each probe, a small screwdriver, and one of the two 4.7 kΩ
 resistors that come with the probes. The Pi is off and unplugged, and the 24 V pack is out of the wall.
 
-The rows below are on the motors' board, the big breadboard. Pick two free rows away from the angle reader, one for 3.3 V and one for
-data. **Never use the red rail:** it carries the motors' 5 V, which comes and goes with the switch.
+The rows below are on the motors' board, the big breadboard. **Do the two paragraphs "Look at the colours first" and "The screws"
+before you join anything.** Pick two free rows away from the angle reader, one for 3.3 V and one for data. **Never use the red
+rail:** it carries the motors' 5 V, which comes and goes with the switch.
 
 | The probe's wire | Goes into | From the same screw, a jumper to |
 |---|---|---|
@@ -209,10 +210,17 @@ own pins stick out underneath: cover them with tape, and keep these two terminal
 | each of those two rows and the blue rail | no beep |
 | each of those two rows and the motors' red rail | no beep |
 | each of those two rows and **the switch board's left red rail**, once that board is there | no beep |
-| each terminal's black or blue screw and the jumper on Pi pin 34 | a beep |
+| each terminal's black or blue screw and **Pi pin 39**, a bare ground pin | a beep |
 
-The last row needs pin 34's jumper joined to the blue rail. If it doesn't beep, the blue rail may be split halfway: join its two halves
-with a link.
+Pin 34's jumper must be joined to the blue rail for that last row. **It proves that the jumper really sits on a ground pin of the
+Pi, so touch pin 39 itself, never the jumper.** No beep: look at the jumper's place on the Pi first. If that is right, the blue rail
+may be split halfway: join its two halves with a link. **Don't plug the Pi in until it beeps.**
+
+**Where the meter's tips go:** they don't fit the breadboard's holes. For the 3.3 V row and the data row, touch the two bare legs of
+the 4.7 kΩ resistor, one in each.
+
+**Finding the pins:** hold the Pi with its header along the top edge and the SD card on the left. In the inner row, counting from
+the left, pin 7 is the fourth and pin 17 the ninth. Pin 39 is the last one on the right.
 
 **Check 2, the volts, before GPIO4 is joined.** Join **pin 17 only**. Leave pin 7 empty and the 24 V pack out of the wall. Plug the Pi
 in. With the meter on DC volts and its black probe on the blue rail, the 3.3 V row **and** the data row must each read 3.2 to 3.4 V.
@@ -228,6 +236,9 @@ leads. The number is in thousandths of a degree. Every reading must be close to 
 wire:** unplug the Pi and do that screw again.
 
 Warm one probe in your hand to learn which name is which, and write it on its lead.
+
+**Whenever a wire on either breadboard has been moved or added,** and always once the switch board is joined: take the 24 V pack and
+the Pi's plug out, take the jumpers off pins 17 and 7, and do Checks 1 and 2 again. Only then does pin 7 go back.
 
 ### The warm-water test: is the probe really pressed on?
 
