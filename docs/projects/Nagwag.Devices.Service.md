@@ -1675,9 +1675,14 @@ seconds, and `Camera:AimDeadline`, how long an aim may take, 5 seconds, each wri
 controller's waits below, a wait the clock can't make stopping the program with words that name its key.
 `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that isn't a plain name
 stops the program. `Device:Area` is the area the camera watches, written empty because it has no
-default, so a camera started with no area stops at once. `appsettings.Development.json` holds only the area
-a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`, so it
-runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+default, so a camera started with no area stops at once.
+
+So a fresh checkout doesn't start until you give it an area. Either name one on the command line, as
+`--Device:Area=front-yard`, or make your own `appsettings.Development.json` beside `appsettings.json`, holding only
+`{ "Device": { "Area": "front-yard" } }`, or another plain name. That file is yours alone: `.gitignore` leaves it out,
+so it isn't in the repository. A run from Rider reads it because `launchSettings.json` holds one profile, whose
+`commandName` is `Project`, so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to
+`Development`.
 
 | Setting | Default | What it is |
 |---|---|---|

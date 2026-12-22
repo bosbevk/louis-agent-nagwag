@@ -49,7 +49,8 @@ public enum SettingsMessage
     [Description("""
         The setting {DeadlineKey} is {Deadline}, and the real camera may need up to {Longest} for one still:
         {TimeoutKey}, which is {Timeout}, and then the time a stuck still takes to be cleaned up. The deadline must be
-        longer than that, or a working camera would be marked down. So the device service did not start.
+        longer than that, or a working camera would be marked down, so the device service did not start. Raise
+        {DeadlineKey} or lower {TimeoutKey}.
         """)]
     [Holes(typeof(StillOutlastsDeadlineHoles))]
     StillOutlastsDeadline,

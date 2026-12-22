@@ -39,8 +39,13 @@ public sealed class RealCameraDeadlinesTests
 
         var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:WarmTimeout=00:00:08"));
 
-        Assert.That(refusal,
-            Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal,
+                Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+            Assert.That(refusal.ReplaceLineEndings(" "),
+                Does.Contain(Ending("Raise Camera:CaptureDeadline or lower CameraStill:WarmTimeout.")));
+        });
     }
 
     /// <summary>
@@ -55,8 +60,13 @@ public sealed class RealCameraDeadlinesTests
 
         var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08"));
 
-        Assert.That(refusal,
-            Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal,
+                Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+            Assert.That(refusal.ReplaceLineEndings(" "),
+                Does.Contain(Ending("Raise Qualification:Deadline or lower CameraStill:ColdTimeout.")));
+        });
     }
 
     /// <summary>Beside the refusals: a still a millisecond under its deadline starts.</summary>
@@ -110,6 +120,16 @@ public sealed class RealCameraDeadlinesTests
             Assert.That(deadlines.Validate(Options.DefaultName, qualification).Failures, Is.Null);
         });
     }
+
+    /// <summary>
+    /// How a refusal ends, on one line and written out here so the words can't change unseen: why it was refused, then
+    /// the way out.
+    /// </summary>
+    private static string Ending(string wayOut) =>
+        $"""
+         The deadline must be longer than that, or a working camera would be marked down, so the device service did
+         not start. {wayOut}
+         """.ReplaceLineEndings(" ");
 
     /// <summary>A complete camera on the real driver, made by its factory over pretend hardware.</summary>
     private static DeviceHostBuilder RealCamera(params string[] args) =>
