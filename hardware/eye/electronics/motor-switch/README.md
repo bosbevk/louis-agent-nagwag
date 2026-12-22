@@ -8,8 +8,9 @@
 ![The motors' switch at a glance: the heartbeat, the timer, the gate, the switch and its read-back](diagrams/motor-switch-overview.svg)
 
 > **Revision C.** The electronics reviewer found the circuit of revision A sound, and its parts may be bought on
-> Louis's word. **He has passed it for building, and for power with no motor joined. No motor is joined until C7 passes and Louis
-> has approved record 0004's new words.** Nothing here has been built or measured.
+> Louis's word. **He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
+> passed, C6a among them, and turning one waits for Louis's word that day.** He approved record 0004's new words for the switch's
+> time on 22 December 2026, and that is no yes to powering a motor. Nothing here has been built or measured.
 
 The head's driver taps GPIO8 at the end of every pass of its loop. Each tap restarts a timer. While the timer runs, the
 motors have power. When the taps stop, because the program died, hung or lost its Pi, the timer runs out in about half a
@@ -247,7 +248,7 @@ LED stays dark, and stays so until the driver's first tap.
 
 ## The checks with power, in order
 
-A person is at the 24 V plug from C1 on. **No motor is joined until C7 passes.** C1 to C4 need no driver. C5 on waits for the
+A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C6a among them.** C1 to C4 need no driver. C5 on waits for the
 head's driver and its boundary review, and the taps come only from that driver. No script or `pinctrl set` ever taps GPIO8.
 
 **At anything unexpected, pull the plug first.** That holds too for a converter display over 5.3 V, since nothing on this bench
@@ -261,7 +262,7 @@ stops a failing converter from passing the 24 V on.
 | C4 | Pack out. Lift both links of left 9, to left red and to left 7. Pack in, and watch the LED for a minute. Pack out, put both back, and do step 7's three beeps for leg 5 again | no pass mark. Write down what the LED did: it shows whether a loose leg 5 really picks up hum |
 | C5 | The driver starts its taps | LED on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V |
 | C6 | The driver stops its taps. Once cold, once after an hour on, and once with each of the two ground wires lifted: pin 25's, then that one back and the one between the boards. Pack out while a wire is moved. Only a start writes the note, so each reading is a new start of the service: cold, after an hour on, and one with each ground wire lifted | the start's note says **0.45 to 0.85 s**, no motor joined |
-| C6a | **Before any motor is joined, and straight after C6's cold reading:** a start with C6's link lifted, by [the steps below](#the-timing-capacitors-each-on-its-own) | a time of 0.20 s or more, and at least 0.15 s shorter than the cold one just before it |
+| C6a | **Before any motor is joined, and straight after C6's cold reading:** a start with the capacitor C6's link lifted, then one with it back, by [the steps below](#the-timing-capacitors-each-on-its-own) | link lifted: a time of 0.20 s or more, and at least 0.15 s shorter than the cold one just before it. Link back: within 0.10 s of the cold one |
 | C7 | Kill it, freeze it, and pull the Pi's plug, three times each | rail off in under 1.0 s each time |
 | C8 | Join the motors, signal wires on blue. Do C1, C5 and C7 again, and C6 once, cold, with no wire lifted. Watch both motors as the power arrives | the same, but the note now says **0.40 to 0.85 s**, and it is no more than 0.05 s longer and 0.15 s shorter than this board's first cold time in C6. Neither motor twitches |
 | C9 | In [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service), **with C10 fitted** and nothing blocking a motor: kill the service just as a long turn begins, three times, then freeze it the same way, three times. A hand is too slow, so N7.7.2's plan gives a small watcher for it. Then pull the Pi's plug three times while both motors hold | rail off in under 1.0 s each time. **The motor finishes its turn first, and that is expected.** Neither motor moves when a freeze ends. After a kill or a pulled plug, the next start's own turn home is the only movement. If the kills' middle time is over 0.05 s longer than in C8, stop: noise is restarting the timer |

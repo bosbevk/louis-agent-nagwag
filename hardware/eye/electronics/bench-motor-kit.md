@@ -120,8 +120,9 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 chip, restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line
 through 10 kΩ over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the
 circuit sound, and its parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for
-power with no motor joined. No motor is joined until C7 passes and Louis has approved record 0004's new words. Its page
-has every hole, every wire and the checks. Once it is built, the converter's OUT+ moves from the red rail to the switch,
+power with no motor joined. No motor is joined until C1 to C7 have passed, C6a among them. Louis approved record 0004's new
+words for the switch's time on 22 December 2026, and that is no yes to powering a motor: turning one waits for his word that
+day. The switch's page has every hole, every wire and the checks. Once it is built, the converter's OUT+ moves from the red rail to the switch,
 so the red rail, and the 470 µF on it, is fed only through the switch, never straight from the converter.
 
 Once the switch has passed its checks C1 to C7 with no motor joined, the two SER0047s go on as its load, each with a
@@ -167,12 +168,15 @@ stand proud there, so a mug wouldn't touch it, but a soft bag moulds round them.
 
 **Keep the water away from the bench.** The Pi is on, since it reads the probes, so:
 
+- The device service is stopped, and stays stopped until the test is over.
 - The holder stands in the tray, not yet clamped, at least half a metre from the Pi and every breadboard. The probe's 91 cm lead is
   the only thing that joins it to the bench, and it hangs lower than the Pi on its way there, so a drip can't run along it.
 - The 24 V pack is out of the wall. The motor's own plug is joined to nothing and hangs outside the tray. No mains plug, adapter or
   multi-plug lies beside the tray or below it.
 - Fill, close and empty the bags at the sink, and wipe them dry before they come near.
-- **If a bag leaks, take the Pi's supply out of the wall first, with dry hands.** Nothing that got wet is powered again until the
+- **If a bag leaks, take the Pi's supply out of the wall first, with dry hands. If water has reached a plug, an adapter, a
+  multi-plug or the wall socket, don't touch it: switch that circuit off at the distribution board, and a qualified electrician
+  looks at it before it is used again.** Nothing that got wet is powered again until the
   electronics engineer has seen it.
 
 **The three runs, for each motor.** Any try-out that cuts a tie, such as the clip's own, comes before them.
@@ -185,7 +189,8 @@ stand proud there, so a mug wouldn't touch it, but a soft bag moulds round them.
 3. Read the probe every 30 s for **5 minutes**. Then take the bag out and write down the water's temperature.
 4. **Lifted.** Let it all cool until step 1's wait is met again. Cut the ties and **take the pad out**. In its place put two small
    pieces of card, one at each end, each about 2 mm wide and stacked as thick as the pad. The probe now stands off the case by the
-   pad's thickness, over air. Fit the clip with new ties, and do steps 2 and 3 again.
+   pad's thickness, over air. Fit the clip with new ties, pulled only until the card can't slide. Look in from the side: there must
+   be a gap between the probe and the case, all along between the two cards. Then do steps 2 and 3 again.
 5. **Pressed again, last.** Let it cool, cut the ties, take the card out, and put in a new strip of pad and new ties. Do steps 2 and 3
    once more. **The clip then stays on.** If its ties are ever cut, or it slips, do the whole test again.
 
@@ -198,7 +203,8 @@ worthless**, and no run may count on that probe. The 1.5 is provisional.
 
 **Judge it at 5 minutes, not later.** By calculation a lifted probe slowly catches up, so after 10 minutes even a good fitting can
 miss the 1.5. Warm air from the bag reaches both probes too and brings them closer together, which is why the bag stays low. So a
-good clip may fail this test. That costs another try, and it isn't a reason to lower the bar.
+good clip may fail this test. A fail stands: it isn't repeated to get a better one. All the readings go to the electronics
+engineer, who says what changes before the next try. It isn't a reason to lower the bar.
 
 ### Stage 3: the SER0047s on the device service
 
@@ -221,6 +227,11 @@ carries the count on. A case that can't finish in the time left isn't begun. The
 hand at once and again 3 minutes later. At 10 °C or more over the room, either time, the run is over, and nothing starts until the
 electronics engineer has seen the readings. If not, rest at least 10 minutes, and until both probes are within 2 °C of the room.
 That rest sets both counts back to zero, the 5 minutes and the 60 s of moving.
+
+**After an FT-8 the Pi is off, so no probe can be read at once.** FT-8 is the plan's case where the Pi's plug is pulled while both
+motors hold. Take the 24 V pack out first, then give the Pi its power back, and don't start the service. Read both probes as soon
+as the Pi answers, and again 3 minutes after its plug was pulled. **Both readings count,** and 10 °C over the room at either ends
+the run. If the first comes more than 90 s after the plug was pulled, the 3-minute reading's mark is **7 °C**, not 10.
 
 The steps to 5 and 10 minutes of moving wait until the electronics engineer raises the 5 minutes from the bench's readings.
 [The pick](records/decisions/n7.7-h1-switch.md#the-24-vs-own-limit-5-minutes) has the sums behind it.

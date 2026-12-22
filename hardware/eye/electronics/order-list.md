@@ -15,11 +15,11 @@ list.
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| The motors' bench, next | R140.60 | | R97.00 | R158.60 | | | **R396.20** |
+| The motors' bench, next | R169.50 | | R97.00 | R158.60 | | | **R425.10** |
 | Order later | R1805.02 | | | R151.48 | R213.75 | R0.00 | **R2170.25** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
-| Tools, only if he has none | R287.49 | | | | | | **R287.49** |
-| **All of it** | R2293.01 | R638.10 | R97.00 | R656.01 | R213.75 | R0.00 | **R3897.87** |
+| Tools, only if he has none | R188.69 | | | | | | **R188.69** |
+| **All of it** | R2223.11 | R638.10 | R97.00 | R656.01 | R213.75 | R0.00 | **R3827.97** |
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
 of the boards come on top. The top light, for last, isn't in here.
@@ -123,10 +123,12 @@ A proposal, not ordered. It is what the head's two SER0047s still need before th
 | Euro to South African plug adapter | 1 | the 24 V pack's plug | R95 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
 | Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00 | CPT and JHB |
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | 28 joined in pairs round the motors' clips, one on each probe's lead, three on each bench holder, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
+| Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for one reading, their current at rest (CR-1 in N7.7.2's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90 | 230, read on 22 December. The page gives no current rating |
 
 **The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md) sound,
-and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor is joined until C7 passes and Louis
-has approved record 0004's new words.
+and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
+passed, C6a among them. Louis approved record 0004's new words for the switch's time on 22 December 2026, and that is no yes to
+powering a motor: turning one waits for his word that day.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|
@@ -151,7 +153,7 @@ has approved record 0004's new words.
 
 Louis has 10 kΩ and 1 kΩ resistors, so they aren't in this table. The switch needs **five of 10 kΩ**. The bench needs **five of
 1 kΩ**: two at the angle reader, two in the motors' signal wires and one in the radar's TX. If he has fewer, PiShop's packs of
-10 are R4.90. The switch can't be built without a multimeter, which is under [Do you have this?](#do-you-have-this)
+10 are R4.90. The switch can't be built without a multimeter, and he has one.
 
 **The long ties round the motors' clips.** Each [probe clip](../motor-probe-clip/README.md) is held by two ties **2.5 mm wide and 150 to
 200 mm long**, and a wider one doesn't fit. It takes 14 with the spares: two motors, each fitted three times for
@@ -225,25 +227,25 @@ The repository doesn't say. Order only what is missing.
 | Wire stripper, 125 mm, adjustable | 1 | baring 0.22 mm² wire | Jokari 40025, 20 to 30 AWG†, price not read https://www.takealot.com/x/PLID72402673 | PiShop https://www.pishop.co.za/store/mini-5-125mm-wire-strippers . Communica CP-108, 10 to 30 AWG, R126.50 https://www.communica.co.za/products/prk-cp-108 | **PiShop**, R79.90 | **3** |
 | Side cutters | 1 | cutting wire and ties | Kaufmann 200 mm, R214† https://www.takealot.com/x/PLID49983993 | PiShop 200 mm https://www.pishop.co.za/store/diagonal-cutter-200mm . Communica 128 mm, neater, R220.80 https://www.communica.co.za/products/prk-1pk-705 | **PiShop**, R89.90 | not read |
 | Small screwdrivers, set of 6 | 1 | screw terminals | Bebona 14-piece, R120† https://www.takealot.com/x/PLID99454540 | PiShop https://www.pishop.co.za/store/mini-screwdriver-set-of-6 | **PiShop**, R18.89 | **7** |
-| Multimeter that beeps | 1 | every check before power | DT-830B, R199† https://www.takealot.com/x/PLID94009930 | PiShop https://www.pishop.co.za/store/lcd-digital-multimeter-acdc-7501000v-with-probe-3951 | **PiShop**, R69.90 | 23 |
-| Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for one reading, their current at rest (CR-1 in N7.7.2's plan), so nobody holds its tips there | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90 | 230, read on 22 December. The page gives no current rating |
-| 9 V battery | 1 | that multimeter, sold without one | not searched there on 21 December 2026 | any supermarket | **nothing yet** | not read |
 
-**No soldering iron is on this list.** With the boards made for him, the only joints left are the angle reader's ten
-([above](#ordered-for-the-bench)). They need an iron, or somebody else solders them.
+**No soldering iron is on this list,** because he has one. With the boards made for him, the only joints left are the angle
+reader's ten ([above](#ordered-for-the-bench)).
 
 ## What he already has, so don't order it
 
-From `hardware/eye/electronics/parts.md`:
+From `hardware/eye/electronics/parts.md`, but for the meter, the iron and the nine jumper wires, which Louis named on 22 December
+2026:
 
 - Pi Zero 2 WH with its case and 64 GB card. No second card is needed.
 - The Pi's 5 V micro-USB supply.
 - The 200 mm camera cable.
 - HC-SR501 PIR.
 - LD2410C radar. The LD2450 replaces it in the Eye.
-- **10 kΩ and 1 kΩ resistors.** How many isn't written down. The motors' bench uses seven of 10 kΩ and five of 1 kΩ, beside
-  the two 1 kΩ already in the sensors' OUT wires. Ordinary 5% ones do. Check each with a meter or by its bands first.
+- **10 kΩ and 1 kΩ resistors.** How many isn't written down. The motors' bench uses five of 10 kΩ and five of 1 kΩ, beside
+  the two 1 kΩ already in the sensors' OUT wires. Two more of 10 kΩ are needed only if the frozen-angle test, H5, is run later. Ordinary 5% ones do. Check each with a meter or by its bands first.
 - Two 330 Ω resistors, the spare way for the radar's TX.
+- A multimeter and a soldering iron. The meter's ranges, its sockets and its battery aren't written down.
+- At least nine jumper wires, beside the 120-piece kit he ordered.
 - Jumper sockets, a breadboard, some wire and some heat-shrink. How much isn't written down. The design needs about 30 cm of
   3 mm heat-shrink, only over the LED's two joints and the probe's lead.
 
