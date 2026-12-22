@@ -101,10 +101,12 @@ public sealed class HealthRegister
 
     /// <summary>
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
-    /// of watching that fails, as they stand together. Nothing is asked of a driver.
+    /// of watching that fails, as they stand together, beside the parts it runs as pretend. Nothing is asked of a
+    /// driver.
     /// </summary>
-    public HealthReply Report(OperatingState state) =>
-        Locked(() => new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults()));
+    public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts) =>
+        Locked(() =>
+            new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(), pretendParts));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
@@ -344,7 +346,7 @@ public sealed class HealthRegister
         /// </summary>
         public static PartHealth? SetupClaimIn(IReadOnlyList<PartHealth> answers) =>
             answers.FirstOrDefault(answer => answer.Condition is PartCondition.NotFitted or PartCondition.NotMonitored
-                || answer.Reason is { } reason && !PartReasonOwnership.IsDrivers(reason));
+                                             || answer.Reason is { } reason && !PartReasonOwnership.IsDrivers(reason));
     }
 
     /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>

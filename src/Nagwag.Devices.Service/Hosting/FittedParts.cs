@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Speech;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting;
@@ -66,9 +67,9 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
-    /// this device's profile.
+    /// this device's profile and served beside the parts it runs as pretend.
     /// </summary>
-    public void Register(IServiceCollection services, DeviceProfile profile)
+    public void Register(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
             FittedCamera.AddCamera(services, camera);
@@ -80,7 +81,7 @@ internal sealed class FittedParts
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
             FittedLights.Register(services, lights);
-        AddHealth(services, profile);
+        AddHealth(services, profile, pretendParts);
         StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
 
@@ -137,15 +138,16 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way
-    /// every call reaches a driver, and the health served for reading.
+    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend.
     /// </summary>
-    private void AddHealth(IServiceCollection services, DeviceProfile profile)
+    private void AddHealth(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
     {
         services.AddSingleton(provider =>
             new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
         services.AddSingleton<OverdueCalls>();
         services.AddSingleton<PartCalls>();
-        services.AddSingleton<HealthResource>();
+        services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
+            provider.GetRequiredService<CameraStates>(), pretendParts));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
 
         // The register is checked again every refresh period on the device's clock, a period the clock can make, and

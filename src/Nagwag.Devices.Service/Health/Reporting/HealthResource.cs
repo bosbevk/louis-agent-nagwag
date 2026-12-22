@@ -3,6 +3,7 @@ using LouisAgent.Choices;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.State;
 
@@ -10,9 +11,12 @@ namespace Nagwag.Devices.Service.Health.Reporting;
 
 /// <summary>
 /// Serves how the device is doing at nagwag://health, through MCP's resources/read: the camera's state and its health
-/// register, as they stand when it is read. Reading it asks no driver.
+/// register, as they stand when it is read, and the parts the device runs as pretend. Reading it asks no driver.
 /// </summary>
-public sealed class HealthResource(HealthRegister register, CameraStates states) : McpServerResource
+public sealed class HealthResource(
+    HealthRegister register,
+    CameraStates states,
+    IReadOnlyList<DevicePart> pretendParts) : McpServerResource
 {
     /// <summary>The one address the device's health is read at.</summary>
     public const string Address = "nagwag://health";
@@ -27,7 +31,10 @@ public sealed class HealthResource(HealthRegister register, CameraStates states)
         Title = "device.health",
         UriTemplate = Address,
         MimeType = MimeType,
-        Description = "How the device is doing now: its state, whether it is ready, each part's health and held work."
+        Description = """
+            How the device is doing now: its state, whether it is ready, each part's health, held work, and which parts
+            are pretend.
+            """
     };
 
     /// <inheritdoc />
@@ -40,7 +47,7 @@ public sealed class HealthResource(HealthRegister register, CameraStates states)
     public override ValueTask<ReadResourceResult> ReadAsync(
         RequestContext<ReadResourceRequestParams> request, CancellationToken cancellationToken = default)
     {
-        var reply = register.Report(states.Current);
+        var reply = register.Report(states.Current, pretendParts);
         var health = new TextResourceContents
         {
             Uri = Address,

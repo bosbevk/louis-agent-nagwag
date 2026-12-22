@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Hosting.Composition;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
@@ -53,6 +54,7 @@ public sealed class DeviceHostBuilder
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private readonly FittedParts _parts = new();
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
+    private FittedComposition? _composition;
 
     /// <summary>A builder for a device of this profile, reading the program's settings.</summary>
     private DeviceHostBuilder(WebApplicationBuilder web, DeviceProfile profile)
@@ -113,6 +115,16 @@ public sealed class DeviceHostBuilder
         where TLights : IInfraredLights, IQualifies
     {
         _parts.FitInfraredLights(services => make(LightsInputsIn(services)));
+        return this;
+    }
+
+    /// <summary>
+    /// How the device was put together, such as which of its parts are pretend, for its health to say. Only this
+    /// project can give it, so a device put together by hand names no pretend part.
+    /// </summary>
+    internal DeviceHostBuilder WithComposition(FittedComposition composition)
+    {
+        _composition = composition;
         return this;
     }
 
@@ -191,7 +203,9 @@ public sealed class DeviceHostBuilder
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
-        _parts.Register(_web.Services, _profile);
+        // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
+        // a device put together by hand has none.
+        _parts.Register(_web.Services, _profile, _composition?.PretendParts ?? []);
 
         // Every tool call passes the gate first, which lets in only what the camera's state allows, under its ticket.
         _web.Services.AddSingleton(CallPermissions.Camera);
@@ -221,7 +235,7 @@ public sealed class DeviceHostBuilder
         app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
-        return new DeviceHost(app);
+        return new DeviceHost(app, _composition);
     }
 
     /// <summary>

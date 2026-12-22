@@ -176,7 +176,7 @@ public class BoundedHealthCheckTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _register.Report(OperatingState.Watching).Monitoring
+        .. _register.Report(OperatingState.Watching, []).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

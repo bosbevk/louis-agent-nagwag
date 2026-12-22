@@ -1,4 +1,6 @@
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Emulators.Camera;
@@ -7,6 +9,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Hosting.Composition;
 
 namespace Nagwag.Devices.Service.Hosting;
 
@@ -34,5 +37,17 @@ public static class CameraComposition
             .WithSpeaker(new PretendSpeaker())
             .WithInfraredLights(inputs =>
                 new InfraredLightsDriver(lightsHardware, inputs.History, inputs.Journal, inputs.Time))
-            .WithEventFlow(flow);
+            .WithEventFlow(flow)
+            .WithComposition(Pretend);
+
+    /// <summary>
+    /// Every part this composition runs as pretend: all but the frame store, which is the service's own. The lights
+    /// count, since their driver is real but the hardware under it is pretend, and so does the board's link, whose
+    /// flow is the pretend one.
+    /// </summary>
+    private static FittedComposition Pretend { get; } = new(
+    [
+        DevicePart.CameraModule, DevicePart.HeadPosition, .. IPresenceSensor.Parts, DevicePart.ThermalSensor,
+        DevicePart.Speaker, DevicePart.InfraredLights, DevicePart.BoardLink
+    ]);
 }

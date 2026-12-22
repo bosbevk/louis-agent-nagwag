@@ -258,8 +258,11 @@ work can fail. `camera_operation_failed` means the head's driver failed a turn w
 `controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
 was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
 path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
-stays in the device's own log. The device service answers this record when its health is read, and the same shape is
-the one a device's health takes wherever it goes.
+stays in the device's own log. The record also says which of the device's parts are pretend, in `PretendParts`, each
+by its wire name in the order `DevicePart` names them. A device with no pretend part says so with an empty list,
+never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
+hardware. The device service answers this record when its health is read, and the same shape is the one a device's
+health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -363,7 +366,7 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, and each way of watching that fails, in `Monitoring` |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts` |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |

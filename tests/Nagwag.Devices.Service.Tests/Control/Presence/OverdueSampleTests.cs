@@ -123,6 +123,6 @@ public class OverdueSampleTests
 
     /// <summary>The faults of presence sampling the register holds now.</summary>
     private IEnumerable<MonitoringFault> SamplingFaults() =>
-        _rig.Register.Report(_rig.States.Current).Monitoring
+        _rig.Register.Report(_rig.States.Current, []).Monitoring
             .Where(fault => fault.Monitor == MonitoringKind.PresenceSampling);
 }

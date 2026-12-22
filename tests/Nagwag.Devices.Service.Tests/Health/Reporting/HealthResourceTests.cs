@@ -299,6 +299,52 @@ public class HealthResourceTests
         });
     }
 
+    /// <summary>A reading names the parts the device runs as pretend, as given, each by its wire name.</summary>
+    [Test]
+    public async Task AReading_NamesThePretendParts_AsGiven()
+    {
+        await using var mcp = await ServedAsync(Register(),
+            [DevicePart.CameraModule, DevicePart.Radar, DevicePart.BoardLink]);
+
+        var json = await ReadJsonAsync(mcp.Client);
+
+        Assert.That(PretendPartsIn(json), Is.EqualTo((string[])["camera_module", "radar", "board_link"]));
+    }
+
+    /// <summary>A device with no pretend part says so with an empty list, never by leaving the list out.</summary>
+    [Test]
+    public async Task NoPretendPart_IsWrittenAsAnEmptyList()
+    {
+        await using var mcp = await ServedAsync(Register());
+
+        var json = await ReadJsonAsync(mcp.Client);
+
+        Assert.That(PretendPartsIn(json), Is.EqualTo(Array.Empty<string>()));
+    }
+
+    /// <summary>
+    /// The pretend list stands beside the health and changes nothing in it: the readiness and every part read the
+    /// same with a list as without one.
+    /// </summary>
+    [Test]
+    public async Task ThePretendList_ChangesNeitherTheReadinessNorAnyPart()
+    {
+        var register = Register();
+        await register.RefreshAsync(CancellationToken.None);
+        await using var without = await ServedAsync(register);
+        await using var with = await ServedAsync(register, [DevicePart.Radar, DevicePart.HeatSensor]);
+
+        var plain = await ReadJsonAsync(without.Client);
+        var listed = await ReadJsonAsync(with.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(listed.GetProperty("readiness").GetString(),
+                Is.EqualTo(plain.GetProperty("readiness").GetString()));
+            Assert.That(listed.GetProperty("parts").GetRawText(), Is.EqualTo(plain.GetProperty("parts").GetRawText()));
+        });
+    }
+
     /// <summary>
     /// A register for the camera's profile, given every part but the thermal sensor, each answered for.
     /// </summary>
@@ -317,9 +363,15 @@ public class HealthResourceTests
         return new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
     }
 
-    /// <summary>A server with the health resource over this register and the camera's states, and its client.</summary>
-    private Task<InMemoryMcp> ServedAsync(HealthRegister register) =>
-        InMemoryMcp.StartAsync([], [new HealthResource(register, _states)]);
+    /// <summary>
+    /// A server with the health resource over this register and the camera's states, with no pretend part, and its
+    /// client.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(HealthRegister register) => ServedAsync(register, []);
+
+    /// <summary>The same server, its device running these parts as pretend.</summary>
+    private Task<InMemoryMcp> ServedAsync(HealthRegister register, IReadOnlyList<DevicePart> pretendParts) =>
+        InMemoryMcp.StartAsync([], [new HealthResource(register, _states, pretendParts)]);
 
     /// <summary>Reads the health, which must be one text.</summary>
     private static async Task<TextResourceContents> ReadTextAsync(McpClient client)
@@ -361,6 +413,12 @@ public class HealthResourceTests
     /// <summary>Why the part with this wire name is as it is.</summary>
     private static string? ReasonOf(IEnumerable<JsonElement> parts, string name) =>
         parts.Single(part => NameOf(part) == name).GetProperty("reason").GetString();
+
+    /// <summary>The pretend parts' wire names, or nothing when the reply has no list of them.</summary>
+    internal static string?[]? PretendPartsIn(JsonElement json) =>
+        json.TryGetProperty("pretendParts", out var parts) && parts.ValueKind == JsonValueKind.Array
+            ? [.. parts.EnumerateArray().Select(part => part.GetString())]
+            : null;
 
     /// <summary>Whether held work is written as nothing, or left out.</summary>
     private static JsonValueKind HeldWorkIn(JsonElement json) =>
