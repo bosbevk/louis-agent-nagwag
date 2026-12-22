@@ -163,8 +163,8 @@ that brings a test for one takes it off the list in the same commit.
   own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an interpolation's
   text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
-  type in `src/` that takes one of the contract's parts, an interface too, lives in the contract, the drivers or the
-  pretend devices, and every `ILightsHardware` in the pretend devices. `DriverPlacementTests`, in
+  type in `src/` that takes one of the contract's parts lives in the drivers or the pretend devices, only an interface
+  may live in the contract too, and every `ILightsHardware` lives in the pretend devices. `DriverPlacementTests`, in
   `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
   `IReportsHealth`, worked out and never listed.
 

@@ -63,8 +63,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
                                # it, bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings
                                # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
-                               # StillOutput, which splits the output at the JPEG's last end marker and reads the
-                               # sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware with its
+                               # StillOutput, which splits the output at the JPEG's last end marker after the header and
+                               # reads the sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware with its
                                # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights'
                                # driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code still
                                # has this infrared one), with its sealed history (History/), its notes (Notes/), its
@@ -129,7 +129,8 @@ tests/                         # one test project per project in src/, and Nagwa
                                # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
                                # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
                                # test mirrors; DriverPlacementTests, in Rules.Tests too, keeps each part's driver in the
-                               # contract, the drivers or the emulators, and the lights' hardware pretend; and the three
+                               # drivers or the emulators, only an interface in the contract, and the lights' hardware
+                               # pretend; and the three
                                # device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event flow and the pictures'
                                # manifest, the emulators' tests also running the presence contract on the real driver,
