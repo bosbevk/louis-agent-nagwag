@@ -206,6 +206,7 @@ Nothing here is priced, or in the totals.
 | A flat board, about 300 × 400 mm and at least 15 mm thick | 1 | both [bench holders](../motor-bench-holder/README.md) are screwed to it |
 | Wood screws, 4 mm, 16 mm long | 4 | two for each holder. On a 15 mm board they mustn't be longer |
 | A kitchen scale, thread, and coins in a small bag | 1 set | the small push, CR-2 |
+| A piece of wood, about 40 × 20 × 120 mm, and two wood screws, about 4 × 40 mm | 1 set | holds the rod for the small push, CR-2 |
 
 **Look at the multimeter too, before CR-1.** It needs both of these:
 

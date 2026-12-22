@@ -237,10 +237,34 @@ one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
     | converter IN+ screw and left red | no beep |
 
     Now join R7's wire to right 26. Read IN+ to right 26 again, red probe on right 26: 8.5 to 10.5 kΩ.
-11. **The Pi's wires last**, with the Pi's plug out too: pin 34, then 25, then 24, then 22. Hold the Pi with its header along
-    the top edge and the SD card on the left. Counting from the right-hand end, pin 40 is the first in the edge row, so 34 is the
-    fourth, 24 the ninth and 22 the tenth. Pin 25 is in the inner row, the eighth from the right, directly below 26. A second
-    person looks at the photos of the finished whole.
+11. **The Pi's four wires last, and each proves its row before it meets the Pi.** The pack and the Pi's plug are both out. Push
+    each wire into its place on the breadboards, and **leave its Pi end free**. In a wrong row, pin 22's or pin 24's wire can put
+    5 V straight on the Pi, and a ground wire can short the 5 V through it. For pin 22's wire, nothing before C5 would show it.
+
+    Put the meter on ohms, the 20 kΩ range. Push a pin-to-pin jumper into the socket at the wire's Pi end, and touch the jumper's
+    bare pin with one tip. Do one wire at a time:
+
+    | The Pi end of the wire for | The other tip on | Must read | What a wrong row reads |
+    |---|---|---|---|
+    | pin 34 | the converter's OUT− screw | 0.00 to 0.05 kΩ | about 0.22 kΩ: the motors' red |
+    | pin 25 | the converter's OUT− screw | 0.00 to 0.05 kΩ | about 0.47 kΩ: a row on the 5 V that is always on |
+    | pin 24 | R1's leg in left 8, or a jumper in the free hole there | 2.1 to 2.3 kΩ | about 10 kΩ or more: 5 V, ground or another row. 0: left 8 itself, past R1 |
+    | pin 22 | the converter's OUT− screw | 4.7 to 5.4 kΩ, **and the same with the two tips swapped** | **0.20 to 0.24 kΩ: left 21 or left 27, the switched 5 V.** About 0.47: the 5 V that is always on. About 10: left 10 or right 17, the chip's output |
+
+    The tips are swapped because a row that holds only a leg of the chip can read almost anything, but hardly ever the same both
+    ways.
+    **Any other answer, or none: that wire doesn't go on the Pi.** Find its row again, move it, and read it again.
+
+    Now take the jumpers out of the sockets, and hold the Pi with its header along the top edge and the SD card on the left.
+    Counting from the right-hand end, pin 40 is the first in the edge row, so 34 is the fourth, 24 the ninth and 22 the tenth.
+    Pin 25 is in the inner row, the eighth from the right, directly below 26.
+
+    **Pin 34's wire goes on first, alone.** Then measure from **Pi pin 39**, the bare ground pin at the right-hand end of the inner
+    row, to the converter's OUT− screw: 0.00 to 0.05 kΩ. Anything else: the wire isn't on a ground pin. Then 25, then 24, then 22.
+    A second person looks at the photos of the finished whole.
+
+    **If one of these four ever comes out of its place on a breadboard,** take both plugs out and its Pi end off, put it back, and
+    read it again by the table before any power goes on.
 
     From now on left 17 reads **2.0 to 2.5 V** with the LED lit, not step 9's 2.3 to 2.7 V, because the Pi pulls that pin down a
     little. That is right, and the Pi still reads it as high. Over 2.7 V: pack out, and check R13.
