@@ -1,0 +1,315 @@
+## source pipe.scad sha256 552b18bb8dd4ebcdbbd8f79224f45e047c45f5fb0a41de15700c89bba663b43f, written 2026-12-22 12:31:32Z; checker 9a9f46df38b3a8b2; run 2026-12-22 12:31:33Z; jobs manifest solids static fasteners slide rays heat gap:pir_holder:pir_m gap:shell_front:pir_m gap:pan_plate:pir_m gap:hub_gear:pir_m gap:hood:pir_holder gap:hood:pir_m
+## every one of 54 exports is stamped from this source
+## inputs' content: 69 files, together sha256 d7011b75877b237f (draft 0.6's ball, 15 files, read as it is)
+##   bench_board_light.stl c416882a9ef7
+##   bench_board_power.stl 6d4f702a983e
+##   bench_pi.stl c92ac28a2d90
+##   bench_pir.stl 6bb6dd8c33f1
+##   bench_radar.stl ff3321865d0d
+##   bench_turn.stl 1939b2646ff4
+##   bench_yoke.stl 6fd1b20e5741
+##   cap_l.stl c7d6a0e6140d
+##   cap_plug.stl 56bd386278ed
+##   cap_r.stl 05dee7e104ed
+##   cap.stl 94de96158e37
+##   collar_back.stl fa6cdf304787
+##   collar_front.stl 3d278402582a
+##   drain_mesh.stl 5e32cf1f5fa1
+##   fasteners.echo c77d645bed69
+##   felt.stl b00550a58187
+##   gland.stl fc7c97841c95
+##   hood.stl 32cb32dcae7b
+##   hub_gear.stl db7d2337d5e5
+##   jack_m.stl 3c8fea3e336c
+##   joint_board_m.stl 62e463e58485
+##   joint_carrier.stl d92ea3c5d097
+##   ksd_screws.stl e8154318de3c
+##   lens_sleeve.stl 37e8a076ddea
+##   light_m.stl d139f063841a
+##   light_tray.stl bac0943f39b3
+##   mesh.stl f7eb201a08e9
+##   mic_seals.stl 06659ee021ab
+##   mute_holder.stl aed6a91dd993
+##   mute_m.stl 135d0fc952cd
+##   mute_nut.stl 0b98552f46ae
+##   pad_felt.stl 3f3e7e13d17d
+##   pan_plate.stl 04c32f4d61e7
+##   pi_bracket.stl 74add9005ab5
+##   pi_stack_m.stl b31382598aa6
+##   pin_l.stl aefcd2178d29
+##   pin_r.stl 7c20db6a0299
+##   pinion.stl a85f13c72d97
+##   pir_holder.stl 77cfd5a86068
+##   pir_m.stl 26154d2d4ea9
+##   plug_strip.stl a2c92a3000e7
+##   power_m.stl 282783b68e62
+##   power_tray.stl a83478722366
+##   probe_lead_m.stl 4817beffc15c
+##   probe_m.stl 7732c3868c1f
+##   radar_holder.stl 24894b099f86
+##   radar_m.stl 723447e755d7
+##   radar_shield.stl b608107f91b5
+##   seam_plug.stl 3208bdfff474
+##   servo_pan.stl 047730c89b19
+##   shell_back.stl 9e3c54311b26
+##   shell_front.stl cb330a5fbeac
+##   speaker_holder.stl e2f845e9267e
+##   speaker_m.stl 4c112f42b52b
+##   0.stl 8d36bb6fee71
+##   1.stl 1c42ded73985
+##   12.stl 9e8151457e81
+##   13.stl 7500993a91eb
+##   16.stl c4a8ba0ef388
+##   17.stl 14882b65e6e5
+##   18.stl 75a9015a0d01
+##   2.stl a192df0a5ab9
+##   3.stl 5f24c9dfcec2
+##   4.stl 320c9105d8db
+##   5.stl e1bfc4090f24
+##   6.stl 0680192bfb60
+##   7.stl f607ecbd267d
+##   8.stl b8d66309dfb0
+##   9.stl 0b0ef6a6431f
+== Each printed piece: separate solids, size, bed, volume, print time estimate (no slicer: volume model) ==
+piece | solids | size x y z mm | fits a 220 x 220 bed, 250 high (the height assumed) |  volume cm3 | plastic cm3 | grams ASA | hours (estimate)
+shell_front | 1 | 124 x 65 x 202 | standing/on its side/lying flat | 113.4 | 87.4 | 93 | 6.2
+shell_back | 1 | 124 x 65 x 202 | standing/on its side/lying flat | 116.2 | 93.8 | 100 | 6.6
+cap | 1 | 124 x 124 x 32 | standing/on its side/lying flat | 81.8 | 51.7 | 55 | 3.7
+pan_plate | 1 | 116 x 85 x 28 | standing/on its side/lying flat | 39.2 | 24.2 | 26 | 1.8
+radar_holder | 1 | 92 x 13 x 52 | standing/on its side/lying flat | 9.1 | 7.8 | 8 | 0.6
+pir_holder | 1 | 48 x 5 x 30 | standing/on its side/lying flat | 1.0 | 1.0 | 1 | 0.2
+speaker_holder | 1 | 64 x 26 x 105 | standing/on its side/lying flat | 17.4 | 15.4 | 16 | 1.2
+light_tray | 1 | 95 x 5 x 94 | standing/on its side/lying flat | 8.7 | 8.2 | 9 | 0.7
+power_tray | 1 | 95 x 5 x 84 | standing/on its side/lying flat | 8.0 | 7.6 | 8 | 0.6
+pi_bracket | 1 | 87 x 9 x 55 | standing/on its side/lying flat | 5.2 | 5.1 | 5 | 0.5
+mute_holder | 1 | 22 x 4 x 22 | standing/on its side/lying flat | 1.4 | 1.2 | 1 | 0.2
+gland | 1 | 17 x 15 x 17 | standing/on its side/lying flat | 1.1 | 1.0 | 1 | 0.2
+collar_front | 1 | 147 x 67 x 16 | standing/on its side/lying flat | 17.6 | 10.4 | 11 | 0.8
+collar_back | 1 | 147 x 92 x 144 | standing/on its side/lying flat | 128.5 | 50.8 | 54 | 3.6
+seam_plug | 1 | 6 x 11 x 6 | standing/on its side/lying flat | 0.2 | 0.2 | 0 | 0.1
+cap_plug | 1 | 6 x 6 x 5 | standing/on its side/lying flat | 0.1 | 0.1 | 0 | 0.1
+hood | 1 | 124 x 124 x 144 | standing/on its side/lying flat | 278.0 | 103.4 | 111 | 7.3
+pin_r | 1 | 13 x 30 x 31 | standing/on its side/lying flat | 3.7 | 2.8 | 3 | 0.3
+pin_l | 1 | 14 x 30 x 31 | standing/on its side/lying flat | 6.5 | 3.5 | 4 | 0.3
+cap_r | 1 | 6 x 39 x 63 | standing/on its side/lying flat | 4.7 | 4.2 | 5 | 0.4
+cap_l | 1 | 6 x 39 x 63 | standing/on its side/lying flat | 4.7 | 4.2 | 5 | 0.4
+hub_gear | 1 | 47 x 47 x 21 | standing/on its side/lying flat | 9.8 | 6.6 | 7 | 0.6
+pinion | 1 | 25 x 25 x 9 | standing/on its side/lying flat | 2.5 | 2.1 | 2 | 0.3
+joint_carrier | 1 | 38 x 26 x 5 | standing/on its side/lying flat | 1.4 | 1.4 | 1 | 0.2
+lens_sleeve | 1 | 24 x 24 x 16 | standing/on its side/lying flat | 0.7 | 0.7 | 1 | 0.2
+plug_strip | 1 | 7 x 28 x 11 | standing/on its side/lying flat | 0.4 | 0.4 | 0 | 0.1
+bench_board_light | 1 | 104 x 72 x 21 | standing/on its side/lying flat | 16.2 | 12.0 | 13 | 0.9
+bench_board_power | 1 | 104 x 90 x 21 | standing/on its side/lying flat | 17.7 | 13.2 | 14 | 1.0
+bench_pi | 1 | 96 x 64 x 21 | standing/on its side/lying flat | 14.8 | 11.0 | 12 | 0.9
+bench_radar | 1 | 100 x 64 x 84 | standing/on its side/lying flat | 58.6 | 34.7 | 37 | 2.5
+bench_pir | 1 | 70 x 54 x 64 | standing/on its side/lying flat | 30.5 | 18.6 | 20 | 1.4
+bench_yoke | 1 | 136 x 70 x 89 | standing/on its side/lying flat | 104.6 | 47.7 | 51 | 3.4
+bench_turn | 1 | 167 x 167 x 183 | standing/on its side/lying flat | 220.5 | 92.3 | 99 | 6.5
+total about 54 hours of printing, about 775 g of ASA, before supports
+== Fixed parts against each other (pairs whose boxes come within 1 mm) ==
+mute_m ~ mute_nut: INTO 2.91
+shell_back ~ pad_felt: soft, squeezed 0.11
+shell_back ~ gland: soft, squeezed 0.10
+shell_front ~ speaker_holder: INTO 0.01
+pir_holder ~ pir_m: INTO 0.01
+pan_plate ~ servo_pan: INTO 0.00
+shell_front ~ radar_holder: INTO 0.00
+shell_front ~ shell_back: INTO 0.00
+shell_back ~ light_tray: INTO 0.00
+radar_holder ~ radar_m: INTO 0.00
+light_tray ~ light_m: INTO 0.00
+shell_back ~ pi_bracket: INTO 0.00
+mute_holder ~ mute_m: INTO 0.00
+servo_pan ~ pinion: INTO 0.00
+shell_back ~ power_tray: INTO 0.00
+power_tray ~ power_m: INTO 0.00
+shell_front ~ pir_holder: INTO 0.00
+speaker_holder ~ speaker_m: INTO 0.00
+shell_front ~ cap: INTO 0.00
+shell_back ~ cap: INTO 0.00
+pi_bracket ~ pi_stack_m: INTO 0.00
+pan_plate ~ probe_m: INTO 0.00
+pi_stack_m ~ mic_seals: soft, squeezed 0.00
+shell_back ~ mute_holder: INTO 0.00
+shell_back ~ mic_seals: -0.00
+collar_back ~ pad_felt: -0.00
+radar_holder ~ radar_shield: 0.01
+shell_front ~ mesh: 0.02
+speaker_holder ~ mesh: 0.03
+cap ~ cap_plug: 0.05
+shell_back ~ seam_plug: 0.05
+pi_stack_m ~ probe_lead_m: 0.08
+probe_m ~ probe_lead_m: 0.09
+cap ~ collar_front: 0.10
+shell_front ~ pan_plate: 0.10
+shell_back ~ pan_plate: 0.10
+shell_back ~ collar_back: 0.10
+cap ~ collar_back: 0.10
+shell_front ~ collar_front: 0.10
+shell_front ~ collar_back: 0.10
+shell_back ~ jack_m: 0.20
+shell_back ~ probe_lead_m: 0.28
+shell_back ~ mute_m: 0.40
+shell_back ~ mute_nut: 0.40
+shell_front ~ pir_m: 0.43
+collar_front ~ collar_back: 0.80
+shell_back ~ collar_front: 0.90
+pan_plate ~ pir_m: 0.95
+shell_back ~ probe_m: 1.00
+== The turning parts against each other, and the pins against the ball, at rest ==
+hood ~ drain_mesh: INTO 0.00
+hood ~ felt: soft, squeezed 0.00
+hood ~ cap_r: INTO 0.00
+hood ~ cap_l: INTO 0.00
+hood ~ pin_r: 0.20
+hood ~ pin_l: 0.20
+hood ~ hub_gear: 0.20
+pin_l ~ cap_l: 0.76
+pin_r ~ cap_r: 0.76
+== Inside the ball: the new pieces against draft 0.6's ==
+ksd_screws ~ ball3: INTO 2.08
+ksd_screws ~ ball2: INTO 1.37
+ball0 ~ ball17: INTO 0.00
+joint_board_m ~ joint_carrier: INTO 0.00
+ball0 ~ ball4: INTO 0.00
+ball0 ~ ball13: INTO 0.00
+ball0 ~ ball5: INTO 0.00
+ball0 ~ ball18: INTO 0.00
+plug_strip ~ ball12: INTO 0.00
+joint_carrier ~ ball1: INTO 0.00
+ball2 ~ ball3: INTO 0.00
+ball2 ~ ball8: INTO 0.00
+ball0 ~ ball1: INTO 0.00
+lens_sleeve ~ ball2: 0.03
+ball2 ~ ball1: 0.10
+ball2 ~ ball16: 0.10
+lens_sleeve ~ ball3: 0.13
+ball0 ~ ball12: 0.18
+lens_sleeve ~ ball0: 0.18
+ball3 ~ ball16: 0.38
+ball2 ~ ball9: 0.40
+ball0 ~ ball2: 0.43
+ball3 ~ ball1: 0.50
+joint_board_m ~ ball12: 0.62
+ball0 ~ ball3: 1.00
+joint_board_m ~ ball3: 1.00
+== Each part slid out along its way in, against what is already there (least gap along the way after the first 0.5 mm) ==
+  mute switch and holder, its outside nut off first, in out of the back shell: free, least 0.20 (mute_holder ~ shell_back at 0.5 mm)
+  24 V socket, up out of its collar (it goes in from the top, before the cap): free, least 0.20 (jack_m ~ shell_back at 3.0 mm)
+  light tray with its board: free, least 0.50 (light_tray ~ shell_back at 0.5 mm)
+  power tray with its board: free, least 0.50 (power_tray ~ shell_back at 0.5 mm)
+  Pi bracket with its stack (the motor probe's lead unplugged at its socket): free, least 0.50 (pi_bracket ~ shell_back at 0.5 mm)
+  plate, motor, gears and turning end as one, with the motor probe (its lead unplugged, left tied to the back shell): free, least 0.11 (pan_plate ~ shell_back at 0.5 mm); soft parts squeezed up to 0.49 (felt ~ shell_back)
+  radar and holder, with its shield, into the front shell: free, least 0.50 (radar_holder ~ shell_front at 0.5 mm)
+  radar board, out of its holder to the right (its silicone dab cut first): free, least INTO 0.00 (radar_m ~ radar_holder at 3.0 mm)
+  hub gear, up off the hub (its two screws out): free, least 0.14 (hub_gear ~ pinion at 1.5 mm)
+  turning end with its felt, down out of the plate and the back shell's ring (gear off; P2): free, least 0.20 (hood ~ pan_plate at 3.0 mm); soft parts squeezed up to 0.50 (felt ~ shell_back)
+  PIR and holder: free, least 0.50 (pir_holder ~ shell_front at 0.5 mm)
+  speaker, holder and mesh: free, least 0.30 (speaker_holder ~ shell_front at 2.0 mm)
+  front shell with all its parts, off the back: free, least 0.11 (shell_front ~ pan_plate at 0.5 mm); soft parts squeezed up to 0.49 (shell_front ~ felt)
+  cap, up, its three plugs out first: free, least 0.20 (cap ~ shell_front at 3.0 mm)
+  front collar: free, least 0.11 (collar_front ~ shell_front at 0.5 mm)
+  back collar with its wall arm: free, least 0.11 (collar_back ~ shell_front at 0.5 mm)
+  right side cap: free, least 0.50 (cap_r ~ hood at 0.5 mm)
+  left side cap: free, least 0.50 (cap_l ~ hood at 0.5 mm)
+  right pin, out of the ball and arm: free, least 0.20 (pin_r ~ hood at 1.5 mm)
+  left pin: free, least 0.20 (pin_l ~ hood at 10.5 mm)
+  the ball, down out of the turning end, pins out: BLOCKED, least INTO 0.56 (ball1 ~ hood at 15.0 mm)
+  the ball, turned a quarter in the yoke with its pins out, then down: free, least 1.71 (ball0 ~ hood at 0.5 mm)
+== The radar's view, the board leaning 1.5 degrees down in its holder: rays from the aerials' face, 60 degrees each way, 35 up and down of the board's own normal ==
+  16521 of 16875 rays pass only the flat window (97.9 per cent); plastic in the way 3.90 to 9.89 mm along the ray
+  in the way: shell_front on 348 rays
+  in the way: pir_holder on 8 rays
+  in the way: pir_m on 2 rays
+  across -60..60 (columns), up 35 at the top: . clear, # something other than the flat window in the way, from the face's middle
+    35 .........................
+    30 .........................
+    25 .........................
+    20 .........................
+    15 .........................
+    10 .........................
+     5 .........................
+     0 .........................
+    -5 .........................
+   -10 .........................
+   -15 .........................
+   -20 .........................
+   -25 .........................
+   -30 .........................
+   -35 .........................
+== The ball's views at each pose: share of each view that a fixed or turning part covers ==
+  camera   | 0/0: 0% | 35/0: 0% | -35/0: 0% | 0/10: 0% | 0/20: 0% | 0/35: 11% | 0/-35: 0% | 35/35: 11% | -35/35: 11% | 35/-35: 0%
+  light    | 0/0: 0% | 35/0: 0% | -35/0: 0% | 0/10: 0% | 0/20: 0% | 0/35: 13% | 0/-35: 0% | 35/35: 13% | -35/35: 13% | 35/-35: 0%
+  thermal  | 0/0: 0% | 35/0: 0% | -35/0: 0% | 0/10: 0% | 0/20: 18% | 0/35: 93% | 0/-35: 0% | 35/35: 93% | -35/35: 93% | 35/-35: 0%
+  (turn/nod; nod up is positive; the cone is the lens's own, from the old check: camera 66 x 41, light 45, thermal 45 x 35)
+== The PIR's view: a 110 degree cone from the dome, share covered at each pose ==
+  turn 0, nod 0: 0% covered (0 of those rays more than 30 degrees down)
+  turn 35, nod 35: 0% covered (0 of those rays more than 30 degrees down)
+  turn -35, nod -35: 0% covered (0 of those rays more than 30 degrees down)
+  turn 0, nod -35: 0% covered (0 of those rays more than 30 degrees down)
+  turn 0, nod 35: 0% covered (0 of those rays more than 30 degrees down)
+== The ball with its light on: 3.6 W, the electronics engineer's figures: the LED 2.1 W into its pad; the camera about 1 W, the thermal sensor 0.3 W and the nodding motor 0.2 W, 1.5 W, into the ball's air ==
+   the turning end's floor sits 1.4 mm over the ball's top, so the ball's skin loses a share of its cooling there: run with 0 and 15 per cent less
+   cooling x1.0, skin 0% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 40/45/50 C; to the 48 C camera stop at 30 C: all night, at 35 C: 29 min; pad under the 60 C switch at 35 C: 51 C; light off at 35 C: 45 C
+   cooling x1.0, skin 15% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 42/47/52 C; to the 48 C camera stop at 30 C: all night, at 35 C: 22 min; pad under the 60 C switch at 35 C: 52 C; light off at 35 C: 46 C
+   cooling x1.3, skin 15% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 47/52/57 C; to the 48 C camera stop at 30 C: 35 min, at 35 C: 14 min; pad under the 60 C switch at 35 C: 56 C; light off at 35 C: 49 C
+== The pipe's own air, shut, with the boards' heat inside (an estimate: the electronics engineer has the real watts) ==
+   outside 0.101 m2, 2.16 W/m2K through the wall: 0.22 W/K
+   1 W inside: air 4.6 K over outside shut, 3.8 K with two 300 mm2 meshed vents; at a 35 C night 40 C shut (the SER0047 works to 50 C)
+   2 W inside: air 9.2 K over outside shut, 7.0 K with two 300 mm2 meshed vents; at a 35 C night 44 C shut (the SER0047 works to 50 C)
+   3 W inside: air 13.8 K over outside shut, 10.1 K with two 300 mm2 meshed vents; at a 35 C night 49 C shut (the SER0047 works to 50 C)
+   4 W inside: air 18.3 K over outside shut, 13.0 K with two 300 mm2 meshed vents; at a 35 C night 53 C shut (the SER0047 works to 50 C)
+   6 W inside: air 27.5 K over outside shut, 18.5 K with two 300 mm2 meshed vents; at a 35 C night 63 C shut (the SER0047 works to 50 C)
+   the vent figures above are an upper bound: they leave out the mesh's own resistance and count the two openings as one path (the electronics engineer's note), so the no-vents pick stands; the two outlines are only marked
+   the systems architect's rule, the turning motor stops new turns at 48 C in the body's air: reached on a 35 C night at 2.8 W inside, on a 30 C night at 3.9 W
+   in sun the pipe gains more: 0.5 of 600 W/m2 on 0.028 m2 seen from the side is about 8 W more; the Eye hangs in shade under the roof (assumed, not measured)
+== Each screw: its way through its holes, the hole's depth past its tip, its head, and the driver's way ==
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (-55.5 6.0 110.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (-55.5 6.0 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (55.5 6.0 110.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (55.5 6.0 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (0.0 40.0 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (-32.8 -22.9 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (32.8 -22.9 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  collar clamp    M2.5 x 8 into a steel nut            at (-69.5 -4.0 276.0): shank clear; own thread 0.0, insert seat 0.0, clearance 5.0, open 3.0; hole past the tip 2.2, shut 1.4; wall behind it 1.8 on the axis, 1.8 at the end face's edge; head clear; driver clear to 100
+  collar clamp    M2.5 x 8 into a steel nut            at (69.5 -4.0 276.0): shank clear; own thread 0.0, insert seat 0.0, clearance 5.0, open 3.0; hole past the tip 2.2, shut 1.4; wall behind it 1.8 on the axis, 1.8 at the end face's edge; head clear; driver clear to 100
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 242.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 290.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 160.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 242.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 290.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 160.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (-63.5 -10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 0.9; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_l off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (-63.5 10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 0.9; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_l off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (63.5 -10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 1.0; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_r off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (63.5 10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 1.0; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_r off)
+  hub gear        M2.5 x 8, own thread in a 2.2 pilot  at (16.4 -6.0 120.1): shank clear; own thread 3.5, insert seat 0.0, clearance 4.3, open 0.3; hole past the tip 0.5; wall behind it 1.1 on the axis, 1.1 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  hub gear        M2.5 x 8, own thread in a 2.2 pilot  at (-16.4 -6.0 120.1): shank clear; own thread 3.5, insert seat 0.0, clearance 4.3, open 0.3; hole past the tip 0.5; wall behind it 1.1 on the axis, 1.1 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  radar holder    M2.5 x 8, own thread in a 2.2 pilot  at (-42.0 -25.3 146.0): shank clear; own thread 4.8, insert seat 0.0, clearance 3.3, open 0.0; hole past the tip 0.8; wall behind it over 10 on the axis, 8.7 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  radar holder    M2.5 x 8, own thread in a 2.2 pilot  at (42.0 -25.3 146.0): shank clear; own thread 4.8, insert seat 0.0, clearance 3.3, open 0.0; hole past the tip 0.8; wall behind it over 10 on the axis, 8.7 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR holder      M2.5 x 6, own thread in a 2.2 pilot  at (-20.2 -43.0 100.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.6; wall behind it 3.9 on the axis, 3.9 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR holder      M2.5 x 6, own thread in a 2.2 pilot  at (20.2 -43.0 100.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.6; wall behind it 3.9 on the axis, 3.9 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR board       M2 x 6, own thread in a 1.95 pilot   at (-14.0 -41.4 100.0): shank clear; own thread 6.0, insert seat 0.0, clearance 0.0, open 0.0; hole past the tip 0.6; wall behind it 5.4 on the axis, 1.2 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR board       M2 x 6, own thread in a 1.95 pilot   at (14.0 -41.4 100.0): shank clear; own thread 6.0, insert seat 0.0, clearance 0.0, open 0.0; hole past the tip 0.6; wall behind it 5.4 on the axis, 1.2 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (-28.5 -39.1 200.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (-28.5 -39.1 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (28.5 -39.1 200.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (28.5 -39.1 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 28.0 253.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 28.0 253.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 28.0 203.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 28.0 203.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 -1.0 267.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 -1.0 267.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 -1.0 193.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 -1.0 193.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (-40.0 12.0 176.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (40.0 12.0 176.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (-40.0 12.0 128.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (40.0 12.0 128.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  pir_holder ~ pir_m: least gap at rest INTO 0.01 (the gap is read up to 6)
+  shell_front ~ pir_m: least gap at rest 0.43 (the gap is read up to 6)
+  pan_plate ~ pir_m: least gap at rest 0.95 (the gap is read up to 6)
+  hub_gear ~ pir_m: least gap at rest 1.32 (the gap is read up to 6)
+  hood ~ pir_holder: least gap at rest 1.20 (the gap is read up to 6)
+  hood ~ pir_m: least gap at rest 3.99 (the gap is read up to 6)

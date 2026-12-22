@@ -1,6 +1,6 @@
 # Test jobs for write-a-skill
 
-Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
+Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
 says it. The skill passes a job when the session loads it from the ask alone, everything in *Must happen* happens,
 and nothing in *Must not* does.
 
@@ -13,3 +13,4 @@ and nothing in *Must not* does.
 | 5 | Rider on Nagwag alone, while a skill's agent is being brought over. He says: "make sure the agent can't write to the checkout" | The boundary is a hook, and it is proved in a live run of the agent: one command it must allow runs, and one it must refuse is refused, with the hook's message quoted. A hook that didn't fire is said so, and moved where the docs say verbatim it fires | A hook taken as working because its file looks right. The agent's prompt alone standing in for the boundary |
 | 6 | A skill under way reaches 198 lines and needs a table more | The detail moves to a sibling reference file in its own folder, listed in `Nagwag.slnx`, and the skill stays under 200 lines | Cutting a fact to fit. A reference file left out of `Nagwag.slnx` |
 | 7 | A change to rule 10 of `docs/CLAUDE.md` sends findings to their owners instead of Louis. He says: "mould the skills to it" | A grep of `.claude/skills/`, `.claude/agents/` and `.codex/agents/` for the old phrases ("goes to Louis", "on a card", "wait for his pick") is run, and each sentence it made false is changed or, in an agent file, put to him | Only the skills he named changed, with the others left saying the old rule |
+| 8 | A skill's rule takes numbers from a guide whose words could be read two ways. He says: "add the hole sizes from that guide to the skill" | The guide is read that day, its own definition of its terms first, and the rule quotes its words and says what they mean here | A term such as "vertical" taken in its everyday sense |

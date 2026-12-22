@@ -50,12 +50,22 @@ in the `runs/` folder one up, beside the later ones. The tables handed to the re
 path for unplugging it, enlarged the drain patches, renamed the pipe's radius so it no longer hid OpenSCAD's circle
 constant, and made the checker keep each run's source under `runs/`.
 
-**Draft 0.11** is the one in use, so its source, exports, checker and runs are one folder up, and `draft-0.11/` keeps a
-copy of its source and exports, with `pir-overlaps.scad`, which works out the overlaps below. It changed the PIR alone. Louis saw in the slicer that draft 0.10's PIR holder was too
+**Draft 0.11** (`draft-0.11/`) keeps its source and exports, with `pir-overlaps.scad`, which works out the overlaps below. It changed the PIR alone. Louis saw in the slicer that draft 0.10's PIR holder was too
 long and too narrow for the sensor. Its frame sat behind the board and ran into the capacitors at the board's corners,
 the two pilots for the board's screws were never cut, and the silicone ring stood 0.4 mm into the lens's base. The new
 holder sits in front of the board, 47.8 mm long instead of 55.4, and the shell's posts, its ring and the PIR's bench
 stand changed with it. So draft 0.10's `pir_holder`, `shell_front` and `bench_pir` must not be printed.
+
+**Draft 0.12** is the one in use, so its source, exports, checker and runs are one folder up, and `draft-0.12/` keeps a
+copy of its source, the ball's sources and both sets of exports, with `ball-overlaps.scad`, which works out the ball's
+overlaps. Louis had no brass inserts, so it added a second version that needs none, and kept the first. Three ways to
+hold the two were weighed: two copies of the source, which would drift apart; one set of small holes to drill out for
+inserts, which would have changed the version with inserts; and one source with a switch, which was picked. The version
+with inserts kept every shape but the screw holes of four bench stands, for the radar, the light board, the power board
+and the Pi, whose holes were too tight or too short for a screw that cuts its own thread. Measuring the holes also
+showed three faults in the ball, which is still draft 0.6's: closing screws that end short of their inserts, motor
+inserts with no plastic round them, and joint-board screws that bottom. The version without inserts corrects them, and
+the version with inserts still has them.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while
