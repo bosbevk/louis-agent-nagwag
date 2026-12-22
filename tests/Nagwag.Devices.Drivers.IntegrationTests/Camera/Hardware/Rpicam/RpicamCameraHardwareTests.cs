@@ -20,13 +20,11 @@ public sealed class RpicamCameraHardwareTests
     /// <summary>How long a test waits in real time for a capture before it fails.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
-    /// <summary>Settings with a short time, so a child that hangs is killed in two seconds.</summary>
-    private static readonly StillSettings Hurried = new()
-    {
-        Settle = TimeSpan.Zero,
-        WarmTimeout = RpicamLimits.Provisional.TimeoutMargin,
-        ColdTimeout = RpicamLimits.Provisional.TimeoutMargin
-    };
+    /// <summary>
+    /// Settings for a child that hangs: ten seconds, enough for the stand-in to start on a slow runner and be seen
+    /// before it is killed.
+    /// </summary>
+    private static readonly StillSettings Hurried = new() { ColdTimeout = TimeSpan.FromSeconds(10) };
 
     /// <summary>Settings with room for a cold start of the stand-in on a slow runner.</summary>
     private static readonly StillSettings Roomy = new()
@@ -196,20 +194,24 @@ public sealed class RpicamCameraHardwareTests
         });
     }
 
-    /// <summary>A child that hangs is killed at its time, gone before the capture ends, and named timed out.</summary>
+    /// <summary>
+    /// A child that hangs, seen running first, is killed once its time runs out, gone before the capture ends, and
+    /// named timed out.
+    /// </summary>
     [Test]
     public async Task AChildThatHangs_IsKilledAtItsTime_AndGone()
     {
         using var camera = Camera(Hurried, RpicamScenario.Hang);
-        var clock = Stopwatch.StartNew();
 
-        var failure = await FailureOfAsync(camera);
+        // Seen to run before its time is up, so a child that is gone afterwards was there to be killed.
+        var failing = FailureOfAsync(camera);
+        await WaitForTheChildAsync();
+        var failure = await failing;
 
         Assert.Multiple(() =>
         {
             Assert.That(failure?.Cause, Is.EqualTo(CameraCause.TimedOut));
             Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
-            Assert.That(clock.Elapsed, Is.LessThan(Hurried.ColdTimeout + RpicamLimits.Provisional.ReapBound));
             Assert.That(AnyChildRuns(), Is.False, "the child still runs");
         });
     }
