@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0019 at a glance",
-  "caption": "Every package Nagwag uses is one line of Directory.Packages.props, and each comes from one named feed.",
+  "caption": "Every package Nagwag uses is one line of Directory.Packages.props, SDK runtime packs aside, and each comes from one named feed.",
   "cards": {
     "rows": [
       {

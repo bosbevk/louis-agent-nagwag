@@ -131,12 +131,11 @@ suite".
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
-  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages. No test can see Louis's
-  yes for a new line on it, so a review finds it in the plan
-  ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
+  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; a review finds Louis's yes
+  for a new line in the plan ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
-  Before you change a shared file, search for who reads it, and run their tests.
+  Search for who reads a file before you change it, and run their tests.
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
 
@@ -161,7 +160,8 @@ agent follows this skill and hands back the files it changed, the test failing a
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to its domain's owner, the investigator when none fits (rule 10), before it reaches Louis. What an answer
 lists under *Found on the way* goes out as a finding of its own, before any pick (N2.2.1.2.4's step 3, where one
-finding led on to seven more). Entries on the step's own tests, bench or a test fake go into one investigation.
+finding led on to seven more). Entries on the step's own tests, bench or a test fake, with no change in the code's
+behaviour, go into one investigation, each its own finding and pick.
 
 ## Then
 
