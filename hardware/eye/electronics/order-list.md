@@ -15,11 +15,11 @@ list.
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| The motors' bench, next | R140.60 | | R97.00 | R154.88 | | | **R392.48** |
+| The motors' bench, next | R140.60 | | R97.00 | R166.42 | | | **R404.02** |
 | Order later | R1805.02 | | | R151.48 | R213.75 | R0.00 | **R2170.25** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R258.59 | | | | | | **R258.59** |
-| **All of it** | R2264.11 | R638.10 | R97.00 | R652.29 | R213.75 | R0.00 | **R3865.25** |
+| **All of it** | R2264.11 | R638.10 | R97.00 | R663.83 | R213.75 | R0.00 | **R3876.79** |
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
 of the boards come on top. The top light, for last, isn't in here.
@@ -125,13 +125,14 @@ A proposal, not ordered. It is what the head's two SER0047s still need before th
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | one on each probe's lead, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
 
 **The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md) sound,
-and no part of it changes. Building it still waits for his second review. **Only the long ties wait:** draft 0.1 of the probe
-clip can't pass its ties past the probe, and their width may change.
+and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor is joined until C7 passes and Louis
+has approved record 0004's new words. **Only the long ties wait:** draft 0.1 of the probe clip can't pass its ties past the
+probe, and their width may change.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|
 | Cable ties, 148 × 3.5 mm, CBT4150BLK, **these wait** | 10 | two round each motor's clip, cut at each removal | 100 of 150 × 3.6 mm, R99, DBN and JHB https://www.takealot.com/x/PLID96307512 | Communica https://www.communica.co.za/products/cbt4150blk | **Communica**, R7.82 | available |
-| 74HCT4538E | 1 | the timer | none found | Communica https://www.communica.co.za/products/74hct4538e ; no second shop | **Communica**, R8.49 | available |
+| 74HCT4538E | 1 + 1 spare | the timer | none found | Communica https://www.communica.co.za/products/74hct4538e ; no second shop | **Communica**, R16.97 | available |
 | IRFZ44, TO-220 | 1 + 1 spare | the switch | none found | Communica https://www.communica.co.za/products/irfz44 ; PiShop's IRFZ44N, R9.90 each, 70 https://www.pishop.co.za/store/irfz44n-transistor-n-channel-rectifier-power-mosfet | **Communica**, R25.88 | available |
 | 2N7000 | 1 + 1 spare | lets the gate go | none found | Communica https://www.communica.co.za/products/2n7000 ; no second shop | **Communica**, R4.83 | available |
 | BC327-40 | 1 + 1 spare | lifts the gate | only in a kit, R430, its contents not read https://www.takealot.com/x/PLID102382056 | Communica https://www.communica.co.za/products/bc327-40 | **Communica**, R1.24 | available |
@@ -141,6 +142,7 @@ clip can't pass its ties past the probe, and their width may change.
 | 1 µF 100 V film, 5 mm legs | 2 | the timing | none here | Communica https://www.communica.co.za/products/1uf-100vp ; no second shop | **Communica**, R25.88 | available |
 | 470 nF 63 V film, 5 mm legs | 1 | slows the turn-on | none found | Communica https://www.communica.co.za/products/0-47uf-63vpb5-sie ; no second shop | **Communica**, R3.45 | available |
 | 100 nF | 1 | the timer's supply | none found | Communica https://www.communica.co.za/products/x7r0104k52t ; no second shop | **Communica**, R2.13 | available |
+| 1 nF, X7R0102K15 | 1 + 1 spare | keeps noise off the heartbeat wire | none in local stock but a kit of 500, 10 to 680 pF, R280, which has no 1 nF https://www.takealot.com/x/PLID101350402 | Communica https://www.communica.co.za/products/x7r0102k15 ; no second shop | **Communica**, R3.06 | available |
 | 100 µF 25 V | 1 | the timer's supply | none found | Communica https://www.communica.co.za/products/100uf-25vr ; no second shop | **Communica**, R1.04 | available |
 | 470 µF 16 V | 1 | across the motors' 5 V, now required | R109, JHB https://www.takealot.com/x/PLID90431558 | Communica https://www.communica.co.za/products/470uf-16vr | **Communica**, R1.55 | available |
 | 1% resistors: 750 kΩ × 3, 100 kΩ × 4, 47 kΩ × 2, 2.2 kΩ × 2, 470 Ω × 4, 220 Ω × 2, 1 MΩ × 3 | 20 | the switch, with spares; the 1 MΩ hold the angle inputs | a kit of 600, R159, its values not listed https://www.takealot.com/x/PLID102789749 | Communica, one page each: https://www.communica.co.za/products/mfr25f-750k and `-100k`, `-47k`, `-2k2`, `-470r`, `-220r`, `-1m0`. PiShop's packs of 10 are R4.90, without the 750 kΩ and 1 MΩ | **Communica**, R8.05 | available |

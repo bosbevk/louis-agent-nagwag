@@ -22,7 +22,7 @@ The last column is the bench's own plan and says what is wired and what is only 
 | 5 | 29 | the thermal sensor's ready line | | nothing |
 | 6 | 31 | the ball light's 24 V switch, read back | | nothing |
 | 7 | 26 | the thermal sensor's chip select | the only chip select, once `spi0-1cs` moves it here | nothing |
-| 8 | 24 | the top light's command, later | free only with `spi0-1cs`, see below | planned, not wired: the heartbeat of [the motors' switch](motor-switch/README.md), a draft |
+| 8 | 24 | the top light's command, later | free only with `spi0-1cs`, see below | planned, not wired: the heartbeat of [the motors' switch](motor-switch/README.md) |
 | 9, 10, 11 | 21, 19, 23 | the thermal sensor's SPI | the ReSpeaker's three LEDs also listen on 10 and 11 | nothing |
 | 12 | 32 | the turning motor's pulses | also on the ReSpeaker's Grove port; plug nothing there | planned, not wired: the turning motor's pulses |
 | 13 | 33 | the nodding motor's pulses | the same Grove port | planned, not wired: the nodding motor's pulses |

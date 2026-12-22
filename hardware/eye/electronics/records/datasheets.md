@@ -200,7 +200,7 @@ https://towerpro.com.tw/product/mg90s-3/. Read 22 December 2026. It is a web pag
 
 ## The motors' switch
 
-Read on 22 December 2026 for [the motors' switch](../motor-switch/README.md), a draft.
+Read on 22 December 2026 for [the motors' switch](../motor-switch/README.md).
 
 **Texas Instruments CD54/74HC(T)4538, SCHS123E, revised October 2003.** Source:
 https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.

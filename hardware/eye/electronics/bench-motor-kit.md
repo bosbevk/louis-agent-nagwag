@@ -111,21 +111,26 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 ### Stage 2: the motors' switch, proved before any motor turns
 
-[The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
-restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through
-10 kΩ over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the
-circuit sound, and its parts may be bought on Louis's word. Building it waits for the review of its revision B. Its page
-has every hole, every wire and the checks. Once it is built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only through the
-switch, never straight from the converter.
+[The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer
+chip, restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line
+through 10 kΩ over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the
+circuit sound, and its parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for
+power with no motor joined. No motor is joined until C7 passes and Louis has approved record 0004's new words. Its page
+has every hole, every wire and the checks. Once it is built, the converter's OUT+ moves from the red rail to the switch,
+so the red rail, and the 470 µF on it, is fed only through the switch, never straight from the converter.
 
-Once the switch has passed its checks C1 to C7 with no motor joined, the two SER0047s go on as its load, each with a temperature probe on its case as the record asks:
+Once the switch has passed its checks C1 to C7 with no motor joined, the two SER0047s go on as its load, each with a
+temperature probe on its case as the record asks:
 
 1. Each SER0047's ground wire goes to blue and its plus to red, the switched rail. Male-male wires go into the motor's
    plug. DFRobot's page gives **red for plus, black for ground, white for the signal and brown for the feedback**.
    Compare the motors with that on arrival, before any power.
 2. Each signal wire goes into the blue rail too, so no pulse can reach the motor in this stage.
-3. Each motor's feedback wire goes to the angle reader's A0 and A1, through 1 kΩ. The feedback is 0 to 3.3 V by
-   DFRobot's sheet, so it suits the reader on 3.3 V.
+3. Each motor's feedback wire goes to the angle reader's A0 and A1, through 1 kΩ. **On the reader's side of each 1 kΩ, a
+   1 MΩ goes to the blue rail.** Without it a loose wire reads about 0.5 V, which looks like a real angle. With it, about
+   0.1 V. Check each 1 MΩ first: 0.95 to 1.05 MΩ on a meter, or brown, black, green on a four-band one, or brown, black,
+   black, yellow on a five-band one. Brown, black, yellow on a four-band one is the 100 kΩ, not this. The feedback is 0 to
+   3.3 V by DFRobot's sheet, so it suits the reader on 3.3 V.
 
 The edges come only from a completed pass of the head's driver's loop in the device service, which is N7.7's and has no
 code yet. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
@@ -148,7 +153,7 @@ This stage starts only once stage 2's switch passes. It moves two wires, adds a 
    as off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
 2. Only the head's driver in the device service drives them, under the record's fourth exception, with a person at the
    24 V plug on every run until the record's three things are shown on the bench.
-3. While a motor turns freely, the switch's cut is tested again:
+3. The switch's cut is tested again as a motor begins a long free turn:
    [check C9](motor-switch/README.md#the-checks-with-power-in-order). A motor's brushes make electrical noise, and noise on the
    heartbeat's wire could look like taps.
 4. **Every run ends the same way:** stop the service, watch the switch's LED go dark within 1 s, and only then take the 24 V

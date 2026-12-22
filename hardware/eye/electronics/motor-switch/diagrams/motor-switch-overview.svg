@@ -290,6 +290,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">The head's driver taps GPIO8 at the end of each pass. Each tap restarts a timer, and only while the timer runs do the</tspan>
   </text>
   <text class="notes" x="38" y="520">
-    <tspan class="note-rest">motors have power. Revision B is a draft, not passed, built or measured.</tspan>
+    <tspan class="note-rest">motors have power. Revision C has passed its review for building, and isn't built or measured.</tspan>
   </text>
 </svg>
