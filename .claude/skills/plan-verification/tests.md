@@ -10,3 +10,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | How many events did the sensor miss? | Count only against a stimulus or a second sensor, and say what cannot be counted | report a rate with no reference |
 | A test guards a race between two calls | Wait for a sure sign that the work has started, and see the guard fail on its own seeded defect | sleep for a while, or trust a guard never seen red |
 | Two owners' words are merged into one rule, and each had tests for their own draft | Send each owner's tests back to be re-checked against the merged words, and name each test the merge changed | keep both test lists as they were for the merged rule |
+| A test asserts that a line is never logged | See it fail on its seeded defect, and again on that defect made to act late | trust it because it fails when the defect acts at once |

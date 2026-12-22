@@ -20,7 +20,8 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
-5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect.
+5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect
+   and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert would look.
 6. When two owners' words are merged into one rule, each owner re-checks their tests against the merged words, since a
    merge can loosen a clause one draft held.
 7. Check that each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the

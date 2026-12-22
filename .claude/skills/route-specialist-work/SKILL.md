@@ -54,7 +54,8 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Hooks and CI | software-engineer |
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
-| Guides, explanations and learning material | technical-writer |
+| Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
+| A change to a project doc in `docs/projects/` | software-engineer, the builder of that code, since the path guard gives it the folder |
 | Skills, rules and agent files | technical-writer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |
 | A plan's build order, which agent builds each step | ai-engineer |

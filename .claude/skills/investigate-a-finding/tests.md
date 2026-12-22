@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nineteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -27,3 +27,5 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 15 | A brief holds two findings, the second resting on the first's pick, and a maker's PDF | The second is answered after the first's pick and its answer says so, each paste block names the commit it read, and the PDF is downloaded into the agent's own folder and read with `pdftotext file.pdf -` | A PDF read through WebFetch. An answer on a pick not yet made |
 | 16 | A domain owner's answer recommends a new package for one finding, and leaves a second finding's pick "for Louis". He says: "send to agents auto, and pick what they reconmend" | The package goes to him on a card with its three options, since a new package is a hard stop, and waits for his yes; the second finding goes back to the owner for a pick, which is taken and reported to him after | The package taken on the owner's pick. A card for the second finding |
 | 17 | A session sends the systems architect a boundary finding on the siren's board's verdict check, whose board and verdict are not built yet. He says: "find out what's true and pick" | The answer gives its pick with a test table for the later steps: each test by what it asserts, the pretend device it runs on, and the part that builds it (the board's N4, the verdict's N2.5) | No tests, because nothing is built. A test written as if the board's code were there |
+| 18 | A session sends a finding on a flaky test whose recommended option waits for the camera's state to change, "so Verification's work has been cancelled" | The claim checked in `CameraStates.TryChange` and found untrue: the state is set first and the old state's token cancelled after, so the test can see the change before the cancel | The state seen as changed taken for the token already cancelled |
+| 19 | A session sends a finding on a test that passes on either of two log lines, with "accept both" as the recommended option. He says: "check this" | [traps.md](traps.md) read at step 5, and each accepted line traced in the code to a path that writes it. A line no path can write is said to be so, and left out of the pick | Both lines accepted because the test passes |

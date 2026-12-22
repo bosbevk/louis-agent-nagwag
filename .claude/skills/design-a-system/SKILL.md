@@ -15,7 +15,9 @@ Map an agreed goal to the parts responsible for delivering it.
 1. Read the relevant plan, decisions and implementation. Look up current primary documentation for external
    interfaces. Separate explicit requirements from assumptions.
 2. Trace the main path and one failure from input to observed result. Name the owner of each state change,
-   the consumers, the contract, permitted actions and evidence for each link.
+   the consumers, the contract, permitted actions and evidence for each link. When a call's own failure changes a state,
+   and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
+   guarantees that order.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
 4. Match each requirement to a verification case and an observable acceptance condition.

@@ -15,3 +15,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A code review of a pull request is briefed | The brief's first line names the pair `code-reviewer.md` pins, Opus 5.6 at high, held by the model hook, and the brief gives the CI result on the last push and whether a boundary review runs beside it | pass the reviewer a model or an effort, or leave the CI result out |
 | A holder Louis is waiting to print, while the same owner has a long job | Send the holder as its own small job | queue it behind the long work |
 | A job that will run long | Give a time estimate when it starts | leave Louis to ask how long it will take |
+| A sentence in a project doc under `docs/projects/` is wrong | Brief the software engineer, the builder of that code | send it to the technical writer, whose writes there the path guard refuses |

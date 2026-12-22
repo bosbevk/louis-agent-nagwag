@@ -59,6 +59,11 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   crosses a bound says what the last input was.
 - **A log line written after the act is waited for itself, with a bound.** A test that reads a line the code writes
   a moment after the act it triggers waits for that line, up to a bound, and never reads the log straight after.
+- **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
+  task, and its wait changes nothing the work reads.
+- **Where the right outcome is that nothing ends**, such as a call still held, a short real wait is allowed, and the
+  test says what would have ended.
+- **A test that reads what a change of state does waits for that effect**, since the state is set first.
 
 ## Which tests run, and when
 
