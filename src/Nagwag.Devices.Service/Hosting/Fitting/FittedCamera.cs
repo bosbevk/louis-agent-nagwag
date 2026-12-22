@@ -14,6 +14,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
 using Nagwag.Devices.Service.Tools;
@@ -108,6 +109,7 @@ internal static class FittedCamera
         // each check runs beside the setting's own.
         services.AddSingleton<IValidateOptions<CameraOptions>, RealCameraDeadlinesValidator>();
         services.AddSingleton<IValidateOptions<QualificationOptions>, RealCameraDeadlinesValidator>();
+        services.AddSingleton<IValidateOptions<OrderlyStopOptions>, RealCameraDeadlinesValidator>();
     }
 
     /// <summary>

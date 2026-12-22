@@ -56,6 +56,14 @@ public enum SettingsMessage
     StillOutlastsDeadline,
 
     [Description("""
+        The setting {DeadlineKey} is {Deadline}, and a real camera's stop may need up to {Longest} for a stuck still
+        to be cleaned up. The deadline must be longer than that, or a camera still being cleaned up would be reported
+        as a failed stop, so the device service did not start. Raise {DeadlineKey}.
+        """)]
+    [Holes(typeof(StillOutlastsStopHoles))]
+    StillOutlastsStop,
+
+    [Description("""
         The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and
         hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
         """)]

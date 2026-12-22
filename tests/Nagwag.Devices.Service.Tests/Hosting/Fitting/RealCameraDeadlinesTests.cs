@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 using Nagwag.Devices.Service.Settings;
@@ -19,8 +20,9 @@ using Nagwag.Devices.Service.Settings.Stills;
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
-/// A real camera's two deadlines each outlast the longest still that runs under them, the capture's a warm one and the
-/// qualification's the cold one, or the start is refused naming both settings. A pretend camera is held to neither.
+/// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
+/// still, the qualification's the cold one, and the stop's a stuck still being cleaned up. A pretend camera is held to
+/// none.
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
@@ -88,13 +90,34 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
-    /// A pretend camera, which never takes the time a real still may, starts with both deadlines under it.
+    /// A stop's deadline that only equals the 2 s a stuck still takes to be cleaned up is refused, naming the setting.
     /// </summary>
     [Test]
-    public async Task APretendCamera_IsHeldToNeitherCheck()
+    public async Task AStopDeadlineNoLongerThanAStuckStill_StopsTheStart()
+    {
+        var refusal = await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:02"));
+
+        Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
+            """
+            The setting OrderlyStop:Deadline is 00:00:02, and a real camera's stop may need up to 00:00:02 for a stuck
+            still to be cleaned up. The deadline must be longer than that, or a camera still being cleaned up would be
+            reported as a failed stop, so the device service did not start. Raise OrderlyStop:Deadline.
+            """.ReplaceLineEndings(" ")));
+    }
+
+    /// <summary>Beside the refusal: a stop's deadline the shortest step longer starts.</summary>
+    [Test]
+    public async Task AStopDeadlineJustLongerThanAStuckStill_Starts() =>
+        Assert.That(await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:02.0000001")), Is.Empty);
+
+    /// <summary>
+    /// A pretend camera, which never takes the time a real still may, starts with every deadline under it.
+    /// </summary>
+    [Test]
+    public async Task APretendCamera_IsHeldToNoneOfTheChecks()
     {
         var builder = CompleteCamera.Create(new PretendCamera(), "--Qualification:Deadline=00:00:00.200",
-            "--Camera:CaptureDeadline=00:00:01");
+            "--Camera:CaptureDeadline=00:00:01", "--OrderlyStop:Deadline=00:00:01");
 
         Assert.That(await RefusalOfAStartAsync(builder), Is.Empty);
     }
@@ -112,12 +135,14 @@ public sealed class RealCameraDeadlinesTests
         var still = shipped.GetRequiredSection(CameraStillOptions.Section).Get<CameraStillOptions>()!;
         var camera = shipped.GetRequiredSection(CameraOptions.Section).Get<CameraOptions>()!;
         var qualification = shipped.GetRequiredSection(QualificationOptions.Section).Get<QualificationOptions>()!;
+        var stop = shipped.GetRequiredSection(OrderlyStopOptions.Section).Get<OrderlyStopOptions>()!;
         var deadlines = new RealCameraDeadlinesValidator(Options.Create(still), RpicamLimits.Provisional);
 
         Assert.Multiple(() =>
         {
             Assert.That(deadlines.Validate(Options.DefaultName, camera).Failures, Is.Null);
             Assert.That(deadlines.Validate(Options.DefaultName, qualification).Failures, Is.Null);
+            Assert.That(deadlines.Validate(Options.DefaultName, stop).Failures, Is.Null);
         });
     }
 
