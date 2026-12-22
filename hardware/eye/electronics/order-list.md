@@ -175,7 +175,10 @@ fit. It takes 14 with the spares: two motors, each fitted three times for
 [the warm-water test](bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on), are 12, and two more are cut on purpose to
 try the clip.
 
-**Order one pack of 100 from Social Media Guru, on 23 December.** It is the only shop whose own page showed the size in stock and no
+**A walk-in shop does just as well.** Look for ties 2.5 mm wide and never over 2.7, 150 mm or longer, plain nylon, any colour. 14 are
+needed. If a shelf has them, leave Social Media Guru off the order: the totals above then drop by R45.02, and its R119 delivery goes too.
+
+**If no shelf has them, order one pack of 100 from Social Media Guru, on 23 December.** It is the only shop whose own page showed the size in stock and no
 closing dates. It gives 3 to 7 working days, which by my count is 29 December to 5 January. It is a small
 shop in Potchefstroom that takes its stock from suppliers, and its page doesn't say where a pack ships from. So ask it that first:
 a pack from overseas is out.
@@ -211,7 +214,7 @@ Nothing here is priced, or in the totals.
   line is AC, and is no use here.
 
 CR-1's second reading also uses the DC 200 mA place, often written 200m. Without the 10 A socket and dial place, CR-1 and CR-2 can't be
-done with this meter. Send a photo of the dial and the sockets if in doubt.
+done with this meter, and no motor is joined, since CR-1 is the motors' first start. Send a photo of the dial and the sockets if in doubt.
 
 ## Order later, and what each waits for
 

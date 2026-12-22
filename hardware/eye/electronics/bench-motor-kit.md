@@ -152,8 +152,20 @@ cool to catch a jammed motor. **The first runs hold at most 60 s of moving, with
 over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's rule](#stage-3-the-ser0047s-on-the-device-service). The hold is 45 °C on the probe.
 [The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says why.
 
-**The first warm reading comes in this stage.** With both signal wires still on blue, the service is started and left alone for ten
-minutes, which is case SW-2 of N7.7.2's plan. Straight after the ten minutes the service is stopped, and both probes are read by
+**The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes quietly shows
+there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts
+from 2 s after the LED has come on for good. **From then on, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
+[N7.7.2's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.2-verification.md), which has the steps, the other
+marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor is
+joined.**
+
+**No run that powers a motor starts when either probe's room reading is over 30 °C,** in this stage and the next.
+[Stage 3](#stage-3-the-ser0047s-on-the-device-service) says how the room is read. Wait for a cooler part of the day, and don't point a
+fan at the motors: it cools the probes too, and the marks were worked out for still air. The room is read again before each run. Only
+the electronics engineer raises the 30 °C, from the bench's readings.
+
+**The first warm reading comes after CR-1.** With both signal wires still on blue, the service is started and left alone for ten
+minutes, which is case SW-2 of the same plan. Straight after the ten minutes the service is stopped, and both probes are read by
 hand at once and again 3 minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal
 wire moves.
 
@@ -171,7 +183,8 @@ data. **Never use the red rail:** it carries the motors' 5 V, which comes and go
 | yellow, or white | the second screw | the data row |
 | black, or blue | the third screw | the blue rail |
 
-Do that for both probes, each on its own terminal, marked with its motor's name. Then, once for both:
+Do that for both probes, each on its own terminal, marked with its motor's name. Then, once for both, with the two
+Pi ends left off until the checks below say so:
 
 | From | To |
 |---|---|
@@ -181,15 +194,40 @@ Do that for both probes, each on its own terminal, marked with its motor's name.
 
 **Look at the colours first.** PiShop's page gives two kinds of lead: red, blue or black, and yellow or white on one; red, black and
 white on the other, with a bare copper wire from the shielding. Tape that copper wire off by itself. If your colours fit neither, stop
-and send a photo.
+and send a photo. **A motor's plug has a red, a black and a white wire too,** so put a tag on each probe's lead before you start, and
+keep the motors' plugs off the bench.
 
-The terminal is made for 22 to 14 AWG wire, by Communica's page, and the probe's own wires may be thinner. So fold each bared end back
-double, put it in beside the jumper's pin, and tug both after tightening.
+**The screws.** The terminal is made for 22 to 14 AWG wire, by Communica's page, and the probe's own wires may be thinner. Fold each
+bared end back until it is about as thick as the jumper's pin, put it in beside the pin, and tug both after tightening. The terminal's
+own pins stick out underneath: cover them with tape, and keep these two terminals away from the one marked "24 V through R7".
 
-**Before the two jumpers go onto the Pi,** use the meter: about 4.7 kΩ from the 3.3 V row to the data row, and no beep from either row to
-the blue rail or the red one. Then join pins 17 and 7, and power the Pi. In `/boot/firmware/config.txt` add `dtoverlay=w1-gpio,gpiopin=4` and restart.
-`ls /sys/bus/w1/devices` must then list **two names that start with `28-`**. Warm one probe in your hand to learn which name is which,
-and write it on its lead.
+**Check 1, before the jumpers go onto Pi pins 17 and 7.** The Pi and the pack are both unplugged. Use the meter:
+
+| Between | Must read |
+|---|---|
+| the 3.3 V row and the data row, on ohms | 4.4 to 5.0 kΩ. About 2.35 kΩ means both resistors are in |
+| each of those two rows and the blue rail | no beep |
+| each of those two rows and the motors' red rail | no beep |
+| each of those two rows and **the switch board's left red rail**, once that board is there | no beep |
+| each terminal's black or blue screw and the jumper on Pi pin 34 | a beep |
+
+The last row needs pin 34's jumper joined to the blue rail. If it doesn't beep, the blue rail may be split halfway: join its two halves
+with a link.
+
+**Check 2, the volts, before GPIO4 is joined.** Join **pin 17 only**. Leave pin 7 empty and the 24 V pack out of the wall. Plug the Pi
+in. With the meter on DC volts and its black probe on the blue rail, the 3.3 V row **and** the data row must each read 3.2 to 3.4 V.
+
+- **About 5 V:** the jumper is in the wrong Pi pin. Unplug the Pi at once.
+- **Lower, or the Pi doesn't start, or a probe gets warm:** unplug the Pi at once, and look for a short or two swapped wires.
+
+**Only then,** shut the Pi down, unplug it, and join pin 7 to the data row. Plug it in again. In `/boot/firmware/config.txt` add
+`dtoverlay=w1-gpio,gpiopin=4` and restart. `ls /sys/bus/w1/devices` must then list **two names that start with `28-`**.
+
+**Check 3, the screws hold.** Read both probes ten times with `cat /sys/bus/w1/devices/28-*/temperature`, while you gently move their
+leads. The number is in thousandths of a degree. Every reading must be close to the room's. **A missing one, or 85000, means a loose
+wire:** unplug the Pi and do that screw again.
+
+Warm one probe in your hand to learn which name is which, and write it on its lead.
 
 ### The warm-water test: is the probe really pressed on?
 
@@ -248,7 +286,8 @@ engineer, who says what changes before the next try. It isn't a reason to lower 
 This stage starts only once stage 2's switch passes. It moves two wires, adds a resistor to each, and changes nothing else.
 
 1. Each SER0047's signal wire moves from the blue rail to the Pi, the turning motor to GPIO12 (pin 32) and the
-   nodding motor to GPIO13 (pin 33), on male-female wires, with everything off. **Each goes through 1 kΩ of its own.**
+   nodding motor to GPIO13 (pin 33), on male-female wires, with everything off. **Each goes through 1 kΩ of its own,** and is
+   measured before it goes on the Pi, as N7.7.2's plan says under "Step 6, before it".
    Without it, a pulse that outlives the service could feed a motor whose supply is cut, and the switched 5 V might not read
    as off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
 2. Only the head's driver in the device service drives them, under the record's fourth exception, with a person at the
@@ -272,7 +311,7 @@ marks hold, however long the Pi took. Write down when each reading came. **If th
 stops there,** and whatever was read goes to the electronics engineer.
 
 **A probe's room reading is its own,** taken by hand with the service stopped, when neither probe has changed by more than 0.5 °C in
-10 minutes and the two differ by no more than 1 °C beyond their difference in PF-2.
+10 minutes and the two differ by no more than 1 °C beyond their difference in PF-2. Over 30 °C on either, no powered run starts.
 
 FT-8, run C and PF-2 are names from N7.7.2's plan. FT-8 pulls the Pi's plug while both motors hold, run C is the run it belongs to,
 and PF-2 is the first reading of both probes side by side.
