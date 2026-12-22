@@ -14,7 +14,7 @@ Three things are asked of the design, in this order.
 
 **First, waking the house never depends on the internet.** The model that judges is on the internet. When it cannot be reached, a rule in code wakes the house.
 
-**Second, the brain can wake the house by its own judgement, and nothing it says can keep the house asleep.** Its order is carried out by a small program that limits how long and how often the siren sounds. When the sensors show a person in an armed area and the brain says otherwise, the house is woken.
+**Second, the brain can wake the house by its own judgement, and nothing it says can keep the house asleep.** Its order is carried out by a small program that limits how long and how often the siren sounds. When the sensors show a person in an armed area and the brain says otherwise, the house is woken. Movement alone never shows a person or an animal, so while no thermal sensor works, what counts is in [record 0006](../adr/0006-what-nagwag-may-do-alone.md).
 
 **Third, a whole night can be proved with no hardware.** Every device has a pretend twin, so the agent and its rules are tested on a laptop first.
 

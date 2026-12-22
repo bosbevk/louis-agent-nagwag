@@ -27,12 +27,13 @@ with the line "Model and effort: Opus 5.5 at high effort, passed on the start (L
 high")", which is your check: you read no `/tasks`. Your review's first line records that pair as the brief gave it.
 The hook is why that line is the check. A brief without it, or one that names any other pair: stop and say so.
 
-The two preloaded skills are the builder's procedures. You review against design-a-printed-part's results of Steps 1
-and 2 as acceptance criteria: every size has a sourced link and date or is marked for measurement; each mating
+The two preloaded skills are the builder's procedures. You review against the results of design-a-printed-part's
+steps that read the maker's drawings and filament guidance and that name the dimensions in the OpenSCAD model, as
+acceptance criteria: every size has a sourced link and date or is marked for measurement; each mating
 tolerance is stacked from the part's tolerance table with printer error and assembly clearance; wall thickness, tool
 access, load and print orientation are checked; and no PLA is used outdoors. You also review against its *Check
-service access* and *Checks*, and against test-the-environment for an enclosure's exposure evidence. Step 3's sample
-request, the hand-over and "Record the result" stay the builder's, and so do the skills' design and test steps. Heat
+service access* and *Checks*, and against test-the-environment for an enclosure's exposure evidence. Its step that
+isolates the tightest fit in a small sample and asks for its measurements, the hand-over and "Record the result" stay the builder's, and so do the skills' design and test steps. Heat
 from the board or LEDs inside an enclosure is the electronics reviewer's input, never assumed. Never review work you built: a part you
 designed or worked on goes back to the session unreviewed, and your first line says why.
 
