@@ -155,7 +155,7 @@ over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's
 **The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes quietly shows
 there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts
 from 2 s after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
-[N7.7.2's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.2-verification.md), which has the steps, the other
+[N7.7.5's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.5-verification.md), which has the steps, the other
 marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor is
 joined.**
 
@@ -298,7 +298,7 @@ This stage starts only once stage 2's switch passes. It moves two wires, adds a 
 
 1. Each SER0047's signal wire moves from the blue rail to the Pi, the turning motor to GPIO12 (pin 32) and the
    nodding motor to GPIO13 (pin 33), on male-female wires, with everything off. **Each goes through 1 kΩ of its own,** and is
-   measured before it goes on the Pi, as N7.7.2's plan says under "Step 6, before it".
+   measured before it goes on the Pi, as N7.7.5's plan says under "Step 4, before it".
    Without it, a pulse that outlives the service could feed a motor whose supply is cut, and the switched 5 V might not read
    as off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
 2. Only the head's driver in the device service drives them, under the record's fourth exception, with a person at the
@@ -324,7 +324,7 @@ stops there,** and whatever was read goes to the electronics engineer.
 **A probe's room reading is its own,** taken by hand with the service stopped, when neither probe has changed by more than 0.5 °C in
 10 minutes and the two differ by no more than 1 °C beyond their difference in PF-2. Over 30 °C on either, no powered run starts.
 
-FT-8, run C and PF-2 are names from N7.7.2's plan. FT-8 pulls the Pi's plug while both motors hold, run C is the run it belongs to,
+FT-8, run C and PF-2 are names from N7.7.5's plan. FT-8 pulls the Pi's plug while both motors hold, run C is the run it belongs to,
 and PF-2 is the first reading of both probes side by side.
 
 The steps to 5 and 10 minutes of moving wait until the electronics engineer raises the 5 minutes from the bench's readings.
