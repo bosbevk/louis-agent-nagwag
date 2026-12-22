@@ -204,5 +204,5 @@ public class SamplingFailureTests
     }
 
     /// <summary>Each way of watching that fails now, as the register reports it.</summary>
-    private IReadOnlyList<MonitoringFault> Monitoring() => _rig.Register.Report(_rig.States.Current).Monitoring;
+    private IReadOnlyList<MonitoringFault> Monitoring() => _rig.Register.Report(_rig.States.Current, []).Monitoring;
 }

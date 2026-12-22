@@ -135,12 +135,18 @@ public sealed class OrderlyStopTests
         var qualification = new StartupQualification([new QualifyingDriver(lights, [DevicePart.InfraredLights])],
             calls, register, Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
             NullLogger<StartupQualification>.Instance);
+        // The attempt begins on a thread of its own, so the clock moves only once the lights were asked to qualify.
         var qualifying = qualification.RunAsync(CancellationToken.None);
         if (walkAway)
+        {
+            await lights.QualificationBegan.WaitAsync(TimeSpan.FromSeconds(5));
             _time.Advance(Deadline);
+        }
+
         await qualifying.WaitAsync(TimeSpan.FromSeconds(5));
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
-        return new OrderlyStop(new LightsInhibit(lights, calls), lights, qualification, calls, options, _time, _log);
+        return new OrderlyStop(new LightsInhibit(lights, calls), lights, [], qualification, calls, options, _time,
+            _log);
     }
 }

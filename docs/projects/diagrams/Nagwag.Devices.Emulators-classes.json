@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort: each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets, Show, Sense, Answer and Said, belongs to the pretend class alone, so the device service can't reach it. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort: each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks. PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a negative pin, hands out the pretend line a test sets, and counts the lines' disposal and any read after it.",
   "classes": {
     "types": [
       {
@@ -163,6 +163,25 @@
         ]
       },
       {
+        "id": "plines",
+        "name": "PretendSensorLines",
+        "kind": "class",
+        "members": [
+          "+Line(pin): the pretend line a test sets",
+          "+TakeLine(pin): a pin once, never negative",
+          "+Taken, Disposals, ReadsAfterDisposal"
+        ]
+      },
+      {
+        "id": "lines",
+        "name": "ISensorLines",
+        "kind": "interface",
+        "members": [
+          "+TakeLine(pin): ISensorLine",
+          "+Dispose(): the lines are let go"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -205,7 +224,9 @@
       { "from": "pradarport", "to": "radarPort", "kind": "implements" },
       { "from": "pradarlink", "to": "radarLink", "kind": "implements" },
       { "from": "pradarport", "to": "pradarlink", "kind": "holds" },
-      { "from": "pline", "to": "line", "kind": "implements" }
+      { "from": "pline", "to": "line", "kind": "implements" },
+      { "from": "plines", "to": "lines", "kind": "implements" },
+      { "from": "plines", "to": "pline", "kind": "holds" }
     ]
   }
 }

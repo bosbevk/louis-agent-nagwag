@@ -1,0 +1,54 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Contract.Stopping;
+using Nagwag.Devices.Emulators.Presence;
+
+namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
+
+/// <summary>
+/// A pretend presence sensor with work of its own to stop that must prove itself at the start, as the real driver must,
+/// and whose qualification never ends nor honours its token, so the start walks away from it; it counts its stops.
+/// </summary>
+internal sealed class HeldSensor : IPresenceSensor, IStops, IQualifies
+{
+    private readonly PretendPresenceSensor _pretend = new();
+
+    private readonly TaskCompletionSource _qualificationBegan =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private int _stops;
+
+    /// <summary>How many times it was asked to stop.</summary>
+    public int Stops => Volatile.Read(ref _stops);
+
+    /// <summary>
+    /// Ends once the sensor was asked to qualify, so a test moves the clock only after the start's attempt began.
+    /// </summary>
+    public Task QualificationBegan => _qualificationBegan.Task;
+
+    /// <inheritdoc />
+    public double RadarReachMetres => _pretend.RadarReachMetres;
+
+    /// <inheritdoc />
+    public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken) =>
+        _pretend.ReadAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
+        _pretend.CheckHealthAsync(cancellationToken);
+
+    /// <summary>Says it began, then never ends, as a driver stuck on its first read would.</summary>
+    public Task QualifyAsync(CancellationToken cancellationToken)
+    {
+        _qualificationBegan.TrySetResult();
+        return new TaskCompletionSource().Task;
+    }
+
+    /// <summary>Counts the stop, and ends.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _stops);
+        return Task.CompletedTask;
+    }
+}

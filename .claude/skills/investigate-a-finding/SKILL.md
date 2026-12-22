@@ -12,7 +12,8 @@ come first.
 1. **Check every claim before the answer leans on it.** An option's text is a claim, not a fact, and so is your
    own earlier answer. Each claim that the pick rests on is checked against the code or a source, and a false one
    is said plainly, with its file and line. In the framework, on 2026-12-01, three of four CL81 findings in one
-   thread carried a claim that was not true, and one of the three was this skill's author's.
+   thread carried a claim that was not true, and one of the three was this skill's author's. A pasted claim about
+   a tool names its source or is marked unconfirmed.
 2. **Research before a word of answer** (Louis, 2026-11-13: "do research first"; 2026-11-21: "do research on the
    internet first on the subject where needed"). Nothing comes from memory. A source outside the repo is read that
    day and linked.
@@ -66,12 +67,12 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    [design-rules.md](../../rules/design-rules.md) lists, each named "the framework's ADR" with its full link. Name
    each rule an option would keep or break.
 4. **Read the best practice for this kind of thing.** The tool's own docs first (Microsoft Learn for .NET, a
-   package's own docs and repository, and a compiler or analyzer package beside the SDK's own
-   `Roslyn/bincore/*.deps.json`); then how the platform itself solves it (.NET's builders, an SDK's samples);
-   then the pattern catalogues for the shape (Refactoring.Guru, Fowler, Microsoft's .NET design guidelines). For a
-   hardware question, the maker's data sheet for every value the pick rests on, and a South African shop's own page
-   that day for its stock and price, as [decision record 0001][n0001] asks. Note where the field's advice and our
-   rules differ, and why ours win here when they do.
+   package's own docs and repository, a compiler or analyzer package beside the SDK's own
+   `Roslyn/bincore/*.deps.json`, and for a restore or publish question the SDK's own `.targets` files); then how the
+   platform itself solves it (.NET's builders, an SDK's samples); then the pattern catalogues for the shape
+   (Refactoring.Guru, Fowler, Microsoft's .NET design guidelines). For a hardware question, the maker's data sheet
+   for every value the pick rests on, and a South African shop's own page that day for its stock and price, as
+   [decision record 0001][n0001] asks. Note where the field's advice and our rules differ, and why ours win here.
 5. **Check each option's claims** against what steps 2 to 4 found, the finding's own premise first, since a premise
    that is false makes every option wrong. Earlier findings fell into these traps: a part that only shows a value
    taken for one that acts on it; a start path read out of order, so trace it as the program runs it; a new
@@ -93,10 +94,9 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
-   says what the plan's step must hold, so it fits before any code exists. It names the commit it read
-   ([answering.md](answering.md)).
-8. **Read again before the answer.** When the branch moves during the run, such as a commit landing, read what the
-   pick rests on again at the new commit, and name both commits in the answer.
+   says what the plan's step must hold. It names the commit it read ([answering.md](answering.md)).
+8. **Read again before the answer.** When the branch moves during the run, read what the pick rests on again at the
+   new commit, and name both commits in the answer.
 9. **Post the answer, and a card only for a hard stop** (*Handing it over*).
 
 ## The three layers
@@ -150,14 +150,14 @@ saves a draft into its own folder with Write or Edit. An owner without them save
 `cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
 other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
 (step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
-it and sends the result back. The investigator's
-own mechanics, its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which
-its agent file loads.
-Evidence that reaches it after its report, a run the session made, goes back as a short addendum
-that names the report it extends and says what it settles and what it doesn't. The session that asked takes the
-owner's pick under his standing rule of 2026-12-21 ([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point
-left open "for Louis" back to the owner for its pick. Only a hard stop, or a tool, an agent file or a hook changed,
-goes to him on a card, and it is still his pick even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
+it and sends the result back. The investigator's own mechanics, its read-only hook and how it counts, are in
+[as-the-investigator.md](as-the-investigator.md), which its agent file loads. A point this agent already answered is
+named, saying only what the new text changes. Evidence that reaches it after its report, a run the session made, goes
+back as a short addendum that names the report it extends and says what it settles and what it doesn't. The
+session that asked takes the owner's pick under his standing rule of 2026-12-21
+([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point left open "for Louis" back to the owner for its
+pick. Only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, and it is still his pick
+even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
 another's pick, a pick that changes another owner's, a second gap, the three options an owner gives or why it can't,

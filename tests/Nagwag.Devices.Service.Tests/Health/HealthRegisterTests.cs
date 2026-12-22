@@ -533,7 +533,7 @@ public class HealthRegisterTests
         await register.RefreshAsync(CancellationToken.None);
 
         register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
-        var failing = register.Report(OperatingState.Watching);
+        var failing = register.Report(OperatingState.Watching, []);
         register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
 
         Assert.Multiple(() =>
@@ -542,7 +542,7 @@ public class HealthRegisterTests
                 Is.EqualTo((string[])["PresenceSampling: Radar, HeatSensor"]));
             Assert.That(HealthOf(register, DevicePart.Radar), Is.EqualTo(PartHealth.Ok(DevicePart.Radar)));
             Assert.That(failing.Readiness, Is.EqualTo(Readiness.Ready));
-            Assert.That(register.Report(OperatingState.Watching).Monitoring, Is.Empty);
+            Assert.That(register.Report(OperatingState.Watching, []).Monitoring, Is.Empty);
         });
     }
 
@@ -560,7 +560,7 @@ public class HealthRegisterTests
         register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.Radar]);
         register.ClearMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Speaker]);
 
-        Assert.That(register.Report(OperatingState.Watching).Monitoring.Select(InWords),
+        Assert.That(register.Report(OperatingState.Watching, []).Monitoring.Select(InWords),
             Is.EqualTo((string[])["PresenceSampling: Radar", "HealthCheck: CameraModule, HeadPosition"]));
     }
 

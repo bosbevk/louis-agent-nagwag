@@ -180,6 +180,11 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
+Some drivers run work of their own the whole time, such as the real presence sensor's loops, which watch its radar
+and its heat sensor. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
+work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
+service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
+
 The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
 `Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
 `Measurement`: a finite number or not measured at all, never a null and never NaN, so `Measurement.Of` refuses a
@@ -253,8 +258,13 @@ work can fail. `camera_operation_failed` means the head's driver failed a turn w
 `controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
 was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
 path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
-stays in the device's own log. The device service answers this record when its health is read, and the same shape is
-the one a device's health takes wherever it goes.
+stays in the device's own log. The record also says which of the device's parts are pretend, in `PretendParts`, each
+by its wire name in the order `DevicePart` names them. A device with no pretend part says so with an empty list,
+never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
+hardware. The list says only what the device was told when it was put together: in the device service that is the
+composition every program builds through, so a composed device's empty list says nothing is pretend, while a device a
+test puts together by hand is told of no pretend part and names none, even over pretend parts. The device service
+answers this record when its health is read, and the same shape is the one a device's health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -349,6 +359,7 @@ This is the place to look things up.
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
+| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which walks away when its token ends, a second stop doing nothing more |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
@@ -357,7 +368,7 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, and each way of watching that fails, in `Monitoring` |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts` |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |

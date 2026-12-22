@@ -35,48 +35,45 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # Health/Reporting/ the device's whole HealthReply, with its
                                # Readiness, its HeldWork, whose WorkFailure is a code,
                                # and its Monitoring, each a MonitoringFault of a
-                               # MonitoringKind and the parts it can't see;
+                               # MonitoringKind and the parts it can't see, and its
+                               # PretendParts, the parts it runs as pretend;
                                # State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, opened before it is
                                # read, of FlowInput, on two ids, DeviceEventId and
                                # AlertRequestId, that never mix, and in Events/Failures/
                                # FlowLostException, the one loss a reader tries again;
-                               # Qualification/IQualifies, a driver's proof at the start; and
+                               # Qualification/IQualifies, a driver's proof at the start;
+                               # Stopping/IStops, a driver with work of its own the stop ends; and
                                # Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2);
                                # today the pretend camera, PretendCamera, which aims at once,
                                # refuses past its reach of -35 to 35 on each axis, and takes the picture a
-                               # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest, and answers the scene's light a test sets;
-                               # the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders; in Presence/
-                               # the pretend radar port and its link, PretendRadarPort
-                               # and PretendRadarConnection, the radar's frames as bytes,
-                               # PretendRadarFrames, and PretendSensorLine, which fill
-                               # the presence driver's ports; and
-                               # Events/PretendEventFlow, the board's word as a test sends it,
-                               # with a connection a test can drop or hold down; and
-                               # Lights/PretendLightsHardware, which fills the lights'
-                               # driver's port, any call held or failed by a test
+                               # test shows from Camera/Pictures, ten night pictures with their manifest,
+                               # and answers the scene's light a test sets; the pretend presence sensor,
+                               # thermal sensor and speaker, in their own folders; in Presence/ the pretend
+                               # radar port and its link, PretendRadarPort and PretendRadarConnection, the
+                               # radar's frames as bytes, PretendRadarFrames, PretendSensorLine and
+                               # PretendSensorLines, which fill the presence driver's ports; and
+                               # Events/PretendEventFlow, the board's word as a test sends it, with a
+                               # connection a test can drop or hold down; and Lights/PretendLightsHardware,
+                               # which fills the lights' driver's port, any call held or failed by a test
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
                                # small port, referencing the contract and Nagwag.Storage
                                # (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
                                # PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch and
                                # fault window), Radar/ (its watch, Loop/ with the reader loop and
                                # reopen backoff, Reports/ with the frame reader and its
-                               # reports), Notes/ (the journal and its notes), and Hardware/,
-                               # the ports ISensorLine, IRadarConnection and IRadarSerialPort
-                               # with PresenceLimits, in Gpio/ the adapter over
-                               # System.Device.Gpio, and in Serial/ SerialRadarPort and its
-                               # connection, over System.IO.Ports; and InfraredLights/Hardware/, the lights'
-                               # port ILightsHardware with its LightsLimits, over the
-                               # contract's LightsReading and LightsOutput; and the lights'
-                               # driver, InfraredLightsDriver (the Eye's lights are only proposals,
+                               # reports), Notes/ (the journal and its notes), and Hardware/, the ports
+                               # ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with
+                               # PresenceLimits, in Gpio/ the adapter over System.Device.Gpio, and in
+                               # Serial/ SerialRadarPort and its connection, over System.IO.Ports; and
+                               # InfraredLights/Hardware/, the lights' port ILightsHardware with its
+                               # LightsLimits, over the contract's LightsReading and LightsOutput; and the
+                               # lights' driver, InfraredLightsDriver (the Eye's lights are only proposals,
                                # and the code still has this infrared one), with its sealed history
-                               # (History/), its notes (Notes/), its safety loop and
-                               # watchdog (Loop/), the time the loop watched (Time/),
-                               # its trips (Protection/) and its recommissioning
-                               # (Commissioning/)
+                               # (History/), its notes (Notes/), its safety loop and watchdog (Loop/), the
+                               # time the loop watched (Time/), its trips (Protection/) and its
+                               # recommissioning (Commissioning/)
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -85,19 +82,24 @@ src/Nagwag.SirenBoard          # program: the broker, the filter, the event reco
                                # keypad and the siren (parts 4, 6, 13 and 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc
                                # (parts 2, 7 and 13; part 8, the separate spotlight unit, is dropped); today a web program serving the
-                               # camera's tools over MCP at /mcp, on loopback only, with its
-                               # composition (Hosting/), with the start's qualification
-                               # (Hosting/Qualification/), the orderly stop
-                               # (Hosting/Stopping/), guards (Guards/), settings
-                               # (Settings/), health (Health/), state (State/), controller
-                               # (Control/), with its own lights (Control/Lights/),
-                               # the camera's one job at a time (Camera/),
-                               # gate (Gate/) with what a call does and each state
-                               # allows (Gate/Actions/), the lights' tool (Tools/), and the
-                               # lights' fitting, log, inhibit and one turn (Lights/),
-                               # and their reading at nagwag://infrared (Lights/Reporting/);
-                               # where each type sits is the
-                               # Structure of docs/projects/Nagwag.Devices.Service.md
+                               # camera's tools over MCP at /mcp, on loopback only, with its composition
+                               # (Hosting/), whose Composition:Presence picks the real or pretend presence
+                               # driver (Hosting/Composition/: DriverSource, CompositionOptions,
+                               # FittedComposition), each part's fitting, the camera's, the lights' and the
+                               # sensors', the real presence driver made by the container among them
+                               # (Hosting/Fitting/), with the start's qualification (Hosting/Qualification/),
+                               # the orderly stop, which ends each StoppingDriver, an IStops, after the
+                               # lights (Hosting/Stopping/), guards (Guards/), settings (Settings/), health
+                               # (Health/), state (State/), controller (Control/), with its own lights
+                               # (Control/Lights/), the camera's one job at a time (Camera/), gate (Gate/)
+                               # with what a call does and each state allows (Gate/Actions/), the lights'
+                               # tool (Tools/), and the lights' fitting, log, inhibit and one turn
+                               # (Lights/), and their reading at nagwag://infrared (Lights/Reporting/);
+                               # the presence driver's journal, PresenceLog, in Presence/, with its words in
+                               # Messages/Presence/, and the line each presence change writes, with
+                               # HalfEvidence, what each half said, read by HalfEvidences.Of, in
+                               # Control/Presence/; where each type sits is the Structure of
+                               # docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -139,6 +141,7 @@ tests/                         # one test project per project in src/, and Nagwa
                                # scenes, and the service's tools,
                                # guards, hosting over MCP, health, state table, ledger,
                                # controller and its own work, the gate, the start and stop,
+                               # the composition's presence setting and the bench path over MCP,
                                # and the lights' walls, with two golden files, the tools'
                                # texts and the device's listing, its .Tests also taking
                                # Nagwag.Storage.Testing; and the service's

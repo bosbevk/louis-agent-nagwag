@@ -4,7 +4,9 @@ using Nagwag.Devices.Service.Messages.Start.Holes;
 
 namespace Nagwag.Devices.Service.Messages.Start;
 
-/// <summary>Why the device service refused to start, or stopped as it started, read by whoever runs it.</summary>
+/// <summary>
+/// What the device service tells whoever runs it as it starts, and why it refused to start or stopped as it started.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum DeviceServiceStartMessage
 {
@@ -52,5 +54,25 @@ public enum DeviceServiceStartMessage
         The device service could not tell which addresses it was listening on, so it can't show they are loopback
         only. It listens on the loopback address only until N2.4 brings the token check, so it stopped.
         """)]
-    NoAddressToCheck
+    NoAddressToCheck,
+
+    [Description("The device service is starting with these parts pretend: {PretendParts}.")]
+    [Holes(typeof(PartsPretendHoles))]
+    PartsPretend,
+
+    [Description("The device service is starting with no part pretend.")]
+    NoPartsPretend,
+
+    [Description("""
+        The device service was given the real presence driver with an event flow that isn't the pretend one. Real
+        presence runs only beside the pretend flow, where nothing its radar says can keep a house asleep, so it did not
+        start.
+        """)]
+    RealPresenceWithoutPretendFlow,
+
+    [Description("""
+        The setting Composition:Presence is there but blank, so it names no presence driver and the device service did
+        not start. Give Pretend or Real, or leave the setting out for Pretend.
+        """)]
+    PresenceSettingBlank
 }

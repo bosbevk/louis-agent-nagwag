@@ -26,7 +26,7 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0016](0016-camera-captures-are-returned-by-reference.md) | Camera captures are returned by reference, not inline: a `nagwag://` reference, read through `resources/read` | Accepted |
 | [0017](0017-the-camera-keeps-its-own-operating-state.md) | The camera keeps its own operating state; the siren's board keeps the farm's safety state | Accepted |
 | [0018](0018-raw-audio-never-leaves-the-camera-by-default.md) | Raw audio never leaves the camera by default | Accepted |
-| [0019](0019-one-package-list-its-sources-mapped.md) | One package list, its sources mapped: every package one line of `Directory.Packages.props`, each from one named feed | Accepted |
+| [0019](0019-one-package-list-its-sources-mapped.md) | One package list, its sources mapped: every package one line of `Directory.Packages.props` (the SDK's runtime and apphost packs aside), each from one named feed | Accepted |
 | [0020](0020-each-craft-builds-its-own-files.md) | Each craft builds its own files: another craft reviews them, no agent commits or pushes, a guard holds each builder to its paths | Accepted |
 
 A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes. None is proposed today.

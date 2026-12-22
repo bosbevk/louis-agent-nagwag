@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: its types",
-  "caption": "The program hands CameraComposition the board's flow, and the composition asks the builder for the service, with the camera's profile and the parts it has, the lights among them as a factory the container calls with LightsInputs, which makes the lights' driver over the pretend hardware. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; for the lights, LightsTools, whose one tool switches them on or off through LightsTurn, one switch at a time, an on only while the state it was let in under holds, and LightsResource, which serves their latest trusted reading at nagwag://infrared from the driver's memory; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, reads the call's action through ToolActions, the lights' on or off from their one argument, refused in GateToolMessage's words when it isn't exactly one, asks CallPermissions whether its state allows the action, then asks the register, for each need ActionNeeds names, whether a part meeting it is ok, and either refuses in GateToolMessage's words or lets the call in, AdmittedCall carrying the StateTicket and the action in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call of an action bound to its state, cut off by a change of it, is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateToolMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture, the health and the lights' reading be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadToolMessage, which FrameResource answers an address that finds no picture with too. When a read it let through throws, ReadGate settles it as ToolGate does: the SDK's own answers leave as thrown, the caller's cancellation goes back as the caller's, and anything else is logged in ReadMessage's words and leaves as ReadFailedException, whose one fixed message is ReadToolMessage's.",
+  "caption": "The program hands CameraComposition the board's flow, and the composition asks the builder for the service, with the camera's profile and the parts it has, the lights among them as a factory the container calls with LightsInputs, which makes the lights' driver over the pretend hardware. The composition reads CompositionOptions from the very settings the service runs with, whose Presence is a DriverSource, pretend unless the settings say real: pretend fits the pretend presence sensor, and real fits the presence driver, which the builder makes with PresenceInputs, the lines, the serial port and the log its notes go to, once the service's settings and clock exist. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, and an opening setting through LoopbackGuard, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; for the lights, LightsTools, whose one tool switches them on or off through LightsTurn, one switch at a time, an on only while the state it was let in under holds, and LightsResource, which serves their latest trusted reading at nagwag://infrared from the driver's memory; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder adds ToolGate in front of every tool call: it reads the camera's ticket once, reads the call's action through ToolActions, the lights' on or off from their one argument, refused in GateToolMessage's words when it isn't exactly one, asks CallPermissions whether its state allows the action, then asks the register, for each need ActionNeeds names, whether a part meeting it is ok, and either refuses in GateToolMessage's words or lets the call in, AdmittedCall carrying the StateTicket and the action in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call of an action bound to its state, cut off by a change of it, is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateToolMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. The builder adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets a picture, the health and the lights' reading be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadToolMessage, which FrameResource answers an address that finds no picture with too. When a read it let through throws, ReadGate settles it as ToolGate does: the SDK's own answers leave as thrown, the caller's cancellation goes back as the caller's, and anything else is logged in ReadMessage's words and leaves as ReadFailedException, whose one fixed message is ReadToolMessage's.",
   "classes": {
     "types": [
       {
@@ -20,8 +20,10 @@
         "kind": "static",
         "members": [
           "+Compose(args, flow): Create for the camera,",
-          "  the four pretend parts, the lights' driver",
-          "  over the pretend hardware, the flow"
+          "  the pretend parts, the lights' driver",
+          "  over the pretend hardware, the flow,",
+          "  and the presence driver Composition:Presence",
+          "  chooses"
         ]
       },
       {
@@ -53,13 +55,55 @@
           "+Create(profile, args)",
           "+WithCamera(camera)",
           "+WithPresenceSensor(presence)",
+          "+WithPresenceSensor(make: PresenceInputs to driver)",
           "+WithThermalSensor(thermal)",
           "+WithSpeaker(speaker)",
           "+WithEventFlow(flow)",
           "+WithInfraredLights(make: LightsInputs to lights)",
+          "WithComposition(fitted), internal",
           "WithWebHost(change), internal, for the tests",
           "WithHistoryWriter(writer), internal, for the tests",
+          "WithPresenceLines(lines), internal, for the tests",
+          "WithRadarPort(port), internal, for the tests",
           "+Build()"
+        ]
+      },
+      {
+        "id": "compositionOptions",
+        "name": "CompositionOptions",
+        "kind": "record",
+        "members": [
+          "+Presence: DriverSource, Pretend by default",
+          "+From(configuration): a word or key it",
+          "  doesn't know is refused, naming the key"
+        ]
+      },
+      {
+        "id": "driverSource",
+        "name": "DriverSource",
+        "kind": "enum",
+        "members": [
+          "Pretend = pretend, Real = real"
+        ]
+      },
+      {
+        "id": "presenceInputs",
+        "name": "PresenceInputs",
+        "kind": "record",
+        "members": [
+          "+HeatSensorLine, RadarOutLine, RadarPort",
+          "+Journal: the PresenceLog",
+          "+Time"
+        ]
+      },
+      {
+        "id": "fittedSensors",
+        "name": "FittedSensors",
+        "kind": "static",
+        "members": [
+          "+Register(services, presence, thermal)",
+          "  the presence sensor held, its wiring checked",
+          "  at the start, SensorTools served"
         ]
       },
       {
@@ -584,6 +628,26 @@
         "from": "builder",
         "to": "lightsInputs",
         "kind": "creates"
+      },
+      {
+        "from": "builder",
+        "to": "presenceInputs",
+        "kind": "creates"
+      },
+      {
+        "from": "composition",
+        "to": "compositionOptions",
+        "kind": "uses"
+      },
+      {
+        "from": "compositionOptions",
+        "to": "driverSource",
+        "kind": "holds"
+      },
+      {
+        "from": "fitted",
+        "to": "fittedSensors",
+        "kind": "uses"
       },
       {
         "from": "fitted",
