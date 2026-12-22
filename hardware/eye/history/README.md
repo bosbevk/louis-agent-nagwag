@@ -2,7 +2,7 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.10, so that
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.11, so that
 any number in it can be traced back to the draft and the review it came from. Nothing here is printed, measured or
 proved, and nothing here should be printed: the current files are one folder up. Each draft is in its own folder
 with its OpenSCAD source, its picture source, its export script, its STLs with their stamps, its checker's C# source,
@@ -44,12 +44,18 @@ DS18B20 temperature probe joined the plate. The checker began telling a stale ST
 and kept each build's source under `builds/`. Its tables are `handback-tables.md`, and `checks-probe-felt.txt` holds
 the probe's and the felt's sweep. The review of 0.9 found it ready for the bench and most of the test prints.
 
-**Draft 0.10** is the one in use, so its source, exports, checker and runs are one folder up. A copy of its source,
-`draft-0.10/pipe.scad`, and of its exports with their stamps, `draft-0.10/cut/`, is kept here too, so that the next
-draft can replace the ones in use and 0.10 still stands whole. The tables handed to the reviewer,
+**Draft 0.10** (`draft-0.10/`) keeps its source, `pipe.scad`, and its exports with their stamps, `cut/`; its runs are
+in the `runs/` folder one up, beside the later ones. The tables handed to the reviewer,
 `draft-0.10/handback-tables.md`, are kept beside them, since [the housing doc](../housing.md) grew from them. It cut the felt's two layers to their own lengths, clipped the probe's board and tied its lead, set the service
 path for unplugging it, enlarged the drain patches, renamed the pipe's radius so it no longer hid OpenSCAD's circle
 constant, and made the checker keep each run's source under `runs/`.
+
+**Draft 0.11** is the one in use, so its source, exports, checker and runs are one folder up, and `draft-0.11/` keeps a
+copy of its source and exports, with `pir-overlaps.scad`, which works out the overlaps below. It changed the PIR alone. Louis saw in the slicer that draft 0.10's PIR holder was too
+long and too narrow for the sensor. Its frame sat behind the board and ran into the capacitors at the board's corners,
+the two pilots for the board's screws were never cut, and the silicone ring stood 0.4 mm into the lens's base. The new
+holder sits in front of the board, 47.8 mm long instead of 55.4, and the shell's posts, its ring and the PIR's bench
+stand changed with it. So draft 0.10's `pir_holder`, `shell_front` and `bench_pir` must not be printed.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

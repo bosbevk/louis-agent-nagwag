@@ -3,7 +3,7 @@
 ![The mechanical parts list at a glance: what is useful whatever the look, the pipe's own parts, what still waits, and the tools](diagrams/parts-overview.svg)
 
 This is a reference for the mechanical side of the Eye's parts: the screws, inserts, glue, seals, metal and tools that
-the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.10, and
+the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.11, and
 its ball is draft 0.6's. **It is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa,
 and a price here is what a shop's own page said on the day beside it. Prices include VAT and are for the whole quantity
 in the row.
@@ -20,10 +20,12 @@ metal.
 ## What Louis already has
 
 He has a Flashforge Adventurer 5M Pro, 1 kg of black ASA and 1 kg of black PETG. Six of the seven bench stands are
-PETG, about 209 g by the checker's volume weighed as ASA (it has no figure for PETG), well within the kilogram, so
-no more is needed. The radar's stand is ASA, since it is test print S5's coupon and must be the shell's plastic. Some of the ASA
+PETG, about 208 g by the checker's volume weighed as ASA (it has no figure for PETG), well within the kilogram, so
+no more is needed. The radar's stand is ASA, since it is test print S5's coupon and must be the shell's plastic. A fit
+test may be printed in PLA instead, which Louis uses because it is cheaper. It proves the layout and the clearances, not
+how a screw's thread grips in ASA, and [the housing doc](housing.md#printing) says what must stay ASA. Some of the ASA
 may have gone into the first housing. Draft 0.6 needed about 0.9 kg; the checker puts the pipe's printed pieces at
-about 532 g before supports, and with the radar's stand about 569 g of ASA, so one more kilogram is on the list.
+about 530 g before supports, and with the radar's stand about 567 g of ASA, so one more kilogram is on the list.
 
 ## What it all comes to
 
@@ -59,9 +61,9 @@ These are what the housing needs whatever its outside, so they were the first gr
 
 | Part | How many | For | Takealot | Other shop | Pick | Stock that day |
 |---|---|---|---|---|---|---|
-| Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 51 in draft 0.6, 48 with the pipe and the ball; 5 to practise on, the rest spare | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
+| Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 51 in draft 0.6, 46 with the pipe and the ball; 5 to practise on, the rest spare | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
 | Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 58 in draft 0.6, and 46 with the pipe (its 24, the ball's 18 and the ball's bench stand's 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00 | 524 |
-| Screws M2 x 6, steel, slotted | 20 | joint board 2, motors' ears 4, motors' horns up to 8; 6 spare | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00 | 686 |
+| Screws M2 x 6, steel, slotted | 20 | joint board 2, the PIR's board 2, motors' ears 4, motors' horns up to 8; 4 spare | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00 | 686 |
 | Plastic screws M3 x 15, pack of 10 | 1 | 2 hold the LED to its metal without touching its copper | none found in stock | Make https://make.net.za/product/9me6300/ | **Make**, R6.90 | 11 |
 | Plastic nuts M3, pack of 10 | 1 | the same 2 screws | none found in stock | Make https://make.net.za/product/9me6600/ | **Make**, R5.60 | 13 |
 | Heat paste, 10 g | 1 | LED to metal, and the 60 °C switch to metal | HY510 10 g, R119, JHB https://www.takealot.com/x/PLID70980349 | Communica WLP10G https://www.communica.co.za/products/wlp10g | **Communica**, R36.80 | available |
@@ -71,7 +73,7 @@ These are what the housing needs whatever its outside, so they were the first gr
 | Foam strip, 3 mm thick, 5 m, sticky | 1 | seals round the microphones, the PIR, the speaker and the heat sensor's lens | Camco, R99, JHB https://www.takealot.com/x/PLID103876244 , or 12 mm wide, R159, CPT and DBN https://www.takealot.com/x/PLID90804405 | none found | **Takealot**, R99.00 | JHB |
 | Fine metal mesh: a 33 cm kitchen splatter screen, cut up with scissors | 1 | keeps insects out of the speaker's slots, the microphone holes and the four drains. **Its hole size isn't given.** Never in front of the radar | R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **Takealot**, R98.00 | JHB |
 | Silicone paste, 100 g | 1 | the turning parts and the printed gears | Spanjaard, R149, CPT, DBN and JHB https://www.takealot.com/x/PLID42433531 | Communica, says suitable for plastic bearings https://www.communica.co.za/products/silicon-paste | **Communica**, R120.75 | available |
-| ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces about 532 g by the model's volume, 569 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
+| ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces about 530 g by the model's volume, 567 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
 
 PiShop has 80 inserts and this takes 70. No shop read has a special tip for pressing them in; the iron's plain cone
 tip does it, and a printed sample is the place to practise first.
@@ -161,7 +163,7 @@ If the shop that cuts the light's metal also drills its holes, he needs none of 
 ## Where the inserts and small screws go
 
 This table was counted for draft 0.6, its box and its ball together, and came to 51 inserts. The ball's rows still
-hold: they add up to 15 inserts and 18 of M2.5 x 6, which with the pipe's 33 inserts make the 48 above. The rows for
+hold: they add up to 15 inserts and 18 of M2.5 x 6, which with the pipe's 31 inserts make the 46 above. The rows for
 the PIR, the radar and the speaker, the power and light boards, the Pi, the turning motor, the lid, bottom plate and
 top cap, and the turning ring were the box's, which the pipe replaced; the pipe's own count is
 [the housing's screw table](housing.md#the-screws).
