@@ -9,7 +9,8 @@ namespace Nagwag.Devices.Service.Health.TimedOut;
 
 /// <summary>
 /// Runs a driver's call within a deadline on the device's clock: its caller is let go at the deadline whatever the
-/// driver does, and while the call still runs past it, no other call with a deadline reaches its parts.
+/// driver does, and while the call still runs past it, no other call with a deadline reaches its parts. A caller who
+/// cancels is let go at once, or once the driver's call ends, as it asks.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger)
@@ -23,7 +24,7 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// </summary>
     public async Task<T> RunAsync<T>(
         IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<T>> call, TimeSpan deadline,
-        CancellationToken cancellationToken)
+        CallerRelease release, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var due = time.GetUtcNow() + deadline;
@@ -41,9 +42,13 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         Fly(flight);
         _ = KeepAsync(flight, watch, deadline, [timer, linked]);
 
+        // The caller's cancellation reaches the driver through its token either way; a caller held to the call's end
+        // waits for the driver to stop, the deadline at the latest, so what it holds for the call is never freed while
+        // the driver is still in it.
+        var waited = release == CallerRelease.WhenTheCallEnds ? watch : watch.WaitAsync(cancellationToken);
         try
         {
-            return await watch.WaitAsync(cancellationToken);
+            return await waited;
         }
         catch (TimeoutException timeout) when (MissedDeadline(timeout, running))
         {

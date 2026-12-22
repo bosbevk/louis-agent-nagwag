@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
@@ -12,8 +13,10 @@ using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Lights;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Lights;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 using static Nagwag.Devices.Service.Tests.Control.Lights.ControllerLightsTests;
@@ -52,12 +55,12 @@ public sealed class SceneReadTests
     {
         var camera = new PretendCamera { Scene = SceneLight.Dark };
         var rig = await StartAsync(camera);
-        var visit = await rig.WakeAsync();
+        await UntilWatchingsOffAsync(rig);
         camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.HardwareFault));
 
-        // Verification passes on to Fault at once, so only Fault is waited for.
-        rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.Accepted));
+        await DecideAsync(rig).WaitAsync(Patience);
         await rig.UntilAsync(Fault);
+        await UntilAsync(() => CameraIsFree(rig), "The camera freed");
 
         Assert.Multiple(() =>
         {
@@ -65,6 +68,34 @@ public sealed class SceneReadTests
             Assert.That(ModuleOf(rig).Condition, Is.EqualTo(PartCondition.Unavailable));
             Assert.That(rig.LightsLogger.Lines, Is.Empty);
             Assert.That(rig.ScenesLogger.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A module marked down while the scene read still hangs brings Fault, which ends Verification before the read
+    /// comes back: the module's own mark-down says why, so the lights add no line of their own and stay off.
+    /// </summary>
+    [Test]
+    public async Task AModuleMarkedDownDuringTheSceneRead_EndsVerification_WithNoLineOfItsOwn()
+    {
+        var camera = new HeldSceneCamera();
+        var rig = await StartAsync(camera);
+        await UntilWatchingsOffAsync(rig);
+        var deciding = DecideAsync(rig);
+        await camera.Reached.WaitAsync(Patience);
+
+        // The read is still held as the decision ends, so only the Fault the mark-down brings can have ended it.
+        rig.Register.MarkDown(DevicePart.CameraModule, PartReason.HardwareFault);
+        await deciding.WaitAsync(Patience);
+        await rig.UntilAsync(Fault);
+        camera.Answer(SceneLight.Dark);
+        await UntilAsync(() => CameraIsFree(rig), "The camera freed");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.LightsLogger.Lines, Is.Empty);
+            Assert.That(rig.ScenesLogger.Lines, Is.Empty);
+            Assert.That(rig.Lights!.Hardware.IsLit, Is.False);
         });
     }
 
@@ -77,9 +108,9 @@ public sealed class SceneReadTests
         var camera = new HeldSceneCamera();
         camera.Fail(new InvalidOperationException(Error));
         var rig = await StartAsync(camera);
+        await UntilWatchingsOffAsync(rig);
 
-        await rig.VerifyAsync();
-        await UntilAsync(() => rig.ScenesLogger.Lines.Count > 0, "The read's warning");
+        await DecideAsync(rig).WaitAsync(Patience);
         await UntilAsync(() => CameraIsFree(rig), "The camera freed");
 
         Assert.Multiple(() =>
@@ -102,7 +133,7 @@ public sealed class SceneReadTests
         var camera = new HeldSceneCamera();
         camera.Fail(new InvalidOperationException(Error));
         var logger = new FailingLogger<SceneReads>();
-        var scenes = new SceneReads(camera, work, LonePartCalls.Create(), logger);
+        var scenes = new SceneReads(camera, work, LonePartCalls.Create(), Options.Create(new CameraOptions()), logger);
         var ticket = states.Ticket;
         Assert.That(async () => await scenes.ReadAsync(ticket, CancellationToken.None, CancellationToken.None),
             Throws.InvalidOperationException);
@@ -185,10 +216,12 @@ public sealed class SceneReadTests
         await camera.Reached.WaitAsync(Patience);
         rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.NotConfirmed));
         await rig.UntilAsync(Recovery);
+        // Recovery is set before Verification's lease is cut, so the read ends only once the lights have said so.
+        await UntilAsync(() => rig.LightsLogger.Lines.Count > 0, "The lights' line");
 
         End(camera, end);
         await UntilAsync(() => end != EndOfRead.ModuleFault || rig.States.Current == Fault, "Fault");
-        await UntilAsync(() => end == EndOfRead.ModuleFault || CameraIsFree(rig), "The camera freed");
+        await UntilAsync(() => CameraIsFree(rig), "The camera freed");
 
         Assert.Multiple(() =>
         {
@@ -226,10 +259,13 @@ public sealed class SceneReadTests
             await camera.Reached.WaitAsync(Patience);
             rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.NotConfirmed));
             await rig.UntilAsync(Recovery);
+            // The lights' line comes only once the decision has given up its wait, so the read then fails with nobody
+            // waiting.
+            await UntilAsync(() => rig.LightsLogger.Lines.Count > 0, "The lights' line");
 
             camera.Fail(failure);
             await UntilAsync(() => end != EndOfRead.ModuleFault || rig.States.Current == Fault, "Fault");
-            await UntilAsync(() => end == EndOfRead.ModuleFault || CameraIsFree(rig), "The camera freed");
+            await UntilAsync(() => CameraIsFree(rig), "The camera freed");
             await CollectAsync();
 
             Assert.That(Copy(unseen), Is.Empty);
@@ -238,6 +274,31 @@ public sealed class SceneReadTests
         {
             TaskScheduler.UnobservedTaskException -= record;
         }
+    }
+
+    /// <summary>
+    /// A scene read that hangs past the capture's deadline marks the module down as driver_timed_out, its call's own
+    /// warning the record, and the read writes no warning of its own.
+    /// </summary>
+    [Test]
+    public async Task AReadPastItsDeadline_MarksTheModuleDown_WithNoWarning()
+    {
+        var camera = new HeldSceneCamera();
+        var rig = await StartAsync(camera);
+        await rig.VerifyAsync();
+        await camera.Reached.WaitAsync(Patience);
+
+        await rig.PassTimeUntilAsync(() => ModuleOf(rig).Reason == PartReason.DriverTimedOut, "The module's mark-down",
+            new CameraOptions().CaptureDeadline * 2);
+        await UntilAsync(() => CameraIsFree(rig), "The camera freed");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ModuleOf(rig),
+                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable,
+                    PartReason.DriverTimedOut)));
+            Assert.That(rig.ScenesLogger.Lines, Is.Empty);
+        });
     }
 
     /// <summary>A Verification ended before the read's dark answer never lights the lights.</summary>
@@ -252,6 +313,8 @@ public sealed class SceneReadTests
         await rig.WatchAgainAsync(visit);
         camera.Answer(SceneLight.Dark);
         await UntilAsync(() => CameraIsFree(rig), "The camera freed");
+        // The lights' work runs one task after another, so this off comes only once the decision before it has ended.
+        await UntilAsync(() => rig.TurnLogger.Lines.Count(line => line.Text == OffText) == 2, "Watching's off");
 
         Assert.Multiple(() =>
         {
@@ -302,6 +365,22 @@ public sealed class SceneReadTests
         await _rig.StartWatchingAsync();
         return _rig;
     }
+
+    /// <summary>
+    /// Starts a Verification's decision under the lease of the state the camera is in now, and hands it back, so a test
+    /// waits for the decision's own end.
+    /// </summary>
+    private static Task DecideAsync(ControllerRig rig)
+    {
+        var ticket = rig.States.Ticket with { State = Verification };
+        return rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Waits for the off the start's Watching writes, so the controller's own lights have nothing left to do.
+    /// </summary>
+    private static Task UntilWatchingsOffAsync(ControllerRig rig) =>
+        UntilAsync(() => rig.TurnLogger.Lines.Any(line => line.Text == OffText), "Watching's off");
 
     /// <summary>Ends the held read this way.</summary>
     private static void End(HeldSceneCamera camera, EndOfRead end)
@@ -360,6 +439,10 @@ public sealed class SceneReadTests
     /// <summary>The camera module's health as the register holds it now.</summary>
     private static PartHealth ModuleOf(ControllerRig rig) =>
         rig.Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
+
+    /// <summary>The words the turn writes for the controller's off, whatever its level.</summary>
+    private static string OffText =>
+        LightsRig.SwitchLine(LogLevel.Information, LightsOutput.Off, LightsRequester.Controller).Text;
 
     /// <summary>How long a test waits, in real time, for a held call to be reached.</summary>
     private static TimeSpan Patience => TimeSpan.FromSeconds(10);

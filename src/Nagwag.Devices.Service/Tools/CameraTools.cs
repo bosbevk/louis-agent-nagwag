@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 
@@ -37,13 +38,16 @@ public sealed class CameraTools
     private readonly FrameAddress _address;
     private readonly CameraWork _work;
     private readonly PartCalls _calls;
+    private readonly TimeSpan _captureDeadline;
+    private readonly TimeSpan _aimDeadline;
 
     /// <summary>
     /// The camera's tools, for a camera that moves within these ranges, keeps its pictures here, does one job at a
-    /// time by the work it is given, and is asked only through the calls that mark a failed part down.
+    /// time by the work it is given, and is asked only through the calls that mark a failed part down, a picture and
+    /// an aim each within its own deadline.
     /// </summary>
     public CameraTools(AimReach ranges, ICamera camera, FrameStore store, FrameAddress address, CameraWork work,
-        PartCalls calls)
+        PartCalls calls, TimeSpan captureDeadline, TimeSpan aimDeadline)
     {
         _ranges = ranges;
         _camera = camera;
@@ -51,6 +55,8 @@ public sealed class CameraTools
         _address = address;
         _work = work;
         _calls = calls;
+        _captureDeadline = captureDeadline;
+        _aimDeadline = aimDeadline;
 
         // A move changes the world outside the program and destroys nothing, and the same angle twice leaves the
         // camera where once did.
@@ -150,10 +156,11 @@ public sealed class CameraTools
             return Answer(notNow, isError: true);
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
-        // ends stops the motor, and a fault the head reports marks it down; however the move ends, the camera is
-        // freed for the next one. The other axis is read only once the job holds the camera, so no other move can
-        // change it, and kept as it is, or brought to its range's nearest end when the head was left outside it, so
-        // the one aim the camera is sent sits inside both ranges. Where the head stopped is read while it is held.
+        // ends stops the motor, and a fault the head reports, or a move past the aim's deadline, marks it down;
+        // however the move ends, the camera is freed for the next one. The other axis is read only once the job holds
+        // the camera, so no other move can change it, and kept as it is, or brought to its range's nearest end when
+        // the head was left outside it, so the one aim the camera is sent sits inside both ranges. Where the head
+        // stopped is read while it is held.
         AimAngles reached;
         try
         {
@@ -164,7 +171,8 @@ public sealed class CameraTools
                 AimAxis.Tilt => new AimAngles(_ranges.Pan.Nearest(kept.PanDegrees), degrees),
                 _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
             };
-            await _calls.RunAsync(Head, token => _camera.AimAtAsync(aim, token), joined.Token);
+            await _calls.RunAsync(Head, token => _camera.AimAtAsync(aim, token), _aimDeadline,
+                CallerRelease.WhenTheCallEnds, joined.Token);
             reached = _camera.Aim;
         }
         finally
@@ -196,14 +204,15 @@ public sealed class CameraTools
         if (!_work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
             return Answer(notNow, isError: true);
 
-        // The joined token goes on to the camera, a fault the module reports marks it down, and the angle is read while
-        // the camera is still held, so no pan can move it between the picture and the angle; however the picture
-        // ends, the camera is freed.
+        // The joined token goes on to the camera, a fault the module reports, or a picture past its deadline, marks it
+        // down, and the angle is read while the camera is still held, so no pan can move it between the picture and
+        // the angle; however the picture ends, the camera is freed.
         CameraFrame frame;
         AimAngles aim;
         try
         {
-            frame = await _calls.RunAsync(Module, _camera.CaptureAsync, joined.Token);
+            frame = await _calls.RunAsync(Module, _camera.CaptureAsync, _captureDeadline, CallerRelease.WhenTheCallEnds,
+                joined.Token);
 
             // A driver that answers after the call or its state ended answers for a state the camera has left, so
             // its picture is never kept, decided while the camera is still held.

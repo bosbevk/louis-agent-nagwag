@@ -117,7 +117,8 @@ public class OngoingWorkTests
 
         await rig.SenseUntilAsync(Radar(4), Detection);
 
-        Assert.That(rig.Register.HeldWork, Is.Null);
+        // The state is set a moment before the held work is forgotten.
+        await UntilAsync(() => rig.Register.HeldWork is null, "The held work forgotten");
     }
 
     /// <summary>
@@ -142,6 +143,33 @@ public class OngoingWorkTests
             Assert.That(camera.Asked, Is.EqualTo(1));
             Assert.That(rig.Register.HeldWork, Is.Null);
             Assert.That(rig.States.Current, Is.EqualTo(Detection));
+        });
+    }
+
+    /// <summary>
+    /// A turn of the controller's own that runs past the aim's deadline marks the head down as driver_timed_out, which
+    /// brings Fault, and is no failure of the work: nothing is logged as one.
+    /// </summary>
+    [Test]
+    public async Task AControllerTurnPastItsDeadline_MarksTheHeadDown_WithNoWorkFailure()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 6));
+        camera.Place(new AimAngles(20, 10));
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+        await rig.PassTimeUntilAsync(() => camera.Turning.IsCompleted, "The home aim", ATry);
+
+        await rig.PassTimeUntilAsync(Fault, new CameraOptions().AimDeadline * 2);
+        // The head is marked down before the turn's failure reaches the work, so the work's own end is waited for.
+        await rig.Ongoing.WaitUntilEndedAsync().WaitAsync(ATry);
+        var head = rig.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(head, Is.EqualTo(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
+                PartReason.DriverTimedOut)));
+            Assert.That(rig.WorkLogger.Lines, Is.Empty);
+            Assert.That(rig.States.Current, Is.EqualTo(Fault));
         });
     }
 
@@ -184,7 +212,8 @@ public class OngoingWorkTests
         const string clean = "InvalidOperationException: lost fail: forged [2J";
 
         await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
-        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+        // The line is written a moment after the work is held.
+        await UntilAsync(() => rig.Logger.Lines.Contains((LogLevel.Error, HeldLine(Watching))), "The held line");
 
         var failed = new WorkFailedHoles(Watching, HeadFailed, clean);
         var failedLine = (LogLevel.Warning, MessageText.Format(ControllerMessage.WorkFailed, failed));

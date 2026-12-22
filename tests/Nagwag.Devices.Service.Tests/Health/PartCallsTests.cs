@@ -128,7 +128,7 @@ public class PartCallsTests
         var okBetween = ReasonOf(DevicePart.Radar) is null;
 
         var refused = await FailureOfAsync(_calls.RunAsync(IPresenceSensor.Parts, _ => Task.FromResult(1),
-            Deadline, CancellationToken.None));
+            Deadline, CallerRelease.OnCancellation, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -152,7 +152,7 @@ public class PartCallsTests
         {
             await _hold.PassAsync();
             return 1;
-        }, Deadline, leaving.Token);
+        }, Deadline, CallerRelease.OnCancellation, leaving.Token);
         await UntilAsync(() => _hold.Reached == 1, "The read reaching the driver");
         await leaving.CancelAsync();
         var left = await FailureOfAsync(reading);
@@ -370,7 +370,7 @@ public class PartCallsTests
         {
             await _hold.PassAsync();
             return 1;
-        }, Deadline, CancellationToken.None);
+        }, Deadline, CallerRelease.OnCancellation, CancellationToken.None);
         _clock.Advance(Deadline);
         return await FailureOfAsync(reading);
     }

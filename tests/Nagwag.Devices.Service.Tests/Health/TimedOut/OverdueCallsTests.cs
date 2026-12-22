@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.TimedOut;
 using Nagwag.Devices.Service.Messages.TimedOut.Holes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
+using static Nagwag.Devices.Service.Health.TimedOut.CallerRelease;
 
 namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
 
@@ -26,6 +27,9 @@ public class OverdueCallsTests
 
     /// <summary>How long a test waits, in real time, for what happens off its own thread.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>A short real wait, in which a caller no longer held would have been let go.</summary>
+    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(200);
 
     /// <summary>The parts a presence read is for.</summary>
     private static readonly DevicePart[] Presence = [DevicePart.Radar, DevicePart.HeatSensor];
@@ -53,7 +57,8 @@ public class OverdueCallsTests
     [Test]
     public async Task AnAnswerWithinTheDeadline_ComesBack()
     {
-        var answer = await _overdue.RunAsync(Presence, _ => Task.FromResult(42), Deadline, CancellationToken.None);
+        var answer = await _overdue.RunAsync(Presence, _ => Task.FromResult(42), Deadline, OnCancellation,
+            CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -77,9 +82,9 @@ public class OverdueCallsTests
         {
             token.SetResult(given);
             return HeldAnswerAsync();
-        }, Deadline, CancellationToken.None);
+        }, Deadline, OnCancellation, CancellationToken.None);
         _clock.Advance(Deadline - Tick);
-        await Task.Delay(TimeSpan.FromMilliseconds(50));
+        await Task.Delay(Moment);
         var stillWaiting = !running.IsCompleted;
         _clock.Advance(Tick);
         var thrown = await FailureOfAsync(running);
@@ -107,9 +112,9 @@ public class OverdueCallsTests
         var reached = _hold.Reached;
 
         var refusal = await FailureOfAsync(_overdue.RunAsync([DevicePart.HeatSensor], _ => HeldAnswerAsync(), Deadline,
-            CancellationToken.None));
+            OnCancellation, CancellationToken.None));
         var other = await _overdue.RunAsync([DevicePart.ThermalSensor], _ => Task.FromResult(7), Deadline,
-            CancellationToken.None);
+            OnCancellation, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -128,10 +133,11 @@ public class OverdueCallsTests
     public async Task ACallStillWithinItsDeadline_FencesNothing()
     {
         _hold.Hold();
-        _ = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, CancellationToken.None);
+        _ = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation, CancellationToken.None);
         _clock.Advance(Deadline - Tick);
 
-        var second = await _overdue.RunAsync(Presence, _ => Task.FromResult(3), Deadline, CancellationToken.None);
+        var second = await _overdue.RunAsync(Presence, _ => Task.FromResult(3), Deadline, OnCancellation,
+            CancellationToken.None);
 
         Assert.That(second, Is.EqualTo(3));
     }
@@ -144,7 +150,8 @@ public class OverdueCallsTests
 
         _hold.LetGo();
         await UntilAsync(() => _log.Lines.Count == 2, "The overdue call's end");
-        var next = await _overdue.RunAsync(Presence, _ => Task.FromResult(5), Deadline, CancellationToken.None);
+        var next = await _overdue.RunAsync(Presence, _ => Task.FromResult(5), Deadline, OnCancellation,
+            CancellationToken.None);
 
         Assert.That(next, Is.EqualTo(5));
     }
@@ -156,7 +163,7 @@ public class OverdueCallsTests
         _hold.Hold(blockingTheThread: true);
 
         var calling = Task.Factory.StartNew(() =>
-                _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, CancellationToken.None),
+                _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation, CancellationToken.None),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         var handedBack = await Task.WhenAny(calling, Task.Delay(Patience)) == calling;
         _clock.Advance(Deadline);
@@ -178,18 +185,93 @@ public class OverdueCallsTests
     {
         _hold.Hold();
         using var caller = new CancellationTokenSource();
-        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, caller.Token);
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation, caller.Token);
 
         await caller.CancelAsync();
         var cancelled = await FailureOfAsync(running);
         _clock.Advance(Deadline);
         var refusal = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(1), Deadline,
-            CancellationToken.None));
+            OnCancellation, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(cancelled, Is.InstanceOf<OperationCanceledException>());
             Assert.That(refusal, Is.TypeOf<DriverTimedOutException>());
+        });
+    }
+
+    /// <summary>
+    /// A caller held to the call's end who cancels waits on while the driver, deaf to its token, is still in the
+    /// call, and is given the driver's answer once it comes.
+    /// </summary>
+    [Test]
+    public async Task ACallHeldToItsEnd_WaitsOutItsCallersCancellation_UntilTheDriverAnswers()
+    {
+        _hold.Hold();
+        using var caller = new CancellationTokenSource();
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, WhenTheCallEnds, caller.Token);
+        await UntilAsync(() => _hold.Reached == 1, "The call reaching the driver");
+
+        await caller.CancelAsync();
+        await Task.Delay(Moment);
+        var stillWaiting = !running.IsCompleted;
+        _hold.LetGo();
+        var answer = await running.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stillWaiting, Is.True, "The caller was let go before the driver's call ended.");
+            Assert.That(answer, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>A caller held to the call's end still passes its cancellation on to the driver at once.</summary>
+    [Test]
+    public async Task ACallHeldToItsEnd_PassesItsCallersCancellationOnToTheDriver()
+    {
+        var token = new TaskCompletionSource<CancellationToken>();
+        _hold.Hold();
+        using var caller = new CancellationTokenSource();
+        _ = _overdue.RunAsync(Presence, given =>
+        {
+            token.SetResult(given);
+            return HeldAnswerAsync();
+        }, Deadline, WhenTheCallEnds, caller.Token);
+        var given = await token.Task.WaitAsync(Patience);
+        var beforeTheCancellation = given.IsCancellationRequested;
+
+        await caller.CancelAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(beforeTheCancellation, Is.False);
+            Assert.That(given.IsCancellationRequested, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// A caller held to the call's end, whose driver ignores the cancellation, is let go at the deadline and not a
+    /// tick before, as a driver timed out.
+    /// </summary>
+    [Test]
+    public async Task ACallHeldToItsEnd_WhoseDriverIgnoresTheCancellation_IsLetGoAtTheDeadline_NotATickBefore()
+    {
+        _hold.Hold();
+        using var caller = new CancellationTokenSource();
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, WhenTheCallEnds, caller.Token);
+        await UntilAsync(() => _hold.Reached == 1, "The call reaching the driver");
+
+        await caller.CancelAsync();
+        _clock.Advance(Deadline - Tick);
+        await Task.Delay(Moment);
+        var stillWaiting = !running.IsCompleted;
+        _clock.Advance(Tick);
+        var thrown = await FailureOfAsync(running);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stillWaiting, Is.True, "The caller was let go before the deadline.");
+            Assert.That(thrown, Is.TypeOf<DriverTimedOutException>());
         });
     }
 
@@ -204,11 +286,12 @@ public class OverdueCallsTests
         var ownFault = new PartFailedException(DevicePart.Radar, PartReason.NoResponse);
 
         var timedOut = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromException<int>(ownTimeout),
-            Deadline, CancellationToken.None));
+            Deadline, OnCancellation, CancellationToken.None));
         var failed = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromException<int>(ownFault),
-            Deadline, CancellationToken.None));
+            Deadline, OnCancellation, CancellationToken.None));
         _clock.Advance(Deadline);
-        var next = await _overdue.RunAsync(Presence, _ => Task.FromResult(9), Deadline, CancellationToken.None);
+        var next = await _overdue.RunAsync(Presence, _ => Task.FromResult(9), Deadline, OnCancellation,
+            CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -228,9 +311,13 @@ public class OverdueCallsTests
         var timedOut = new CallTimedOutHoles("radar, heat_sensor", Deadline);
         var finished = new OverdueCallFinishedHoles("radar, heat_sensor");
         await OverdueCallAsync();
+        // The line is written by the call's own watch, not by the caller let go at the same deadline.
+        await UntilAsync(() => _log.Lines.Count == 1, "The deadline's line");
 
-        await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(1), Deadline, CancellationToken.None));
-        await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(1), Deadline, CancellationToken.None));
+        await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(1), Deadline, OnCancellation,
+            CancellationToken.None));
+        await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(1), Deadline, OnCancellation,
+            CancellationToken.None));
         var whileOverdue = _log.Lines.Count;
         _hold.LetGo();
         await UntilAsync(() => _log.Lines.Count == 2, "The overdue call's end");
@@ -266,7 +353,8 @@ public class OverdueCallsTests
     private async Task OverdueCallAsync()
     {
         _hold.Hold();
-        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, CancellationToken.None);
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation,
+            CancellationToken.None);
         _clock.Advance(Deadline);
         await FailureOfAsync(running);
     }

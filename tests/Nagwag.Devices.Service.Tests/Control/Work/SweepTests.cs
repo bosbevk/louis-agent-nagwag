@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Control;
@@ -30,6 +31,13 @@ public class SweepTests
 
     /// <summary>How long a test lets pass to show that nothing more happens.</summary>
     private static readonly TimeSpan AWhile = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long a test lets pass while a turn is held, to show nothing more happens: a second past the sweep's dwell,
+    /// when its next step would come, and well short of the aim's deadline, past which the turn would time out instead.
+    /// </summary>
+    private static readonly TimeSpan WithinTheAimsDeadline =
+        new ControllerOptions().SweepDwell + TimeSpan.FromSeconds(1);
 
     /// <summary>Where the sweep turns the head from straight ahead: a step at a time to 35, then back down.</summary>
     private static readonly int[] SweepStops = [5, 10, 15, 20, 25, 30, 35, 30, 25];
@@ -136,13 +144,14 @@ public class SweepTests
 
         camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
         await rig.PassTimeUntilAsync(() => rig.States.Current == Fault, "Fault", AStep);
+        // The head is marked down before the turn's failure reaches the work, so the work's own end is waited for.
+        await rig.Ongoing.WaitUntilEndedAsync().WaitAsync(AWhile);
 
         var head = rig.Register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
         Assert.Multiple(() =>
         {
             Assert.That(head.Condition, Is.EqualTo(PartCondition.Unavailable));
             Assert.That(head.Reason, Is.EqualTo(PartReason.HardwareFault));
-            Assert.That(rig.Register.HeldWork, Is.Null);
             Assert.That(rig.WorkLogger.Lines, Is.Empty);
         });
     }
@@ -244,7 +253,7 @@ public class SweepTests
         camera.FailTheAim(new InvalidOperationException(FailingCamera.Error));
         await UntilAsync(() => rig.WorkLogger.Lines.Count == 1, "The failure's line");
         await rig.PassTimeUntilAsync(() => camera.Asked == 2, "The retry's home aim", AStep);
-        await rig.PassTimeAsync(AWhile);
+        await rig.PassTimeAsync(WithinTheAimsDeadline);
         var beforeTheRetryGotHome = camera.AimsAsked;
         camera.LetGo();
         await rig.PassTimeUntilAsync(() => camera.Asked >= 3, "The first step", AStep);
@@ -275,6 +284,8 @@ public class SweepTests
 
         camera.FailTheAim(new PartFailedException(DevicePart.HeadPosition, PartReason.PositionLost));
         await rig.UntilAsync(Fault);
+        // The head is marked down before the aim's failure reaches the work, so the work's own end is waited for.
+        await rig.Ongoing.WaitUntilEndedAsync().WaitAsync(AWhile);
         camera.LetGo();
         await rig.PassTimeAsync(AWhile);
 

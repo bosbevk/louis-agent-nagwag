@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -31,6 +32,9 @@ namespace Nagwag.Devices.Service.Tests.Tools;
 public class CameraToolsTests(AimAxis axis)
 {
     private static readonly AimReach EyeRanges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <summary>The camera's settings at their defaults, for the tools' deadlines.</summary>
+    private static readonly CameraOptions DefaultSettings = new();
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -267,7 +271,7 @@ public class CameraToolsTests(AimAxis axis)
         }
 
         var tools = new CameraTools(EyeRanges, camera, _store, new FrameAddress("camera"), work,
-            LonePartCalls.Create());
+            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var move = MoveAsync(mcp.Client, 5);
         await camera.Turning.WaitAsync(Patience);
@@ -485,7 +489,7 @@ public class CameraToolsTests(AimAxis axis)
     /// </summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera, AimReach? ranges = null) =>
         new CameraTools(ranges ?? EyeRanges, camera, _store, new FrameAddress("camera"), new CameraWork(_states),
-            LonePartCalls.Create()).ServerTools;
+            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline).ServerTools;
 
     /// <summary>
     /// The camera's tools for this camera, within these ranges or the eye's, each call let in under the camera's

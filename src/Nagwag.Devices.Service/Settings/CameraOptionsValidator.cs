@@ -9,19 +9,32 @@ using Nagwag.Devices.Service.Messages.Settings.Holes;
 namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
-/// Checks the camera's ranges from its settings as the service starts, each axis on its own: each must run from a
-/// lower angle to a higher one, keep its home angle, and stay within what the camera can move on that axis, so the
-/// settings may narrow the camera's reach, never widen it.
+/// Checks the camera's settings as the service starts. Each axis's range must run from a lower angle to a higher one,
+/// keep its home angle, and stay within what the camera can move on that axis, so the settings may narrow the camera's
+/// reach, never widen it; and each deadline must be a wait the device's clock can make.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 public sealed class CameraOptionsValidator(ICamera camera) : IValidateOptions<CameraOptions>
 {
-    /// <summary>Passes two ranges that each keep these rules, and says why the first that doesn't fails.</summary>
+    /// <summary>Passes settings that each keep these rules, and says why the first that doesn't fails.</summary>
     public ValidateOptionsResult Validate(string? name, CameraOptions options)
     {
-        var refusal = RefusalOf(AimAxis.Pan, options.Pan) ?? RefusalOf(AimAxis.Tilt, options.Tilt);
+        var refusal = RefusalOf(AimAxis.Pan, options.Pan)
+                      ?? RefusalOf(AimAxis.Tilt, options.Tilt)
+                      ?? RefusalOf(CameraOptions.CaptureDeadlineKey, options.CaptureDeadline)
+                      ?? RefusalOf(CameraOptions.AimDeadlineKey, options.AimDeadline);
         return refusal is null ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusal);
+    }
+
+    /// <summary>Why a deadline from the settings is refused, or nothing when the clock can make it.</summary>
+    private static string? RefusalOf(string key, TimeSpan deadline)
+    {
+        if (WaitLimits.Allows(deadline))
+            return null;
+
+        var outside = new CameraDeadlineOutsideLimitsHoles(key, deadline, WaitLimits.Shortest, WaitLimits.Longest);
+        return MessageText.Format(SettingsMessage.CameraDeadlineOutsideLimits, outside);
     }
 
     /// <summary>Why one axis's range from the settings is refused, or nothing when it may be kept.</summary>

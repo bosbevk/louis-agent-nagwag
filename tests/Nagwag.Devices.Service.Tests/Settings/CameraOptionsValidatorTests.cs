@@ -104,6 +104,45 @@ public class CameraOptionsValidatorTests
         Assert.That(result.Succeeded, Is.True, result.FailureMessage);
     }
 
+    /// <summary>A camera's deadline the device's clock can't make is refused, naming its own key.</summary>
+    [TestCase("Camera:CaptureDeadline", 0)]
+    [TestCase("Camera:AimDeadline", 0)]
+    [TestCase("Camera:CaptureDeadline", -1)]
+    public void ADeadlineTheClockCantMake_IsRefused_NamingItsKey(string key, int milliseconds)
+    {
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+        var deadline = TimeSpan.FromMilliseconds(milliseconds);
+        var outside = new CameraDeadlineOutsideLimitsHoles(key, deadline, WaitLimits.Shortest, WaitLimits.Longest);
+
+        var result = validator.Validate(Options.DefaultName, WithDeadline(key, deadline));
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(SettingsMessage.CameraDeadlineOutsideLimits, outside)));
+    }
+
+    /// <summary>Each deadline at either end of the waits the clock can make passes.</summary>
+    [TestCase("Camera:CaptureDeadline")]
+    [TestCase("Camera:AimDeadline")]
+    public void ADeadlineAtEitherEndOfTheClocksWaits_Passes(string key)
+    {
+        var validator = ValidatorBesideAWiderMount(new PretendCamera());
+
+        var shortest = validator.Validate(Options.DefaultName, WithDeadline(key, WaitLimits.Shortest));
+        var longest = validator.Validate(Options.DefaultName, WithDeadline(key, WaitLimits.Longest));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shortest.Succeeded, Is.True, shortest.FailureMessage);
+            Assert.That(longest.Succeeded, Is.True, longest.FailureMessage);
+        });
+    }
+
+    /// <summary>Settings that set only the deadline this key names, the rest at their defaults.</summary>
+    private static CameraOptions WithDeadline(string key, TimeSpan deadline) =>
+        key == CameraOptions.CaptureDeadlineKey
+            ? new CameraOptions { CaptureDeadline = deadline }
+            : new CameraOptions { AimDeadline = deadline };
+
     /// <summary>Settings that set only this axis's range, the other at its defaults.</summary>
     private static CameraOptions With(AimAxis axis, int min, int max)
     {

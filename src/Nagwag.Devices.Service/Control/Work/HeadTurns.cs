@@ -5,6 +5,8 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Failures;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 
@@ -25,8 +27,9 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     public AimAngles Aim => camera.Aim;
 
     /// <summary>
-    /// Aims the head at both angles for the state the ticket names. The state ending, or the service stopping, stops
-    /// the move where it reached; a driver that fails without naming a part fails it as the head's turn.
+    /// Aims the head at both angles for the state the ticket names, within the aim's deadline. The state ending, or
+    /// the service stopping, stops the move where it reached; a driver that fails without naming a part fails it as
+    /// the head's turn, and a turn past its deadline marks the head down, as a fault it reports does.
     /// </summary>
     public async Task AimAtAsync(AimAngles aim, StateTicket ticket, CancellationToken stoppingToken)
     {
@@ -35,10 +38,13 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
         if (!options.Value.ToReach().Allows(aim))
             throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
 
+        // The turn holds the camera until the driver's call ends, its deadline at most, past which the head is marked
+        // down, as a caller's move does.
         using var joined = await work.TakeWhenFreeAsync(CameraJob.AimAt(aim), ticket, stoppingToken);
         try
         {
-            await calls.RunAsync(Head, token => camera.AimAtAsync(aim, token), joined.Token);
+            await calls.RunAsync(Head, token => camera.AimAtAsync(aim, token), options.Value.AimDeadline,
+                CallerRelease.WhenTheCallEnds, joined.Token);
         }
         // Only the driver's call is wrapped, so its failure is known as the head's wherever it is read.
         catch (Exception failure) when (IsTheDriversOwn(failure, joined.Token))
@@ -52,12 +58,13 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     }
 
     /// <summary>
-    /// Whether the driver failed of its own accord: not a part's fault, which its call has already marked down, and
-    /// not a cancellation the state's end or the service's stop asked for.
+    /// Whether the driver failed of its own accord: not a part's fault or a missed deadline, which its call has
+    /// already marked down, and not a cancellation the state's end or the service's stop asked for.
     /// </summary>
     private static bool IsTheDriversOwn(Exception failure, CancellationToken token) => failure switch
     {
         PartFailedException => false,
+        DriverTimedOutException => false,
         OperationCanceledException when token.IsCancellationRequested => false,
         _ => true
     };

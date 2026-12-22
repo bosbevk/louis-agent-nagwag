@@ -74,16 +74,17 @@ internal static class FittedCamera
         services.AddHostedService<CameraController>();
     }
 
-    /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
+    /// <summary>The camera's tools, within the ranges and the deadlines its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.ToReach();
+        var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(ranges, camera, store, address, work, calls);
+        return new CameraTools(settings.ToReach(), camera, store, address, work, calls,
+            captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
     }
 
     /// <summary>

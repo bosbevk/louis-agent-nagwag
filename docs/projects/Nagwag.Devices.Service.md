@@ -743,19 +743,29 @@ speaker for their own. So a picture whose module fails marks the module down at 
 refused at the gate, as part 18 tells; a caller's cancellation marks nothing down.
 
 A call can also be given a deadline of the service's own, and every read of the radar and the heat sensor is: the
-presence tool's and the sampler's alike run within `Presence:ReadDeadline`, 1 second by default. `OverdueCalls`, in
-`Health/TimedOut/`, keeps it, on the device's clock. It runs the driver's call on a thread of its own, so a driver
-that blocks the thread it was called on holds no caller, and hands the driver a token that is cancelled at the
-deadline or when the caller leaves. The caller is let go at the deadline whatever the driver does, even one deaf to
-its token, with a `DriverTimedOutException`, a `TimeoutException` that names the call's parts, and a timeout the
-driver throws of its own within the deadline comes back as itself. A caller that cancels is let go at once. A call
-still running past its deadline fences its parts: any other call with a deadline for one of them is refused at once,
-with the same exception, without reaching the driver, while calls for other parts run as usual. The call is left to
-end on its own; it is logged once as a warning when it misses its deadline and once when it finally ends, as
-information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`, and a refusal
-logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason, though the
-caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so
-the lights' inhibit at the stop still runs while a check of the lights is overdue.
+presence tool's and the sampler's alike run within `Presence:ReadDeadline`, 1 second by default. Every call to the
+camera is too: a picture and a scene read within `Camera:CaptureDeadline`, 10 seconds by default, and an aim, a
+caller's pan or tilt and the controller's own turn alike, within `Camera:AimDeadline`, 5 seconds by default; both are
+provisional until the bench measures them. `OverdueCalls`, in `Health/TimedOut/`, keeps it, on the device's clock. It
+runs the driver's call on a thread of its own, so a driver that blocks the thread it was called on holds no caller,
+and hands the driver a token that is cancelled at the deadline or when the caller cancels. The caller is let go at the
+deadline whatever the driver does, even one deaf to its token, with a `DriverTimedOutException`, a `TimeoutException`
+that names the call's parts, and a timeout the driver throws of its own within the deadline comes back as itself.
+
+What a caller that cancels waits for depends on what it holds, and each caller says which, as a `CallerRelease`. A
+presence read and a health check hold nothing for the call, so they ask `OnCancellation` and are let go at once,
+while the call goes on behind them. A camera call holds the camera itself, through `CameraWork`, so the camera's four
+callers, the pan and tilt, the picture, the scene read and the controller's turn, ask `WhenTheCallEnds`: the
+cancellation still reaches the driver, but the caller waits for the driver's call to end, its deadline at most, and
+only then frees the camera. So the camera is never freed, and never taken by the next job, while its driver is still
+inside a call, and a driver's failure as it stops still reaches its caller. A call still running past its deadline
+fences its parts: any other call with a deadline for one of them is refused at once, with the same exception, without
+reaching the driver, while calls for other parts run as usual. The call is left to end on its own; it is logged once
+as a warning when it misses its deadline and once when it finally ends, as information or, when it ends in a failure,
+as a warning with its words cleaned by `DiagnosticText`, and a refusal logs nothing. A `PartFailedException` it ends
+in still marks its part down with the driver's own reason, though the caller has long left. Once it has ended, its
+parts are reached again. Calls without a deadline never ask the fence, so the lights' inhibit at the stop still runs
+while a check of the lights is overdue.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
 `driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
@@ -1064,9 +1074,11 @@ inhibited or failed lights take neither the turn nor the camera, and the one lin
 condition and reason, in the gate's own words. Then it reads the output back under the turn. Lights already on are
 left on without a look at the scene, since a frame lit by their own infrared can't judge it. Then the scene is read
 once, through `SceneReads`, which takes the camera once a caller's job has ended and reads it through `PartCalls`,
-so a module that fails marks the camera module down and the camera leaves for Fault. The camera's call is asked to stop
-when Verification ends or the program stops, but the camera stays taken until the call really returns: the read's own
-end frees it and reports a failure once, and `SceneReads` waits for the answer only as long as Verification lasts, so
+within `Camera:CaptureDeadline`, so a module that fails, or a read past that deadline, marks the camera module down
+and the camera leaves for Fault, with no warning from the read, since its call marked the module down. The camera's
+call is asked to stop when Verification ends or the program stops, but the camera stays taken until the call returns
+or misses its deadline, past which the overdue call keeps the module from every other call: the read's own end frees
+it and reports a failure once, and `SceneReads` waits for the answer only as long as Verification lasts, so
 the decision is never held by a camera that hangs and an answer that comes later is dropped. The read's end reports
 first and frees the camera after, but the freeing happens whatever the report does: a logger that throws while it
 writes the warning still leaves the camera free for the next job, never busy for good. Only on dark does it
@@ -1077,7 +1089,10 @@ Verification ending before the decision is said once too, "Verification ended be
 lights", however it was found out: the token ending, or a turn refused because the state had already changed in the
 moment before its lease was cancelled, as part 14 tells. A read-back or a take of the camera refused in that moment is
 asked of the ticket, so it is never warned of as lights' work that failed, and the scene read never swallows it as a
-failed read that says nothing.
+failed read that says nothing. The one exception is the wait for the scene read: when Verification ends during it and
+the register holds the camera module down, the lights say nothing, since the module's own mark-down already said why.
+The register is written before the state can change, so it doesn't matter whether the read's failure or Verification's
+end came back first.
 
 Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
 radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
@@ -1206,8 +1221,12 @@ driver throws `PartFailedException` is marked down at once, and the lost readine
 head's own, `HeadTurnFailedException`, with the
 driver's failure inside it, so wherever the failure is read it is known to have come from the head. Only a
 cancellation that the state's end or the service's stop asked for passes as it is. A cancellation the driver makes of
-its own, such as its own deadline passing, is the head failing, since nothing asked it to stop. Only the driver's
-call is wrapped, never the wait for the camera. The camera is freed however the turn ended.
+its own, such as its own deadline passing, is the head failing, since nothing asked it to stop. The service's own
+deadline is different: a turn that runs past `Camera:AimDeadline` marks the head down as `driver_timed_out`, as a
+fault the head reports does, and is never a failure of the work. It passes as it is, and the supervisor only stops
+the work, as it does for a part's fault, so the readiness the head lost moves the camera to Fault and nothing is
+retried or held. Only the driver's call is wrapped, never the wait for the camera. The camera is freed however the
+turn ended, once the driver's call has ended or missed its deadline.
 
 A caller and the controller take the camera differently. A caller that finds it busy is refused at once and asks
 again, which is Balking. The controller's turn waits instead, through `TakeWhenFreeAsync`, which is Guarded
@@ -1444,8 +1463,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit, a lights' stop or a driver's stop that failed, and abandoned attempts that never completed, and the stop that didn't finish cleanly, which the run fails with; its four holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
-| `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
-| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys |
+| `Settings/CameraOptions.cs` | The camera's ranges and waits from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `CaptureDeadline` and `AimDeadline` with their keys, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
+| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
@@ -1454,19 +1473,19 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceHost` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
-| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
+| `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a part's fault or a missed deadline, which its call marked down, only stops the work, and a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
 | `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across the camera's pan range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
-| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head, a driver's failure that is neither a part's fault nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head within `Camera:AimDeadline`, held to the call's end, a driver's failure that is neither a part's fault, nor a missed deadline, nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartEntryTask` starts each state's one entry task, Recovery's clear period, which answers `ClearPeriodEnded`, or the lights' work of Watching and Verification when lights are fitted, and hands it to the controller to watch |
 | `Control/Lights/ControllerLights.cs` | The camera's own lights: off as it watches, and on as it verifies only when the lights were off, the scene is dark and no caller has switched them, after the register's check of what the lights' *on* needs; each Verification that changes nothing says why once, and each state's work is a task of its own, chained after the one before |
-| `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls`, and frees the camera and reports a failure once when the read really ends |
+| `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls` within `Camera:CaptureDeadline`, held to the call's end, and frees the camera and reports a failure once when the read ends or misses its deadline, a module's fault or a missed deadline saying nothing, since its call marked the module down |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
@@ -1500,7 +1519,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan and the module for a picture, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan within `Camera:AimDeadline` and the module for a picture within `Camera:CaptureDeadline`, each held to the call's end, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
@@ -1526,7 +1545,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
-| `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, a driver's own timeout or fault within it given back as itself, a call still running past its deadline fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
+| `Health/TimedOut/CallerRelease.cs` | When a caller that cancels is let go of a call with a deadline: `OnCancellation`, at once, for presence and health, or `WhenTheCallEnds`, once the driver's call ends, its deadline at most, for the camera's callers, which hold the camera for the call |
+| `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, and on its own cancellation at once or once the call ends, as its `CallerRelease` asks, a driver's own timeout or fault within it given back as itself, a call still running past its deadline fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
 | `Health/TimedOut/BoundedHealthCheck.cs` | A driver's health check held to `Health:CheckDeadline` through `OverdueCalls`, wrapped around each driver only as the builder hands the register its sources, so a driver's qualification is untouched |
 | `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
 | `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
@@ -1535,7 +1555,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period and the check's deadline as the service starts: each a wait within `WaitLimits`, each refused on its own |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
 | `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, with the pretend parts it was made with, as one JSON text written with the MCP SDK's settings; a read asks no driver |
-| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline, runs it through `OverdueCalls`, a call that misses it or is refused marking each of its parts down as `driver_timed_out` until a later check answers |
+| `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline and a `CallerRelease`, runs it through `OverdueCalls`, a call that misses it or is refused marking each of its parts down as `driver_timed_out` until a later check answers |
 | `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
 | `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
@@ -1578,7 +1598,10 @@ told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
 camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
 as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
-leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. `Device:Id` is the device's name, `camera`, read
+leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. Two waits sit beside the
+ranges: `Camera:CaptureDeadline`, how long a picture or a scene read may take, 10 seconds, and `Camera:AimDeadline`,
+how long an aim may take, 5 seconds, each written and checked like the controller's waits below, a wait the clock
+can't make stopping the program with words that name its key. `Device:Id` is the device's name, `camera`, read
 as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
 watches, written empty because it has no default, so a camera started with no area stops at once.
 `appsettings.Development.json` holds only the
@@ -1591,6 +1614,11 @@ holds one choice today, `Presence`, for the radar and the heat sensor, read by `
 `Real`, in any case; a number, another word or a key the section hasn't stops the composition, and the binder's words
 name the key, as `Composition:Presence`, or the unknown key itself. A word left blank stops it as well, in words that
 name `Composition:Presence`; leaving the setting out is how to ask for `Pretend`.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Camera:CaptureDeadline` | `00:00:10` | How long a picture or a scene read may take before its caller is let go and the camera module marked down as `driver_timed_out`, from 1 millisecond to about 49.7 days; provisional until the bench measures a capture |
+| `Camera:AimDeadline` | `00:00:05` | How long an aim, a caller's or the controller's own, may take before its caller is let go and the head marked down as `driver_timed_out`, from 1 millisecond to about 49.7 days; provisional until a head with a motor is measured |
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -1861,8 +1889,11 @@ a driver at, deaf to its token or blocking its thread. `OverdueCallsTests` holds
 comes back; that a hung call lets its caller go at the deadline and not a tick before, naming its parts, its token
 cancelled; that while it runs past it a call for one of its parts is refused without reaching the driver and a call for
 another part runs, while a call still within its deadline fences nothing; that once it ends calls reach the driver
-again; that a driver blocking its caller's thread still lets the caller go; that the caller's cancellation ends its
-wait at once and the call still fences; that a driver's own timeout and fault come back as themselves, unfenced; and
+again; that a driver blocking its caller's thread still lets the caller go; that the caller's cancellation, asked to
+let it go `OnCancellation`, ends its wait at once and the call still fences; that a caller held `WhenTheCallEnds` who
+cancels passes the cancellation on to the driver at once, waits on while a driver deaf to it is still in the call and
+is given its answer, and is let go at the deadline and not a tick before when the driver ignores the cancellation;
+that a driver's own timeout and fault come back as themselves, unfenced; and
 that an overdue call is logged once at its deadline and once at its end, a late failure with its words cleaned, never
 once per refusal. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one hung check ends the refresh at its
 deadline with every other driver answered and its parts as they stood and unseen, that two hung checks end it at one
@@ -1870,7 +1901,16 @@ deadline, not two, that the abandoned check's late answer changes nothing, and t
 again until its check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the
 presence tool fails at its deadline, the next call is refused at the gate naming `driver_timed_out`, and the thermal
 sensor, the camera and a refresh still answer; a hung presence check ends its refresh at the check's deadline; and a
-deadline of nothing for either setting stops the start, naming the key. `OverdueSampleTests`, in `Control/Presence/`,
+deadline of nothing for either setting stops the start, naming the key. `CameraDeadlineTests`, in `Camera/`, puts
+every caller of the camera together by hand over `HangingCamera`, a camera whose every call hangs deaf to its token
+until the test lets it go, with its health check held to its deadline over the same `OverdueCalls`. It holds that
+each caller, the pan, the picture, the scene read, the controller's turn, the qualification and the stop, answers at
+its own deadline and not a tick before, marks the parts it asked down as `driver_timed_out` and leaves the camera's
+other part as it was, while a presence read answers on time; that a caller of the first four who cancels keeps the
+camera busy until the driver's call ends, and past the deadline frees it, the part asked timed out and the next call
+for it refused without reaching the camera; and that a hung health check of the camera ends its refresh at the
+check's deadline, the camera's parts as they stood and unseen, while a capture asked meanwhile is refused without
+reaching the camera and marks the module `driver_timed_out`. `OverdueSampleTests`, in `Control/Presence/`,
 holds that the sampler's hung read ends at its deadline with nothing read, both sensors timed out, no detection, no
 sampling failure counted or logged, and no later sample reaching the sensors until it ends, and that the controller
 still stops while a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` and
@@ -2072,8 +2112,10 @@ only when a test lets it. They hold Watching darkening the lights, even after a 
 lighting them on a dark scene and changing nothing on a light or unknown one, saying why, lights already on reading no
 scene, a caller's *off* during the scene read, or finishing after the change, holding the controller's *on* back, a caller's
 *on* landing in Watching still darkened, only ok lights reading the scene, a module failing at the read bringing
-Fault, a hung read never holding back Watching's *off* and a Verification
-ended before the dark answer never lighting. Over `FailingLogger`, in the tests' `Health/Fakes/`, a logger whose every
+Fault, a module marked down while the read still hangs ending Verification with no line of the lights' own, a read
+past the capture's deadline marking the module down as `driver_timed_out` with no warning of its own, a hung read
+never holding back Watching's *off* and a Verification ended before the dark answer never lighting. Over
+`FailingLogger`, in the tests' `Health/Fakes/`, a logger whose every
 line throws, a read whose warning can't be written still frees the camera, so the next job takes it. Given a ticket
 of their own, whose lease a test holds and never cancels, the lights entered by the test after a change before the
 read-back, or during one held by the hardware so the scene
@@ -2083,7 +2125,7 @@ controller's own work through it. `WorkRetriesTests` holds the rests on their ow
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
 back, two seconds between turns, someone sensed mid-turn stopping the turn where it reached with no turn after, a
 required part lost while the head aims on both axes stopping that aim where it reached with nothing more asked in Fault,
-the pretend camera's head failing marking the head down and bringing Fault with nothing held or logged, a head that
+the pretend camera's head failing marking the head down and bringing Fault with no work failure logged, a head that
 fails mid-aim going to Fault with no aim asked of its driver after, a caller's pan refused while the controller turns,
 naming the pan and the tilt it is turning to, and the controller's next turn waiting for a caller's job. It holds the
 start from home too: a head at home makes no aim before its first step, a head left at pan 20 and tilt 10 is aimed home
@@ -2104,7 +2146,9 @@ with its code and the driver's own word of why; a change during a rest cancellin
 next change; a turn that fails as its state ends dropped as stale, neither retried nor held; the sweep's turn home
 refused under a ticket of a state already changed, its lease live, neither warned of nor queued; and a failure whose
 message carries a line break, an escape and a bell logged as one clean line each time it fails, and the held line with
-its code alone. The `Control/Work/Failures/` tests sit with the classes they test. `WorkFailuresTests` holds the head's turn
+its code alone. It also holds, on `HeldCamera`, that a turn of the controller's own past the aim's deadline marks the
+head down as `driver_timed_out` and brings Fault, with no work failure logged. The `Control/Work/Failures/` tests sit
+with the classes they test. `WorkFailuresTests` holds the head's turn
 failing as a camera operation, and any other failure as the controller's own work, even one of the type a driver throws
 with a driver's message, an out-of-range argument, a timeout or a cancellation; and the head's turn told by the driver's
 own failure inside it, any other failure as it is. `DiagnosticTextTests`, in `Diagnostics/`, holds the word itself: a

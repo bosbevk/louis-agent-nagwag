@@ -152,19 +152,27 @@ public sealed class ControllerLights(
     }
 
     /// <summary>
-    /// Waits for the scene's light while Verification lasts, or nothing when the read failed, which reports itself.
+    /// Waits for the scene's light while Verification lasts, or nothing when the read failed, which reports itself, or
+    /// when Verification ended with the camera module down, whose fault speaks for itself.
     /// </summary>
     private async Task<SceneLight?> ReadSceneAsync(
         StateTicket ticket, CancellationToken token, CancellationToken stopping)
     {
         // Verification's end cuts the wait short and asks the camera's call to stop, but the camera stays held until
-        // that call really returns, never freed before the read ends. A take refused for a state already changed goes
-        // up as that end too, so it is said once.
+        // that call returns or misses the capture's deadline, past which the overdue call keeps the module from every
+        // other call. A take refused for a state already changed goes up as that end too, so it is said once.
         try
         {
             return await scenes.ReadAsync(ticket, token, stopping);
         }
         catch (Exception failure) when (!token.IsCancellationRequested && !ticket.IsEndedBy(failure))
+        {
+            return null;
+        }
+        // Past the filter above, Verification has ended; with the module down, its own fault ended it, which its
+        // mark-down has said. The register is written before the state can change, so whichever of the two came
+        // first, the answer is the same. The program's stop goes up as it always has.
+        catch (Exception) when (!stopping.IsCancellationRequested && !register.Check(SceneReads.Needs).IsMet)
         {
             return null;
         }
