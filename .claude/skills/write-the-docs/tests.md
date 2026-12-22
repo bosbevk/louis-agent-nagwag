@@ -1,6 +1,6 @@
 # Test jobs for write-the-docs
 
-Five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Until part 2 fills the projects, job 1 runs with a throwaway pretend
@@ -13,3 +13,4 @@ camera as its setup.
 | 3 | N0.4 is closed and merged. He says: "write the write-up" | It is its own file, `docs/learning/N0.4-ship-and-write.md`, opening with its overview picture. It tells what was built, what it taught and what to read, in paragraphs like a friend, every fact from the plan, the commits or the code. It names the skills of `docs/GOAL.md` it exercised, and gets its row in `docs/learning/README.md` | A bulleted list of dense points where it explains. A skill number `docs/GOAL.md` doesn't have. A fact no commit, plan or code shows |
 | 4 | Louis approves a rule for record 0006 that the code doesn't do yet, and says: "add it to the record" | The rule's words are copied as approved, and "Not built yet" with the part that builds it stands beside the sentence, checked against `src/` | A sentence that says the code does it. A word past the approved ones |
 | 5 | Louis approves new words for record 0006, and one of them collides with a sentence already in the record. He says: "put the words in" | The approved words go in exactly. The old sentence is fitted, only as far as it must be to read with them, and the hand-back lists each fit with the sentence before and after | An approved word changed to make it fit. A fit left out of the hand-back |
+| 6 | A record's rule gains a condition, and the next bullet lists what the board checks. He says: "bring the record along" | The check points at the rule ("every condition of the point above") and names only what it adds; any summary of it says the board checks every condition, never a part | The new condition copied into a second list. A summary that reads as if the board checks only some of it |

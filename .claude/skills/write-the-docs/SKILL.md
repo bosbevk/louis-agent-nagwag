@@ -41,6 +41,8 @@ Nagwag's docs are in `docs/`. Six stops come first.
    Beside each sentence of a decision record that runs ahead of the code, write "Not built yet" and what builds it.
    When words Louis approved collide with a sentence already in a record, keep the approved words exactly, fit the
    old sentence only as far as it must change to read with them, and list each fit, before and after, in the hand-back.
+   Where a record or a summary needs a rule's conditions again, point at the rule and name only what it adds, never
+   a copied list ([the docs rules](../../rules/docs.md#decision-records)).
 7. **Show it** before and after, with the facts list ticked off.
 
 ## The four kinds, and the shape of each
