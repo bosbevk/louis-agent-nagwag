@@ -32,6 +32,8 @@ Choose evidence that could disprove each requirement.
 11. Set each mark well under the largest effect the fault could have.
 12. When the twin and the driver share a conversion, write the expected raw value out in the test.
 13. Say what happens after a fail, so nobody repeats a test until it passes.
+14. When a mark rests on a sum, write down the case it was worked out for, and check it against its other cases.
+15. When a direction can flip, find every place that adds a correction, and give each its own case.
 
 ## Checks
 

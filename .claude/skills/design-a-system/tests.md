@@ -18,3 +18,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A call that fails marks its device down, and that change of state cancels the same call | Say whether the caller sees the failure or the cancellation first, and what guarantees that order | leave the order to timing |
 | A design adds a wait before an act | Say which check and act it sits between, and count the lines and files it adds to | pick first and count later |
 | A geared head is given an angle | Say which thing the angle is measured on and what sits between it and the motor | give a bare number of degrees |
+| A design latches a part off after a fault | Name who can lift the latch, and check that the latch does not refuse them too | leave a hold nobody can lift |

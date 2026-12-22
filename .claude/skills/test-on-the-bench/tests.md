@@ -14,3 +14,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A bench doc says a sensor line reads quiet | Write what the line reads when the part behind it is dead, and what notices | leave a dead part reading as quiet |
 | Plan the powered cases for a driven line | Give each case its powered time from its waits, and write the shortest high and low the part needs | give one time for the whole session |
 | A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |
+| One case takes a fitting apart that later cases rest on | Run it before them | run it in the middle and trust the fitting after |

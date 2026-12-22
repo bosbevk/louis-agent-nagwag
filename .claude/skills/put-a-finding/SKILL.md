@@ -82,6 +82,7 @@ The order matters. The research comes before anything is said, so the recommenda
    rule first.
 5. **Take the owner's pick, or wait for his.** Under his standing rule the owner's recommendation is the pick, and
    Louis hears of it afterwards. A hard stop waits for his own pick.
+   Before a card goes to Louis, have the page it rests on read by its reviewer.
 
 ## His standing rule
 

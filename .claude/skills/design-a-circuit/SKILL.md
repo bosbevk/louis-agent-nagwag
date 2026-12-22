@@ -97,6 +97,8 @@ Record exceptions. A clean drawing does not establish physical performance.
 - When a check lifts a link, name everything else that link feeds.
 - For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
 - Never name a check like a part.
+- Put its sum beside any sentence that plays a risk down, most of all where Louis decides.
+- While a design doesn't fit a decision record's present words, say so on every page that lets someone build or power it.
 
 Name no signal so that it reads as the farm's armed state, the siren or the house relay. A net called `SIREN_EN` reads
 as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.

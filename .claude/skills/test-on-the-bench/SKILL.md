@@ -40,6 +40,7 @@ in from the bench:
 - For each line we drive, write down the shortest high and the shortest low the part behind it needs.
 - Where a protection counts from an act, note the time before the act.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
+- If a case takes a fitting apart, run it before the cases that rest on that fitting.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

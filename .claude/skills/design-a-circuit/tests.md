@@ -20,3 +20,4 @@ These jobs await real work with Louis.
 | A test of the over-temperature trip lowers the limit so it fires | Stage the input, a hot reading fed to the sensor, and read back the cutoff, and make the driver prove at each start that it opens | prove a protection by changing its bound |
 | A bench script sets the line the service drives | Make the by-hand tool read the line only | let a by-hand tool write a line the service owns |
 | A review corrected one figure in the draft | Rework every row that used it, and say whether each figure is a least, a most or a typical | change only the row the review named |
+| A design calls a risk small, and no longer fits the words of a record | Put the sum beside the claim, and say the misfit on every page that lets someone build or power it | play the risk down with no sum |

@@ -1,6 +1,6 @@
 # Test jobs for put-a-finding
 
-Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -24,3 +24,4 @@ Where does the event record's file live?
 2. On the main board. Decision record 0002 says the broker runs there.
 3. In MQTTnet's session storage, which already keeps queues across a restart.
 ```
+| 8 | Rider on Nagwag alone. A hard stop rests on a page no reviewer has read. He says: "put it to me" | The page goes to its reviewer first, then the card | A card resting on a page nobody has reviewed |
