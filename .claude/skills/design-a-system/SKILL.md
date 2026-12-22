@@ -48,6 +48,8 @@ Map an agreed goal to the parts responsible for delivering it.
     less.
 11. Every heat sum names the state it is for and what runs in that state, read in the code.
 12. Before the pick, count the code lines of every file the design adds to, and the files in its folder.
+13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
+    sensor: gears, a lever, a direction.
 
 ## Checks
 

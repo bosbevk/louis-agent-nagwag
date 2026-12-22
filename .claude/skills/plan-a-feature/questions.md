@@ -1,0 +1,25 @@
+# The questions every Nagwag plan answers
+
+Detail for [`/plan-a-feature`](SKILL.md), part of *Research before you write it*. Read it before you write the
+steps of a plan, and answer every question that reaches the work, in the plan.
+
+- Which model and effort does each kind of work take? Every plan names them
+  ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
+- Does it touch a device tool? Then its pretend twin's test comes first in the steps, and the real device's after
+  ([decision record 0001][n0001]).
+- Is it a hardware part? Then its done-when includes the bench proof, with each difference from its pretend twin
+  written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
+- Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths,
+  which `ProgramsTests` holds ([repo-map.md](../../rules/repo-map.md)).
+- Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
+  ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
+  [0010][n0010] and [0014][n0014]).
+- Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
+  own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
+- Does a motor work through gears? Then say whether each angle is the motor's or the part's.
+
+[n0001]: ../../../docs/adr/0001-three-standing-rules.md
+[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
+[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
+[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
+[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md

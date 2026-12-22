@@ -42,6 +42,8 @@ List each interface, source, expected range, margin and unresolved risk. Separat
 
 - For every time limit, name what is timed, when it starts again from zero, and who counts it.
 - When a review passes a draft, name every place that states the draft's status.
+- Give each worst case with the faults it includes: none, or which one.
+- When a test is done near water or mains, check what the person touches first if it goes wrong.
 
 End the review with a table of which check depends on which part: one row for each check, naming the part it rests on, such as a resistor, a regulator or a connector. When a part is swapped, the rows that name it are reopened and no others are assumed still true.
 

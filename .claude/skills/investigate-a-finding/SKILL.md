@@ -115,6 +115,8 @@ A recommendation that rests on one layer only is half an answer. When the layers
   passed). Ask the same of a test that must hold a blocking call: can it, on the fake clock (`tests.md`)?
 - A pick that is a check by hand says what holds on a day nobody runs it. If nothing does and a record needs it, the
   check goes into code.
+- When a limit changes for one part, name every other part that shares it, and check the new number there too.
+- When a pick rests on "only X can prove it", ask what the code already asks.
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.

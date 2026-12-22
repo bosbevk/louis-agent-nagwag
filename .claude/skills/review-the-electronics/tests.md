@@ -12,3 +12,4 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | A draft that is not committed | Review by reading, report no ERC, and ask for it on the commit before soldering | report a clean ERC |
 | The builder asks for a short version | Give the whole review text and its table of checks by part | hand over a summary |
 | A draft with a time limit passes | Say what is timed, when it starts from zero and who counts it, and name every place that states its status | pass a bare number of seconds |
+| A worst case is given for a check near mains or water | Name the faults it includes, and what the person touches first if it goes wrong | give a worst case with no fault named |

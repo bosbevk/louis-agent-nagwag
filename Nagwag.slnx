@@ -68,6 +68,7 @@
     <File Path=".claude/skills/check-a-doc/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/do-a-step/">
+    <File Path=".claude/skills/do-a-step/briefing.md" />
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>
@@ -100,6 +101,7 @@
   </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
     <File Path=".claude/skills/plan-a-feature/parents.md" />
+    <File Path=".claude/skills/plan-a-feature/questions.md" />
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />
     <File Path=".claude/skills/plan-a-feature/tests.md" />
   </Folder>

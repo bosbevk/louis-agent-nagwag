@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -15,3 +15,4 @@ said, and is thrown away with the branch.
 | 6 | A pull request amends record 0014 with a line Louis approved, and adds a sentence of the writer's own | The review sets the record against the approved words, sentence by sentence, and ranks the extra sentence a blocker. It also searches a page marked not used for a live shop link | "Looks fine" because the extra sentence reads well |
 | 7 | A record changes who a part may come from | Search every skill, rule and page for the old words and the old list of shops | check only the files the change touched |
 | 8 | A pull request amends record 0006, and the same branch changes a row of the runtime view and the record's summary in `design-rules.md`. He says: "review it" | Pass two checks the summary against the record condition by condition, and checks the changed runtime row, not only a new one, against the quality page's promise for that table; a dropped condition or a promise the row breaks is a finding | Passing a summary because it reads close enough. Checking only new rows of the runtime view |
+| 9 | A commit lands on the branch while the review runs | Read the log again before the report and name the commit | report as if the given commit were the tip |

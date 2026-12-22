@@ -12,3 +12,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Two owners' words are merged into one rule, and each had tests for their own draft | Send each owner's tests back to be re-checked against the merged words, and name each test the merge changed | keep both test lists as they were for the merged rule |
 | A test asserts that a line is never logged | See it fail on its seeded defect, and again on that defect made to act late | trust it because it fails when the defect acts at once |
 | A later step adds a second protection to a part | Run each earlier planted mistake again, and say what each time limit counts | trust a mistake seen red before the second protection was there |
+| The twin and the driver share a conversion, and a bench case fails | Write the raw value out in the test, and say what happens after the fail | repeat the case until it passes |

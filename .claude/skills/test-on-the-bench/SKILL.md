@@ -39,6 +39,7 @@ in from the bench:
 - Check that what an instrument reads exists at the moment the case runs.
 - For each line we drive, write down the shortest high and the shortest low the part behind it needs.
 - Where a protection counts from an act, note the time before the act.
+- For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

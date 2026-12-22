@@ -56,6 +56,8 @@ part's long runs and adapter stub, where a decision's work goes, an architect's 
 Louis's machine, the step numbers a child already uses, and a long plan or Verification are in [parents.md](parents.md).
 When a pick lands in one draft of a family, sweep its sibling drafts for the same point. Each draft's header carries
 a one-line review ledger. A step's tests are listed in the plan or a committed picks file, never only in a scratchpad.
+When a child's plan is saved, search its unapproved sister plans for the numbers and states it changed, and fix them in
+the same go. Just before you hand a plan back, list the picks again and fold what is newer.
 
 ## Research before you write it
 
@@ -75,20 +77,8 @@ Do this first, and write the plan from what you found. Each writer does it for i
   never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
   `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
   which `DesignDocTests` holds once the project has code.
-- **Nagwag's own questions**, each answered in the plan:
-  - Which model and effort does each kind of work take? Every plan names them
-    ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
-  - Does it touch a device tool? Then its pretend twin's test comes first in the steps, and the real device's after
-    ([decision record 0001][n0001]).
-  - Is it a hardware part? Then its done-when includes the bench proof, with each difference from its pretend twin
-    written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
-  - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths,
-    which `ProgramsTests` holds ([repo-map.md](../../rules/repo-map.md)).
-  - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
-    ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
-    [0010][n0010] and [0014][n0014]).
-  - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
-    own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
+- **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
+  steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
   .NET guidance. Where there is a choice among them, it goes to its owner with
   [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken before the plan is written.

@@ -13,3 +13,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A new input line is wired to the board | Fill in what an open wire reads, how it fails against record 0006, its longest high and low, and power-up | assume the pull-up is enough |
 | A bench doc says a sensor line reads quiet | Write what the line reads when the part behind it is dead, and what notices | leave a dead part reading as quiet |
 | Plan the powered cases for a driven line | Give each case its powered time from its waits, and write the shortest high and low the part needs | give one time for the whole session |
+| A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |

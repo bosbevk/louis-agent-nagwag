@@ -14,8 +14,9 @@ wrong, what is missing and what is good. Seven stops come first.
    for his own.
 2. **Check the pair, and say it.** Opus 5.6 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
    oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
-   pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
-   first line names the model and the effort it ran on.
+   pair. On any other pair there is no review, not even a first look. The review's first line names the model and
+   the effort it ran on. As the `code-reviewer` agent, your pair is the brief's first line. Anywhere else, read
+   [*The model and the effort*](check-in.md#the-model-and-the-effort-for-a-code-review) before you say the pair.
 3. **The reviewer never fixes.** Louis, 2026-11-29: "the code reviewer must not make the fixes he must just
    report the fixes". The review reads, runs and reports, with the fix for each finding written out, and the
    thread that built the work, its craft's builder, makes the fixes.
@@ -51,21 +52,8 @@ wrong, what is missing and what is good. Seven stops come first.
    in `docs/CLAUDE.md`, grep `.claude/agents/` and `.codex/agents/` for the rule's old words: a sentence it made false
    is a finding.
 7. **Run what proves it** (*What is run*).
-8. **Rank the findings**, write the review file, run its checks, and hand it over.
-
-## The model and the effort
-
-A skill's header can't hold a check or ask a person, so this is a guard the review keeps, and its first line says
-what it ran on so Louis can see it was kept.
-
-| Where | The pair is read from | How it is set |
-|---|---|---|
-| The `code-reviewer` agent a building thread starts | The brief's first line, "Model and effort: Opus 5.6 at high effort, passed on the start", which the model hook backs | Passed as `opus` and `high` on the start ([how a reviewer is started](check-in.md)); the first line records the pair the brief gave |
-| A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
-| Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
-
-`opus` moves to the newest Opus, so after a switch check the model is Opus 5.6 by its name. If the pair can't be
-reached, say so and stop.
+8. **Rank the findings**, write the review file, run its checks, and hand it over. Read `git log` again before the
+   report, and name any commit after the one you were given.
 
 ## What pass one asks
 
@@ -120,6 +108,7 @@ result in the review with its numbers.
    "0 stale, 0 that can't be drawn"; for a hardware page, `-- --docs hardware --check`.
 4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it
    passed, at which commit and why not if it failed, marked "from the session"; none goes under *Could not check*.
+   The pull request's body comes in the brief too, as text, since your guard refuses `gh`.
 
 A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
