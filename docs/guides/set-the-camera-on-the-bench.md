@@ -149,7 +149,9 @@ refused.
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
-failed still holds it down for 30 seconds, and then the next request may try again.
+failed still holds it down for 30 seconds, and then the next request may try again. The one exception then is a program
+that couldn't be ended. The module stays down until that program is gone and the 30 seconds are over, however long
+that takes, and then reads ok by itself.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) ·
