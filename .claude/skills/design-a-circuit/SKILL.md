@@ -98,7 +98,11 @@ Record exceptions. A clean drawing does not establish physical performance.
 - When a check lifts a link, name everything else that link feeds.
 - For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
 - Never name a check like a part.
-- Before a wire joins the Pi, have the volts on it measured with that one wire left off.
+- Before a wire joins the Pi, have the volts on it measured with that one wire left off. When checks like this decide
+  the order of joining, the wiring table says which ends stay off until then.
+- Prove a ground jumper against a second ground pin on the board, never against the jumper itself.
+- A check that waits for a part names the step that brings the part, and that step points back to the check.
+- Every row of a meter table says where both tips touch, because they don't fit a breadboard's holes.
 - Put its sum beside any sentence that plays a risk down, most of all where Louis decides.
 - While a design doesn't fit a decision record's present words, say so on every page that lets someone build or power it.
 

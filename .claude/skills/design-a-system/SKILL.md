@@ -56,6 +56,8 @@ Map an agreed goal to the parts responsible for delivering it.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
 17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
+18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
+    is ever said.
 
 ## Checks
 

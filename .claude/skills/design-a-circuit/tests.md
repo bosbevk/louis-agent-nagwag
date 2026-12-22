@@ -14,6 +14,10 @@ These jobs await real work with Louis.
 | Wires cross a moving joint, and two plugs are the same size | Count and bundle the wires, say what a broken one takes down, key or mark the plugs, and list a wire table | call two equal plugs safe, or leave the soldering to hand where a crimp does |
 | A bought probe comes with bare wire ends and goes into a screw terminal | Say how it is joined, and check the wire's thickness against the terminal's range | draw the joint with no thickness checked |
 | A new board's output is to be wired to a Pi pin | Put a step in the measurement plan: measure the volts on that wire with it left off the Pi | join it first and measure after |
+| Checks on two wires mean they go on last | Say in the wiring table which ends stay off until those checks pass | leave the order to the prose around the table |
+| Check that a ground jumper is good | Measure it against a second ground pin on the board | test the jumper against itself |
+| A check can't run until a part arrives | Name the step that brings the part, and point back from that step to the check | leave the check with no step that will run it |
+| Write a meter table for a board on a breadboard | Say in every row where both tips touch | name a node with no place a tip can reach |
 | A motor is added to the circuit | Ask who builds the board, and say what cuts the motor when it stalls and when the program hangs | leave a stalled motor to the program alone |
 | The ball holds the camera, the light and three temperature probes on one 1-Wire line | Give the ball its heat budget at rest and at worst, the sun counted apart, and say what one fault on the shared line takes down | add one worst figure with the sun mixed in, or call three protections independent on one line |
 | The radar moves to another GPIO pin | Change the device's pins file in the same work, and check the whole-device table for a clash | leave the pins file for later, or keep a second list of pins somewhere else |

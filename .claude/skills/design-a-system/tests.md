@@ -22,4 +22,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design makes a wait longer | Say what is lost at its longest during an armed event, and what may cut it short | give the new wait with no word of what it costs |
 | A design retries a failed part sooner | Read what the part keeps from the failed try, and for how long | shorten the wait on the code's timing alone |
 | A design counts a wait after a failed try | Say from which moment it is counted, and what happens if that try hasn't really ended by then | take a try that gave up as a try that ended |
+| A part can find a fault by itself | Say who hears of it when nobody asked, and whether one that mends itself is ever said | leave it to whoever next asks for the health |
 | A design adds a self-test that latches a part off | Say what one false failure switches off, for how long, what still watches, and weigh a wait that does not grow | describe only the failure the test catches |

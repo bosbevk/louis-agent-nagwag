@@ -44,6 +44,7 @@ List each interface, source, expected range, margin and unresolved risk. Separat
 - When a review passes a draft, name every place that states the draft's status.
 - Give each worst case with the faults it includes: none, or which one.
 - For a command that sets a pin, read the tool's source, and name every other line in the same register.
+- Read a pasted check against the step before it, so its heading and its rows agree on what is already joined.
 - When a test is done near water or mains, check what the person touches first if it goes wrong.
 - Try each new mark on the fault it is for and on a healthy part, and give the room on both sides. Test each stop mark
   against the most a healthy part may draw, plus the meter's own step.
