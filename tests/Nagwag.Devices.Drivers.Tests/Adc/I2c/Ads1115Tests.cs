@@ -49,9 +49,25 @@ public sealed class Ads1115Tests
         _device.Dispose();
     }
 
+    /// <summary>How the end of a conversion can go unseen while the chip carries on with it, or never had it.</summary>
+    public enum Unseen
+    {
+        /// <summary>The write that starts it fails, though the chip took it.</summary>
+        WriteTakenThenFailed,
+
+        /// <summary>The write that starts it fails, and the chip never got it.</summary>
+        WriteLost,
+
+        /// <summary>The look at whether it is done fails.</summary>
+        LookFailed,
+
+        /// <summary>It isn't done at any of the three polls.</summary>
+        PollsRanOut
+    }
+
     /// <summary>
-    /// A reading writes the maker's bytes for its input, polls until the chip says it is done, and only then reads the
-    /// answer.
+    /// A reading writes the maker's bytes for its input, polls until the chip says it is done, reads the answer, and
+    /// looks once more that the chip is still the one it set up.
     /// </summary>
     [TestCase(AdcChannel.Ain0, "write 01C3E3")]
     [TestCase(AdcChannel.Ain1, "write 01D3E3")]
@@ -65,17 +81,57 @@ public sealed class Ads1115Tests
         double volts = await VoltsAsync(channel);
 
         Assert.That(volts, Is.EqualTo(1.5).Within(1e-9));
-        Assert.That(_device.Calls, Is.EqualTo(new[] { start, Poll, Poll, Poll, ReadConversion }));
+        Assert.That(_device.Calls, Is.EqualTo(new[] { start, Poll, Poll, Poll, ReadConversion, Poll }));
     }
 
-    /// <summary>A chip already done at the first poll is asked no more.</summary>
+    /// <summary>A chip already done at the first poll is read at once.</summary>
     [Test]
     public async Task AChipReadyOnItsFirstPoll_IsReadAtOnce()
     {
         double volts = await VoltsAsync(AdcChannel.Ain0);
 
         Assert.That(volts, Is.EqualTo(1.0).Within(1e-9));
-        Assert.That(_device.Calls, Is.EqualTo(new[] { StartFirst, Poll, ReadConversion }));
+        Assert.That(_device.Calls, Is.EqualTo(ReadOf(StartFirst)));
+    }
+
+    /// <summary>
+    /// After a conversion nobody saw end, the next reader gets its own wire's volts and never the old one's: it
+    /// converts twice and takes only the second answer. The read after that converts once again.
+    /// </summary>
+    [TestCase(Unseen.WriteTakenThenFailed, new[] { StartFirst })]
+    [TestCase(Unseen.WriteLost, new[] { StartFirst })]
+    [TestCase(Unseen.LookFailed, new[] { StartFirst, Poll })]
+    [TestCase(Unseen.PollsRanOut, new[] { StartFirst, Poll, Poll, Poll })]
+    public async Task AConversionNobodySawEnd_NeverGivesItsWireToTheNextReader(Unseen how, string[] failedRead)
+    {
+        string[] untilTheSecond = [.. failedRead, StartSecond, Poll, .. ReadOf(StartSecond)];
+        FailTheNextRead(how);
+        Assert.That(() => VoltsAsync(AdcChannel.Ain0), Throws.TypeOf<IOException>());
+        LetReadsWorkAgain();
+
+        double second = await VoltsAsync(AdcChannel.Ain1);
+        string[] callsSoFar = [.. _device.Calls];
+        double third = await VoltsAsync(AdcChannel.Ain0);
+
+        Assert.That(second, Is.EqualTo(2.0).Within(1e-9));
+        Assert.That(callsSoFar, Is.EqualTo(untilTheSecond));
+        Assert.That(third, Is.EqualTo(1.0).Within(1e-9));
+        Assert.That(_device.Calls.Skip(callsSoFar.Length), Is.EqualTo(ReadOf(StartFirst)));
+    }
+
+    /// <summary>
+    /// A chip that loses its power between saying it is done and giving its answer has cleared that answer, which would
+    /// read as 0 V. The last look finds it, and the next read is good.
+    /// </summary>
+    [Test]
+    public async Task AChipThatResetItselfBeforeItsAnswerWasRead_IsUnreadable()
+    {
+        _device.ResetsOnceDone = true;
+
+        Assert.That(() => VoltsAsync(AdcChannel.Ain0), Throws.TypeOf<IOException>());
+        Assert.That(_device.Calls, Is.EqualTo(ReadOf(StartFirst)));
+
+        Assert.That(await VoltsAsync(AdcChannel.Ain0), Is.EqualTo(1.0).Within(1e-9));
     }
 
     /// <summary>A chip that is never done is unreadable after three polls, and its old answer isn't read.</summary>
@@ -163,8 +219,7 @@ public sealed class Ads1115Tests
         double[] volts = await Task.WhenAll(first, second).WaitAsync(Patience);
 
         Assert.That(volts, Is.EqualTo(new[] { 1.0, 2.0 }).Within(1e-9));
-        Assert.That(_device.Calls,
-            Is.EqualTo(new[] { StartFirst, Poll, ReadConversion, StartSecond, Poll, ReadConversion }));
+        Assert.That(_device.Calls, Is.EqualTo(ReadOf(StartFirst).Concat(ReadOf(StartSecond))));
     }
 
     /// <summary>
@@ -193,8 +248,7 @@ public sealed class Ads1115Tests
 
         Assert.That(await hung.WaitAsync(Patience), Is.EqualTo(1.0).Within(1e-9));
         Assert.That(await VoltsAsync(AdcChannel.Ain1), Is.EqualTo(2.0).Within(1e-9));
-        Assert.That(_device.Calls,
-            Is.EqualTo(new[] { StartFirst, Poll, ReadConversion, StartSecond, Poll, ReadConversion }));
+        Assert.That(_device.Calls, Is.EqualTo(ReadOf(StartFirst).Concat(ReadOf(StartSecond))));
     }
 
     /// <summary>The caller has its thread back, with a read to wait for, while the bus is still stuck.</summary>
@@ -252,7 +306,7 @@ public sealed class Ads1115Tests
         Assert.That(() => after, Throws.TypeOf<ObjectDisposedException>());
         Assert.That(await hung.WaitAsync(Patience), Is.EqualTo(1.0).Within(1e-9));
         Assert.That(() => queued.WaitAsync(Patience), Throws.TypeOf<ObjectDisposedException>());
-        Assert.That(_device.Calls, Is.EqualTo(new[] { StartFirst, Poll, ReadConversion }));
+        Assert.That(_device.Calls, Is.EqualTo(ReadOf(StartFirst)));
     }
 
     /// <summary>A chip nobody is reading closes its bus as it is let go, once however often it is asked.</summary>
@@ -328,6 +382,26 @@ public sealed class Ads1115Tests
     {
         _openings++;
         return _openingsThatFail-- > 0 ? throw new IOException() : _device;
+    }
+
+    /// <summary>Every call of one good read that begins with this start, of a chip done at the first poll.</summary>
+    private static string[] ReadOf(string start) => [start, Poll, ReadConversion, Poll];
+
+    /// <summary>Makes the next conversion end with nobody seeing it, in this way.</summary>
+    private void FailTheNextRead(Unseen how)
+    {
+        _device.TakesAWriteThatFails = how == Unseen.WriteTakenThenFailed;
+        if (how is Unseen.WriteTakenThenFailed or Unseen.WriteLost) _device.WriteFailure = new IOException();
+        if (how == Unseen.LookFailed) _device.ReadFailure = new IOException();
+        // Three polls find it busy, so only a fourth, the next reader's first, would see it done.
+        if (how == Unseen.PollsRanOut) _device.PollsWhileConverting = 3;
+    }
+
+    /// <summary>Ends whatever made a read fail. A conversion the chip has started goes on.</summary>
+    private void LetReadsWorkAgain()
+    {
+        _device.WriteFailure = _device.ReadFailure = null;
+        _device.PollsWhileConverting = 0;
     }
 
     /// <summary>One reading of this input, with nobody giving up on it.</summary>

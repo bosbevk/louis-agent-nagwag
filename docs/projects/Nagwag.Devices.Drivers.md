@@ -933,12 +933,23 @@ We write its setup: which input, a range of 4.096 V each way, and one conversion
 takes about 1.3 ms at its slowest, so we wait 2 ms, since a sleep counts in whole milliseconds. Then we ask whether it
 is done, three times at most. Each answer also carries the setup the chip has now, and we check that its input, its range
 and its mode are still the ones we gave. A chip that lost its power for a moment goes back to a setup of its own, and
-its answer would then be about another wire. Only then do we read the answer, in steps of 0.000125 V.
+its answer would then be about another wire. Only then do we read the answer, in steps of 0.000125 V. And then we look at
+the setup once more. A chip that lost its power just before it gave its answer has cleared it, and that would read as a
+good 0 V, which can be a real angle. We can't refuse 0 V itself, since a grounded wire really reads it, so it is the
+setup that tells.
+
+**An answer counts only if the chip was seen to finish the conversion before it.** While the chip converts, a new start
+does nothing, and the maker's sheet doesn't say whose wire the answer is of. The old conversion's could then pass for the
+next wire's, one motor's angle for the other's. That can happen after a write that failed though the chip took it, after
+a look that failed, and after three looks that all found it busy. We can't tell afterwards what the chip is doing, so we
+don't guess and we don't trust a wait. The next read converts its own wire twice, sees both end, and uses only the
+second answer. The read after that is an ordinary one again. By our sums an ordinary read takes about 4 ms and one after
+a failure about 7, which the bench has still to measure.
 
 Whatever the chip can't answer for is a failure, never a number. A bus that fails passes its own `IOException` on. A
 chip that is never done, a setup that isn't ours, and the first and the last code, where the chip only says that the
 wire is past its range, are an `IOException` too. Everything between those two codes comes back as volts, even volts no
-motor gives, because what they mean is for whoever asked. The next read always starts afresh.
+motor gives, because what they mean is for whoever asked. The next read always tries again.
 
 The chip can do one conversion at a time, and several readers will share it. So there is a gate, and one read goes
 through it at a time. The conversion runs on a thread of its own, and whoever asked has its own thread back at once,
@@ -1386,9 +1397,11 @@ happened when its caller has already left.
 `Ads1115Tests`, in `Adc/I2c/`, runs the angle chip over `FakeI2cDevice`, the chip's two registers with no bus beneath
 them, and holds every byte written against the maker's sheet, for each of the four inputs. A chip that is never done,
 another setup read back, a bus that fails and the two codes the chip clips at are each a failure, and readings resume
-after a failed bus. Volts no motor gives still come back. Two reads at once take turns. A conversion that hangs keeps
-the chip from the next reader, never holds up its caller's thread, and is left alone when the chip is let go. A bus
-that can't be opened fails one read and is tried again by the next.
+after a failed bus. The fake goes on with an old conversion whatever it is written meanwhile, so a conversion nobody saw
+end would give its wire's volts to the next reader, and the tests hold that it never does. A chip that loses its power
+just before it gives its answer is a failure too. Volts no motor gives still come back. Two reads at once take turns. A
+conversion that hangs keeps the chip from the next reader, never holds up its caller's thread, and is left alone when
+the chip is let go. A bus that can't be opened fails one read and is tried again by the next.
 
 `PwmPulseOutputTests`, in `Motors/Hardware/Pwm/`, runs the pulse over `FakePwmChannel` and `FakePwmEnable`, the library's
 channel and the kernel's switch, which write to one log, so the order between them shows. The channel is made only by the

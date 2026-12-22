@@ -16,10 +16,11 @@ public sealed record HeadLimits
     /// <summary>
     /// The provisional limits, from the makers' sheets and arithmetic, until the bench measures the head's own.
     /// </summary>
-    // A read of one angle takes about 3.5 ms, and two at their deadline still fit the switch's gap. The motor turns 90
-    // degrees in about 0.3 s, so a stall is judged after more than that. The stall's band covers the maker's 3 degrees
-    // of travel error, 1 of centring, 0.45 of dead band and our own steady band. A move has room for itself and two
-    // trims, about a second each. The heat limit is the maker's 50 °C less what a probe on the case reads low.
+    // A read of one angle takes about 4 ms, and about 7 after a failed one, and two at their deadline still fit the
+    // switch's gap. The motor turns 90 degrees in about 0.3 s, so a stall is judged after more than that. The stall's
+    // band covers the maker's 3 degrees of travel error, 1 of centring, 0.45 of dead band and our own steady band. A
+    // move has room for itself and two trims, about a second each. The heat limit is the maker's 50 °C less what a
+    // probe on the case reads low.
     public static HeadLimits Provisional { get; } = new(
         MotorCalibration.Provisional, MotorCalibration.Provisional,
         new AimReach(new AngleRange(-35, 35), new AngleRange(-35, 35)),

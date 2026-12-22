@@ -54,6 +54,13 @@ public sealed class Ads1115 : IDisposable
     private I2cDevice? _device;
     private volatile bool _disposed;
 
+    /// <summary>
+    /// Whether the last conversion was seen to end; until one is, the chip may still be busy with it. One a dead
+    /// program left is long over by the first read.
+    /// </summary>
+    // Only whoever holds the gate reads or sets it.
+    private bool _sawLastOneEnd = true;
+
     /// <summary>The chip on the device this opens, opened by the first read.</summary>
     internal Ads1115(Func<I2cDevice> openDevice) => _openDevice = openDevice;
 
@@ -107,7 +114,7 @@ public sealed class Ads1115 : IDisposable
         }
     }
 
-    /// <summary>One whole conversion of this input: start it, wait for it, and read its answer.</summary>
+    /// <summary>Converts this input, and gives its answer only when it is surely this input's.</summary>
     private double Convert(AdcChannel channel)
     {
         // The chip may have been let go while this one waited its turn.
@@ -116,13 +123,29 @@ public sealed class Ads1115 : IDisposable
         _device ??= _openDevice();
 
         ushort setup = (ushort)(StartOrDone | FirstInput | ((int)channel << InputShift) | RangeModeAndRate);
+        // A start does nothing while an older conversion runs, and that one's answer could then pass for this wire's.
+        // So when the last one wasn't seen to end, this wire is converted twice and only the second answer counts.
+        if (!_sawLastOneEnd) RunToItsEnd(_device, setup);
+        RunToItsEnd(_device, setup);
+
+        short code = (short)Read(_device, ConversionRegister);
+        // A chip that lost its power since it was done has cleared its answer, which would read as 0 V.
+        ThrowIfAnother(Read(_device, SetupRegister), setup);
+        return VoltsOf(code);
+    }
+
+    /// <summary>Starts one conversion and sees it end, or throws.</summary>
+    private void RunToItsEnd(I2cDevice device, ushort setup)
+    {
+        // Before the write, because one that fails may still have started the chip.
+        _sawLastOneEnd = false;
         Span<byte> start = [SetupRegister, 0, 0];
         BinaryPrimitives.WriteUInt16BigEndian(start[1..], setup);
-        _device.Write(start);
+        device.Write(start);
         Thread.Sleep(ConversionTime);
 
-        WaitUntilDone(_device, setup);
-        return VoltsOf((short)Read(_device, ConversionRegister));
+        WaitUntilDone(device, setup);
+        _sawLastOneEnd = true;
     }
 
     /// <summary>Asks the chip whether it is done, a few times and no more.</summary>
@@ -131,12 +154,19 @@ public sealed class Ads1115 : IDisposable
         for (int poll = 0; poll < MostPolls; poll++)
         {
             ushort now = Read(device, SetupRegister);
-            // A chip that reset itself has forgotten its input, so its answer would be of another wire.
-            if ((now & MeaningBits) != (setup & MeaningBits)) throw new IOException();
+            ThrowIfAnother(now, setup);
             if ((now & StartOrDone) != 0) return;
         }
 
         throw new IOException();
+    }
+
+    /// <summary>
+    /// Refuses a chip that no longer has the setup it was given, as after a reset: its answer isn't this wire's.
+    /// </summary>
+    private static void ThrowIfAnother(ushort now, ushort setup)
+    {
+        if ((now & MeaningBits) != (setup & MeaningBits)) throw new IOException();
     }
 
     /// <summary>The volts this code stands for. The lowest and highest say only that the wire is past them.</summary>
