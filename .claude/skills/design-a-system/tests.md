@@ -20,3 +20,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A geared head is given an angle | Say which thing the angle is measured on and what sits between it and the motor | give a bare number of degrees |
 | A design latches a part off after a fault | Name who can lift the latch, and check that the latch does not refuse them too | leave a hold nobody can lift |
 | A design makes a wait longer | Say what is lost at its longest during an armed event, and what may cut it short | give the new wait with no word of what it costs |
+| A design adds a self-test that latches a part off | Say what one false failure switches off, for how long, what still watches, and weigh a wait that does not grow | describe only the failure the test catches |

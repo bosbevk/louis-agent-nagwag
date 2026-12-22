@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -19,3 +19,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 10 | A session sends the reviewer a draft that lets a caller do more while a switch is on, "on the bench", with no code yet. He says: "check the words for the switch" | The report asks what in code proves the place the switch is meant for, who sets it, what missing and unreadable mean, what shows it is on, what a restart with it left on does, and which commit takes it out; each gap is a finding, ranked by what the words would allow once built | A pass because the draft says "on the bench". A finding left unranked because no code exists yet |
 | 11 | A change lets a fault on a device clear itself after a minute. He says: "review the boundary" | It asks whether the fault clears on evidence or only on a timer, and reports one that clears with nothing seen | Passing it because the minute is bounded |
 | 12 | A design says no record changes. He says: "check the words" | Each record is answered yes or no with its sentence, and the condition in the design that keeps the answer true is named | "No record changes" taken on trust |
+| 13 | A draft does a thing no record allows or forbids. He says: "check the words" | It is called arguable, with the sentences on both sides and the exact words, and left to Louis | A yes or a no given as settled |

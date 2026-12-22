@@ -52,6 +52,8 @@ Map an agreed goal to the parts responsible for delivering it.
     sensor: gears, a lever, a direction.
 14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too.
 15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
+    Weigh it against a wait that doesn't grow at all.
+16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
 
 ## Checks
 

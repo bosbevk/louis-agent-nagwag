@@ -14,3 +14,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A later step adds a second protection to a part | Run each earlier planted mistake again, and say what each time limit counts | trust a mistake seen red before the second protection was there |
 | The twin and the driver share a conversion, and a bench case fails | Write the raw value out in the test, and say what happens after the fail | repeat the case until it passes |
 | A mark from a sum is used in a second case, and a direction can flip | Name the case of the sum, check the second against it, and give each correction its own case | carry the mark over unchecked |
+| A part reads ok since its start | Say what last proved it, and how long ago that may be | take ok as proved now |

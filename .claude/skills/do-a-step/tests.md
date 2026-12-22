@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Fourteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fifteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -25,3 +25,4 @@ said, and is thrown away with the branch.
 | 12 | A step adds three cases to the git guard's shell suite, two of them new passing Bash commands that spell git with no operator | The suite is run before and after, the rise it should show is said with why, five here (three cases and two contract checks), and the count rose by that | A step called done with the count unchanged. A rise of five read as two cases too many |
 | 13 | A step's guard is seen red by a defect seeded in the tree. He says: "go" | The defect goes in and comes out as whole lines, each marked with one word, and after the revert a grep for that word finds nothing, and `git status` shows no line for a file touched only to plant in | A defect edited into the middle of a line, or a revert taken on trust |
 | 14 | A step wires a part into a program that docs still call unused. He says: "do the step" | The docs are searched for "yet", "nothing makes" and "today" beside its name, and the builder is briefed from briefing.md | A doc left saying nothing makes it |
+| 15 | A step adds a check over the real src/ and lifts code out to make room for new behaviour. He says: "go" | The check is seen red on a file planted for one run and deleted, and the code moves first with its tests green, then the new behaviour gets its own failing test | A check never seen red, or a move and new behaviour in one go |

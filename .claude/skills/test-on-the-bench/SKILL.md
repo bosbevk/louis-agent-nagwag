@@ -41,6 +41,7 @@ in from the bench:
 - Where a protection counts from an act, note the time before the act.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 - If a case takes a fitting apart, run it before the cases that rest on that fitting.
+- Never unplug a part with the power on to prove a fault. Name the safe way first, with the electronics engineer's yes.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

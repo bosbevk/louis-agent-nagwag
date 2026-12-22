@@ -111,6 +111,7 @@
   </Folder>
   <Folder Name="/.claude/skills/review-a-boundary/">
     <File Path=".claude/skills/review-a-boundary/guards.md" />
+    <File Path=".claude/skills/review-a-boundary/record-words.md" />
     <File Path=".claude/skills/review-a-boundary/SKILL.md" />
     <File Path=".claude/skills/review-a-boundary/tests.md" />
   </Folder>

@@ -34,6 +34,7 @@ Choose evidence that could disprove each requirement.
 13. Say what happens after a fail, so nobody repeats a test until it passes.
 14. When a mark rests on a sum, write down the case it was worked out for, and check it against its other cases.
 15. When a direction can flip, find every place that adds a correction, and give each its own case.
+16. For each part that reads ok, say what last proved it, and how long ago that may be.
 
 ## Checks
 

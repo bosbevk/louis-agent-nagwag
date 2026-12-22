@@ -15,3 +15,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | Plan the powered cases for a driven line | Give each case its powered time from its waits, and write the shortest high and low the part needs | give one time for the whole session |
 | A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |
 | One case takes a fitting apart that later cases rest on | Run it before them | run it in the middle and trust the fitting after |
+| Prove a lost sensor is noticed on the bench | Name a safe way first, with the electronics engineer's yes | unplug it with the power on |

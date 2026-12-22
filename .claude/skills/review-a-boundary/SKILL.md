@@ -114,18 +114,8 @@ framework part copied in instead of taken as a released package ([record 0015][n
 
 ## Checking proposed record words
 
-A session may ask for a check of a record's new words before they are pushed, often two owners' drafts merged. It
-checks words, not a push: nothing is run, and the report says so. It opens with a *Verdict*: whether the words close
-the review's findings, and with how many changes. Then *Finding by finding*, each earlier finding closed, closed with
-a change, or open. Then *New paths and seams*, each with its guard, its scenario, the change that closes it and its
-test, where two drafts were joined read first, since a merge can bring back what one draft closed. Then *Clashes
-looked for*, a line for each record the words touch. Then *The merged words I would accept*, each change marked
-beside it (`[C1]`), the rest the drafts' own words, and *Could not check*. The words stay Louis's to approve.
-Words with no code yet are ranked by what they would allow once built. For a switch, ask what in code proves the place
-it is meant for, who sets it, what missing and unreadable mean, what shows it is on, what a restart with it left on
-does, and which commit takes it out (record 0017's bench switch, whose draft said "on the bench" and had only a
-condition that is always true). When the claim is that no record changes, answer each record yes or no with its
-sentence, and name the condition in the design that keeps the answer true.
+Before you check a record's new words, or a claim that no record changes, read [record-words.md](record-words.md). The
+words stay Louis's to approve.
 
 ## The report
 

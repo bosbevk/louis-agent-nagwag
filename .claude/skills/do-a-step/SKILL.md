@@ -125,6 +125,9 @@ to its owner with `/put-a-finding`. A pure move of a nested class to its own fil
 diff after dedenting, where only access modifiers and the type's own name differ; after Rider's safe delete, check
 the file is gone. Rider's move-to-namespace leaves the file, so a move to a new folder adds a byte-identical file move.
 
+A check over the real `src/` is seen red too, by a file planted there for one run and deleted after. Lift code out first
+as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
+
 ## Which tests to run while you build
 
 Louis, 2026-11-07: "We should only run the tests of the code we touched, and when done at the end run a full
