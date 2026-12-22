@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The Eye's housing at a glance",
-  "caption": "Draft 0.13 of the pipe with a ball: a proposal drawn in OpenSCAD and checked as a model, with nothing printed or measured yet.",
+  "caption": "Draft 0.14 of the pipe with a ball: a proposal drawn in OpenSCAD and checked as a model, with three pieces printed and validated in PLA, none in ASA.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "box", "title": "The pipe with a ball", "look": "highlight", "text": "A 124 mm pipe on the wall, a 112 mm ball that turns and nods under it." } ] },

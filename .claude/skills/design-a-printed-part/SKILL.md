@@ -16,6 +16,11 @@ Design or correct a printed part and verify fit. Record the result in the existi
 4. A fit complaint is pinned down before anything changes: which two features are off, whether it is the distance
    between them or their size, which way, and a caliper reading if there is one. Say it back in one line (Louis,
    2026-12-22: "the lenth between them").
+5. Louis tries printed parts one at a time. A part they call right is recorded as validated in `housing.md`'s table, with
+   a bench record that `BenchEvidenceTests` passes (`twin-differences.md` too, and an evidence file for `Passed`). It is
+   committed and merged, on their word, before the next part (Louis, 2026-12-22: "we must mark each one down as done
+   validated and merge").
+6. A file for Louis to print is saved in the project, never only in a scratchpad.
 
 ## Steps
 

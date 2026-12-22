@@ -11,7 +11,7 @@
             "icon": "home",
             "title": "The Eye's housing",
             "look": "highlight",
-            "text": "A pipe with a ball, drawn in OpenSCAD, checked on a model and not yet proved by a print."
+            "text": "A pipe with a ball, drawn in OpenSCAD, checked on a model. So far three pieces are shown to fit, in PLA."
           }
         ]
       },
