@@ -40,7 +40,7 @@ prices. The prices and stock below were read on each shop's own page on 22 Decem
 | Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | ordered, and shipped on 22 December 2026 |
 | Angle reader, ADS1115 | 1 | overseas only https://www.takealot.com/x/PLID102732581 | Make R68.00, 21 in Durban https://make.net.za/product/ads1115-adc-module-16-bit/ | **PiShop**, R48.90 https://www.pishop.co.za/store/4-channels-ads1115-adc-module | 40 |
 | 24 V 1.5 A pack | 1 | 2.5 A, R473, DBN and JHB https://www.takealot.com/x/PLID102727192 | PiShop https://www.pishop.co.za/store/power-supply-power-adapter-24v--15a-dc-jack-output-od-55mm-id-21mm-available-in-eu-plug | **PiShop**, R189.90 | 4 |
-| Euro to SA plug adapter | 1 | R135, CPT and JHB https://www.takealot.com/x/PLID101995746 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 74 |
+| Euro to SA plug adapter | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
 | 24 V to 5 V converter with screw terminals and a voltmeter, LM2596S | 1 | https://www.takealot.com/x/PLID97549182 | PiShop's fixed 5 V buck, R162.90, stops at 27 V in, not picked https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input | **Takealot**, R128.00 | JHB |
 | Socket for the pack's 5.5 × 2.1 plug, on red and black wire tails, pack of 10 | 1 | https://www.takealot.com/x/PLID68092032 | Communica, one for R5.98 https://www.communica.co.za/products/cctv-adpt-mj077 | **Takealot**, R89.00 | CPT, JHB |
 | Breadboard, 830 points | 1 | R89, CPT and DBN https://www.takealot.com/x/PLID72549016 | PiShop https://www.pishop.co.za/store/830-point-solderless-breadboard | **PiShop**, R19.90 | 98 |
@@ -149,13 +149,47 @@ two motors and the 470 µF, and timed by hand with `gpiomon` on the sense line a
 
 **The probes guard against slow warming only.** A probe reads the outside of a plastic case, so it is too slow and too
 cool to catch a jammed motor. **The first runs hold at most 60 s of moving, with at least 10 min of rest.** They stop at 10 °C
-over the room, and the hold is 45 °C on the probe.
+over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's rule](#stage-3-the-ser0047s-on-the-device-service). The hold is 45 °C on the probe.
 [The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says why.
 
 **The first warm reading comes in this stage.** With both signal wires still on blue, the service is started and left alone for ten
 minutes, which is case SW-2 of N7.7.2's plan. Straight after the ten minutes the service is stopped, and both probes are read by
 hand at once and again 3 minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal
 wire moves.
+
+### Joining the two probes
+
+This needs no soldering. It takes two 3-way screw terminals, one for each probe, a small screwdriver, and one of the two 4.7 kΩ
+resistors that come with the probes. The Pi is off and unplugged, and the 24 V pack is out of the wall.
+
+The rows below are on the motors' board, the big breadboard. Pick two free rows away from the angle reader, one for 3.3 V and one for
+data. **Never use the red rail:** it carries the motors' 5 V, which comes and goes with the switch.
+
+| The probe's wire | Goes into | From the same screw, a jumper to |
+|---|---|---|
+| red | the terminal's first screw | the 3.3 V row |
+| yellow, or white | the second screw | the data row |
+| black, or blue | the third screw | the blue rail |
+
+Do that for both probes, each on its own terminal, marked with its motor's name. Then, once for both:
+
+| From | To |
+|---|---|
+| Pi pin 17, 3.3 V | the 3.3 V row |
+| Pi pin 7, GPIO4 | the data row |
+| **one** 4.7 kΩ resistor | between the 3.3 V row and the data row. The second one stays in its bag |
+
+**Look at the colours first.** PiShop's page gives two kinds of lead: red, blue or black, and yellow or white on one; red, black and
+white on the other, with a bare copper wire from the shielding. Tape that copper wire off by itself. If your colours fit neither, stop
+and send a photo.
+
+The terminal is made for 22 to 14 AWG wire, by Communica's page, and the probe's own wires may be thinner. So fold each bared end back
+double, put it in beside the jumper's pin, and tug both after tightening.
+
+**Before the two jumpers go onto the Pi,** use the meter: about 4.7 kΩ from the 3.3 V row to the data row, and no beep from either row to
+the blue rail or the red one. Then join pins 17 and 7, and power the Pi. In `/boot/firmware/config.txt` add `dtoverlay=w1-gpio,gpiopin=4` and restart.
+`ls /sys/bus/w1/devices` must then list **two names that start with `28-`**. Warm one probe in your hand to learn which name is which,
+and write it on its lead.
 
 ### The warm-water test: is the probe really pressed on?
 

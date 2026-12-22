@@ -12,7 +12,7 @@ angle reader's inputs, which is how the mute's read-back got its place.
 
 ## The 40-pin header
 
-The last column is the bench's own plan and says what is wired and what is only planned; the others are the finished design. On the bench, header pins 2 and 9 feed the PIR and the radar, and pins 25 and 34 are kept for the motors' grounds. They differ on GPIO24: the finished Eye puts the body's 1-Wire line there, but on the bench GPIO24 carries the LD2410C's OUT, so the body probe waits until the LD2450 takes the LD2410C's place. GPIO23's PIR has no external pull-down: the Pi's internal pull-up holds it high, so a cut wire reads as detected.
+The last column is the bench's own plan and says what is wired and what is only planned; the others are the finished design. On the bench, header pins 2 and 9 feed the PIR and the radar, and pins 25 and 34 are kept for the motors' grounds. Pin 1 feeds the angle reader and pin 17 the two motor probes, both at 3.3 V. They differ on GPIO24: the finished Eye puts the body's 1-Wire line there, but on the bench GPIO24 carries the LD2410C's OUT, so the body probe waits until the LD2450 takes the LD2410C's place. GPIO23's PIR has no external pull-down: the Pi's internal pull-up holds it high, so a cut wire reads as detected.
 
 | GPIO | Header pin | Used by | Notes | Bench today |
 |---|---|---|---|---|
