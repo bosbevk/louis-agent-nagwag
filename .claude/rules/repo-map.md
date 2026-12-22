@@ -181,7 +181,7 @@ film/                          # the product film's script, its pages and the sc
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
 .github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
-                               # the commit guard, the git guard and the path guard, no file tracked under bin/ or obj/,
+                               # the commit guard, the git guard and the path guard, with its shell cases, no file tracked under bin/ or obj/,
                                # restore, build, the unit tests and the
                                # service's integration tests, on each pull request and on main
 ```

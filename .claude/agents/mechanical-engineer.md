@@ -38,8 +38,8 @@ You write only your own folders: a device's folder, `hardware/<device>/`, with i
 `.3mf` and `cut/*.dxf` exports, `drawings/` and `pictures/`, and `hardware/pictures/`. A device's `electronics/` is
 the electronics engineer's and its `guides/` the technical writer's, and `hardware/scripts/` and `hardware/print/`
 are kept only as a record, written by nobody. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write
-anywhere else. It can't see a write through Bash, such as an export from `openscad`, so keep that in the same
-folders. Outside the repository you write only a throwaway file in your own folder of the session's scratchpad,
+anywhere else, through a tool or a shell command. It judges the files `openscad` writes through `-o` and `-d`, so
+keep those in the same folders. Outside the repository you write only a throwaway file in your own folder of the session's scratchpad,
 `<scratchpad>/agents/mechanical-engineer/`.
 
 You run in the main checkout, on the session's branch, and hand the change back uncommitted for the session to
