@@ -11,7 +11,10 @@ internal sealed record StderrTail(string Text, long Count)
     /// <summary>How much is read at a time.</summary>
     private const int ChunkBytes = 4096;
 
-    /// <summary>Reads the errors to their end, keeping the last bytes up to this many and counting the rest.</summary>
+    /// <summary>
+    /// Reads the errors to their end, or as far as they came when called off, keeping the last bytes up to this many
+    /// and counting the rest.
+    /// </summary>
     public static async Task<StderrTail> DrainAsync(Stream errors, int keptBytes, CancellationToken cancellationToken)
     {
         var kept = new byte[keptBytes];
@@ -30,6 +33,10 @@ internal sealed record StderrTail(string Text, long Count)
         catch (Exception torn) when (torn is IOException or ObjectDisposedException)
         {
             // A pipe torn down under the read ends the errors where they stand.
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A utility that explained itself and then hung is still heard: what it said so far is kept.
         }
 
         return new StderrTail(Encoding.UTF8.GetString(kept, 0, filled), count);

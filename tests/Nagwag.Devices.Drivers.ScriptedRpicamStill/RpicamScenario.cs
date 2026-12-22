@@ -24,7 +24,7 @@ public enum RpicamScenario
     /// <summary>Writes the JPEG's length of bytes without its start and end markers, and exits cleanly.</summary>
     [WireName("not_jpeg")] NotJpeg,
 
-    /// <summary>Writes nothing and sleeps until it is killed.</summary>
+    /// <summary>Writes an error and no still, then sleeps until it is killed.</summary>
     [WireName("hang")] Hang,
 
     /// <summary>Writes far more errors than a pipe holds, then a whole JPEG, and exits cleanly.</summary>

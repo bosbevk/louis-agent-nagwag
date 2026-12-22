@@ -167,18 +167,128 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(_started.Single().Killed.IsCompleted, Is.True);
     }
 
-    /// <summary>A child that can't be started fails the capture as a start failure, carrying why.</summary>
+    /// <summary>
+    /// A child stopped at its time or its cap carries what it had said by then, so a camera that explained itself and
+    /// hung is told in its own words.
+    /// </summary>
     [Test]
-    public async Task AChildThatCannotStart_FailsAsStartFailed_CarryingWhy()
+    public async Task AChildThatIsStopped_CarriesWhatItSaidByThen([Values] bool atItsCap)
     {
-        var missing = new Win32Exception(2);
-        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw missing);
+        using var camera = CameraWhoseChildSays("ERROR: *** the sensor went quiet ***");
+        var capture = camera.CaptureStillAsync(CancellationToken.None);
+        var child = _started.Single();
+
+        // Out of time, only the call-off may end the reading of its errors, never the kill closing them first.
+        child.KeepsErrorsOpen = !atItsCap;
+        if (atItsCap) child.WriteOutput(new byte[Settings.JpegCapBytes + 1]);
+        else _clock.Advance(Settings.ColdTimeout);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(atItsCap ? CameraCause.JpegOversized : CameraCause.TimedOut)
+                .And.Property(nameof(CaptureFailedException.Detail))
+                .EqualTo("ERROR: *** the sensor went quiet ***"));
+    }
+
+    /// <summary>
+    /// A child that is gone but whose errors never end is waited for no longer than the reap bound, and its still
+    /// fails for its own cause, with nothing it said.
+    /// </summary>
+    [Test]
+    public async Task ErrorsThatNeverEnd_AreWaitedForNoLongerThanTheReapBound()
+    {
+        using var camera = CameraWhoseChildSays("ERROR: *** the sensor went quiet ***");
+        var capture = camera.CaptureStillAsync(CancellationToken.None);
+        var child = _started.Single();
+        child.KeepsErrorsOpen = true;
+        child.WriteOutput(new byte[Settings.JpegCapBytes + 1]);
+        await FakeStillChild.OutcomeOfAsync(child.Killed);
+
+        _clock.Advance(RpicamLimits.Provisional.ReapBound);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(CameraCause.JpegOversized).And.Property(nameof(CaptureFailedException.Detail)).Null);
+    }
+
+    /// <summary>What a start may throw: the system's own refusal, and one nobody foresaw.</summary>
+    private static IEnumerable<Exception> StartFailures() => [new Win32Exception(2), new NotSupportedException()];
+
+    /// <summary>
+    /// A child that can't be started fails the capture as a start failure, carrying why, whatever was thrown.
+    /// </summary>
+    [TestCaseSource(nameof(StartFailures))]
+    public async Task AChildThatCannotStart_FailsAsStartFailed_CarryingWhy(Exception why)
+    {
+        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw why);
 
         var outcome = await FakeStillChild.OutcomeOfAsync(camera.CaptureStillAsync(CancellationToken.None));
 
         Assert.That(outcome,
             Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
-                .EqualTo(CameraCause.StartFailed).And.Property(nameof(Exception.InnerException)).SameAs(missing));
+                .EqualTo(CameraCause.StartFailed).And.Property(nameof(Exception.InnerException)).SameAs(why));
+    }
+
+    /// <summary>
+    /// A failure nobody foresaw while a still is read ends the capture only once its child is killed and reaped,
+    /// named, with that failure underneath; and the next capture runs.
+    /// </summary>
+    [Test]
+    public async Task AnUnexpectedFailureWhileReading_KillsAndReapsTheChild_BeforeTheCameraIsFreed()
+    {
+        var unforeseen = new NotSupportedException();
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        var child = _started.Single();
+        await FailWithItsChildStuckAsync(capture, child, unforeseen);
+        await Task.Delay(Moment);
+        Assert.That(capture.IsCompleted, Is.False, "the capture ended before its child was reaped");
+
+        child.Exit(FakeStillChild.KilledExit, []);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(CameraCause.ReadFailed).And.Property(nameof(Exception.InnerException)).SameAs(unforeseen));
+        Assert.That(child.IsDisposed, Is.True);
+
+        var next = _camera.CaptureStillAsync(CancellationToken.None);
+        _started[1].Exit(0, FakeStillChild.Jpeg);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
+    }
+
+    /// <summary>
+    /// A failure nobody foresaw whose child no kill ends is unreapable, with that failure underneath, and the next
+    /// capture starts no second child beside it.
+    /// </summary>
+    [Test]
+    public async Task AnUnexpectedFailure_WhoseChildWontDie_IsUnreapable_AndStartsNoSecondChild()
+    {
+        var unforeseen = new NotSupportedException();
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        await FailWithItsChildStuckAsync(capture, _started.Single(), unforeseen);
+
+        _clock.Advance(RpicamLimits.Provisional.ReapBound);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(CameraCause.Unreapable).And.Property(nameof(Exception.InnerException)).SameAs(unforeseen));
+
+        await FakeStillChild.OutcomeOfAsync(_camera.CaptureStillAsync(CancellationToken.None));
+        Assert.That(_started, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A caller who gave up while the child of a failed read was being ended gets a cancellation, not the failure.
+    /// </summary>
+    [Test]
+    public async Task AnUnexpectedFailure_AfterTheCallerGaveUp_IsACancellation()
+    {
+        using var callOff = new CancellationTokenSource();
+        var capture = _camera.CaptureStillAsync(callOff.Token);
+        var child = _started.Single();
+        await FailWithItsChildStuckAsync(capture, child, new NotSupportedException());
+
+        await callOff.CancelAsync();
+        child.Exit(FakeStillChild.KilledExit, []);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.InstanceOf<OperationCanceledException>());
     }
 
     /// <summary>A capture already called off starts no child.</summary>
@@ -322,5 +432,28 @@ public sealed class RpicamCameraHardwareTests
             Assert.That(stuck.IsDisposed, Is.True);
             Assert.That(after, Is.TypeOf<ObjectDisposedException>());
         });
+    }
+
+    /// <summary>A camera whose child says these words on its errors as it starts, so they are read at once.</summary>
+    private RpicamCameraHardware CameraWhoseChildSays(string words)
+    {
+        var start = FakeStillChild.StartingInto(_started);
+        return new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, arguments =>
+        {
+            var child = start(arguments);
+            _started[^1].WriteErrors(words);
+            return child;
+        });
+    }
+
+    /// <summary>
+    /// Fails this capture's read with its child shrugging off the kill, and sees the child killed, never left running.
+    /// </summary>
+    private static async Task FailWithItsChildStuckAsync(Task capture, FakeStillChild child, Exception failure)
+    {
+        child.ShrugsOffKill = true;
+        child.FailOutput(failure);
+        await FakeStillChild.OutcomeOfAsync(Task.WhenAny(capture, child.Killed));
+        Assert.That(child.Killed.IsCompleted, Is.True, "the capture ended with its child still running");
     }
 }

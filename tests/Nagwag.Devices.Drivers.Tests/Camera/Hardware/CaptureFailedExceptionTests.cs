@@ -17,6 +17,7 @@ public sealed class CaptureFailedExceptionTests
     [TestCase(CameraCause.JpegInvalid, PartReason.BadReadings)]
     [TestCase(CameraCause.JpegOversized, PartReason.BadReadings)]
     [TestCase(CameraCause.TimedOut, PartReason.NoResponse)]
+    [TestCase(CameraCause.ReadFailed, PartReason.HardwareFault)]
     [TestCase(CameraCause.Unreapable, PartReason.HardwareFault)]
     public void EachCause_GivesItsReason(CameraCause cause, PartReason reason) =>
         Assert.That(new CaptureFailedException(cause).Reason, Is.EqualTo(reason));

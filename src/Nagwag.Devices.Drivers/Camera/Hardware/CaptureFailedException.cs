@@ -32,6 +32,7 @@ public sealed class CaptureFailedException : Exception
         CameraCause.JpegInvalid => PartReason.BadReadings,
         CameraCause.JpegOversized => PartReason.BadReadings,
         CameraCause.TimedOut => PartReason.NoResponse,
+        CameraCause.ReadFailed => PartReason.HardwareFault,
         CameraCause.Unreapable => PartReason.HardwareFault,
         _ => throw new ArgumentOutOfRangeException(nameof(Cause), Cause, null)
     };

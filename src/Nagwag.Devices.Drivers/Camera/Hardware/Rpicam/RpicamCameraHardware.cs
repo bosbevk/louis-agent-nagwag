@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Globalization;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
@@ -88,49 +87,77 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// </summary>
     private async Task<CameraStill> RunAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var child = Start();
+        // Made before the child, so from its start on nothing can throw without the child being ended.
         using var timer = new CancellationTokenSource(timeout, _clock);
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
-        var output = ReadOutputAsync(child.Output, bounded.Token);
-        var errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, bounded.Token);
+        var child = Start();
 
-        byte[]? written = null;
-        StderrTail? said = null;
-        bool oversized = false;
+        Task<StderrTail>? errors = null;
+        (byte[] Written, string Said, int ExitCode)? ended = null;
+        var cause = CameraCause.TimedOut;
+        Exception? unforeseen = null;
         try
         {
+            var output = ReadOutputAsync(child.Output, bounded.Token);
+            errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, bounded.Token);
+
             // Each wait gives up when the time runs out, even where a pipe's own read can't be called off.
-            written = await output.WaitAsync(bounded.Token);
-            oversized = written is null;
-            if (!oversized)
+            if (await output.WaitAsync(bounded.Token) is { } written)
             {
-                said = await errors.WaitAsync(bounded.Token);
+                var said = await errors.WaitAsync(bounded.Token);
                 await child.WaitForExitAsync(bounded.Token);
+                ended = (written, said.Text, child.ExitCode);
+            }
+            else
+            {
+                cause = CameraCause.JpegOversized;
             }
         }
         catch (OperationCanceledException) when (bounded.IsCancellationRequested)
         {
             // Out of time or called off before the child ended on its own: it is ended below.
-            said = null;
+        }
+        catch (Exception failure)
+        {
+            // Nobody foresaw this one, so the child may still run: it is ended below like any other.
+            cause = CameraCause.ReadFailed;
+            unforeseen = failure;
         }
 
-        if (said is null) return await EndEarlyAsync(child, oversized, cancellationToken);
+        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors, cancellationToken);
 
-        int exitCode = child.ExitCode;
         child.Dispose();
-        return Judge(written!, exitCode, said.Text);
+        return Judge(whole.Written, whole.ExitCode, whole.Said);
     }
 
     /// <summary>
-    /// Ends a child that didn't finish on its own, then throws why: called off, past the cap or out of time.
+    /// Ends a child that didn't finish on its own, then throws why: this cause, with the failure underneath if there
+    /// was one, unless the child wouldn't go or the caller had given up.
     /// </summary>
-    private async Task<CameraStill> EndEarlyAsync(IStillChild child, bool oversized,
-        CancellationToken cancellationToken)
+    private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
+        Task<StderrTail>? errors, CancellationToken cancellationToken)
     {
-        if (!await _reaper.EndAsync(child)) throw new CaptureFailedException(CameraCause.Unreapable);
-
+        long since = _clock.GetTimestamp();
+        if (!await _reaper.EndAsync(child))
+            throw new CaptureFailedException(CameraCause.Unreapable, null, unforeseen);
         cancellationToken.ThrowIfCancellationRequested();
-        throw new CaptureFailedException(oversized ? CameraCause.JpegOversized : CameraCause.TimedOut);
+
+        // A failure nobody foresaw is told itself, since what the utility said doesn't explain it.
+        if (unforeseen is not null || errors is null) throw new CaptureFailedException(cause, null, unforeseen);
+        throw new CaptureFailedException(cause, await SaidByAsync(errors, since));
+    }
+
+    /// <summary>
+    /// What the utility had said when it was ended, or none if its errors didn't end within the reap bound, counted
+    /// from this moment.
+    /// </summary>
+    private async Task<string?> SaidByAsync(Task<StderrTail> errors, long since)
+    {
+        // The errors end a moment after the child does, so they get what the ending left of its bound.
+        var left = _limits.ReapBound - _clock.GetElapsedTime(since);
+        Task drained = errors.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, _clock);
+        await drained.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return errors.IsCompletedSuccessfully ? errors.Result.Text : null;
     }
 
     /// <summary>
@@ -182,7 +209,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         {
             return _start(_arguments);
         }
-        catch (Win32Exception failure)
+        catch (Exception failure)
         {
             throw new CaptureFailedException(CameraCause.StartFailed, null, failure);
         }

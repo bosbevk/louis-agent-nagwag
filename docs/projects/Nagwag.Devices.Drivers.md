@@ -773,9 +773,9 @@ The camera module takes its pictures through Raspberry Pi's still utility, and `
 still and hands back a `CameraStill`. That holds the JPEG's bytes and, when the sensor said, the moment its first row
 was exposed, in UTC. A capture that fails throws a `CaptureFailedException`. It carries a
 `CameraCause`, a code for why it failed, with what the utility said, which is for the device's own log alone, and it
-knows the health its cause gives the camera module. A capture that can't start, ends badly, finds the camera held or
-can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out of time gives
-no response.
+knows the health its cause gives the camera module. A capture that can't start, ends badly, finds the camera held,
+can't be read or can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out
+of time gives no response.
 
 `RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
@@ -799,6 +799,16 @@ capture's time, which is longer until the first good still, since that one pays 
 child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
 bound, and a capture called off throws only once its child is gone. Only one capture runs at a time, and a second is
 refused while it runs.
+
+Whatever else goes wrong while a still is read, a failure nobody foresaw too, ends the same way: the child is killed
+first, and only then does the capture fail. It fails as `ReadFailed`, with the real failure underneath, so a child is
+never left running with nobody to end it. If that child won't go, the cause is unreapable instead, with the same
+failure underneath, and a caller who had given up by then gets a cancellation. A start that throws anything at all is
+a start failure.
+
+A child stopped at its time or its cap may have explained itself first, so what it had said by then goes with the
+failure. Its errors end a moment after it does, so they are waited for, but only within what the ending left of the
+reap bound. Errors that don't end by then are left out, and the failure goes on without them.
 
 The killing is `ChildReaper`'s, beside the adapter. It starts the bound, kills the child and waits, and answers
 whether the child was seen gone. Anything else, a kill or a wait that throws too, counts as not gone, since nobody saw
@@ -962,13 +972,13 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
 | `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(token)`, one still as a `CameraStill`; a missing or unreadable sensor time never fails it |
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
-| `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut` or `Unreapable` |
+| `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
-| `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
+| `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when called off |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
@@ -1234,20 +1244,23 @@ cold first capture each in their own file, and the stderr tail and the output's 
 `StillOutputTests` holds the split at the last end marker, that output without one is no still, and every way a time
 line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
 whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
-refused as invalid, with and without metadata after it. `ChildReaperTests` holds that a child whose kill or whose wait
+refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
+read has its child killed and reaped before the camera is freed, is unreapable when the child won't go, and is a
+cancellation once the caller gave up; and that a child stopped at its time or its cap carries what it had said, its
+errors waited for no longer than the reap bound. `ChildReaperTests` holds that a child whose kill or whose wait
 throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a child reaped
 in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds that a still
 that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,
-a failing exit, a camera another process holds, no output, junk, too much, a hang, a flood of errors, and a still
-followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more metadata
-than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those tests see
-the child killed and gone, which a double can't show, and each fails naming its scenario if a child it started is
-still running after it. No test runs the real utility, so its words for a held camera, its timings, the order of the
-still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in which unit, are
-proved only on the bench.
+a failing exit, a camera another process holds, no output, junk, too much, a hang after an error, a flood of errors, and
+a still followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more
+metadata than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those
+tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
+started is still running after it. No test runs the real utility, so its words for a held camera, its timings, the
+order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in which
+unit, are proved only on the bench.
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.

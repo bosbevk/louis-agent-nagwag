@@ -196,7 +196,7 @@ public sealed class RpicamCameraHardwareTests
 
     /// <summary>
     /// A child that hangs, seen running first, is killed once its time runs out, gone before the capture ends, and
-    /// named timed out.
+    /// named timed out, with what it said before it hung.
     /// </summary>
     [Test]
     public async Task AChildThatHangs_IsKilledAtItsTime_AndGone()
@@ -212,6 +212,7 @@ public sealed class RpicamCameraHardwareTests
         {
             Assert.That(failure?.Cause, Is.EqualTo(CameraCause.TimedOut));
             Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(failure?.Detail ?? "", Does.Contain(StillScript.OtherError));
             Assert.That(AnyChildRuns(), Is.False, "the child still runs");
         });
     }

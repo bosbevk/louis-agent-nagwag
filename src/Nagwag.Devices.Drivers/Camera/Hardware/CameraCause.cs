@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware;
 /// <summary>
 /// Why a capture failed, as a code the driver turns into the module's health and the program logs in its own words:
 /// the child couldn't start, failed, met a camera another process holds, gave a JPEG too big or not whole, ran past its
-/// time, or couldn't be reaped.
+/// time, couldn't be read, or couldn't be reaped.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum CameraCause
@@ -27,6 +27,9 @@ public enum CameraCause
 
     /// <summary>The program ran past the capture's own time, so it was killed.</summary>
     [WireName("timed_out")] TimedOut,
+
+    /// <summary>Reading the still went wrong in a way no other cause names, so the program was killed.</summary>
+    [WireName("read_failed")] ReadFailed,
 
     /// <summary>The program was killed but didn't end within the reap bound, so it may still hold the camera.</summary>
     [WireName("unreapable")] Unreapable

@@ -32,6 +32,9 @@ public enum CameraMessage
     [Description("A still failed: it ran past its time, so it was stopped.")]
     StillTimedOut,
 
+    [Description("A still failed: something went wrong while it was read, so the program that takes it was stopped.")]
+    StillReadFailed,
+
     [Description("""
         A still failed: the program that takes it couldn't be ended, so it may still hold the camera, and every still is
         refused until it is gone.

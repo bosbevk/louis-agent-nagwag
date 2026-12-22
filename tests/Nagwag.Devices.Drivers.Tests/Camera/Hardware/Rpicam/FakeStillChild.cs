@@ -65,6 +65,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Whether its output stays open after it ends, as when a child of its own still holds the pipe.</summary>
     public bool KeepsOutputOpen { get; set; }
 
+    /// <summary>Whether its errors stay open after it ends and is let go, as a real process leaves them.</summary>
+    public bool KeepsErrorsOpen { get; set; }
+
     /// <summary>What its kill throws, when the system refuses it for a reason nobody foresaw.</summary>
     public Exception? KillFailure { get; set; }
 
@@ -120,6 +123,12 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Writes these bytes as the still, leaving the output open.</summary>
     public void WriteOutput(byte[] bytes) => _output.Write(bytes);
 
+    /// <summary>Writes these words as its errors, leaving them open.</summary>
+    public void WriteErrors(string words) => _errors.Write(System.Text.Encoding.UTF8.GetBytes(words));
+
+    /// <summary>Makes the next read of its output fail with this, though the child still runs.</summary>
+    public void FailOutput(Exception failure) => _output.Fail(failure);
+
     /// <summary>Writes this still and these errors, closes both and ends with this code.</summary>
     public void Exit(int exitCode, byte[] output, string errors = "")
     {
@@ -145,14 +154,14 @@ internal sealed class FakeStillChild : IStillChild
     {
         IsDisposed = true;
         _output.Close();
-        _errors.Close();
+        if (!KeepsErrorsOpen) _errors.Close();
     }
 
-    /// <summary>Ends the child with this code, closing its streams unless its output is kept open.</summary>
+    /// <summary>Ends the child with this code, closing each of its streams unless it is kept open.</summary>
     private void End(int exitCode)
     {
         if (!KeepsOutputOpen) _output.Close();
-        _errors.Close();
+        if (!KeepsErrorsOpen) _errors.Close();
         ExitCode = exitCode;
         _exited.TrySetResult();
     }
@@ -180,6 +189,9 @@ internal sealed class FakeStillChild : IStillChild
 
         /// <summary>Puts these bytes in the pipe for the next reads.</summary>
         public void Write(byte[] bytes) => _chunks.Writer.TryWrite(bytes);
+
+        /// <summary>Fails the pipe, so the read after what was written throws this.</summary>
+        public void Fail(Exception failure) => _chunks.Writer.TryComplete(failure);
 
         /// <summary>Gives the next bytes the test wrote, waiting for some, or none once the pipe is closed.</summary>
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer,

@@ -42,7 +42,7 @@ public static class StillScript
             RpicamScenario.NoOutput => 0,
             RpicamScenario.Oversized => await FloodThenSleepAsync(output),
             RpicamScenario.NotJpeg => await WriteAsync(output, ScriptedJpeg.WithoutMarkers),
-            RpicamScenario.Hang => await SleepUntilKilledAsync(),
+            RpicamScenario.Hang => await ExplainThenSleepAsync(errors),
             RpicamScenario.StderrFlood => await FloodErrorsThenWriteAsync(errors, output),
             RpicamScenario.CameraHeld => await FailAsync(errors, CameraHeldError),
             RpicamScenario.JpegWithMetadata =>
@@ -73,6 +73,13 @@ public static class StillScript
         await errors.WriteAsync(System.Text.Encoding.UTF8.GetBytes($"{words}\n"));
         await errors.FlushAsync();
         return FailureExit;
+    }
+
+    /// <summary>Says what went wrong, and then hangs rather than ending, so only a kill ends the stand-in.</summary>
+    private static async Task<int> ExplainThenSleepAsync(Stream errors)
+    {
+        await FailAsync(errors, OtherError);
+        return await SleepUntilKilledAsync();
     }
 
     /// <summary>

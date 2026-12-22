@@ -37,6 +37,7 @@ public sealed class CameraLogTests
             [CameraCause.JpegInvalid] = (LogLevel.Warning, CameraMessage.StillNotWhole),
             [CameraCause.JpegOversized] = (LogLevel.Warning, CameraMessage.StillOversized),
             [CameraCause.TimedOut] = (LogLevel.Warning, CameraMessage.StillTimedOut),
+            [CameraCause.ReadFailed] = (LogLevel.Warning, CameraMessage.StillReadFailed),
             [CameraCause.Unreapable] = (LogLevel.Error, CameraMessage.StillUnreapable)
         };
 
@@ -119,6 +120,21 @@ public sealed class CameraLogTests
             {
                 $"{MessageText.Template(CameraMessage.StillStartFailed)} The failure: IOException: no such file"
             }));
+    }
+
+    /// <summary>
+    /// A still that couldn't be read says its program was stopped, with the failure nobody foresaw on the same line.
+    /// </summary>
+    [Test]
+    public void AStillThatCouldntBeRead_SaysItsProgramWasStopped_AndWhy()
+    {
+        var unforeseen = new NotSupportedException("no such read");
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ReadFailed, null, unforeseen)));
+
+        const string words =
+            "A still failed: something went wrong while it was read, so the program that takes it was stopped.";
+        Assert.That(lines,
+            Is.EqualTo(new[] { (LogLevel.Warning, $"{words} The failure: NotSupportedException: no such read") }));
     }
 
     /// <summary>A sensor time outside its call is written in UTC, whatever offset it came with.</summary>
