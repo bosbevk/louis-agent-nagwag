@@ -5,7 +5,7 @@
 > [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
 > camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
 
-![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, two deadlines sit above the still's time, and the log and nagwag://health say which camera is running](diagrams/set-the-camera-on-the-bench.svg)
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running](diagrams/set-the-camera-on-the-bench.svg)
 
 The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
@@ -56,7 +56,7 @@ An argument on the command line wins over the environment, and both win over `ap
 left over in your shell still counts, so look before a run:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|Device)__'
+env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device)__'
 ```
 
 ## The still's numbers
@@ -77,15 +77,17 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 
 `ColdTimeout` is for every still until the first good one, and `WarmTimeout` for those after it.
 
-## The two deadlines
+## The three deadlines
 
-The service gives up on a call after its own deadline. With a real camera, each deadline must be longer than the
-still's time plus 2 seconds, which is what a stuck still may take to be cleaned up. Equal isn't enough.
+The service gives up on a call, and on its own stop, after a deadline. With a real camera, a call's deadline must be
+longer than the still's time plus 2 seconds, which is what a stuck still may take to be cleaned up. The stop's must be
+longer than those 2 seconds alone. Equal isn't enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
 | `Camera:CaptureDeadline` | `00:00:10` | `CameraStill:WarmTimeout` plus 2 seconds |
 | `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
+| `OrderlyStop:Deadline` | `00:00:10` | 2 seconds, what a stuck still may take to be cleaned up |
 
 So if you raise a still's time to 8 seconds or more, raise its deadline too.
 
@@ -101,6 +103,7 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` also raises the lowest either timeout may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
+| `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
 | `The device service was given real drivers for these parts` | A real driver met an event flow that isn't the pretend one. The program as written gives the pretend one, so look at what was changed in `Program.cs` |
 
