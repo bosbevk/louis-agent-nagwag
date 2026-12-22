@@ -7,10 +7,9 @@ using Nagwag.Rules.Tests.Projects.Packages;
 namespace Nagwag.Rules.Tests.Projects;
 
 /// <summary>
-/// Keeps what reaches a board's pins, ports and outside tools in one place each: only the drivers' project takes
-/// System.Device.Gpio or System.IO.Ports, only the presence adapter's folder for each, or its unit tests' mirror of it,
-/// names the library in code, and only the camera adapter's folder, or its two tests' mirrors, writes the name of the
-/// camera's utilities in a string.
+/// Keeps what reaches a board's pins, buses, pulses, ports and outside tools in one place each: only the drivers'
+/// project takes the packages, and only an adapter's own folder, or its tests' mirrors of it, names its library in code
+/// or writes its guarded string, the camera utilities' name or one of the kernel's paths.
 /// </summary>
 public sealed class HardwareLibrariesTests
 {
@@ -32,20 +31,38 @@ public sealed class HardwareLibrariesTests
     /// <summary>The start of the camera utilities' names, built in pieces so this file never writes it whole.</summary>
     private const string Rpicam = $"{"rpicam"}-";
 
-    /// <summary>Each library, with the folders it may be named in: its adapter's and the unit tests' mirror.</summary>
+    /// <summary>The kernel's folder for a board's pulses, built in pieces as the camera's name is.</summary>
+    private const string PulsePath = $"{"/sys/class"}/pwm";
+
+    /// <summary>The kernel's folder for the temperature probes' wire, built in pieces too.</summary>
+    private const string ProbePath = $"{"/sys/bus"}/w1";
+
+    /// <summary>The packages the libraries come in; the GPIO one holds every library under System.Device.</summary>
+    private static readonly string[] Packages = ["System.Device.Gpio", "System.IO.Ports"];
+
+    /// <summary>
+    /// Each library, with the folders it may be named in: its adapter's and the unit tests' mirror. One with no folder
+    /// is refused everywhere, and the last row is what sits straight in System.Device, under none of the others.
+    /// </summary>
     private static readonly HardwareLibrary[] Libraries =
     [
         new("System.Device.Gpio", Mirrored("Presence/Hardware/Gpio")),
-        new("System.IO.Ports", Mirrored("Presence/Hardware/Serial"))
+        new("System.IO.Ports", Mirrored("Presence/Hardware/Serial")),
+        new("System.Device.I2c", Mirrored("Adc/I2c")),
+        new("System.Device.Pwm", Mirrored("Motors/Hardware/Pwm")),
+        new("System.Device.Spi", []),
+        new("System.Device", [])
     ];
 
     /// <summary>
     /// Each guarded string, with the folders where it may be written: the camera's utilities only in their adapter's
-    /// folder and both its tests' mirrors.
+    /// folder and both its tests' mirrors, and each of the kernel's paths in its adapter's folder and its mirror.
     /// </summary>
     private static readonly GuardedString[] Strings =
     [
-        new(Rpicam, [.. Mirrored("Camera/Hardware/Rpicam"), $"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam"])
+        new(Rpicam, [.. Mirrored("Camera/Hardware/Rpicam"), $"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam"]),
+        new(PulsePath, Mirrored("Motors/Hardware/Pwm")),
+        new(ProbePath, Mirrored("Motors/Hardware/OneWire"))
     ];
 
     /// <summary>The kinds of token that hold a string's text: every literal, and an interpolation's text.</summary>
@@ -128,7 +145,7 @@ public sealed class HardwareLibrariesTests
         Plant("tests/Nagwag.A.Tests/Ports.cs", "class T { void M() => System.IO.Ports.SerialPort.GetPortNames(); }");
         Plant("src/Nagwag.A/Quiet.cs", "// System.Device.Gpio\nclass Q { string s = \"System.IO.Ports\"; }");
         Plant("src/Nagwag.A/Near.cs",
-            "using System.IO;\nusing System.Device;\nusing System.IO.PortsLike;\nclass N { }");
+            "using System.IO;\nusing System.DeviceLike;\nusing System.IO.PortsLike;\nclass N { }");
 
         var named = FindNamesOutside(CSharpFiles.In(_base));
 
@@ -205,6 +222,106 @@ public sealed class HardwareLibrariesTests
     }
 
     /// <summary>
+    /// The angle chip's bus and the pulses each keep to their own adapter's folder and its tests' mirror: one named in
+    /// the other's folder, in the folder above its own, in one that only starts the same or in the service is named.
+    /// </summary>
+    [Test]
+    public void ABusOrPulseLibraryOutsideItsFolder_IsNamed()
+    {
+        Plant($"{DriversFolder}/Adc/I2c/Chip.cs", "using System.Device.I2c;\nclass Chip { }");
+        Plant($"{DriversFolder}/Adc/I2c/Deep/Bus.cs", "class Bus { System.Device.I2c.I2cBus b; }");
+        Plant($"{DriversTestsFolder}/Adc/I2c/FakeChip.cs", "using System.Device.I2c;\nclass FakeChip { }");
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Pulse.cs", "using System.Device.Pwm;\nclass Pulse { }");
+        Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/FakePulse.cs", "using System.Device.Pwm;\nclass F { }");
+        Plant($"{DriversFolder}/Motors/Quiet.cs",
+            "// System.Device.Pwm\nclass Q { string s = \"System.Device.I2c\"; }");
+        Plant($"{DriversFolder}/Adc/Above.cs", "using System.Device.I2c;\nclass Above { }");
+        Plant($"{DriversFolder}/Adc/I2c/Wrong.cs", "class Wrong\n{\n    System.Device.Pwm.PwmChannel c;\n}");
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs", "using System.Device.I2c;\nclass Wrong { }");
+        Plant($"{DriversFolder}/Motors/Hardware/PwmLike/Near.cs", "using System.Device.Pwm;\nclass Near { }");
+        Plant("src/Nagwag.Devices.Service/Turn.cs", "using static System.Device.Pwm.PwmChannel;\nclass Turn { }");
+
+        var named = FindNamesOutside(CSharpFiles.In(_base));
+
+        Assert.That(named,
+            Is.EqualTo(new[]
+            {
+                $"{DriversFolder}/Adc/Above.cs:1 names System.Device.I2c",
+                $"{DriversFolder}/Adc/I2c/Wrong.cs:3 names System.Device.Pwm",
+                $"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs:1 names System.Device.I2c",
+                $"{DriversFolder}/Motors/Hardware/PwmLike/Near.cs:1 names System.Device.Pwm",
+                "src/Nagwag.Devices.Service/Turn.cs:1 names System.Device.Pwm"
+            }));
+    }
+
+    /// <summary>
+    /// The SPI library and the types that sit straight in System.Device have no folder, so each is named wherever it
+    /// is, inside another adapter's folder too, and so is a using or an alias of System.Device itself.
+    /// </summary>
+    [Test]
+    public void SpiAndTheBareDeviceTypes_AreNamedEverywhere()
+    {
+        Plant($"{DriversFolder}/Adc/I2c/Spi.cs", "class S { global::System.Device.Spi.SpiDevice d; }");
+        Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/Info.cs", "class I { System.Device.ComponentInformation c; }");
+        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Alias.cs", "using D = System.Device;\nclass A { D.Pwm.X x; }");
+        Plant("src/Nagwag.A/Bare.cs", "using System.Device;\nclass B { ComponentInformation c; }");
+        Plant("src/Nagwag.A/Near.cs", "using System.DeviceLike;\nclass N { Mine.System.Device.Spi.X x; }");
+        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Lines.cs", "using System.Device.Gpio;\nclass Lines { }");
+
+        var named = FindNamesOutside(CSharpFiles.In(_base));
+
+        Assert.That(named,
+            Is.EqualTo(new[]
+            {
+                "src/Nagwag.A/Bare.cs:1 names System.Device",
+                $"{DriversFolder}/Adc/I2c/Spi.cs:1 names System.Device.Spi",
+                $"{DriversFolder}/Presence/Hardware/Gpio/Alias.cs:1 names System.Device",
+                $"{DriversTestsFolder}/Motors/Hardware/Pwm/Info.cs:1 names System.Device"
+            }));
+    }
+
+    /// <summary>
+    /// Each of the kernel's paths keeps to its own adapter's folder and its tests' mirror, plain or interpolated: one
+    /// written in the other's folder is named, and a path in a comment or another of the kernel's isn't.
+    /// </summary>
+    [Test]
+    public void AKernelPathOutsideItsFolder_IsNamed()
+    {
+        string enable = $"class E {{ string p = \"{PulsePath}/pwmchip0/pwm0/enable\"; }}";
+        string slave = $"class W\n{{\n    string M(string rom) => $\"{ProbePath}/devices/{{rom}}/w1_slave\";\n}}";
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Enable.cs", enable);
+        Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/EnableTests.cs", enable);
+        Plant($"{DriversFolder}/Motors/Hardware/OneWire/Probe.cs", slave);
+        Plant($"{DriversTestsFolder}/Motors/Hardware/OneWire/ProbeTests.cs", slave);
+        Plant($"{DriversFolder}/Motors/Quiet.cs", $"// {PulsePath} and {ProbePath}\nclass Q {{ }}");
+        Plant("src/Nagwag.Storage/Block.cs", "class K { string p = \"/sys/dev/block\"; }");
+        Plant("src/Nagwag.Devices.Service/Enable.cs", enable);
+        Plant($"{DriversFolder}/Motors/Probe.cs", slave);
+        Plant($"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs", enable);
+        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs", slave);
+
+        var written = FindStringsOutside(CSharpFiles.In(_base));
+
+        Assert.That(written,
+            Is.EqualTo(new[]
+            {
+                $"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs:1 writes {PulsePath}",
+                $"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs:3 writes {ProbePath}",
+                $"{DriversFolder}/Motors/Probe.cs:3 writes {ProbePath}",
+                $"src/Nagwag.Devices.Service/Enable.cs:1 writes {PulsePath}"
+            }));
+    }
+
+    /// <summary>
+    /// The rows whose folder holds no adapter today are these and no others, so a row that reads nothing is known, and
+    /// an adapter's arrival or a misnamed folder shows here.
+    /// </summary>
+    [Test]
+    public void TheRowsWithNoAdapterYet_AreTheseAndNoOthers() =>
+        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All),
+            Is.EquivalentTo(new[] { "System.Device.I2c", "System.Device.Pwm", PulsePath, ProbePath }));
+
+    /// <summary>
     /// A build file other than the drivers' project that takes a library is named, by any case and in a list of
     /// several; the drivers' project, and a package that only starts the same, aren't.
     /// </summary>
@@ -237,7 +354,8 @@ public sealed class HardwareLibrariesTests
 
     /// <summary>
     /// Each library a file names, with its line: every dotted name that starts at System is read whole from the file's
-    /// tokens, so a comment or a string, which hold no tokens of their own, never counts.
+    /// tokens, so a comment or a string, which hold no tokens of their own, never counts. A name belongs to the
+    /// longest library it is in.
     /// </summary>
     private static IEnumerable<(string Library, int Line)> NamesIn(CSharpFiles.CSharpFile file)
     {
@@ -248,8 +366,8 @@ public sealed class HardwareLibrariesTests
 
             string dotted = DottedNameFrom(tokens, at);
             int line = tokens[at].GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            foreach (var library in Libraries.Where(library => library.IsNamedBy(dotted)))
-                yield return (library.Name, line);
+            var named = Libraries.Where(library => library.IsNamedBy(dotted)).MaxBy(library => library.Name.Length);
+            if (named is not null) yield return (named.Name, line);
         }
     }
 
@@ -276,9 +394,13 @@ public sealed class HardwareLibrariesTests
         BuildFileWalk.Of(root).AllowedBuildFiles
             .Where(path => path != DriversProject)
             .SelectMany(path => PackagesTakenBy(Path.Combine(root, path))
-                .SelectMany(package => Libraries.Where(library => library.IsPackage(package)))
-                .Select(library => $"{path} takes {library.Name}"))
+                .SelectMany(taken => Packages.Where(package => IsSamePackage(package, taken)))
+                .Select(package => $"{path} takes {package}"))
             .Distinct().Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>Two names of one package, whatever their case, as NuGet reads a package's name.</summary>
+    private static bool IsSamePackage(string package, string taken) =>
+        string.Equals(package, taken, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Every package a build file takes, each name of a list written with semicolons on its own.</summary>
     private static IEnumerable<string> PackagesTakenBy(string fullPath) =>
@@ -326,6 +448,24 @@ public sealed class HardwareLibrariesTests
                 .Where(guarded => token.Text.Contains(guarded.Text, StringComparison.Ordinal))
                 .Select(guarded => (guarded, token.GetLocation().GetLineSpan().StartLinePosition.Line + 1)));
 
+    /// <summary>
+    /// Each row with a folder whose adapter these files don't hold: no file in the adapter's own folder, its first,
+    /// names the row's library or writes its string.
+    /// </summary>
+    private static List<string> FindRowsWithNoAdapter(IReadOnlyList<CSharpFiles.CSharpFile> files)
+    {
+        var libraries = Libraries.Where(library => library.Folders.Length > 0)
+            .Where(library => !files.Any(file => IsInsideAny(file.Path, library.Folders[..1]) &&
+                                                 NamesIn(file).Any(name => name.Library == library.Name)))
+            .Select(library => library.Name);
+        var strings = Strings
+            .Where(guarded => !files.Any(file => IsInsideAny(file.Path, guarded.Folders[..1]) &&
+                                                 StringsIn(file).Any(found => found.Guarded == guarded)))
+            .Select(guarded => guarded.Text);
+
+        return [.. libraries, .. strings];
+    }
+
     /// <summary>An adapter's folder in the drivers and its mirror in the drivers' unit tests.</summary>
     private static string[] Mirrored(string adapterFolder) =>
         [$"{DriversFolder}/{adapterFolder}", $"{DriversTestsFolder}/{adapterFolder}"];
@@ -340,9 +480,6 @@ public sealed class HardwareLibrariesTests
         /// <summary>The library is this dotted name, or the name starts inside it.</summary>
         public bool IsNamedBy(string dotted) =>
             dotted == Name || dotted.StartsWith($"{Name}.", StringComparison.Ordinal);
-
-        /// <summary>The package is this library, whatever its case, as NuGet reads a package's name.</summary>
-        public bool IsPackage(string package) => string.Equals(package, Name, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>A file at this path may name the library.</summary>
         public bool Allows(string path) => IsInsideAny(path, Folders);
