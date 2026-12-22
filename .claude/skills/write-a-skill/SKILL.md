@@ -53,7 +53,8 @@ once, or when getting it wrong costs a lot.
      Every `file:line` it names, its example's too, is opened that day, and one that moved is corrected, never copied.
      In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first, or `git show` turns the path into a Windows one.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
-     skill's rules come from somewhere a reader can check.
+     skill's rules come from somewhere a reader can check. Before a rule rests on a source, read how that source
+     defines its own terms, and quote its words (one guide's "vertical" hole is a hole printed sideways).
 2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
    must happen, and what must not. Anthropic's guide asks for three before the skill's text, so the text is
    written to pass them. A skill that is changed gets a job for what the change is for.

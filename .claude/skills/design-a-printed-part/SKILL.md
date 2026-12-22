@@ -28,9 +28,10 @@ Design or correct a printed part and verify fit. Record the result in the existi
    Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
-   part goes in by. Render it as one solid, every post cut to the wall's inside. Prove in the
-   exported solid that each screw's hole is cut and has plastic round it. Never name a variable after an
-   OpenSCAD constant such as `PI`. Name each contact the design means, such as a thrust face, so a check doesn't read
+   part goes in by. Render it as one solid, every post cut to the wall's inside. Measure each screw's
+   hole in the exported solid, never the source: that it is cut, its width and depth, and the plastic round it.
+   Before comparing exports, check each export's exit code, since a failed one leaves the old file, which then
+   matches itself. Never name a variable after an OpenSCAD constant such as `PI`. Name each contact the design means, such as a thrust face, so a check doesn't read
    it as a collision. Freeze the source before the final check run, and name the revision the run read.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
 5. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
@@ -44,6 +45,7 @@ Design or correct a printed part and verify fit. Record the result in the existi
 7. For screws and inserts use only sizes a South African shop has in stock. List them in a fastener table, each screw
    checked in its tightened state too, where a clamp closes, with a margin to any cavity where something moves and
    the wall left behind a blind hole's end.
+   Count the inserts and screws to buy from the holes in the exports, not from that table, which can miss some.
 8. Put no metal and no metallic or conductive paint in front of a radar. The Hi-Link HLK-LD2450 manual V1.00 says so of its cover on page 15 (7.1) and of its coating on page 18 (9.2). Read the fitted radar's own manual.
 
 ## Check service access
@@ -90,5 +92,7 @@ For the Eye lid, isolate a short section of the mating edge. Compare its measure
   2026-12-22. Its "vertical" hole is one printed sideways and its "horizontal" hole one printed upright, which closes
   up more. Its sizes are suggested designs for PLA and PETG, none for ASA
 - [Eye build, mechanical parts](../../../hardware/eye/parts.md)
+- [The write-up of the Eye's drafts 0.11 and 0.12](../../../docs/learning/eye-housing-a-holder-that-fits-and-no-inserts.md),
+  where the hole, export and count checks came from
 - [Maker drawings](https://pip.raspberrypi.com/) and [Prusa material guidance](https://help.prusa3d.com/article/petg_2059)
 - [Framework procedure](https://github.com/bosbevk/louis-agent/blob/ae3e061856582de9211034d491d4c7bbdcd4f626/.claude/skills/design-a-printed-part/SKILL.md)

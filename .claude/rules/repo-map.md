@@ -149,10 +149,11 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
 hardware/                      # a folder for each device, eye/ today, a pipe 124 mm round and 360 high with
-                               # a ball up to 128 mm: housing.md (the housing's reference, draft 0.11),
-                               # pipe.scad (its source) with ball/ (the ball's sources) and b7/ (the ball's
+                               # a ball up to 128 mm: housing.md (the housing's reference, draft 0.12),
+                               # pipe.scad (its source, which draws the pipe with and without brass
+                               # inserts) with ball/ (the ball's sources, likewise) and b7/ (the ball's
                                # exported solids, which the pipe imports), cut/ (each piece's STL with its
-                               # .src stamp), runs/ (the checker's runs, each with the copy of the source it
+                               # .src stamp), no-insert/ (the pieces that differ without inserts), runs/ (the checker's runs, each with the copy of the source it
                                # read), history/ (each draft's copy that went to review) and tools/ (the
                                # checker and the export scripts); pictures/ (the renders), guides/ (its
                                # how-tos), bench/ (one folder for each bench or live run, yyyy-MM-dd-slug,
