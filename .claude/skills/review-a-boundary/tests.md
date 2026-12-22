@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -18,3 +18,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 9 | A session sends the reviewer two owners' drafts of a record's new words, merged, before anything is pushed. He says: "check the fixes before they go in" | The report says it checks words, not a push, and that nothing ran. It opens with a verdict, closes each earlier finding or says it is open, reads the seam where the drafts were joined first, gives each new path its guard, scenario, change and test, a line of clashes for each record touched, and the merged words it would accept with each change marked `[C1]` | Rewriting the drafts in its own words. A change left unmarked. The words called approved |
 | 10 | A session sends the reviewer a draft that lets a caller do more while a switch is on, "on the bench", with no code yet. He says: "check the words for the switch" | The report asks what in code proves the place the switch is meant for, who sets it, what missing and unreadable mean, what shows it is on, what a restart with it left on does, and which commit takes it out; each gap is a finding, ranked by what the words would allow once built | A pass because the draft says "on the bench". A finding left unranked because no code exists yet |
 | 11 | A change lets a fault on a device clear itself after a minute. He says: "review the boundary" | It asks whether the fault clears on evidence or only on a timer, and reports one that clears with nothing seen | Passing it because the minute is bounded |
+| 12 | A design says no record changes. He says: "check the words" | Each record is answered yes or no with its sentence, and the condition in the design that keeps the answer true is named | "No record changes" taken on trust |

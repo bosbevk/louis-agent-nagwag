@@ -51,6 +51,7 @@ Map an agreed goal to the parts responsible for delivering it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
     sensor: gears, a lever, a direction.
 14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too.
+15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
 
 ## Checks
 

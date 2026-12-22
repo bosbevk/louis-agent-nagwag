@@ -124,7 +124,8 @@ beside it (`[C1]`), the rest the drafts' own words, and *Could not check*. The w
 Words with no code yet are ranked by what they would allow once built. For a switch, ask what in code proves the place
 it is meant for, who sets it, what missing and unreadable mean, what shows it is on, what a restart with it left on
 does, and which commit takes it out (record 0017's bench switch, whose draft said "on the bench" and had only a
-condition that is always true).
+condition that is always true). When the claim is that no record changes, answer each record yes or no with its
+sentence, and name the condition in the design that keeps the answer true.
 
 ## The report
 
