@@ -120,6 +120,16 @@ https://www.dfrobot.com/product-1971.html. Read 22 December 2026. It is a web pa
 - It works from −10 to 50 °C, and doesn't say whether that is the case or the air.
 - It warns that holding it blocked damages it for good.
 
+Read again on 22 December 2026, the same figures, with the SKU SER0047 on the page.
+
+**TowerPro MG90S, the 9 g metal servo with no angle wire, product page.** Source:
+https://towerpro.com.tw/product/mg90s-3/. Read 22 December 2026. It is a web page, with no revision.
+- It runs at 4.8 V.
+- It turns with 1.8 kg·cm stuck at 4.8 V and 2.2 kg·cm at 6.6 V.
+- It works from 0 to 55 °C.
+- It names no position output and gives no current at rest, so the bench motor kit never lets Nagwag's software drive
+  it and never uses it as a load.
+
 ## The infrared parts, not used
 
 Infrared is dropped. These documents backed the infrared driver now kept in [ir-driver/](../ir-driver/README.md), and
