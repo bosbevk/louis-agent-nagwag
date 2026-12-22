@@ -52,7 +52,7 @@ ties. They are priced, as a proposal, in [the order list](order-list.md#the-moto
 the motors' 5 V, and it is required now, since the switch's timing counts on it.
 
 Two 1 kΩ resistors guard the angle reader's inputs. They are required once the angle wires are joined in stage 2, since
-they also limit the current into an unpowered reader. Two more go in the motors' signal wires in stage 3. Louis already has
+they also limit the current into an unpowered reader. Two more go in the motors' signal wires, late in stage 2. Louis already has
 1 kΩ and 10 kΩ resistors, and how many isn't written down: this kit and the switch need four of 1 kΩ and five of 10 kΩ, and
 [the radar's TX](connect-the-pir-and-radar.md) needs one more 1 kΩ. Each is checked with a meter, or by its colour bands,
 before it goes in.
@@ -141,7 +141,8 @@ temperature probe on its case as the record asks:
 1. Each SER0047's ground wire goes to blue and its plus to red, the switched rail. Male-male wires go into the motor's
    plug. DFRobot's page gives **red for plus, black for ground, white for the signal and brown for the feedback**.
    Compare the motors with that on arrival, before any power.
-2. Each signal wire goes into the blue rail too, so no pulse can reach the motor in this stage.
+2. Each signal wire goes into the blue rail too, so no pulse can reach the motor in this stage. After CR-1 each gets its 1 kΩ on the
+   way to blue, as SW-2a in N7.7.5's plan says. That is what shows a loose black wire.
 3. Each motor's feedback wire goes to the angle reader's A0 and A1, through 1 kΩ. **On the reader's side of each 1 kΩ, a
    1 MΩ goes to the blue rail.** Without it a loose wire reads about 0.5 V, which looks like a real angle. With it, about
    0.1 V. Check each 1 MΩ first: 0.95 to 1.05 MΩ on a meter, or brown, black, green on a four-band one, or brown, black,
@@ -164,18 +165,19 @@ quietly shows there at once, while a probe needs minutes. The display may jump a
 after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** **A reading of
 0.00 doesn't show that the motors are well.** They may have no power at all. CR-1's steps say how to tell. This is case CR-1 of
 [N7.7.5's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.5-verification.md), which has the steps,
-the other marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either,
-no motor is joined.**
+the other marks and the order of the cases. It also has a check of each motor's black wire on the meter's diode mark, done
+before CR-1 with all power off. CR-1 needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor
+is joined.**
 
 **No run that powers a motor starts when either probe's room reading is over 30 °C,** in this stage and the next.
 [Stage 3](#stage-3-the-ser0047s-on-the-device-service) says how the room is read. Wait for a cooler part of the day, and don't point a
-fan at the motors: it cools the probes too, and the marks were worked out for still air. The room is read again before each run. Only
-the electronics engineer raises the 30 °C, from the bench's readings.
+fan at the motors: it cools the probes too, and the marks were worked out for still air. In stage M the
+room is read once a day, as N7.7.5's plan says. In stage 3 it is read again before each run. Only the electronics engineer raises the 30 °C, from the bench's readings.
 
 **The first warm reading comes after CR-1, SW-2a's one minute and AW-3,** in the order of N7.7.5's stage M. With both signal
-wires still on blue, the service is started and left alone for ten minutes, which is case SW-2 of the same plan. Straight after
-the ten minutes the service is stopped, and both probes are read by hand at once and again 3 minutes later. A rise of more than
-7 °C over the room goes to the electronics engineer before a signal wire moves.
+wires still held at blue, each through its 1 kΩ, the service is started and left alone for ten minutes, which is case SW-2 of
+the same plan. Straight after the ten minutes the service is stopped, and both probes are read by hand at once and again 3
+minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal wire moves.
 
 ### Joining the two probes
 
@@ -302,13 +304,14 @@ engineer, who says what changes before the next try. It isn't a reason to lower 
 
 ### Stage 3: the SER0047s on the device service
 
-This stage starts only once stage 2's switch passes. It moves two wires, adds a resistor to each, and changes nothing else.
+This stage starts only once stage 2's switch passes. It moves the two signal wires from blue to the Pi, and changes nothing else.
 
-1. Each SER0047's signal wire moves from the blue rail to the Pi, the turning motor to GPIO12 (pin 32) and the
-   nodding motor to GPIO13 (pin 33), on male-female wires, with everything off. **Each goes through 1 kΩ of its own,** and is
-   measured before it goes on the Pi, as N7.7.5's plan says under "Step 4, before it".
-   Without it, a pulse that outlives the service could feed a motor whose supply is cut, and the switched 5 V might not read
-   as off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
+1. Each SER0047's signal wire moves from the blue rail to the Pi, the turning motor to GPIO12 (pin 32) and the nodding motor to
+   GPIO13 (pin 33), with everything off. **Each already has its own 1 kΩ, in since stage 2, and keeps it.** Take out the two
+   jumpers that join those 1 kΩ to blue, and count them: two. One left in ties a Pi pin straight to ground. A male-female wire
+   takes each one's place. Its Pi end stays free until it is measured, as N7.7.5's plan says under "Step 4, before it". Without
+   the 1 kΩ, a pulse that outlives the service could feed a motor whose supply is cut, and the switched 5 V might not read as
+   off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
 2. Only the head's driver in the device service drives them, under the record's fourth exception, with a person at the
    24 V plug on every run until the record's three things are shown on the bench.
 3. The switch's cut is tested again as a motor begins a long free turn:
