@@ -1,0 +1,10 @@
+== Each part slid out along its way in, against what is already there (least gap along the way after the first 0.5 mm) ==
+  mute switch and holder, out of the back shell: BLOCKED, least INTO 0.24 (mute_m ~ shell_back at 3.5 mm)
+  24 V socket, up out of its collar (it goes in from the top, before the cap): free, least 0.20 (jack_m ~ shell_back at 12.0 mm)
+  light tray with its board: free, least 0.50 (light_tray ~ shell_back at 0.5 mm)
+  power tray with its board: free, least 0.50 (power_tray ~ shell_back at 0.5 mm)
+  Pi bracket with its stack: BLOCKED, least INTO 0.12 (pi_stack_m ~ mic_seals at 0.5 mm)
+
+real	9m39.121s
+user	0m0.015s
+sys	0m0.000s

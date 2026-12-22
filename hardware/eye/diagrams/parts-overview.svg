@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 516" width="944" height="516" role="img" aria-label="The mechanical parts list at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 565" width="944" height="565" role="img" aria-label="The mechanical parts list at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>The mechanical parts list at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,27 +198,30 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="516" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="565" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">The mechanical parts list at a glance</text>
     <text class="pic-group" x="880" y="14" text-anchor="end">Overview</text>
     <rect class="mrq-rule" x="0" y="26" width="896" height="1" rx="0" />
     <g class="crd-cards" transform="translate(0 38)">
-      <rect class="crd-rail-glow" x="58" y="150" width="780" height="8" rx="0" />
-      <rect class="crd-rail" x="58" y="153.3" width="780" height="1.5" rx="0" />
+      <rect class="crd-rail-glow" x="19.8" y="150" width="856.5" height="8" rx="0" />
+      <rect class="crd-rail" x="19.8" y="153.3" width="856.5" height="1.5" rx="0" />
       <path class="crd-line" d="M448 138V154" />
       <path class="pic-march" d="M448 138V154" />
-      <path class="crd-line" d="M142 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M142 154V186" />
-      <path class="crd-line" d="M448 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M448 154V186" />
-      <path class="crd-line" d="M754 154V186" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M754 154V186" />
+      <path class="crd-line" d="M103.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M103.8 154V186" />
+      <path class="crd-line" d="M333.3 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M333.3 154V186" />
+      <path class="crd-line" d="M562.8 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M562.8 154V186" />
+      <path class="crd-line" d="M792.3 154V186" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M792.3 154V186" />
       <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="142" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="448" cy="154" r="4.5" />
-      <circle class="mrq-node" cx="754" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="103.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="333.3" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="562.8" cy="154" r="4.5" />
+      <circle class="mrq-node" cx="792.3" cy="154" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
@@ -228,9 +231,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 6l0 13" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Mechanical parts</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">Reference: what goes into or onto the casing.</text>
-      <rect class="mrq-glass" x="0" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="28" y="185.5" width="228" height="1.6" rx="0" />
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">Screws, inserts, glue, seals and tools, each with its shop and the day it was read.</text>
+      <rect class="mrq-glass" x="0" y="186" width="207.5" height="163" rx="14" />
+      <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
@@ -238,53 +241,58 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="crd-name" x="64" y="227" text-anchor="start">Printer and cooling</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Flashforge, ASA and PETG, heatsink; the</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">plates are not used.</text>
-      <rect class="mrq-glass" x="306" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="334" y="185.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(332 212) scale(0.75)">
-        <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
-        <path d="M9 9h6v6h-6z" />
-        <path d="M3 10h2" />
-        <path d="M3 14h2" />
-        <path d="M10 3v2" />
-        <path d="M14 3v2" />
-        <path d="M21 10h-2" />
-        <path d="M21 14h-2" />
-        <path d="M14 21v-2" />
-        <path d="M10 21v-2" />
-      </g>
-      <text class="crd-name" x="370" y="227" text-anchor="start">Screws and glue</text>
-      <text class="pic-text" x="324" y="262" text-anchor="start">Six screw sizes and four glued joints.</text>
-      <rect class="mrq-glass" x="612" y="186" width="284" height="114" rx="14" />
-      <rect class="mrq-edge" x="640" y="185.5" width="228" height="1.6" rx="0" />
-      <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(638 212) scale(0.75)">
+      <text class="crd-name" x="18" y="262" text-anchor="start">Useful whatever the</text>
+      <text class="crd-name" x="18" y="283" text-anchor="start">look</text>
+      <text class="pic-text" x="18" y="311" text-anchor="start">Inserts, screws, glue, mesh</text>
+      <text class="pic-text" x="18" y="329" text-anchor="start">and filament.</text>
+      <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="163" rx="14" />
+      <rect class="mrq-edge" x="257.5" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="247.5" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(255.5 212) scale(0.75)">
         <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
         <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
         <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
       </g>
-      <text class="crd-name" x="676" y="227" text-anchor="start">Cut acrylic</text>
-      <text class="pic-text" x="630" y="262" text-anchor="start">The disc and the window, from the DXF</text>
-      <text class="pic-text" x="630" y="280" text-anchor="start">files.</text>
+      <text class="crd-name" x="293.5" y="227" text-anchor="start">The pipe's own</text>
+      <text class="pic-text" x="247.5" y="262" text-anchor="start">Felt, copper tape and the</text>
+      <text class="pic-text" x="247.5" y="280" text-anchor="start">longer screws the pipe adds.</text>
+      <rect class="mrq-glass" x="459" y="186" width="207.5" height="163" rx="14" />
+      <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(485 212) scale(0.75)">
+        <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+        <path d="M12 7v5l3 3" />
+      </g>
+      <text class="crd-name" x="523" y="227" text-anchor="start">Still waiting</text>
+      <text class="pic-text" x="477" y="262" text-anchor="start">Windows, metal and spacers,</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">each with what it waits for.</text>
+      <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="163" rx="14" />
+      <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
+      <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(714.5 212) scale(0.75)">
+        <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
+        <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+      </g>
+      <text class="crd-name" x="752.5" y="227" text-anchor="start">Tools</text>
+      <text class="pic-text" x="706.5" y="262" text-anchor="start">Only what he hasn't got,</text>
+      <text class="pic-text" x="706.5" y="280" text-anchor="start">ticked off by him.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="364" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="413" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="386" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="435" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="414" width="896" height="54" rx="8" />
-  <g class="note-icon" transform="translate(12 424) scale(0.6667)">
+  <rect class="notebar" x="0" y="463" width="896" height="54" rx="8" />
+  <g class="note-icon" transform="translate(12 473) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="436">
-    <tspan class="note-rest">The first casing's printer, cooling, screws, glue and cut acrylic, kept as a reference; the electrical parts are in</tspan>
+  <text class="notes" x="38" y="485">
+    <tspan class="note-head">What the pipe and the ball need besides the printed pieces, priced at South African shops:</tspan>
+    <tspan class="note-rest">a proposal, never an</tspan>
   </text>
-  <text class="notes" x="38" y="453">
-    <tspan class="note-rest">their own list.</tspan>
+  <text class="notes" x="38" y="502">
+    <tspan class="note-rest">order.</tspan>
   </text>
 </svg>

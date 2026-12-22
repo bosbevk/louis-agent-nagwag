@@ -1,0 +1,35 @@
+== The ball can't reach a fixed part at any pose: the farthest ball point from its middle against the nearest fixed point ==
+  ball reaches 56.0; nearest fixed part 80.9 => clear at every turn and nod, by 24.9
+== The ball nodding against the turning end, -40 to 40 degrees in half degrees (both turn together, so the turn doesn't matter) ==
+  ball7 ~ pin_l: least 0.20 at nod -35.0
+  ball1 ~ pin_r: least 0.28 at nod 26.5
+  ball0 ~ pin_r: least 0.28 at nod 22.5
+  ball1 ~ pin_l: least 0.48 at nod 33.0
+  ball0 ~ pin_l: least 0.48 at nod 22.5
+  ball1 ~ hood: least 1.37 at nod 0.0
+  ball0 ~ hood: least 1.37 at nod -37.5
+  ball2 ~ hood: least 1.37 at nod -17.5
+  within +-35: least 0.28 (ball1 ~ pin_r at nod 26.5), the nodding motor and its horn on the left pin left out, the horn being screwed to the pin
+  within +-40: least 0.28 (ball1 ~ pin_r at nod 26.5), the nodding motor and its horn on the left pin left out, the horn being screwed to the pin
+== The turning end against the fixed parts, -45 to 45 degrees in half degrees ==
+  felt ~ shell_front: least INTO 0.40 at turn -39.5; within +-35: INTO 0.40
+  felt ~ shell_back: least INTO 0.40 at turn -39.5; within +-35: INTO 0.40
+  hub_gear ~ pan_plate: least INTO 0.29 at turn -45.0; within +-35: 0.30
+  hood ~ pan_plate: least 0.23 at turn 9.0; within +-35: 0.23
+  hood ~ shell_front: least 0.59 at turn 38.0; within +-35: 0.59
+  hood ~ shell_back: least 0.59 at turn 38.0; within +-35: 0.59
+  hub_gear ~ servo_pan: least 0.60 at turn -45.0; within +-35: 0.60
+  hood ~ pir_holder: least 1.09 at turn -10.5; within +-35: 1.09
+  hood ~ servo_pan: least 2.72 at turn -44.0; within +-35: 2.72
+  the stop meets its post at turn +40.25
+  the stop meets its post at turn -40.25
+== Each part slid out along its way in, against what is already there (least gap along the way after the first 0.5 mm) ==
+  mute switch and holder, out of the back shell: BLOCKED, least INTO 0.24 (mute_m ~ shell_back at 3.5 mm)
+  24 V socket, down out of its collar: BLOCKED, least INTO 1.76 (jack_m ~ mic_seals at 34.0 mm)
+  light tray with its board: free, least 0.50 (light_tray ~ shell_back at 0.5 mm)
+  power tray with its board: free, least 0.50 (power_tray ~ shell_back at 0.5 mm)
+  Pi bracket with its stack: BLOCKED, least INTO 0.12 (pi_stack_m ~ mic_seals at 0.5 mm)
+
+real	35m39.478s
+user	0m0.000s
+sys	0m0.000s

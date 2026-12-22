@@ -1,0 +1,28 @@
+== Each printed piece: separate solids, size, bed, volume, print time estimate (no slicer: volume model) ==
+piece | solids | size x y z mm | fits 220 | volume cm3 | plastic cm3 | grams ASA | hours (estimate)
+shell_front | 1 | 124 x 63 x 202 | yes | 114.9 | 86.4 | 92 | 6.1
+shell_back | 1 | 124 x 62 x 202 | yes | 116.7 | 93.3 | 100 | 6.6
+cap | 1 | 124 x 124 x 32 | yes | 75.3 | 47.5 | 51 | 3.4
+pan_plate | 5 | 116 x 84 x 28 | yes | 34.6 | 22.8 | 24 | 1.7
+radar_holder | 1 | 92 x 7 x 48 | yes | 6.6 | 5.3 | 6 | 0.5
+pir_holder | 1 | 55 x 3 x 30 | yes | 2.1 | 2.0 | 2 | 0.2
+speaker_holder | 1 | 64 x 10 x 105 | yes | 9.3 | 8.7 | 9 | 0.7
+light_tray | 1 | 95 x 5 x 94 | yes | 8.6 | 8.3 | 9 | 0.7
+power_tray | 1 | 95 x 5 x 84 | yes | 7.9 | 7.6 | 8 | 0.6
+pi_bracket | 1 | 87 x 9 x 55 | yes | 5.2 | 5.1 | 6 | 0.5
+mute_holder | 1 | 22 x 4 x 22 | yes | 1.4 | 1.2 | 1 | 0.2
+gland | 1 | 16 x 12 x 17 | yes | 0.8 | 0.7 | 1 | 0.2
+collar_front | 1 | 147 x 67 x 16 | yes | 17.8 | 10.5 | 11 | 0.8
+collar_back | 1 | 147 x 92 x 60 | yes | 70.5 | 28.6 | 31 | 2.1
+hood | 1 | 124 x 124 x 139 | yes | 273.4 | 100.7 | 108 | 7.1
+pin_r | 1 | 12 x 37 x 30 | yes | 4.0 | 2.7 | 3 | 0.3
+pin_l | 1 | 12 x 37 x 30 | yes | 5.7 | 3.2 | 3 | 0.3
+cap_r | 1 | 6 x 39 x 63 | yes | 4.7 | 4.2 | 5 | 0.4
+cap_l | 1 | 6 x 39 x 63 | yes | 4.7 | 4.2 | 5 | 0.4
+hub_gear | 1 | 48 x 48 x 17 | yes | 9.5 | 6.1 | 7 | 0.5
+pinion | 1 | 25 x 25 x 9 | yes | 2.6 | 2.1 | 2 | 0.3
+cap_plug | 1 | 12 x 12 x 5 | yes | 0.5 | 0.4 | 0 | 0.1
+joint_carrier | 1 | 38 x 26 x 5 | yes | 1.4 | 1.4 | 1 | 0.2
+lens_sleeve | 1 | 24 x 24 x 16 | yes | 0.7 | 0.7 | 1 | 0.2
+plug_strip | 1 | 7 x 28 x 12 | yes | 0.4 | 0.4 | 0 | 0.1
+total about 34 hours of printing, about 486 g of ASA, before supports

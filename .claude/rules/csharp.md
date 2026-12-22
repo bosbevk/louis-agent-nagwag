@@ -7,7 +7,7 @@ paths: ["**/*.cs"]
 Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, how a lock is
 held in `csharp-locks.md`, and how a thing is named in `csharp-names.md`; all three load alongside this file. Every
 ADR below is the framework's, linked. A type named as the framework's is in one of its packages, and which one a
-project takes is settled in its part.
+project takes is settled in its part. Which code these rules cover is in [csharp-scope.md](csharp-scope.md).
 
 The rules come in this order: what "fix as you touch" covers, a choice between outcomes, regular expressions, values
 and what is stored or sent, choices and texts, asking the type, size and shape, layout, and how a file changes.

@@ -42,7 +42,8 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    when a plan names a commit, `git diff --stat <that commit> HEAD -- src tests` shows whether the code moved since,
    and the plan's own clone's HEAD is checked against the commit the brief names, saying which was read.
    When the work is on Louis's machine, ask for its folder (a plan in `docs/plans/` often is). Then look for where the repo already
-   solved the same question: an answer that is already there is often better than every option given. A test helper
+   solved the same question: an answer that is already there is often better than every option given. Read a file's
+   line endings with `git ls-files --eol`, never with grep. A test helper
    whose summary names what must follow it (a call that waits for the turn, say) has each of its callers grepped and
    checked that it does. When the
    finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is

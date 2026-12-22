@@ -3,15 +3,15 @@
 This is a reference: the Eye's electrical parts, what Louis already has and what is still to buy, with each price read
 on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The page starts with what he has
 and what is still to buy, with one total that is now out of date. Then it takes the new camera, the white light (whose
-four-LED list is replaced and not to be bought), the heat sensor, the motors, the audio and the temperature probe one
+four-LED list is replaced and not to be bought), the thermal sensor, the motors, the audio and the temperature probe one
 at a time, and says what each holder has to fit. The infrared parts come after
 that, as a reference only: **the Eye has no infrared light, so buy and build nothing infrared.**
 The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in
 [the mechanical parts list](../parts.md), the wiring and the electrical review are in
 [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in
-[the guides](../guides/README.md).
+[the guides](../guides/README.md). The pins are in [the pins file](pins.md), the longer order list is [the order list](order-list.md) and the bench motors are in [the bench motor kit](bench-motor-kit.md).
 
-![The electrical parts at a glance: what is already his, the camera, the heat sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
+![The electrical parts at a glance: what is already his, the camera, the thermal sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
 
 ## Already his (PiShop order and Takealot, 2026-12-14)
 
@@ -29,14 +29,14 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 
 ## Still to buy, all of it
 
-This is a proposal, never an order. The camera is decided. The heat sensor and the motors are proposals. The white
+This is a proposal, never an order. The camera is decided. The thermal sensor and the motors are proposals. The white
 light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
 totals below are left as they were, only as a record, and they are out of date until the new list follows.
 A part may come from a shop on a `.co.za` or `.net.za` domain, from Takealot or from RS South Africa, and only when it
 ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
-filament, screws, seals and window are the mechanical engineer's, and its own list comes with its design. The page
-[the mechanical parts list](../parts.md) is now only the first casing's record and tells nobody to buy, so no part
-there is in any sum here.
+filament, screws, seals and window are the mechanical engineer's, in [the mechanical parts list](../parts.md), which
+is the pipe with a ball's own proposal. None of its parts is counted in any sum here. The first, infrared casing's
+list is kept only as [a record](../archive/infrared-prototype/parts.md) and tells nobody to buy.
 
 | Needed | Price inc VAT |
 |---|---|
@@ -47,7 +47,7 @@ there is in any sum here.
 
 | Optional | Price inc VAT |
 |---|---|
-| [The heat sensor](#seeing-heat) | R1,670.52 |
+| [The thermal sensor](#the-thermal-sensor) | R1,670.52 |
 | [The motors](#turning-the-camera), their angle reader and 5 V converter; they also need the white light's 24 V pack | R495.80 |
 | **Optional, before delivery** | **R2,166.32** |
 
@@ -240,9 +240,9 @@ people.
 plate, LED, driver and camera temperatures in the closed housing, with the air at the camera beside them; every row of
 the drawing's table above; and what rain does to the picture.
 
-## Seeing heat
+## The thermal sensor
 
-A heat sensor sees a warm person in full darkness without any light. It can't show a face, so it helps the white light
+A thermal sensor, in the ball, sees a warm person in full darkness without any light. It can't show a face, so it helps the white light
 and doesn't replace it. It isn't bought.
 
 | | **80 by 62 pixels** | 32 by 24 pixels |
@@ -271,7 +271,7 @@ is bare or a germanium window. Whether thin polythene would do is not known.
 
 What it costs beyond the money: the software's heat grid is fixed at 32 by 24 today, the maker's own code is Python and
 ours is C#, and the housing's opening for it was drawn for the smaller board. On a hot evening a person can be as warm
-as the wall behind them, and then no heat sensor sees them well. The bench tries it at 2, 5, 10 and 15 m, on a cool
+as the wall behind them, and then no thermal sensor sees them well. The bench tries it at 2, 5, 10 and 15 m, on a cool
 night and a hot one.
 
 ## Turning the camera
@@ -288,7 +288,10 @@ where the camera points and has to say so when it doesn't. An ordinary hobby ser
 | **Total, before delivery** | | | **R495.80** | | |
 
 [Its sheet](https://static.chipdip.ru/lib/350/DOC011350844.pdf) gives 1.3 kg·cm at 4.8 V, 0.8 A when it is stuck, a
-0 to 3.3 V signal for its angle, and a working range of -10 to 50 °C. Two stuck motors pull 1.6 A, which is why they get
+0 to 3.3 V signal for its angle, and a working range of -10 to 50 °C. The sheet doesn't say whether that range is the
+motor's case or the air around it. The MG90S motors on the bench today are rated 0 to 55 °C, by TowerPro's page as
+[the housing](../housing.md#the-turning-motor-the-mg90s-on-the-bench) quotes it. So the SER0047's 50 °C is the lower
+of the two, and it is the figure the housing's heat checks hold. Two stuck motors pull 1.6 A, which is why they get
 their own converter. That converter takes 27 V at most, close to what a high 24 V pack gives, so the pack is measured
 first. The Pi steers the motors straight from GPIO12 and GPIO13.
 
@@ -328,8 +331,9 @@ The audio still to buy comes to about R460 including VAT. One thing isn't verifi
 a "4PIN speaker header" on Waveshare boards and doesn't name its connector, while the pHAT's socket is JST-PH. The
 JST lead covers that only if the speaker's wires can be joined to it with the terminal blocks, which is our
 judgement, not a page's. So verify the speaker's connector and pinout before wiring. RS also lists the pHAT
-(174-3272, R274.76 inc VAT), but on back order to late January 2027. How the casing holds the pHAT and the speaker is in
-[the mechanical assembly doc](../ir-ring-kit-and-assembly.md).
+(174-3272, R274.76 inc VAT), but on back order to late January 2027. Where the pipe holds the speaker is in
+[the housing](../housing.md). How the first, infrared casing held the pHAT and the speaker is kept in
+[its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md).
 
 ## Temperature sensor (price read 2026-12-16)
 
@@ -341,9 +345,11 @@ This probe belonged to the replaced four-LED light, to tell the software how war
 read the air at the camera. Both were counted in [the white light](#the-white-light)'s replaced list, so they are not
 to be bought from here either. Whether the new light needs them comes with its list.
 
-The housing items (the disc, the screws, glue and foam) are in [the mechanical parts list](../parts.md).
-The dome is not in that list: it is left for now, and [the mechanical assembly doc](../ir-ring-kit-and-assembly.md)
-says why and how a bought one would be seated.
+The first casing's housing items (the disc, the screws, glue and foam) are kept in
+[its archived parts list](../archive/infrared-prototype/parts.md), and the pipe's own are in
+[the mechanical parts list](../parts.md). The first casing's dome was left out, and
+[its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md) says why and how a bought one
+would have been seated.
 
 ## What each holder has to fit
 
@@ -518,4 +524,4 @@ linked in the 850 nm section, RS product pages, and the ILS PowerStar and Mean W
 
 ---
 
-[Docs index](../../../docs/README.md) · Related: [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the unused infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [the pins](pins.md), [the order list](order-list.md), [the bench motor kit](bench-motor-kit.md), [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the unused infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)

@@ -115,7 +115,9 @@ that brings a test for one takes it off the list in the same commit.
   carries a condition, and the list has no line whose package or version reads a property. Every project reference
   points at a project the test's own walk finds in `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds
   every project `Nagwag.slnx` lists to the same, since a restore of the solution reads each one. Every project is a
-  C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file. No binary is committed,
+  C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and none has a `.csproj.user` file.
+  A project under `hardware/`, a tool for a printed part, may also set `ServerGarbageCollection`, `Optimize` and
+  `UseWPF`, since none of them steers a restore. No binary is committed,
   and no `global.json` exists until a plan brings one. The walk skips `bin` and `obj` as build output, so a file
   tracked there, which MSBuild imports from `obj`, is refused by CI's own step before the restore. Some ways stay
   outside the repository, and so outside the test: the machine's and the user's own NuGet settings, whose sources

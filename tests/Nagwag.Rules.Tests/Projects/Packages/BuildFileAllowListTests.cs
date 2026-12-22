@@ -10,6 +10,7 @@ public sealed class BuildFileAllowListTests
 {
     private const string Item = "ProjectReference";
     private const string NotOurs = "is not a project in src/ or tests/";
+    private const string HardwareTool = "hardware/eye/tools/checker/check.csproj";
 
     private string _base = "";
 
@@ -95,6 +96,41 @@ public sealed class BuildFileAllowListTests
     {
         PlantAGoodTree();
         Plant(path, BuildFile(path, $"<PropertyGroup><{name}>x</{name}></PropertyGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
+    }
+
+    /// <summary>A tool under hardware/, such as the housing's checker, may also say how it builds and runs.</summary>
+    [Test]
+    public void AHardwareToolsOwnProperties_Pass()
+    {
+        PlantAGoodTree();
+        Plant(HardwareTool, ProjectFile(
+            """
+            <PropertyGroup>
+              <TargetFramework>net11.0-windows</TargetFramework><UseWPF>true</UseWPF>
+              <ServerGarbageCollection>false</ServerGarbageCollection><Optimize>true</Optimize>
+            </PropertyGroup>
+            """));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>
+    /// A hardware tool's own properties are named in any other project, and a tool under hardware/ is still held to
+    /// the allow-list for everything else, such as a property that steers a restore.
+    /// </summary>
+    [Test]
+    [TestCase(Project, "ServerGarbageCollection")]
+    [TestCase(Project, "Optimize")]
+    [TestCase(Project, "usewpf")]
+    [TestCase("docs/hardware/Tool/Tool.csproj", "Optimize")]
+    [TestCase(HardwareTool, "RestoreSources")]
+    [TestCase(HardwareTool, "PreBuildEvent")]
+    public void AHardwareToolsPropertyElsewhere_OrAnotherInAHardwareTool_IsNamed(string path, string name)
+    {
+        PlantAGoodTree();
+        Plant(path, ProjectFile($"<PropertyGroup><{name}>x</{name}></PropertyGroup>"));
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
     }

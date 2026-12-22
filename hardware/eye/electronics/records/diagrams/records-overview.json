@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The Eye's electronics records at a glance",
+  "caption": "The electronics engineer's picks and investigations, the earlier buy lists and drafts, a page on the data sheets the work rests on, and the checks a review ran, kept as a record beside the live docs.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Electronics records", "look": "highlight", "text": "Reference: what was decided, read and checked, kept as it was written." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "search", "title": "Decisions", "text": "Picks and investigations, each with its options and sources." },
+        { "id": "c1", "icon": "tag", "title": "History", "text": "Earlier buy lists, part lists and drafts, superseded." },
+        { "id": "c2", "icon": "info", "title": "Data sheets", "text": "One page: each document's source, date and the figures we rely on." },
+        { "id": "c3", "icon": "shield", "title": "Reviews", "text": "The KiCad checks run on the infrared drafts." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

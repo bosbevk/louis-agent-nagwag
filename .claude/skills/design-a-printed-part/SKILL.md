@@ -51,6 +51,24 @@ Compare predicted and observed fit. Check removal and reassembly. Repeat affecte
 Return the model revision, sample and measurement request. Send outdoor exposure questions to /test-the-environment.
 A re-review brief passes the builder's hand-back tables, so the reviewer checks the same rows.
 
+## Releasing a draft into hardware/
+
+When a draft is accepted into `hardware/<device>/`, its files go where the Eye's pipe put them. The OpenSCAD source
+sits beside the device's doc. Each piece's export, an STL, goes in `cut/`, with a `.src` stamp beside it holding the
+SHA-256 of the source it came from, so a stale export can be seen. The checker's runs go in `runs/`, each with a copy
+of the source it read, named by its hash, and the checker's own code goes in `tools/`. The doc says which hash its
+exports carry. A hash only matches on every machine when the line endings are the same, so a source that is stamped
+by hash needs `*.scad text eol=lf` in `.gitattributes`, as the shell scripts and C# files have there; without it a
+Windows checkout can change the hash and every stamp reads stale. `.gitattributes` is the software engineer's file, so
+ask the session for it.
+
+A few more rules keep that folder repeatable. The `.stl`, `.echo` and `.src` files are `-text` in `.gitattributes`, byte
+for byte, since the checker lists their hashes; `*.scad` is `eol=lf`; and `history/` is kept byte for byte. The
+checker's `builds/` sits outside its project folder, and its DLL's hash depends on the folder it was built in, so say
+where it was built. Each draft that goes to review is copied into `history/draft-<n>/` before its review, with
+private paths stripped and build output left out. A maker's or shop's file (a PDF, a photo, a saved page) is never
+committed: the doc lists it by title, address and date.
+
 ## An example
 
 For the Eye lid, isolate a short section of the mating edge. Compare its measured gap with the intended clearance before changing the whole casing.

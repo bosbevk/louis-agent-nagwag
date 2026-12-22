@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "The infrared prototype, kept as a record",
+  "caption": "The first printed casing and its 850 nm star ring, both replaced: nothing here is built or bought again.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The infrared prototype", "look": "highlight", "text": "A record of the first casing, replaced by the pipe with a ball." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "code", "title": "Sources", "text": "The casing and the LED carrier in OpenSCAD." },
+        { "id": "c1", "icon": "file", "title": "Docs", "text": "The casing doc and the first casing's parts list." },
+        { "id": "c2", "icon": "folder", "title": "Drawings and cuts", "text": "Six sheets, the carrier drawing, the disc and the window." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

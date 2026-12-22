@@ -1,0 +1,123 @@
+## source pipe.scad sha256 6725b6d4ab950924965020dfbe4fca3893c7437dc243fa5d1f2a176c4ce4c6cf, written 2026-12-22 06:22:33Z; checker 2aae01dd0636a0cf; run 2026-12-22 06:40:16Z; jobs manifest solids heat
+## every one of 54 exports is stamped from this source
+## inputs' content: 69 files, together sha256 446210485946da61 (draft 0.6's ball, 15 files, read as it is)
+##   bench_board_light.stl 825a275e687c
+##   bench_board_power.stl 366377033aca
+##   bench_pi.stl 55c1912a76de
+##   bench_pir.stl 2b1560f6e2b1
+##   bench_radar.stl af8508a3a15b
+##   bench_turn.stl 9351e3413865
+##   bench_yoke.stl a4465ebe627d
+##   cap_l.stl 60356073237e
+##   cap_plug.stl 56bd386278ed
+##   cap_r.stl 01e40467972b
+##   cap.stl 4010a0419ac6
+##   collar_back.stl d09f4da4859c
+##   collar_front.stl 9c88d29f4e54
+##   drain_mesh.stl 548d0bedb539
+##   fasteners.echo f6ca0527f937
+##   felt.stl b00550a58187
+##   gland.stl 11f15a0b9a82
+##   hood.stl cb0b09cadd4c
+##   hub_gear.stl 6af2b17b8e50
+##   jack_m.stl 3c8fea3e336c
+##   joint_board_m.stl 4e2443b6b22b
+##   joint_carrier.stl 26b9485177ee
+##   ksd_screws.stl 84006d6e7ad8
+##   lens_sleeve.stl e0d78132baab
+##   light_m.stl e0acd9099f5c
+##   light_tray.stl 06701befec09
+##   mesh.stl f7eb201a08e9
+##   mic_seals.stl b7e96d23eb7d
+##   mute_holder.stl 828a009f2f4b
+##   mute_m.stl 6558deb83be0
+##   mute_nut.stl 0b98552f46ae
+##   pad_felt.stl 3f3e7e13d17d
+##   pan_plate.stl edfc764dce3f
+##   pi_bracket.stl 4406ab16aa00
+##   pi_stack_m.stl 12cd20e782e5
+##   pin_l.stl 3a564e98d081
+##   pin_r.stl 96b6a189f051
+##   pinion.stl d062035f36ac
+##   pir_holder.stl 3413b69a6f7b
+##   pir_m.stl db635ab435d7
+##   plug_strip.stl 860924930d6c
+##   power_m.stl d283c66e1b99
+##   power_tray.stl 66e51397f4bd
+##   probe_lead_m.stl 5c5cb5345379
+##   probe_m.stl 7732c3868c1f
+##   radar_holder.stl 75276426796c
+##   radar_m.stl 723447e755d7
+##   radar_shield.stl b608107f91b5
+##   seam_plug.stl 2f89306a785b
+##   servo_pan.stl 756edaa29564
+##   shell_back.stl 8c96f4ed4cc7
+##   shell_front.stl 3e348587a929
+##   speaker_holder.stl 61f948d6ddfc
+##   speaker_m.stl 4c112f42b52b
+##   0.stl 9758ba72cd67
+##   1.stl f214b5ff49e8
+##   12.stl 9e8151457e81
+##   13.stl 7500993a91eb
+##   16.stl c4a8ba0ef388
+##   17.stl 14882b65e6e5
+##   18.stl 75a9015a0d01
+##   2.stl a192df0a5ab9
+##   3.stl 5f24c9dfcec2
+##   4.stl dd5c81c97d3c
+##   5.stl e1bfc4090f24
+##   6.stl 98b6e30844e2
+##   7.stl f607ecbd267d
+##   8.stl b8d66309dfb0
+##   9.stl 0b0ef6a6431f
+== Each printed piece: separate solids, size, bed, volume, print time estimate (no slicer: volume model) ==
+piece | solids | size x y z mm | fits a 220 x 220 bed, 250 high (the height assumed) |  volume cm3 | plastic cm3 | grams ASA | hours (estimate)
+shell_front | 1 | 124 x 65 x 202 | standing/on its side/lying flat | 113.9 | 88.0 | 94 | 6.2
+shell_back | 1 | 124 x 65 x 202 | standing/on its side/lying flat | 115.9 | 93.9 | 100 | 6.6
+cap | 1 | 124 x 124 x 32 | standing/on its side/lying flat | 81.8 | 51.7 | 55 | 3.7
+pan_plate | 1 | 116 x 85 x 28 | standing/on its side/lying flat | 39.2 | 24.2 | 26 | 1.8
+radar_holder | 1 | 92 x 13 x 52 | standing/on its side/lying flat | 9.1 | 7.8 | 8 | 0.6
+pir_holder | 1 | 55 x 3 x 30 | standing/on its side/lying flat | 2.1 | 2.0 | 2 | 0.2
+speaker_holder | 1 | 64 x 26 x 105 | standing/on its side/lying flat | 17.4 | 15.4 | 16 | 1.2
+light_tray | 1 | 95 x 5 x 94 | standing/on its side/lying flat | 8.6 | 8.3 | 9 | 0.7
+power_tray | 1 | 95 x 5 x 84 | standing/on its side/lying flat | 7.9 | 7.6 | 8 | 0.6
+pi_bracket | 1 | 87 x 9 x 55 | standing/on its side/lying flat | 5.2 | 5.1 | 6 | 0.5
+mute_holder | 1 | 22 x 4 x 22 | standing/on its side/lying flat | 1.4 | 1.2 | 1 | 0.2
+gland | 1 | 17 x 15 x 17 | standing/on its side/lying flat | 1.1 | 1.0 | 1 | 0.2
+collar_front | 1 | 147 x 67 x 16 | standing/on its side/lying flat | 17.6 | 10.4 | 11 | 0.8
+collar_back | 1 | 147 x 92 x 144 | standing/on its side/lying flat | 128.7 | 50.6 | 54 | 3.6
+seam_plug | 1 | 6 x 11 x 6 | standing/on its side/lying flat | 0.2 | 0.2 | 0 | 0.1
+cap_plug | 1 | 6 x 6 x 5 | standing/on its side/lying flat | 0.1 | 0.1 | 0 | 0.1
+hood | 1 | 124 x 124 x 144 | standing/on its side/lying flat | 277.9 | 103.4 | 111 | 7.3
+pin_r | 1 | 13 x 30 x 31 | standing/on its side/lying flat | 3.7 | 2.8 | 3 | 0.3
+pin_l | 1 | 14 x 30 x 31 | standing/on its side/lying flat | 6.5 | 3.5 | 4 | 0.3
+cap_r | 1 | 6 x 39 x 63 | standing/on its side/lying flat | 4.7 | 4.2 | 5 | 0.4
+cap_l | 1 | 6 x 39 x 63 | standing/on its side/lying flat | 4.7 | 4.2 | 5 | 0.4
+hub_gear | 1 | 47 x 47 x 21 | standing/on its side/lying flat | 9.8 | 6.6 | 7 | 0.6
+pinion | 1 | 25 x 25 x 9 | standing/on its side/lying flat | 2.5 | 2.1 | 2 | 0.3
+joint_carrier | 1 | 38 x 26 x 5 | standing/on its side/lying flat | 1.4 | 1.4 | 1 | 0.2
+lens_sleeve | 1 | 24 x 24 x 16 | standing/on its side/lying flat | 0.7 | 0.7 | 1 | 0.2
+plug_strip | 1 | 7 x 28 x 11 | standing/on its side/lying flat | 0.4 | 0.4 | 0 | 0.1
+bench_board_light | 1 | 104 x 72 x 21 | standing/on its side/lying flat | 16.2 | 12.0 | 13 | 0.9
+bench_board_power | 1 | 104 x 90 x 21 | standing/on its side/lying flat | 17.7 | 13.2 | 14 | 1.0
+bench_pi | 1 | 96 x 64 x 21 | standing/on its side/lying flat | 14.9 | 11.0 | 12 | 0.9
+bench_radar | 1 | 100 x 64 x 84 | standing/on its side/lying flat | 58.6 | 34.7 | 37 | 2.5
+bench_pir | 1 | 70 x 54 x 64 | standing/on its side/lying flat | 31.2 | 19.1 | 20 | 1.4
+bench_yoke | 1 | 136 x 70 x 89 | standing/on its side/lying flat | 104.6 | 47.7 | 51 | 3.4
+bench_turn | 1 | 167 x 167 x 183 | standing/on its side/lying flat | 220.5 | 92.3 | 99 | 6.5
+total about 54 hours of printing, about 778 g of ASA, before supports
+== The ball with its light on: 3.6 W, the electronics engineer's figures: the LED 2.1 W into its pad; the camera about 1 W, the thermal sensor 0.3 W and the nodding motor 0.2 W, 1.5 W, into the ball's air ==
+   the turning end's floor sits 1.4 mm over the ball's top, so the ball's skin loses a share of its cooling there: run with 0 and 15 per cent less
+   cooling x1.0, skin 0% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 40/45/50 C; to the 48 C camera stop at 30 C: all night, at 35 C: 29 min; pad under the 60 C switch at 35 C: 51 C; light off at 35 C: 45 C
+   cooling x1.0, skin 15% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 42/47/52 C; to the 48 C camera stop at 30 C: all night, at 35 C: 22 min; pad under the 60 C switch at 35 C: 52 C; light off at 35 C: 46 C
+   cooling x1.3, skin 15% less: camera air at 25/30/35 C nights, light on all the time: 3.6 W: 47/52/57 C; to the 48 C camera stop at 30 C: 35 min, at 35 C: 14 min; pad under the 60 C switch at 35 C: 56 C; light off at 35 C: 49 C
+== The pipe's own air, shut, with the boards' heat inside (an estimate: the electronics engineer has the real watts) ==
+   outside 0.101 m2, 2.16 W/m2K through the wall: 0.22 W/K
+   1 W inside: air 4.6 K over outside shut, 3.8 K with two 300 mm2 meshed vents; at a 35 C night 40 C shut (the SER0047 works to 50 C)
+   2 W inside: air 9.2 K over outside shut, 7.0 K with two 300 mm2 meshed vents; at a 35 C night 44 C shut (the SER0047 works to 50 C)
+   3 W inside: air 13.8 K over outside shut, 10.1 K with two 300 mm2 meshed vents; at a 35 C night 49 C shut (the SER0047 works to 50 C)
+   4 W inside: air 18.3 K over outside shut, 13.0 K with two 300 mm2 meshed vents; at a 35 C night 53 C shut (the SER0047 works to 50 C)
+   6 W inside: air 27.5 K over outside shut, 18.5 K with two 300 mm2 meshed vents; at a 35 C night 63 C shut (the SER0047 works to 50 C)
+   the vent figures above are an upper bound: they leave out the mesh's own resistance and count the two openings as one path (the electronics engineer's note), so the no-vents pick stands; the two outlines are only marked
+   the systems architect's rule, the turning motor stops new turns at 48 C in the body's air: reached on a 35 C night at 2.8 W inside, on a 30 C night at 3.9 W
+   in sun the pipe gains more: 0.5 of 600 W/m2 on 0.028 m2 seen from the side is about 8 W more; the Eye hangs in shade under the roof (assumed, not measured)

@@ -1,0 +1,5 @@
+// The bar's ends and the round body's front as direct surfaces, without cutting, so the quick drawing keeps their colours.
+module wing(s) hull(){ translate([s*188,0,0]) puck(32,-10,67,8,1); translate([s*63-.5,0,0]) rotate([90,0,90]) linear_extrude(1) hull() for(z=[-1,1]){ translate([-2,z*24]) circle(r=8,$fn=60); translate([66,z*31]) circle(r=1,$fn=20); } }
+module slots() color(DARK) translate([0,-9.9,0]) front() linear_extrude(.3) intersection(){ translate([74,-18]) offset(r=1.2,$fn=20) square([96,36]); union() for(k=[0:10]) difference(){ circle(r=83.2+8*k,$fn=240); circle(r=80.6+8*k,$fn=240); } }
+module loft(rg,n=180) polyhedron([for(g=rg,i=[0:n-1]) [g[0]*sin(360*i/n),g[2],g[1]+g[0]*cos(360*i/n)]],[for(j=[0:len(rg)-2],i=[0:n-1]) [j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i]]);
+module round_front() color(GREY) loft(concat([[100,10,34],[106.8,10,34],[108,10,32.8]],[for(i=[0:16]) let(a=90*i/16) [99+9*cos(a),10,-5-9*sin(a)]],[[90,8,-14],[80,5,-14],[72,1.5,-14]],[for(i=[0:8]) let(a=90*i/8) [70.4-3*sin(a),0,-11-3*cos(a)]],[[67.4,0,30]]));

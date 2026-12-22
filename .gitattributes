@@ -13,3 +13,22 @@
 *.svg text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+
+# A printed part's OpenSCAD source is stamped by its SHA-256: each export's .src holds the hash of the source it came
+# from, and each run keeps a copy of the source named by it. The hash matches on every machine only when the line
+# endings do, so the source keeps LF on every checkout.
+*.scad text eol=lf
+
+# What OpenSCAD wrote, and the stamp beside each export, are kept byte for byte, since the checker lists each one's
+# own hash in its runs: a mesh (binary or ASCII), the fasteners' echo, and the stamp. Git never converts their endings.
+*.stl -text
+*.echo -text
+*.src -text
+
+# A device's history/ keeps its earlier drafts as the record of how they were made, byte for byte, so nothing in it is
+# converted: some of its sources and runs were written on Windows with CR in their lines. Its docs and pictures still
+# keep LF, as everywhere else.
+hardware/*/history/** -text
+hardware/*/history/**/*.md text eol=lf
+hardware/*/history/**/*.json text eol=lf
+hardware/*/history/**/*.svg text eol=lf

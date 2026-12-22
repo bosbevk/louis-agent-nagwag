@@ -1,0 +1,15 @@
+{
+  "kind": "cards",
+  "title": "The Eye's guides at a glance",
+  "caption": "One how-to today, connecting the bench camera, with the housing doc for the pipe and the first casing's guide kept as a record.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Eye guides", "look": "highlight", "text": "Index of the Eye's how-tos." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Connect the bench camera", "text": "Camera, ribbon and supply to a first picture." },
+        { "id": "c1", "icon": "home", "title": "The housing", "text": "The pipe with a ball: fits, holders, screws." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" } ]
+  }
+}

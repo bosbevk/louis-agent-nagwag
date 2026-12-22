@@ -1,0 +1,18 @@
+{
+  "kind": "cards",
+  "title": "How the pipe with a ball was drawn",
+  "caption": "Drafts 0.2 to 0.6 of the ball and box, the look study, drafts 0.7 to 0.9 of the pipe and the reviews between them, kept as a record.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The housing's history", "look": "highlight", "text": "Every draft's source, checks, pictures and exports, and each review." } ] },
+      { "cards": [
+        { "id": "c4", "icon": "box", "title": "Drafts 0.2 to 0.6", "text": "The ball and box, with their notes and exports." },
+        { "id": "c0", "icon": "search", "title": "The look study", "text": "Pipe, bar and disc round draft 0.6's insides." },
+        { "id": "c1", "icon": "code", "title": "Drafts 0.7 to 0.9", "text": "Each with its source, checker, runs, pictures and STLs." },
+        { "id": "c2", "icon": "file", "title": "Draft 0.10's tables", "text": "The hand-back tables the housing doc grew from." },
+        { "id": "c3", "icon": "checks", "title": "The reviews", "text": "Drafts 0.7, 0.8 and 0.9, with what 0.10 resolved." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c4" }, { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}
